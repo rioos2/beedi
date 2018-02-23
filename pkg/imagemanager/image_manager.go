@@ -16,7 +16,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	// dockertypes "github.com/docker/engine-api/types"
+	// dockertypes "github.com/docker/docker/api/types"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
 	wget "gitlab.com/rioos/beedi/pkg/util/godownload"

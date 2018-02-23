@@ -11,6 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -36,11 +37,15 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("deploying machine for assembly (%s)", assembly.Name)
 	var err error
 	networkMap := make([]rioruntime.Network, 0)
+	labels := make(map[string]string, 0)
 	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
+
 		networkMap, err = aj.addNewNetwork(assembly)
 		if err != nil {
 			return err
 		}
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.AddNewNetwork, "New endpoint added for assembly %s", assembly.Name)
+
 	}
 
 	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
@@ -51,8 +56,16 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err != nil {
 		return err
 	}
+	account, err := aj.getUserAccount(assembly.GetAccount())
+	if err != nil {
+		return err
+	}
+	// For Gulpd user authendication token
+	labels[corev1.USER_EMAIL] = account.Email
+	labels[corev1.USER_PASSWORD] = account.ApiKey
+	labels[corev1.USER_SECRET] = aj.globalGlupSecret
 
-	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, networkMap)
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, networkMap, labels)
 	if err != nil {
 		return err
 	}
@@ -68,6 +81,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Spec.Volumes) == 0 {
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PullingImage, "New endpoint added for assembly %s", assembly.Name)
 		err = aj.createPrimaryVolume(assembly, config)
 		if err != nil {
 			scond.Status = corev1.ConditionFalse
@@ -76,6 +90,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 			}
 			return err
 		}
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PulledImage, "New endpoint added for assembly %s", assembly.Name)
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, scond); err != nil {
@@ -92,11 +107,14 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Reason = err.Error()
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "New endpoint added for assembly %s", assembly.Name)
+
 	} else {
 		finalCond.Status = corev1.ConditionTrue
 		aj.instanceIDs[assembly.Id] = vmid
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreated, "New endpoint added for assembly %s", assembly.Name)
 	}
 
 	if vmid != "" {
@@ -307,7 +325,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 			return err
 		}
 
-		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
 		if err != nil {
 			return err
 		}
@@ -353,7 +371,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 		return err
 	}
 
-	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
 	if err != nil {
 		return err
 	}
@@ -379,13 +397,13 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 }
 
 func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
-
+	// TODO: enable vm resize
 	// netLabels, err := aj.assemblyToNetworkMap(assembly)
 	// if err != nil {
 	// 	return err
 	// }
 	//
-	// config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	// config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels,make(map[string]string, 0))
 	// if err != nil {
 	// 	return err
 	// }

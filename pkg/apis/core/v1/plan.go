@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	RioOSImageURL = "digital:rioos:image:url"
+	RioOSImageURL = "rioos_sh_image_url"
 )
 
 type PlanCategory string
@@ -19,7 +19,7 @@ const (
 	PlanDockerContainer       = "docker:container"
 	PlanLibvirtImage          = "libvirt:virtualmachine"
 	PlanBlockchainImage       = "blockchain"
-	RioOSMarketImageExtension = "digital:rioos:market_image:extention"
+	RioOSMarketImageExtension = "rioos_sh_market_image_extention"
 )
 
 type PlanFactory struct {
@@ -129,17 +129,23 @@ func (p *PlanFactory) Match(key string) string {
 }
 
 func (a *PlanFactory) NewObject() metav1.ObjectMeta {
+	BlockOwnerDeletion := true
+	del := int64(2)
 	obj := &metav1.ObjectMeta{
+		Name: a.Name,
 		Namespace:   a.Namespace,
 		Account:     a.Account,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
+		Annotations: map[string]string{SYNCJOBANNOTATIONS: ""},
+		DeletionGracePeriodSeconds: &del,
 	}
-	obj.Initializers = &metav1.Initializers{}
+	obj.Initializers = nil
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion: "v1",
+			BlockOwnerDeletion: &BlockOwnerDeletion,
 			Kind:       "PlanFactory",
 			UID:        a.Id,
 			Name:       a.Name,

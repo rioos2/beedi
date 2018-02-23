@@ -18,13 +18,22 @@ const (
 	BackOffStartContainer   = "BackOff"
 	ExceededGracePeriod     = "ExceededGracePeriod"
 
-	// Image event reason list
-	PullingImage            = "Pulling"
-	PulledImage             = "Pulled"
+	// audits event reason list
+
+	// Scheduled event reason list
+	FailedScheduling = "FailedScheduling"
+	Scheduled        = "Scheduled"
+	// Nodelet event reason list
+	NewJobReceived          = "NewJobReceived"
+	AddNewNetwork           = "AddNewNetwork"
+	InstanceCreated         = "InstanceCreated"
+	InstanceFailed          = "InstanceFailed"
+	PullingImage            = "PullingImage"
+	PulledImage             = "PulledImage"
 	FailedToPullImage       = "Failed"
 	FailedToInspectImage    = "InspectFailed"
 	ErrImageNeverPullPolicy = "ErrImageNeverPull"
-	BackOffPullImage        = "BackOff"
+	BackOffPullImage        = "BackOffPullImage"
 
 	// nodelet event reason list
 	NodeReady                            = "NodeReady"

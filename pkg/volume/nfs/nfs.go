@@ -440,6 +440,16 @@ func (n *nfsMounter) Clone(imageName, id, volCount string) (string, error) {
 	return dest, nil
 }
 
+func (n *nfsMounter) Resize(path, size string) (string, error) {
+	exe := exec.New()
+	size = strings.Replace(size, " ", "", -1)
+	if _, err := exe.Command("qemu-img", "resize", path, size).CombinedOutput(); err != nil {
+		glog.V(4).Infof("failed resize images %s %v", path, err)
+		return "", err
+	}
+	return path, nil
+}
+
 func (n *nfsMounter) Remove(source string) error {
 	fmt.Printf("remove source %s ", source)
 	if ok, _ := exists(source); !ok {

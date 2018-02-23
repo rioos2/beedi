@@ -63,6 +63,7 @@ type Config struct {
 	Prefix string
 
 	AssemblyId string
+	SecretName string
 
 	Notifiers map[string]Notifier
 

@@ -43,14 +43,10 @@ type nodeServer struct {
 	volumePlugins   []vol.VolumePlugin
 	jobGroups       map[v1.JobGroupType]nodejob.JobInterface
 	dockerClient    libdocker.Interface
+	secretName      string
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
-
-	nodeDeps, err := buildNodeDeps(s)
-	if err != nil {
-		return nil, err
-	}
 
 	dockerClient := libdocker.ConnectToDockerOrDie(s.DockerEndpoint, s.RuntimeRequestTimeout.Duration,
 		s.ImagePullProgressDeadline.Duration)
@@ -72,13 +68,16 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	// 	}
 	// }
 
-	_, clientBuilder, err := getAranClient(s)
+	_, clientBuilder, secret_name, err := getAranClient(s)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get api server client: %v", err)
 	}
 
 	versionedClient := clientBuilder.ClientOrDie("nodelet-shared-informers")
-
+	nodeDeps, err := buildNodeDeps(s, versionedClient)
+	if err != nil {
+		return nil, err
+	}
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 	nlb, err := newNodelet(s, nodeDeps)
 
@@ -94,6 +93,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 		informerFactory: sharedInformers,
 		volumePlugins:   nodeDeps.VolumePlugins,
 		dockerClient:    dockerClient,
+		secretName:      secret_name,
 	}, nil
 
 }
@@ -191,6 +191,7 @@ func (ns *nodeServer) newJobWorkers() {
 	runtimes := ns.bootstrap.Runtimes()
 	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
 	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(
+		ns.secretName,
 		ns.nodeDeps.AranClient,
 		runtimes,
 		ns.bootstrap.GetNodelet().BridgeManager())

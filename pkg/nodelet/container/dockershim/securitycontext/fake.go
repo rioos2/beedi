@@ -7,7 +7,7 @@ package securitycontext
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
-	dockercontainer "github.com/docker/engine-api/types/container"
+	dockercontainer "github.com/docker/docker/api/types/container"
 )
 
 // NewFakeSecurityContextProvider creates a new, no-op security context provider.

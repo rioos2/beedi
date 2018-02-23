@@ -24,6 +24,8 @@ import (
 )
 
 const (
+	// Interval of synchronizing plan status from apiserver
+	planSyncPeriod = 30 * time.Second
 	BurstReplicpc              = 500
 	statusUpdateRetries        = 1
 	DefaultFreeStorageSizeInMB = 10240
@@ -41,7 +43,7 @@ type PlanController struct {
 func NewPlanController(
 	planInformer coreinformers.PlanInformer,
 	aranClient clientset.Interface,
-) *PlanController {
+) (*PlanController, error) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -49,18 +51,18 @@ func NewPlanController(
 
 	pc := &PlanController{
 		aranClient: aranClient,
-		queue:      workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "planfactory"),
+		queue:      workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 1*time.Minute), "planfactory"),
 	}
 
-	planInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	planInformer.Informer().AddEventHandlerWithResyncPeriod(cache.ResourceEventHandlerFuncs{
 		AddFunc:    pc.enqueuePlan,
 		UpdateFunc: pc.updatePlan,
 		DeleteFunc: pc.enqueuePlan,
-	})
+	}, planSyncPeriod)
 	pc.planLister = planInformer.Lister()
 	pc.planListerSynced = planInformer.Informer().HasSynced
 	pc.syncHandler = pc.syncPlan
-	return pc
+	return pc, nil
 }
 
 // Run begins watching and syncing.
@@ -69,10 +71,9 @@ func (pc *PlanController) Run(workers int, stopCh <-chan struct{}) {
 	defer pc.queue.ShutDown()
 
 	glog.Infof("Starting planfactory controller")
-	defer glog.Infof("Shutting down planfactory Controller")
+	defer glog.Infof("Shutting down planfactory controller")
 
 	if !controller.WaitForCacheSync("plan", stopCh, pc.planListerSynced) {
-		return
 	}
 
 	for i := 0; i < workers; i++ {
@@ -126,28 +127,25 @@ func (pc *PlanController) syncPlan(key string) error {
 		glog.V(4).Infof("Finished syncing planfactory %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	plan, err := pc.planLister.Plans("").Get(key)
 	if err != nil {
 		return err
 	}
-	plan, err := pc.planLister.Plans(namespace).Get(name)
-	if err != nil {
-		return err
-	}
-	glog.V(4).Infof("Finished syncing plan factory %v %v", namespace, plan)
+	glog.V(4).Infof("Finished syncing plan factory %v", plan)
 
+	serviceAccountName := pc.aranClient.JobV1().RESTClient().SystemServiceAccountName()
 	switch plan.Status.Phase {
 
 	case corev1.PlanSyncPending:
-		nodeIds, err := pc.filterStorages(plan)
-		if err != nil || len(nodeIds) <= 0 {
-			return fmt.Errorf("failed schedule storage : %v ", err)
+		storageIds, err := pc.filterStorages(plan)
+		if err != nil || len(storageIds) <= 0 {
+			return fmt.Errorf("Unready storage, plan can't be scheduled: %v ", err)
 		}
-		for _, nodeId := range nodeIds {
-			job = pc.newPlanJob(nodeId, plan, jobv1.ActionDeploy)
-			_, erro := pc.aranClient.JobV1().Jobs().Create(job)
+		for _, storageId := range storageIds {
+			job = pc.newPlanJob(storageId, plan, jobv1.ActionDeploy)
+			_, erro := pc.aranClient.JobV1().Jobs().SyncJobCreate(job, serviceAccountName)
 			if erro != nil {
-				glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
+				glog.V(1).Infof("Failed to create sync job: %v/%v", job.Name, job.Status.Phase)
 				return erro
 			}
 		}

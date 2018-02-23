@@ -14,6 +14,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -39,6 +40,7 @@ type AssemblyController struct {
 	queue                workqueue.RateLimitingInterface
 	// A TTLCache of assembly creates/deletes each rc expects to see.
 	assemblyHandlers map[corev1.AssemblyPhase]stateHandler
+	expectations     *controller.UIDTrackingControllerExpectations
 }
 
 func NewAssemblyController(
@@ -55,6 +57,7 @@ func NewAssemblyController(
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
+		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 	}
 
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -152,11 +155,20 @@ func (as *AssemblyController) syncAssembly(key string) error {
 		return err
 	}
 	assembly, err := as.assemblyLister.Assemblys(namespace).Get(name)
+	if errors.IsNotFound(err) {
+		glog.V(4).Infof(" %v has been deleted", key)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	if assembly.DeletedAt != "" {
-		return as.syncStatusDeletion(assembly)
+
+	if assembly.Status.Phase == corev1.AssemblyDestroyed {
+		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
+	}
+	rsNeedsSync := as.expectations.SatisfiedExpectations(key)
+	if rsNeedsSync && assembly.DeletedAt != "" {
+		return as.syncStatusDeletion(assembly, key)
 	}
 	return as.manageAssembly(assembly)
 }
@@ -239,7 +251,8 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	return nil
 }
 
-func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly) error {
+func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key string) error {
+	as.expectations.DeleteExpectations(key)
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
 	if erro != nil {
 		glog.V(1).Infof("Failed to create job for : %v/%v", assembly.Name, assembly.Status.Phase)

@@ -184,7 +184,7 @@ func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, e
 		// }
 		// assembly = copied.(*v1.assemblyfactory)
 		// sched.config.Error(assembly, err)
-		// sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
+		sched.config.Recorder.Eventf(assemblyfactory, v1.EventTypeWarning, "FailedScheduling", "Failed to schedule assembly: %v", err)
 		// sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
 		// 	ConditionType: v1.AssemblyScheduled,
 		// 	Status:        v1.ConditionFalse,
@@ -283,20 +283,12 @@ func (sched *Scheduler) scheduleAssembly() {
 		assembly.Metadata = make(map[string]string, 0)
 	}
 	assembly.Metadata[v1.RioosAssemblyNode] = suggestedHost
-	glog.V(4).Infof("job  json full update  err %v", assembly.Metadata)
 	err = sched.updateAssembly(assembly)
 	if err != nil {
 		return
 	}
 
 	newJob := sched.newAssemblyJob(assembly)
-	nodejson, err := json.Marshal(newJob)
-	if err != nil {
-		glog.V(4).Infof("job  json full update  err %s", err.Error())
-	} else {
-		glog.V(4).Infof("job  json full update OK  %s", string(nodejson))
-	}
-
 	if err := sched.createJob(newJob); err != nil {
 		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
 		return
@@ -334,17 +326,17 @@ func (sched *Scheduler) updateAssembly(assembly *v1.Assembly) error {
 	}
 	originalAsm.Spec = nil
 	originalAsm.ObjectMeta.Initializers = nil
-	nodejson, err := json.Marshal(originalAsm)
+	asmjon, err := json.Marshal(originalAsm)
 	if err != nil {
 		glog.V(4).Infof("assembly  json full update  err %s", err.Error())
 	} else {
-		glog.V(4).Infof("assembly  json full update OK  %s", string(nodejson))
+		glog.V(4).Infof("assembly  json full update OK  %s", string(asmjon))
 	}
 	glog.V(4).Infof("[Scheduler] assembly update %v ", originalAsm.Metadata)
 	_, err = sched.config.ApiClient.Core().Assemblys().Update(originalAsm)
 	if err != nil {
-		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name)
-		return fmt.Errorf("Failed to update assembly suggested Host : %v/%v", assembly.Name)
+		glog.V(1).Infof("Failed to update assembly (%s) suggested Host : %v", assembly.Name, err)
+		return fmt.Errorf("Failed to update assembly (%s) suggested Host : %v", assembly.Name, err)
 	}
 	return nil
 }

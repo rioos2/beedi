@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	dockerdigest "github.com/docker/distribution/digest"
 	dockerref "github.com/docker/distribution/reference"
-	dockertypes "github.com/docker/engine-api/types"
+	dockertypes "github.com/docker/docker/api/types"
 	"github.com/golang/glog"
+	dockerdigest "github.com/opencontainers/go-digest"
 )
 
 // ParseDockerTimestamp parses the timestamp returned by Interface from string to time.Time
@@ -68,7 +68,7 @@ func matchImageTagOrSHA(inspected dockertypes.ImageInspect, image string) bool {
 		}
 
 		// process the ID as a digest
-		id, err := dockerdigest.ParseDigest(inspected.ID)
+		id, err := dockerdigest.Parse(inspected.ID)
 		if err != nil {
 			glog.V(4).Infof("couldn't parse image ID reference %q: %v", id, err)
 			return false
@@ -104,7 +104,7 @@ func matchImageIDOnly(inspected dockertypes.ImageInspect, image string) bool {
 		return false
 	}
 
-	id, err := dockerdigest.ParseDigest(inspected.ID)
+	id, err := dockerdigest.Parse(inspected.ID)
 	if err != nil {
 		glog.V(4).Infof("couldn't parse image ID reference %q: %v", id, err)
 		return false

@@ -3,6 +3,7 @@
 package assembly
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -91,9 +93,12 @@ type AssemblyJob struct {
 	queue <-chan nodetypes.JobUpdate
 
 	eventRecorder record.EventRecorder
+
+	globalGlupSecret string
 }
 
 func NewAssemblyJob(
+	secretName string,
 	aranClient clientset.Interface,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 	bridgeMgr *bridge.BridgeManager,
@@ -107,15 +112,16 @@ func NewAssemblyJob(
 	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
-		queue:         assemblyJob,
-		aranClient:    aranClient,
-		runtimes:      runtimes,
-		portMgr:       jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:       jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
-		bridgeMgr:     bridgeMgr,
-		processQueue:  make(map[string]v1.ActionType, 0),
-		instanceIDs:   make(map[string]string, 0),
-		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
+		queue:          assemblyJob,
+		aranClient:     aranClient,
+		runtimes:       runtimes,
+		portMgr:        jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
+		vnetMgr:        jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
+		bridgeMgr:      bridgeMgr,
+		processQueue:   make(map[string]v1.ActionType, 0),
+		instanceIDs:    make(map[string]string, 0),
+		globalGlupSecret: secretName,
+		eventRecorder:  eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -160,7 +166,7 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
-			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, "new job received", "Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
+			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Assembly worker  job receives a job(%s) for action %v", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
@@ -251,6 +257,12 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	if err != nil {
 		glog.Infof("unable to clone image for update")
 	}
+	asmjon, err := json.Marshal(clonedAsm)
+	if err != nil {
+		glog.V(4).Infof("[Nodelet] assembly  json full update  err %s", err.Error())
+	} else {
+		glog.V(4).Infof("[Nodelet] assembly  json full update OK  %s", string(asmjon))
+	}
 	glog.V(4).Infof("[AssemblyJob] assembly update metadata   : %v", clonedAsm.Metadata)
 	resp, err := v.aranClient.CoreV1().Assemblys().Update(clonedAsm)
 	glog.V(4).Infof("update response assembly  (%#v)", resp)
@@ -272,6 +284,10 @@ func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *core
 
 func (v *AssemblyJob) removeAssemblyAPI(assemblyId string) error {
 	return v.aranClient.CoreV1().Assemblys().Delete(assemblyId, &metav1.DeleteOptions{})
+}
+
+func (aj *AssemblyJob) getUserAccount(account string) (*corev1.Account, error) {
+	return aj.aranClient.CoreV1().Accounts().Get(account, metav1.GetOptions{})
 }
 
 func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
@@ -335,7 +351,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		return fmt.Errorf("does not implemented")
 	case strings.Contains(pr, "machine"):
 		netLabels := make([]rioruntime.Network, 0)
-		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
 		if err != nil {
 			return err
 		}

@@ -137,7 +137,7 @@ func (tc *testCase) getAccount() *corev1.Account {
 		FirstName: "Rio",
 		LastName:  "corp",
 		Token:     "23456rfghj4567gbcnjd",
-		ApiKeys:   "4567fghjtyui",
+		ApiKey:   "4567fghjtyui",
 	}
 }
 

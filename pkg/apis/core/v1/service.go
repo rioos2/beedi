@@ -17,7 +17,7 @@ func (sc *Service) RemoveOldCondition(serCond ServiceConditionType) {
 }
 
 func (sc *Service) CpuShares() int64 {
-	cpu := sc.Spec.Selector["rio.digital/loadbalancer.cpu"]
+	cpu := sc.Spec.Selector["rioos_sh/loadbalancer.cpu"]
 	if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
 		return i
 	}
@@ -25,7 +25,7 @@ func (sc *Service) CpuShares() int64 {
 }
 
 func (sc *Service) ProvisionerType() string {
-	return sc.Spec.Selector["rio.digital/loadbalancer.imagein"]
+	return sc.Spec.Selector["rioos_sh/loadbalancer.imagein"]
 }
 
 func (sc *Service) ImageName() string {

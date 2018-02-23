@@ -2799,6 +2799,7 @@ type Service struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
+	UID string `json:"id,omitempty"`
 	metav1.TypeMeta
 	// +optional
 	metav1.ObjectMeta
@@ -3796,15 +3797,15 @@ const (
 	// SecretTypeServiceAccountToken contains a token that identifies a service account to the API
 	//
 	// Required fields:
-	// - Secret.Annotations["rio.digital/service-account.name"] - the name of the ServiceAccount the token identifies
-	// - Secret.Annotations["rio.digital/service-account.uid"] - the UID of the ServiceAccount the token identifies
+	// - Secret.Annotations["rioos_sh/service-account.name"] - the name of the ServiceAccount the token identifies
+	// - Secret.Annotations["rioos_sh/service-account.uid"] - the UID of the ServiceAccount the token identifies
 	// - Secret.Data["token"] - a token that identifies the service account to the API
-	SecretTypeServiceAccountToken SecretType = "rio.digital/service-account-token"
+	SecretTypeServiceAccountToken SecretType = "rioos_sh/service-account-token"
 
 	// ServiceAccountNameKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
-	ServiceAccountNameKey = "rio.digital/service-account.name"
+	ServiceAccountNameKey = "rioos_sh/service-account.name"
 	// ServiceAccountUIDKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
-	ServiceAccountUIDKey = "rio.digital/service-account.uid"
+	ServiceAccountUIDKey = "rioos_sh/service-account.uid"
 	// ServiceAccountTokenKey is the key of the required data for SecretTypeServiceAccountToken secrets
 	ServiceAccountTokenKey = "token"
 	// ServiceAccountRioconfigKey is the key of the optional kubeconfig data for SecretTypeServiceAccountToken secrets
@@ -3837,7 +3838,7 @@ const (
 	// Required at least one of fields:
 	// - Secret.Data["username"] - username used for authentication
 	// - Secret.Data["password"] - password or token needed for authentication
-	SecretTypeBasicAuth SecretType = "rio.digital/basic-auth"
+	SecretTypeBasicAuth SecretType = "rioos_sh/basic-auth"
 
 	// BasicAuthUsernameKey is the key of the username for SecretTypeBasicAuth secrets
 	BasicAuthUsernameKey = "username"
@@ -3848,7 +3849,7 @@ const (
 	//
 	// Required field:
 	// - Secret.Data["ssh-privatekey"] - private SSH key needed for authentication
-	SecretTypeSSHAuth SecretType = "rio.digital/ssh-auth"
+	SecretTypeSSHAuth SecretType = "rioos_sh/ssh-auth"
 
 	// SSHAuthPrivateKey is the key of the required SSH private key for SecretTypeSSHAuth secrets
 	SSHAuthPrivateKey = "ssh-privatekey"
@@ -3861,7 +3862,7 @@ const (
 	// - Secret.Data["tls.key"] - TLS private key.
 	//   Secret.Data["tls.crt"] - TLS certificate.
 	// TODO: Consider supporting different formats, specifying CA/destinationCA.
-	SecretTypeTLS SecretType = "rio.digital/tls"
+	SecretTypeTLS SecretType = "rioos_sh/tls"
 
 	// TLSCertKey is the key for tls certificates in a TLS secret.
 	TLSCertKey = "tls.crt"
