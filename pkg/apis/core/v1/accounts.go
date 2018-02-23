@@ -27,7 +27,7 @@ type Account struct {
 
 	Roles []string `json:"rolls"`
 
-	ApiKeys string `json:"api_key"`
+	ApiKey string `json:"api_key"`
 
 	Flags int `json:"flags"`
 
