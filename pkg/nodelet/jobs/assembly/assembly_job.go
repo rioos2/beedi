@@ -94,7 +94,7 @@ type AssemblyJob struct {
 
 	eventRecorder record.EventRecorder
 
-	globalGulpConf string
+	globalGlupSecret string
 }
 
 func NewAssemblyJob(
@@ -120,7 +120,7 @@ func NewAssemblyJob(
 		bridgeMgr:      bridgeMgr,
 		processQueue:   make(map[string]v1.ActionType, 0),
 		instanceIDs:    make(map[string]string, 0),
-		globalGulpConf: secretName,
+		globalGlupSecret: secretName,
 		eventRecorder:  eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
 	}
 

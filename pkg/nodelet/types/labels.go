@@ -9,8 +9,8 @@ const (
 	RioosContainerNameLabel      = "io.rioos.container.name"
 	RioosAssemblyFactoryUIDLabel = "io.rioos.assemblyfactory.uid"
 
-	RioosAssemblyUID            = "ASSEMBLY_ID"
-	RioosAssemblyName           = "ASSEMBLY_NAME"
+	RioosAssemblyUID            = "RIOOS_SH_ASSEMBLY_ID"
+	RioosAssemblyName           = "RIOOS_SH_ASSEMBLY"
 	RioosAssemblyNamespace      = "ASSEMBLY_ORIGIN"
 	RioosNetworkDNS             = "_DNS"
 	RioosHostName               = "SET_HOSTNAME"
