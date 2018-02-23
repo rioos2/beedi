@@ -165,7 +165,7 @@ func NewRequest(client HTTPClient, baseURL *url.URL, verb string, backoff Backof
 
 	//For user account authentication
 	if len(c.UserAccountEmail) > 0 {
-		r.SetHeader("X-AUTH-RIOOS-EMAIL", c.UserAccountEmail)
+		r.SetHeader("X-AUTH-RIOOS-USER-ACCOUNT-EMAIL", c.UserAccountEmail)
 	}
 
 	return r
