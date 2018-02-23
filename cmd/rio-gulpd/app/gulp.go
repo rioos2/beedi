@@ -410,15 +410,18 @@ func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, 
 	}
 
 	userAccount := clientv1.Account{
-		Email:   rioConfig.UserAccountEmail,
-		ApiKeys: rioConfig.Password,
+		Email:  rioConfig.UserAccountEmail,
+		ApiKey: rioConfig.Password,
 	}
 
-	token, token_err := useraccount.JWTTokenGenerator(secret.PrivateKey()).GenerateToken(userAccount, secret)
+	key, key_err := useraccount.ParsePrivateKey(secret.PrivateKey())
+	if key_err != nil {
+		return ControllerContext{}, err
+	}
+	token, token_err := useraccount.JWTTokenGenerator(key).GenerateToken(userAccount, secret)
 	if token_err != nil {
 		return ControllerContext{}, err
 	}
-
 	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, token)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
@@ -442,11 +445,11 @@ func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, 
 func StartControllers(ctx ControllerContext, controllers map[string]InitFunc) error {
 
 	for controllerName, initFn := range controllers {
-		if !ctx.IsControllerEnabled(controllerName) {
+		/*if !ctx.IsControllerEnabled(controllerName) {
 			glog.Warningf("%q is disabled", controllerName)
 			continue
 		}
-
+		*/
 		time.Sleep(wait.Jitter(ctx.Options.ControllerStartInterval.Duration, ControllerStartJitter))
 
 		glog.V(1).Infof("Starting %q", controllerName)
