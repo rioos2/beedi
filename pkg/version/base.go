@@ -2,6 +2,8 @@
 
 package version
 
+import "time"
+
 // Base version information.
 //
 // This is the fallback data used when version information from git is not
@@ -44,9 +46,12 @@ var (
 	buildDate string = "1970-01-01T00:00:00Z" // build date in ISO8601 format, output of $(date -u +'%Y-%m-%dT%H:%M:%SZ')
 )
 
-func Set(version, pkg, commit, date string) {
+func init() {
+	setBuildDate()
+}
+
+func Set(version, pkg, commit string) {
 	setGitCommit(commit)
-	setBuildDate(date)
 	setVersion(version, pkg)
 }
 
@@ -62,6 +67,6 @@ func setGitCommit(commit string) {
 	gitCommit = commit
 }
 
-func setBuildDate(date string) {
-	buildDate = date
+func setBuildDate() {
+	buildDate = time.Now().UTC().String()
 }

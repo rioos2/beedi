@@ -1,7 +1,6 @@
 package v1
 
 const (
-	DefaultAPIVersion      = "v1"
 	RioosSecreteTrustedKey = "trusted_key"
 	RioosRSAPublicKey      = "rsa_pub"
 	RioosRSAPrivateKey     = "rsa_pri"

@@ -33,7 +33,7 @@ func main() {
 		s.APIServer = clientcmd.GetDefaultAPIServer()
 	}
 
-	vers.Set(version, pkg, commit, date)
+	vers.Set(version, pkg, commit)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
 	if err := app.Run(s); err != nil {

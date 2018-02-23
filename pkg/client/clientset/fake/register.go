@@ -9,7 +9,6 @@ import (
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	//	autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
-	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
@@ -64,7 +63,6 @@ func AddToScheme(scheme *runtime.Scheme) {
 	rbacv1beta1.AddToScheme(scheme)
 	settingsv1alpha1.AddToScheme(scheme)
 	storagev1.AddToScheme(scheme)
-	buildv1.AddToScheme(scheme)
 	jobv1.AddToScheme(scheme)
 	dcv1.AddToScheme(scheme)
 }
