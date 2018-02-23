@@ -64,11 +64,11 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	}
 
 	labels[riotypes.RioosAssemblyName] = assembly.Name
-	labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name
-	labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
 
+	// labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
+	// labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
 	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId()
 
 	for k, v := range assembly.Labels {

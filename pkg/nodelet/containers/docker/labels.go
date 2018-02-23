@@ -67,7 +67,7 @@ func newAssemblyLabels(assembly *v1.Assembly) map[string]string {
 		labels[k] = v
 	}
 
-	labels[types.RioosAssemblyNameLabel] = assembly.Name
+	labels[types.RioosAssemblyNameLabel] = assembly.Id
 	labels[types.RioosAssemblyNamespaceLabel] = assembly.Namespace
 	labels[types.RioosAssemblyUIDLabel] = string(assembly.UID)
 

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	docker "github.com/fsouza/go-dockerclient"
+	// docker "github.com/fsouza/go-dockerclient"
 
 	"github.com/golang/glog"
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
@@ -53,7 +53,7 @@ type BuildJob struct {
 	nodeIP string
 
 	sourceSecretDir string
-	dockerClient    *docker.Client
+	dockerClient    *string //*docker.Client
 	dockerEndpoint  string
 
 	buildsClient buildclientv1.BuildInterface
@@ -66,7 +66,7 @@ type BuildJob struct {
 
 func NewBuildJob(
 	aranClient clientset.Interface,
-	dockerClient *docker.Client,
+	dockerClient *string, //*docker.Client,
 	dockerEndpoint string,
 	sourceSecretDir string,
 ) jobs.JobInterface {
