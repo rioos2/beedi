@@ -19,7 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 )
 
-// Based on: https://gitlab.com/rioos/beedi/blob/master/pkg/api/compatibility_test.go
+// Based on: https://github.com/openshift/origin/blob/master/pkg/api/compatibility_test.go
 //
 // TestCompatibility reencodes the input using the codec for the given
 // version and checks for the presence of the expected keys and absent

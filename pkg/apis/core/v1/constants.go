@@ -1,7 +1,6 @@
 package v1
 
 const (
-	DefaultAPIVersion      = "v1"
 	RioosSecreteTrustedKey = "trusted_key"
 	RioosRSAPublicKey      = "rsa_pub"
 	RioosRSAPrivateKey     = "rsa_pri"
@@ -22,7 +21,7 @@ const (
 	RioosDistroDiskDriver      = "rioos_sh_disk_dirver"
 	USER_EMAIL                 = "RIOOS_SH_EMAIL"
 	USER_PASSWORD              = "RIOOS_SH_PASSWORD"
-	USER_SECRET                = "AGENT_SECRET"
+	USER_SECRET                = "RIOOS_SH_AGENT_SECRET"
 	SYNCJOBANNOTATIONS         = "rioos_sh_syncjob"
 
 	//AssemblyFailure some standard reasons

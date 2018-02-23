@@ -13,7 +13,6 @@ import (
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	// networking "gitlab.com/rioos/beedi/pkg/client/informers/networking"
 	// "github.com/golang/glog"
-	build "gitlab.com/rioos/beedi/pkg/client/informers/build"
 	dc "gitlab.com/rioos/beedi/pkg/client/informers/datacenter"
 	job "gitlab.com/rioos/beedi/pkg/client/informers/job"
 	policy "gitlab.com/rioos/beedi/pkg/client/informers/policy"
@@ -117,7 +116,6 @@ type SharedInformerFactory interface {
 	Rbac() rbac.Interface
 	Settings() settings.Interface
 	Storage() storage.Interface
-	Build() build.Interface
 	Datacenter() dc.Interface
 	Job() job.Interface
 }
@@ -164,10 +162,6 @@ func (f *sharedInformerFactory) Settings() settings.Interface {
 
 func (f *sharedInformerFactory) Storage() storage.Interface {
 	return storage.New(f)
-}
-
-func (f *sharedInformerFactory) Build() build.Interface {
-	return build.New(f)
 }
 
 func (f *sharedInformerFactory) Job() job.Interface {

@@ -10,7 +10,6 @@ import (
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
-	buildv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dc "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
@@ -69,8 +68,6 @@ type Interface interface {
 	// Deprecated: please explicitly pick a version if possible.
 	Storage() storagev1.StorageV1Interface
 
-	BuildV1() buildv1.BuildV1Interface
-
 	JobV1() jobv1.JobV1Interface
 
 	DatacenterV1() dc.DatacenterV1Interface
@@ -94,7 +91,6 @@ type Clientset struct {
 	*rbacv1beta1.RbacV1beta1Client
 	*settingsv1alpha1.SettingsV1alpha1Client
 	*storagev1.StorageV1Client
-	*buildv1.BuildV1Client
 	*jobv1.JobV1Client
 	*dc.DatacenterV1Client
 }
@@ -297,14 +293,6 @@ func (c *Clientset) StorageV1() storagev1.StorageV1Interface {
 	return c.StorageV1Client
 }
 
-// BuildV1 retrieves the BuildV1Client
-func (c *Clientset) BuildV1() buildv1.BuildV1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.BuildV1Client
-}
-
 // Deprecated: Storage retrieves the default version of StorageClient.
 // Please explicitly pick a version.
 func (c *Clientset) Storage() storagev1.StorageV1Interface {
@@ -401,11 +389,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.BuildV1Client, err = buildv1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
-
 	cs.DatacenterV1Client, err = dc.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -439,7 +422,6 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.RbacV1beta1Client = rbacv1beta1.NewForConfigOrDie(c)
 	cs.SettingsV1alpha1Client = settingsv1alpha1.NewForConfigOrDie(c)
 	cs.StorageV1Client = storagev1.NewForConfigOrDie(c)
-	cs.BuildV1Client = buildv1.NewForConfigOrDie(c)
 	cs.JobV1Client = jobv1.NewForConfigOrDie(c)
 	cs.DatacenterV1Client = dc.NewForConfigOrDie(c)
 
@@ -463,7 +445,6 @@ func New(c rest.Interface) *Clientset {
 	cs.RbacV1beta1Client = rbacv1beta1.New(c)
 	cs.SettingsV1alpha1Client = settingsv1alpha1.New(c)
 	cs.StorageV1Client = storagev1.New(c)
-	cs.BuildV1Client = buildv1.New(c)
 	cs.JobV1Client = jobv1.New(c)
 	cs.DatacenterV1Client = dc.New(c)
 
