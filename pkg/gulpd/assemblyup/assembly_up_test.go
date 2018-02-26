@@ -17,6 +17,7 @@ import (
 	"testing"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"fmt"
 )
 
 const (
@@ -61,6 +62,13 @@ func TestSyncAssemblyUp(t *testing.T) {
 		assert.Equal(t, corev1.AssemblyRunning, obj.Status.Phase, "the Assembly status phase should be as expected")
 		return true, obj, nil
 	})
+	tc.testClient.AddReactor("create", "audits", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		tc.Lock()
+		defer tc.Unlock()
+		obj := action.(core.CreateAction).GetObject().(*corev1.Event)
+		return true, obj, nil
+	})
+
 
 	acc.syncAssemblyUp(id)
 	actions := tc.testClient.Actions()
