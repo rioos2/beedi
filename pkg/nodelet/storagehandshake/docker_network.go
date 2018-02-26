@@ -4,8 +4,8 @@ package storagehandshake
 
 import (
 	"fmt"
-	dockertypes "github.com/docker/engine-api/types"
-	dockernetwork "github.com/docker/engine-api/types/network"
+	dockertypes "github.com/docker/docker/api/types"
+	dockernetwork "github.com/docker/docker/api/types/network"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
@@ -80,7 +80,7 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv
 			EnableIPv6:     false,
 			Options:        map[string]string{},
 			Labels:         map[string]string{},
-			IPAM: dockernetwork.IPAM{
+			IPAM: &dockernetwork.IPAM{
 				Config: []dockernetwork.IPAMConfig{
 					{
 						Subnet:     network.SubnetIP,

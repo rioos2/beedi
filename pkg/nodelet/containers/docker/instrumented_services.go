@@ -81,7 +81,7 @@ func (in instrumentedRuntimeService) StartContainer(containerID string) error {
 	return err
 }
 
-func (in instrumentedRuntimeService) StopContainer(containerID string, timeout int64) error {
+func (in instrumentedRuntimeService) StopContainer(containerID string, timeout time.Duration) error {
 	const operation = "stop_container"
 	defer recordOperation(operation, time.Now())
 

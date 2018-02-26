@@ -1,6 +1,6 @@
 // Copyright 2015 Google Inc. All Rights Reserved.
 //
-// 
+// Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
@@ -72,7 +72,7 @@ func NewPrometheusCollector(collectorName string, configFile []byte, metricCount
 	}
 
 	if metricCountLimit < 0 {
-		return nil, fmt.Errorf("Metric count limit must be greater than 0")
+		return nil, fmt.Errorf("Metric count limit must be greater than or equal to 0")
 	}
 
 	var metricsSet map[string]bool

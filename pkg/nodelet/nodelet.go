@@ -1266,6 +1266,7 @@ func (kl *Nodelet) initializeRuntimeDependentModules() {
 	if err := kl.cadvisor.Start(); err != nil {
 		// Fail nodelet and rely on the babysitter to retry starting nodelet.
 		// TODO(random-liu): Add backoff logic in the babysitter
+
 		glog.Fatalf("Failed to start cAdvisor %v", err)
 	}
 	// eviction manager must start after cadvisor because it needs to know if the container runtime has a dedicated imagefs
@@ -1301,7 +1302,7 @@ func (kl *Nodelet) Run() {
 	}
 	// go wait.Until(kl.syncNetworkStatus, 30*time.Second, wait.NeverStop)
 	//
-	// go wait.Until(kl.updateRuntimeUp, 5*time.Second, wait.NeverStop)
+	go wait.Until(kl.updateRuntimeUp, 5*time.Second, wait.NeverStop)
 	//
 	// // Start loop to sync iptables util rules
 	// if kl.makeIPTablesUtilChains {
@@ -1500,7 +1501,7 @@ func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 // and returns an error if the status check fails.  If the status check is OK,
 // update the container runtime uptime in the nodelet runtimeState.
 func (kl *Nodelet) updateRuntimeUp() {
-	s := &rioruntime.RuntimeStatus{}
+	//s := &rioruntime.RuntimeStatus{}
 	// s, err := kl.runtimes[rioruntime.CONTAINER].Status()
 	// if err != nil {
 	// 	glog.Errorf("Container runtime sanity check failed: %v", err)
@@ -1508,7 +1509,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 	// }
 	// rkt uses the legacy, non-CRI integration. Don't check the runtime
 	// conditions for it.
-	if kl.nodeletConfiguration.ContainerRuntime != nodetypes.RktContainerRuntime {
+	/*if kl.nodeletConfiguration.ContainerRuntime != nodetypes.RktContainerRuntime {
 		if s == nil {
 			glog.Errorf("Container runtime status is nil")
 			return
@@ -1534,7 +1535,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 			glog.Errorf("Container runtime not ready: %v", runtimeReady)
 			return
 		}
-	}
+	}*/
 	kl.oneTimeInitializer.Do(kl.initializeRuntimeDependentModules)
 	kl.runtimeState.setRuntimeSync(kl.clock.Now())
 }

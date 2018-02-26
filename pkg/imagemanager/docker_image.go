@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	// corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	dockertypes "github.com/docker/engine-api/types"
+	dockertypes "github.com/docker/docker/api/types"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )
 

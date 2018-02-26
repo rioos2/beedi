@@ -10,6 +10,13 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
+const (
+	// Default namespace prefix.
+	ResourceDefaultNamespacePrefix = "rioos_sh/"
+	// Name prefix for huge page resources (alpha).
+	ResourceHugePagesPrefix = "hugepages-"
+)
+
 type ObjectMeta struct {
 	Name string `json:"name,omitempty" protobuf:"bytes,1,opt,name=name"`
 
@@ -3889,7 +3896,7 @@ type LoadBalancerDetails struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
-	Id string `json:"id"`
+	UID string `json:"id,omitempty"`
 
 	metav1.TypeMeta `json:"type_meta"`
 

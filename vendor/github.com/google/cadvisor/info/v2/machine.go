@@ -1,6 +1,6 @@
 // Copyright 2015 Google Inc. All Rights Reserved.
 //
-// 
+// Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
@@ -51,6 +51,9 @@ type Attributes struct {
 
 	// The system uuid
 	SystemUUID string `json:"system_uuid"`
+
+	// HugePages on this machine.
+	HugePages []v1.HugePagesInfo `json:"hugepages"`
 
 	// Filesystems on this machine.
 	Filesystems []v1.FsInfo `json:"filesystems"`

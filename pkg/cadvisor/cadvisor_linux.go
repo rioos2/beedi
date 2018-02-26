@@ -84,13 +84,11 @@ func containerLabels(c *cadvisorapi.ContainerInfo) map[string]string {
 // New creates a cAdvisor and exports its API on the specified port if port > 0.
 func New(address string, port uint, runtime string, rootPath string) (Interface, error) {
 	sysFs := sysfs.NewRealSysFs()
-
 	// Create and start the cAdvisor container manager.
 	m, err := manager.New(memory.New(statsCacheDuration, nil), sysFs, maxHousekeepingInterval, allowDynamicHousekeeping, cadvisormetrics.MetricSet{cadvisormetrics.NetworkTcpUsageMetrics: struct{}{}}, http.DefaultClient)
 	if err != nil {
 		return nil, err
 	}
-
 	cadvisorClient := &cadvisorClient{
 		runtime:  runtime,
 		rootPath: rootPath,

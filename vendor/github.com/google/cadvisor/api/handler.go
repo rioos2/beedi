@@ -1,6 +1,6 @@
 // Copyright 2014 Google Inc. All Rights Reserved.
 //
-// 
+// Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
@@ -41,9 +41,9 @@ const (
 )
 
 func RegisterHandlers(mux httpmux.Mux, m manager.Manager) error {
-	api_versions := getApiVersions()
-	supportedApiVersions := make(map[string]ApiVersion, len(api_versions))
-	for _, v := range api_versions {
+	apiVersions := getApiVersions()
+	supportedApiVersions := make(map[string]ApiVersion, len(apiVersions))
+	for _, v := range apiVersions {
 		supportedApiVersions[v.Version()] = v
 	}
 
@@ -60,7 +60,7 @@ func RegisterHandlers(mux httpmux.Mux, m manager.Manager) error {
 var apiRegexp = regexp.MustCompile(`/api/([^/]+)/?([^/]+)?(.*)`)
 
 const (
-	api_version = iota + 1
+	apiVersion = iota + 1
 	apiRequestType
 	apiRequestArgs
 )
@@ -85,7 +85,7 @@ func handleRequest(supportedApiVersions map[string]ApiVersion, m manager.Manager
 			versions = append(versions, v)
 		}
 		sort.Strings(versions)
-		fmt.Fprintf(w, "Supported API versions: %s", strings.Join(versions, ","))
+		http.Error(w, fmt.Sprintf("Supported API versions: %s", strings.Join(versions, ",")), http.StatusBadRequest)
 		return nil
 	}
 
@@ -95,7 +95,7 @@ func handleRequest(supportedApiVersions map[string]ApiVersion, m manager.Manager
 	if len(requestElements) == 0 {
 		return fmt.Errorf("malformed request %q", request)
 	}
-	version := requestElements[api_version]
+	version := requestElements[apiVersion]
 	requestType := requestElements[apiRequestType]
 	requestArgs := strings.Split(requestElements[apiRequestArgs], "/")
 
@@ -109,7 +109,7 @@ func handleRequest(supportedApiVersions map[string]ApiVersion, m manager.Manager
 	if requestType == "" {
 		requestTypes := versionHandler.SupportedRequestTypes()
 		sort.Strings(requestTypes)
-		fmt.Fprintf(w, "Supported request types: %q", strings.Join(requestTypes, ","))
+		http.Error(w, fmt.Sprintf("Supported request types: %q", strings.Join(requestTypes, ",")), http.StatusBadRequest)
 		return nil
 	}
 

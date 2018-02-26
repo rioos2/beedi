@@ -1,7 +1,7 @@
 package libdocker
 
 import (
-	dockertypes "github.com/docker/engine-api/types"
+	dockertypes "github.com/docker/docker/api/types"
 )
 
 func (d *rioDockerClient) ListNetwork(options dockertypes.NetworkListOptions) ([]dockertypes.NetworkResource, error) {

@@ -278,7 +278,7 @@ func (r *FakeRuntimeService) StartContainer(containerID string) error {
 	return nil
 }
 
-func (r *FakeRuntimeService) StopContainer(containerID string, timeout int64) error {
+func (r *FakeRuntimeService) StopContainer(containerID string, timeout time.Duration) error {
 	r.Lock()
 	defer r.Unlock()
 

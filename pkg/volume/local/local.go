@@ -413,6 +413,16 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 	return dest, nil
 }
 
+func (n *localVolumeMounter) Resize(path, size string) (string, error) {
+	exe := exec.New()
+	size = strings.Replace(size, " ", "", -1)
+	if _, err := exe.Command("qemu-img", "resize", path, size).CombinedOutput(); err != nil {
+		glog.V(4).Infof("failed resize images %s %v", path, err)
+		return "", err
+	}
+	return path, nil
+}
+
 func (n *localVolumeMounter) Remove(source string) error {
 	fmt.Printf("remove source %s ", source)
 	return os.Remove(source)
@@ -486,7 +496,7 @@ func (n *localVolumeMounter) IsExist(sourceName string) error {
 	srcPath := n.getSourcePath(sourceName)
 	_, err := os.Stat(srcPath)
 	if os.IsNotExist(err) {
-		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, srcPath)
+		return fmt.Errorf("local storage (%s) doesn't have source file (%s)", n.poolId, srcPath)
 	}
 	return err
 }

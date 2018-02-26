@@ -17,11 +17,12 @@ import (
 
 	"github.com/golang/glog"
 
+	dockertypes "github.com/docker/docker/api/types"
+	dockercontainer "github.com/docker/docker/api/types/container"
+	dockerimagetypes "github.com/docker/docker/api/types/image"
+	dockerapi "github.com/docker/docker/client"
 	dockermessage "github.com/docker/docker/pkg/jsonmessage"
 	dockerstdcopy "github.com/docker/docker/pkg/stdcopy"
-	dockerapi "github.com/docker/engine-api/client"
-	dockertypes "github.com/docker/engine-api/types"
-	dockercontainer "github.com/docker/engine-api/types/container"
 	"golang.org/x/net/context"
 )
 
@@ -90,7 +91,7 @@ func newRioDockerClient(dockerClient *dockerapi.Client, requestTimeout, imagePul
 		glog.Warningf("Using empty version for docker client, this may sometimes cause compatibility issue.")
 	} else {
 		// Update client version with real api version.
-		dockerClient.UpdateClientVersion(v.APIVersion)
+		dockerClient.NegotiateAPIVersionPing(dockertypes.Ping{APIVersion: v.APIVersion})
 	}
 
 	return k
@@ -122,7 +123,7 @@ func (d *rioDockerClient) InspectContainer(id string) (*dockertypes.ContainerJSO
 	return &containerJSON, nil
 }
 
-func (d *rioDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfig) (*dockertypes.ContainerCreateResponse, error) {
+func (d *rioDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfig) (*dockercontainer.ContainerCreateCreatedBody, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	// we provide an explicit default shm size as to not depend on docker daemon.
@@ -144,7 +145,7 @@ func (d *rioDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfig
 func (d *rioDockerClient) StartContainer(id string) error {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
-	err := d.client.ContainerStart(ctx, id)
+	err := d.client.ContainerStart(ctx, id, dockertypes.ContainerStartOptions{})
 	if ctxErr := contextError(ctx); ctxErr != nil {
 		return ctxErr
 	}
@@ -152,10 +153,10 @@ func (d *rioDockerClient) StartContainer(id string) error {
 }
 
 // Stopping an already stopped container will not cause an error in engine-v1.
-func (d *rioDockerClient) StopContainer(id string, timeout int) error {
+func (d *rioDockerClient) StopContainer(id string, timeout time.Duration) error {
 	ctx, cancel := d.getCustomTimeoutContext(time.Duration(timeout) * time.Second)
 	defer cancel()
-	err := d.client.ContainerStop(ctx, id, timeout)
+	err := d.client.ContainerStop(ctx, id, &timeout)
 	if ctxErr := contextError(ctx); ctxErr != nil {
 		return ctxErr
 	}
@@ -175,7 +176,7 @@ func (d *rioDockerClient) RemoveContainer(id string, opts dockertypes.ContainerR
 func (d *rioDockerClient) inspectImageRaw(ref string) (*dockertypes.ImageInspect, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
-	resp, _, err := d.client.ImageInspectWithRaw(ctx, ref, true)
+	resp, _, err := d.client.ImageInspectWithRaw(ctx, ref)
 	if ctxErr := contextError(ctx); ctxErr != nil {
 		return nil, ctxErr
 	}
@@ -213,7 +214,7 @@ func (d *rioDockerClient) InspectImageByRef(imageRef string) (*dockertypes.Image
 	return resp, nil
 }
 
-func (d *rioDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, error) {
+func (d *rioDockerClient) ImageHistory(id string) ([]dockerimagetypes.HistoryResponseItem, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ImageHistory(ctx, id)
@@ -223,7 +224,7 @@ func (d *rioDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, e
 	return resp, err
 }
 
-func (d *rioDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dockertypes.Image, error) {
+func (d *rioDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dockertypes.ImageSummary, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	images, err := d.client.ImageList(ctx, opts)
@@ -391,7 +392,7 @@ func (d *rioDockerClient) LoadImage(input io.Reader, quiet bool) (dockertypes.Im
 	return resp, err
 }
 
-func (d *rioDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
+func (d *rioDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDeleteResponseItem, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ImageRemove(ctx, image, opts)
@@ -445,7 +446,7 @@ func (d *rioDockerClient) Info() (*dockertypes.Info, error) {
 }
 
 // TODO(random-liu): Add unit test for exec and attach functions, just like what go-dockerclient did.
-func (d *rioDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*dockertypes.ContainerExecCreateResponse, error) {
+func (d *rioDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*dockertypes.IDResponse, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ContainerExecCreate(ctx, id, opts)
@@ -509,7 +510,7 @@ func (d *rioDockerClient) AttachToContainer(id string, opts dockertypes.Containe
 	return d.holdHijackedConnection(sopts.RawTerminal, sopts.InputStream, sopts.OutputStream, sopts.ErrorStream, resp)
 }
 
-func (d *rioDockerClient) ResizeExecTTY(id string, height, width int) error {
+func (d *rioDockerClient) ResizeExecTTY(id string, height, width uint) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	return d.client.ContainerExecResize(ctx, id, dockertypes.ResizeOptions{
@@ -518,7 +519,7 @@ func (d *rioDockerClient) ResizeExecTTY(id string, height, width int) error {
 	})
 }
 
-func (d *rioDockerClient) ResizeContainerTTY(id string, height, width int) error {
+func (d *rioDockerClient) ResizeContainerTTY(id string, height, width uint) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	return d.client.ContainerResize(ctx, id, dockertypes.ResizeOptions{
@@ -530,7 +531,7 @@ func (d *rioDockerClient) ResizeContainerTTY(id string, height, width int) error
 func (d *rioDockerClient) UpdateContainerResources(id string, updateConfig dockercontainer.UpdateConfig) error {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
-	err := d.client.ContainerUpdate(ctx, id, updateConfig)
+	_, err := d.client.ContainerUpdate(ctx, id, updateConfig)
 	if ctxErr := contextError(ctx); ctxErr != nil {
 		return ctxErr
 	}

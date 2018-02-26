@@ -200,7 +200,7 @@ func (r *RemoteRuntimeService) StartContainer(containerID string) error {
 }
 
 // StopContainer stops a running container with a grace period (i.e., timeout).
-func (r *RemoteRuntimeService) StopContainer(containerID string, timeout int64) error {
+func (r *RemoteRuntimeService) StopContainer(containerID string, timeout time.Duration) error {
 	// Use timeout + default timeout (2 minutes) as timeout to leave extra time
 	// for SIGKILL container and request latency.
 	t := r.timeout + time.Duration(timeout)*time.Second
@@ -209,7 +209,7 @@ func (r *RemoteRuntimeService) StopContainer(containerID string, timeout int64) 
 
 	_, err := r.runtimeClient.StopContainer(ctx, &runtimeapi.StopContainerRequest{
 		ContainerId: containerID,
-		Timeout:     timeout,
+		Timeout:     int64(timeout),
 	})
 	if err != nil {
 		glog.Errorf("StopContainer %q from runtime service failed: %v", containerID, err)
