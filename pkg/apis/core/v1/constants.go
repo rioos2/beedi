@@ -2,8 +2,8 @@ package v1
 
 const (
 	RioosSecreteTrustedKey = "trusted_key"
-	RioosRSAPublicKey      = "rsa_pub"
-	RioosRSAPrivateKey     = "rsa_pri"
+	RioosRSAPublicKey      = "rioos_sh/ssh_pubkey"
+	RioosRSAPrivateKey     = "rioos_sh/ssh_privatekey"
 	RioOSSecurtyDefault    = "default"
 
 	CONTAINER_HOST_PORT        = "rioos_sh_host_port"
