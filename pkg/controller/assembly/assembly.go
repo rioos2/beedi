@@ -166,7 +166,6 @@ func (as *AssemblyController) syncAssembly(key string) error {
 		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
 	}
 	rsNeedsSync := as.expectations.SatisfiedExpectations(key)
-
 	if rsNeedsSync && assembly.DeletedAt != "" {
 		return as.syncStatusDeletion(assembly, key)
 	}
@@ -277,6 +276,7 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 			redeploy = true
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
+			glog.V(4).Infof("could not handle this error by the controller: report to admin")
 			// trigger admin report event
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
@@ -322,7 +322,6 @@ func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv
 }
 
 func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
-
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
 	return erro
 }
