@@ -54,7 +54,6 @@ type BuildJob struct {
 	sourceSecretDir string
 
 	// dockerClient    *docker.Client
-	dockerEndpoint string
 
 	dockerEndpoint string
 

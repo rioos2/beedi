@@ -18,6 +18,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
+	jobbuild "gitlab.com/rioos/beedi/pkg/nodelet/jobs/build"
 	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
@@ -198,6 +199,13 @@ func (ns *nodeServer) newJobWorkers() {
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
 		ns.nodeDeps.AranClient,
 		runtimes)
+	jobGroups[v1.BuildJob] = jobbuild.NewBuildJob(
+		ns.nodeDeps.AranClient,
+		// ns.dockerClient,
+		nil,
+		ns.server.DockerEndpoint,
+		ns.server.RootDirectory)
+
 	ns.jobGroups = jobGroups
 }
 

@@ -40,8 +40,13 @@ const (
 	BackupJob   JobGroupType = "backup"
 	SnapshotJob JobGroupType = "snapshot"
 	PlanJob     JobGroupType = "planfactory"
+	BuildJob    JobGroupType = "build"
 	UnknownJobs JobGroupType = "unknown"
 )
+
+// Nodelet job config update jobs to channel based on this list
+// we can able to add groups at runtime
+var SupportedGroups []JobGroupType = []JobGroupType{AssemblyJob, ServiceJob, BackupJob, SnapshotJob, PlanJob, BuildJob}
 
 type ActionType string
 
