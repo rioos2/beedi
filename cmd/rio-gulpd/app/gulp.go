@@ -41,6 +41,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
+	"gitlab.com/rioos/beedi/pkg/useraccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -134,7 +135,7 @@ func Run(s *options.CMServer) error {
 			Namespace:            "rioos-system",
 		}
 
-		ctx, err := CreateControllerContext(s, rioconfig, rootClientBuilder, clientBuilder, stop)
+		ctx, err := CreateControllerContext(s, rioconfig, *rioClient, rootClientBuilder, clientBuilder, stop)
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
 		}
@@ -387,10 +388,41 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 	return allResources, nil
 }
 
-func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
+func getAgentSecret(s *options.CMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
+	glog.V(1).Infof("---- Agent Secret id: %s", rioConfig.SecretName)
+
+	//versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
+	//sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
+
+	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, metav1.GetOptions{})
+	if err != nil {
+		return clientv1.Secret{}, err
+	}
+	return *secret, nil
+}
+
+func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, rioClient clientset.Clientset, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
 	glog.V(1).Infof("---- UserAccount email: %s", rioConfig.UserAccountEmail)
-	glog.V(1).Infof("---- UserAccount token: %s", rioConfig.BearerToken)
-	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, rioConfig.BearerToken)
+
+	secret, err := getAgentSecret(s, rioConfig, rioClient)
+	if err != nil {
+		return ControllerContext{}, err
+	}
+
+	userAccount := clientv1.Account{
+		Email:  rioConfig.UserAccountEmail,
+		ApiKey: rioConfig.Password,
+	}
+
+	key, key_err := useraccount.ParsePrivateKey(secret.PrivateKey())
+	if key_err != nil {
+		return ControllerContext{}, err
+	}
+	token, token_err := useraccount.JWTTokenGenerator(key).GenerateToken(userAccount, secret)
+	if token_err != nil {
+		return ControllerContext{}, err
+	}
+	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, token)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
 	availableResources, err := GetAvailableResources(rootClientBuilder)
@@ -413,11 +445,11 @@ func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, 
 func StartControllers(ctx ControllerContext, controllers map[string]InitFunc) error {
 
 	for controllerName, initFn := range controllers {
-		if !ctx.IsControllerEnabled(controllerName) {
+		/*if !ctx.IsControllerEnabled(controllerName) {
 			glog.Warningf("%q is disabled", controllerName)
 			continue
 		}
-
+		*/
 		time.Sleep(wait.Jitter(ctx.Options.ControllerStartInterval.Duration, ControllerStartJitter))
 
 		glog.V(1).Infof("Starting %q", controllerName)

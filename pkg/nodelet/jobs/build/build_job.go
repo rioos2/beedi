@@ -52,7 +52,10 @@ type BuildJob struct {
 	nodeIP string
 
 	sourceSecretDir string
+
 	// dockerClient    *docker.Client
+	dockerEndpoint string
+
 	dockerEndpoint string
 
 	buildsClient buildclientv1.BuildInterface

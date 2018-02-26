@@ -27,6 +27,7 @@ type JobInterface interface {
 	Get(name string, options meta_v1.GetOptions) (*v1.Job, error)
 	List(opts meta_v1.ListOptions) (*v1.JobList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
+	SyncJobCreate(*v1.Job, string) (*v1.Job, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Job, err error)
 	JobExpansion
 }
@@ -41,6 +42,19 @@ func newJobs(c *JobV1Client) *jobs {
 	return &jobs{
 		client: c.RESTClient(),
 	}
+}
+
+// Create takes the representation of a job and creates it.  Returns the server's representation of the job, and an error, if there is any.
+func (c *jobs) SyncJobCreate(job *v1.Job, serviceAccountName string) (result *v1.Job, err error) {
+	result = &v1.Job{}
+	err = c.client.Post().
+		Resource("serviceaccounts").
+		Name(serviceAccountName).
+		SubResource("jobs").
+		Body(job).
+		Do().
+		Into(result)
+	return
 }
 
 // Create takes the representation of a job and creates it.  Returns the server's representation of the job, and an error, if there is any.

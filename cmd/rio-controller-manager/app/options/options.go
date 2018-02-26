@@ -36,13 +36,13 @@ func NewCMServer() *CMServer {
 
 	s := CMServer{
 		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
-			Controllers:            []string{"*"},
-			Port:                   ports.ControllerManagerPort,
-			Address:                "0.0.0.0",
-			ConcurrentServiceSyncs: 1,
-			LookupCacheSizeForRC:   4096,
-			LookupCacheSizeForRS:   4096,
-			// ConcurrentRSSyncs:                               5,
+			Controllers:                                     []string{"*"},
+			Port:                                            ports.ControllerManagerPort,
+			Address:                                         "0.0.0.0",
+			ConcurrentServiceSyncs:                          1,
+			LookupCacheSizeForRC:                            4096,
+			LookupCacheSizeForRS:                            4096,
+			ConcurrentRSSyncs:                               1,
 			LookupCacheSizeForDaemonSet:                     1024,
 			ServiceSyncPeriod:                               metav1.Duration{Duration: 5 * time.Minute},
 			RouteReconciliationPeriod:                       metav1.Duration{Duration: 10 * time.Second},

@@ -1,7 +1,3 @@
-/*
-Copyright (c) 2018 Rio Advancement Inc.
-*/
-
 package v1
 
 import (
@@ -27,7 +23,7 @@ type Account struct {
 
 	Roles []string `json:"rolls"`
 
-	ApiKeys string `json:"api_key"`
+	ApiKey string `json:"api_key"`
 
 	Flags int `json:"flags"`
 

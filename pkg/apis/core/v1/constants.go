@@ -1,10 +1,9 @@
 package v1
 
 const (
-	DefaultAPIVersion      = "v1"
 	RioosSecreteTrustedKey = "trusted_key"
-	RioosRSAPublicKey      = "rsa_pub"
-	RioosRSAPrivateKey     = "rsa_pri"
+	RioosRSAPublicKey      = "rioos_sh/ssh_pubkey"
+	RioosRSAPrivateKey     = "rioos_sh/ssh_privatekey"
 	RioOSSecurtyDefault    = "default"
 
 	CONTAINER_HOST_PORT        = "rioos_sh_host_port"
@@ -20,8 +19,10 @@ const (
 	RioosAssemblyNode          = "rioos_sh_scheduled_node"
 	RioosAssemblyStorageType   = "rioos_sh_storage_type"
 	RioosDistroDiskDriver      = "rioos_sh_disk_dirver"
-	USER_EMAIL                 = "USER_EMAIL"
-	USER_SECRET                = "USER_SECRET"
+	USER_EMAIL                 = "RIOOS_SH_EMAIL"
+	USER_PASSWORD              = "RIOOS_SH_PASSWORD"
+	USER_SECRET                = "RIOOS_SH_AGENT_SECRET"
+	SYNCJOBANNOTATIONS         = "rioos_sh_syncjob"
 
 	//AssemblyFailure some standard reasons
 	NetworkFull        = "selected subnet full"
