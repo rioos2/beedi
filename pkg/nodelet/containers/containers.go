@@ -211,8 +211,7 @@ func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConf
 		return rioruntime.InstanceID{}, err
 	}
 	instanceId, err := provisioner.CreateContainer(containerConf)
-
-	return instanceId, nil
+	return instanceId, err
 }
 
 func (c *CEngineManager) getAssemblyFactory(id string) (*v1.AssemblyFactory, error) {

@@ -131,14 +131,14 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 func applyDefaultImageTag(image string) (string, error) {
 	named, err := dockerref.ParseNamed(image)
 	if err != nil {
-		return "", fmt.Errorf("couldn't parse image reference %q: %v", image, err)
+		return "", fmt.Errorf("Couldn't parse image reference %q: %v", image, err)
 	}
 	_, isTagged := named.(dockerref.Tagged)
 	_, isDigested := named.(dockerref.Digested)
 	if !isTagged && !isDigested {
 		named, err := dockerref.WithTag(named, parsers.DefaultImageTag)
 		if err != nil {
-			return "", fmt.Errorf("failed to apply default image tag %q: %v", image, err)
+			return "", fmt.Errorf("Failed to apply default image tag %q: %v", image, err)
 		}
 		image = named.String()
 	}

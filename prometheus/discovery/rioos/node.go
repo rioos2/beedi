@@ -50,7 +50,8 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	// Send full initial set of pod targets.
 	var initial []*config.TargetGroup
 	for _, o := range n.store.List() {
-		tg := n.buildNode(o.(*apiv1.Node))
+		tg := n.buildNode(o.(*apiv1.Node), n.metricPort)
+		// tg = n.buildNode(o.(*apiv1.Node), n.metricPort)
 		initial = append(initial, tg)
 	}
 	select {
@@ -75,7 +76,8 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				level.Error(n.logger).Log("msg", "converting to Node object failed", "err", err)
 				return
 			}
-			send(n.buildNode(node))
+			send(n.buildNode(node, n.metricPort))
+			// send(n.buildNode(node, n.metricPort))
 		},
 		DeleteFunc: func(o interface{}) {
 			eventCount.WithLabelValues("node", "delete").Inc()
@@ -95,7 +97,8 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				level.Error(n.logger).Log("msg", "converting to Node object failed", "err", err)
 				return
 			}
-			send(n.buildNode(node))
+			send(n.buildNode(node, n.metricPort))
+			// send(n.buildNode(node, n.containerPort))
 		},
 	})
 
@@ -148,7 +151,7 @@ func nodeLabels(n *apiv1.Node) model.LabelSet {
 	return ls
 }
 
-func (n *Node) buildNode(node *apiv1.Node) *config.TargetGroup {
+func (n *Node) buildNode(node *apiv1.Node, metricPort string) *config.TargetGroup {
 	tg := &config.TargetGroup{
 		Source: nodeSource(node),
 	}
