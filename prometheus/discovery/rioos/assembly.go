@@ -60,9 +60,9 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	// Send full initial set of assembly targets.
 	var initial []*config.TargetGroup
 	for _, o := range p.store.List() {
-		level.Info(debug).Log("rioos", "Skip other than machines assemblys")
 		as := o.(*apiv1.Assembly)
 		if !as.IsMachine() {
+			level.Info(debug).Log("rioos", "Skip other than machines assemblys")
 			continue
 		}
 		tg := p.buildAssembly(as)
