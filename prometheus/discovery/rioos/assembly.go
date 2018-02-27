@@ -60,7 +60,11 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	// Send full initial set of assembly targets.
 	var initial []*config.TargetGroup
 	for _, o := range p.store.List() {
-		tg := p.buildAssembly(o.(*apiv1.Assembly))
+		as := o.(*apiv1.Assembly)
+		if !as.IsMachine() {
+			continue
+		}
+		tg := p.buildAssembly(as)
 		initial = append(initial, tg)
 
 		level.Debug(p.logger).Log("msg", "initial assembly", "tg", fmt.Sprintf("%#v", tg))
@@ -87,7 +91,9 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
 				return
 			}
-			send(p.buildAssembly(assembly))
+			if assembly.IsMachine() {
+				send(p.buildAssembly(assembly))
+			}
 		},
 		DeleteFunc: func(o interface{}) {
 			eventCount.WithLabelValues("assembly", "delete").Inc()
