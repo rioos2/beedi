@@ -60,6 +60,7 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	// Send full initial set of assembly targets.
 	var initial []*config.TargetGroup
 	for _, o := range p.store.List() {
+		level.Info(debug).Log("rioos", "Skip other than machines assemblys")
 		as := o.(*apiv1.Assembly)
 		if !as.IsMachine() {
 			continue
@@ -91,6 +92,7 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
 				return
 			}
+			level.Info(debug).Log("rioos", "Proceed only on machines")
 			if assembly.IsMachine() {
 				send(p.buildAssembly(assembly))
 			}

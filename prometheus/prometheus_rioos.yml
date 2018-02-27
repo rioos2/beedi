@@ -38,11 +38,11 @@ scrape_configs:
     metric_port: '10254'
 
     tls_config:
-      ca_file: /home/rajesh/code/conf/config/server-ca.cert.pem
-      cert_file: /home/rajesh/code/conf/config/client-prometheus.cert.pem
-      key_file: /home/rajesh/code/conf/config/client-prometheus.key
+      ca_file: /var/lib/rioos/config/server-ca.cert.pem
+      cert_file: /var/lib/rioos/config/client-prometheus.cert.pem
+      key_file: /var/lib/rioos/config/client-prometheus.key
 
-    service-account-private-key-file: /home/rajesh/code/conf/config/service-account.key
+    service-account-private-key-file: /var/lib/rioos/config/service-account.key
 
 # scrape metrics from all machines of Rio/OS in a datacenter
 # port: 10252 - scrap metrics from all the machines deployed in Rio/OS
@@ -58,11 +58,11 @@ scrape_configs:
     metric_port: '10252'
 
     tls_config:
-      ca_file: /home/rajesh/code/conf/config/server-ca.cert.pem
-      cert_file: /home/rajesh/code/conf/config/client-prometheus.cert.pem
-      key_file: /home/rajesh/code/conf/config/client-prometheus.key
+      ca_file: /var/lib/rioos/config/server-ca.cert.pem
+      cert_file: /var/lib/rioos/config/client-prometheus.cert.pem
+      key_file: /var/lib/rioos/config/client-prometheus.key
 
-    service-account-private-key-file: /home/rajesh/code/conf/config/service-account.key
+    service-account-private-key-file: /var/lib/rioos/config/service-account.key
 
   relabel_configs:
   - source_labels: [__meta_rioos_assembly_id]
@@ -90,11 +90,11 @@ scrape_configs:
     metric_port: '10250'
 
     tls_config:
-      ca_file: /home/rajesh/code/conf/config/server-ca.cert.pem
-      cert_file: /home/rajesh/code/conf/config/client-prometheus.cert.pem
-      key_file: /home/rajesh/code/conf/config/client-prometheus.key
+      ca_file: /var/lib/rioos/config/server-ca.cert.pem
+      cert_file: /var/lib/rioos/config/client-prometheus.cert.pem
+      key_file: /var/lib/rioos/config/client-prometheus.key
 
-    service-account-private-key-file: /home/rajesh/code/conf/config/service-account.key
+    service-account-private-key-file: /var/lib/rioos/config/service-account.key
 
   relabel_configs:
   - source_labels: [__meta_rioos_node_name]

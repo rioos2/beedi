@@ -243,7 +243,7 @@ func ParseNamed(s string) (Named, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Container doesn't launched when conditon is not equal
+	// Rio/OS - Container doesn't launched when conditon is not equal
 	if named.String() == s {
 		return nil, ErrNameNotCanonical
 	}
