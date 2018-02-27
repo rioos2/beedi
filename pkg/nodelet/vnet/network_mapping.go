@@ -70,7 +70,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 						DNS:           network.DNS,
 						Bridge:        bridge.Name,
 						BridgeType:    bridge.Type,
-						Mac:					 sets.AddMac(),
+						Mac:					 sets.NewMacAddress(),
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,

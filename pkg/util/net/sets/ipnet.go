@@ -40,7 +40,7 @@ func (s IPNet) Delete(items ...*net.IPNet) {
 	}
 }
 
-func AddMac() string {
+func NewMacAddress() string {
 	// Reference: https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/5/html/Virtualization/sect-Virtualization-Tips_and_tricks-Generating_a_new_unique_MAC_address.html
 	mac := [6]byte{}
 	mac[0] = byte(52)
