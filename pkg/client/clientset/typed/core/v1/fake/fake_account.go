@@ -50,3 +50,14 @@ func (c *FakeAccounts) Get(name string, options meta_v1.GetOptions) (result *v1.
 	}
 	return obj.(*v1.Account), err
 }
+
+func (c *FakeAccounts) Authenticate(account *v1.Account) (*v1.Account, error) {
+	accountsResource.Resource ="authenticate"
+
+	obj, err := c.Fake.
+		Invokes(testing.NewRootUpdateAction(accountsResource, account), &v1.Account{})
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*v1.Account), err
+}
