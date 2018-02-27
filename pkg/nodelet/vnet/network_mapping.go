@@ -31,6 +31,7 @@ type NetworkMapping struct {
 	ContainerPort int32
 	Protocol      v1.Protocol
 	HostIP        string
+	Mac						string
 }
 
 // AssemblyNetworkMapping represents a assembly's network state and associated machine ip mappings
@@ -69,6 +70,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 						DNS:           network.DNS,
 						Bridge:        bridge.Name,
 						BridgeType:    bridge.Type,
+						Mac:					 genMac(),
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,
@@ -97,7 +99,7 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 	}
 
 	for i, network := range anm.NetworkMappings {
-		mac := genMac()
+
 		prefix_no := strconv.Itoa(i)
 		network := rioruntime.Network{
 			Id:          prefix_no,
@@ -106,7 +108,7 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 			NetworkType: network.NetworkType,
 			Netmask:     network.Netmask,
 			Gateway:     network.Gateway,
-			Mac:         mac,
+			Mac:         network.Mac,
 			BridgeType:  network.BridgeType,
 			DNS:         network.DNS,
 		}

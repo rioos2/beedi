@@ -33,6 +33,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMap
 			Name:            net.Name,
 			ProtocolVersion: net.NetworkType,
 			IP:              net.IP.String(),
+			MacAddress:			 net.Mac,
 		}
 		addresses = append(addresses, addr)
 	}

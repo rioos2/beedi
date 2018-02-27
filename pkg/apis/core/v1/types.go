@@ -184,6 +184,7 @@ type EndpointAddress struct {
 	// rioos components, like rio-proxy, are not IPv6 ready.
 	// TODO: This should allow hostname or IP, See #4447.
 	IP string `json:"ip"`
+	MacAddress string `json:"mac_address"`
 }
 
 // EndpointPort is a tuple that describes a single port.
