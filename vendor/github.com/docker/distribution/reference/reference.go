@@ -243,7 +243,7 @@ func ParseNamed(s string) (Named, error) {
 	if err != nil {
 		return nil, err
 	}
-	if named.String() != s {
+	if named.String() == s {
 		return nil, ErrNameNotCanonical
 	}
 	return named, nil

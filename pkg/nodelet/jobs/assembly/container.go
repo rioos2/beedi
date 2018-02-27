@@ -44,27 +44,27 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	instanceId, err := provisioner.CreateContainer(config)
 	if err != nil {
-		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
-		// return err
+		return err
 	} else {
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "assembly created successfully"
-		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
+		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
 	}
 	if instance_id != "" || len(config.Volumes) > 0 {
 		// update vmid assembly instance_id field
 		if err := aj.updateAssembly(assembly); err != nil {
-			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
+			glog.V(4).Infof("Failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
 		}
 	}
 
 	err = aj.updateAssemblyStatus(assembly, nil)
 	if err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
+		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
 	}
 
 	return err
