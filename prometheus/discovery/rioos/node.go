@@ -51,7 +51,6 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	var initial []*config.TargetGroup
 	for _, o := range n.store.List() {
 		tg := n.buildNode(o.(*apiv1.Node), n.metricPort)
-		// tg = n.buildNode(o.(*apiv1.Node), n.metricPort)
 		initial = append(initial, tg)
 	}
 	select {
@@ -77,7 +76,6 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				return
 			}
 			send(n.buildNode(node, n.metricPort))
-			// send(n.buildNode(node, n.metricPort))
 		},
 		DeleteFunc: func(o interface{}) {
 			eventCount.WithLabelValues("node", "delete").Inc()
@@ -98,7 +96,6 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				return
 			}
 			send(n.buildNode(node, n.metricPort))
-			// send(n.buildNode(node, n.containerPort))
 		},
 	})
 
