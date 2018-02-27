@@ -21,6 +21,17 @@ var jobsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resourc
 
 var jobsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Job"}
 
+func (c *FakeJobs) SyncJobCreate(job *v1.Job, serviceAccountName string) (result *v1.Job, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewRootCreateAction(jobsResource, job), &v1.Job{})
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*v1.Job), err
+	
+}
+
+
 func (c *FakeJobs) Create(job *v1.Job) (result *v1.Job, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewRootCreateAction(jobsResource, job), &v1.Job{})

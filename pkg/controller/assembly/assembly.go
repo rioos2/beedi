@@ -162,7 +162,6 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-
 	if assembly.Status.Phase == corev1.AssemblyDestroyed {
 		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
 	}
@@ -226,7 +225,7 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	var needToDeploy, needToschedule, needToreboot bool
 	if assembly.DeletedAt == "" {
-		needToDeploy, needToschedule, needToreboot = as.manageConditions(assembly.Status)
+		needToschedule, needToDeploy, needToreboot = as.manageConditions(assembly.Status)
 	}
 
 	if needToDeploy {
