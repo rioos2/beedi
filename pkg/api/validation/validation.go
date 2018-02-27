@@ -1968,7 +1968,7 @@ func validateContainers(containers []api.Container, volumes sets.String, fldPath
 			allNames.Insert(ctr.Name)
 		}
 		// TODO: do not validate leading and trailing whitespace to preserve backward compatibility.
-		// for example: https://github.com/openshift/origin/issues/14659 image = " " is special token in pod template
+		// for example: https://gitlab.com/rioos/beedi/issues/14659 image = " " is special token in pod template
 		// others may have done similar
 		if len(ctr.Image) == 0 {
 			allErrs = append(allErrs, field.Required(idxPath.Child("image"), ""))

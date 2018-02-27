@@ -25,7 +25,7 @@ import (
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 	// "gitlab.com/rioos/beedi/pkg/cmd/admin/policy"
 	// "gitlab.com/rioos/beedi/pkg/cmd/server/bootstrappolicy"
-	// imageapi "gitlab.com/rioos/beedi/pkg/build/image"
+	// imageapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 )
 

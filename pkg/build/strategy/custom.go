@@ -90,7 +90,7 @@ func (bs *CustomBuildStrategy) CreateBuildAssembly(build *buildapi.Build) (*v1.A
 					Name:  "custom-build",
 					Image: strategy.From.Name,
 					Env:   containerEnv,
-					// TODO: run unprivileged https://github.com/openshift/origin/issues/662
+					// TODO: run unprivileged https://gitlab.com/rioos/beedi/issues/662
 					SecurityContext: &v1.SecurityContext{
 						Privileged: &privileged,
 					},

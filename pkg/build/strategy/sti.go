@@ -12,8 +12,8 @@ import (
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	// buildutil "gitlab.com/rioos/beedi/pkg/build/util"
-	// "github.com/openshift/origin/pkg/security/apis/security"
-	// securityinternalversion "github.com/openshift/origin/pkg/security/generated/internalclientset/typed/security/internalversion"
+	// "gitlab.com/rioos/beedi/pkg/build/security/apis/security"
+	// securityinternalversion "gitlab.com/rioos/beedi/pkg/build/security/generated/internalclientset/typed/security/internalversion"
 )
 
 // SourceBuildStrategy creates STI(source to image) builds
@@ -84,7 +84,7 @@ func (bs *SourceBuildStrategy) CreateBuildAssembly(build *buildapi.Build) (*v1.A
 					Image:   bs.Image,
 					Command: []string{"openshift-sti-build"},
 					Env:     copyEnvVarSlice(containerEnv),
-					// TODO: run unprivileged https://github.com/openshift/origin/issues/662
+					// TODO: run unprivileged https://gitlab.com/rioos/beedi/issues/662
 					SecurityContext: &v1.SecurityContext{
 						Privileged: &privileged,
 					},
@@ -141,7 +141,7 @@ func (bs *SourceBuildStrategy) CreateBuildAssembly(build *buildapi.Build) (*v1.A
 			Image:   bs.Image,
 			Command: []string{"openshift-extract-image-content"},
 			Env:     copyEnvVarSlice(containerEnv),
-			// TODO: run unprivileged https://github.com/openshift/origin/issues/662
+			// TODO: run unprivileged https://gitlab.com/rioos/beedi/issues/662
 			SecurityContext: &v1.SecurityContext{
 				Privileged: &privileged,
 			},

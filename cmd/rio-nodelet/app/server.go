@@ -110,7 +110,9 @@ func Run(s *options.NodeletServer) error {
 		return fmt.Errorf("failed to initialize nodelet :  %v", err)
 	}
 
-	ns.newJobWorkers()
+	if err := ns.newJobWorkers(); err != nil {
+		return fmt.Errorf("failed to initialize nodelet :  %v", err)
+	}
 
 	done := make(chan struct{})
 
@@ -187,7 +189,7 @@ func (ns *nodeServer) startNodeletServe(nodeCfg *componentconfig.NodeletConfigur
 	}, 0, wait.NeverStop)
 }
 
-func (ns *nodeServer) newJobWorkers() {
+func (ns *nodeServer) newJobWorkers() error {
 	glog.V(4).Infof("initializing job workers .... ")
 	runtimes := ns.bootstrap.Runtimes()
 	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
@@ -199,14 +201,16 @@ func (ns *nodeServer) newJobWorkers() {
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
 		ns.nodeDeps.AranClient,
 		runtimes)
-	jobGroups[v1.BuildJob] = jobbuild.NewBuildJob(
+	buildWorker, err := jobbuild.NewBuildJob(
 		ns.nodeDeps.AranClient,
-		// ns.dockerClient,
-		nil,
 		ns.server.DockerEndpoint,
 		ns.server.RootDirectory)
-
+	if err != nil {
+		return err
+	}
+	jobGroups[v1.BuildJob] = buildWorker
 	ns.jobGroups = jobGroups
+	return nil
 }
 
 func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {

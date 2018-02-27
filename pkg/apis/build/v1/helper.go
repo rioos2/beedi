@@ -1,4 +1,8 @@
-package image
+/*
+Copyright (c) 2018 Rio Advancement Inc.
+*/
+
+package v1
 
 import (
 	"bytes"
@@ -63,15 +67,6 @@ var ErrInvalidReference = errors.New("reference tag is invalid")
 type RegistryHostnameRetriever interface {
 	InternalRegistryHostname() (string, bool)
 	ExternalRegistryHostname() (string, bool)
-}
-
-// DockerImageReference points to a Docker image.
-type DockerImageReference struct {
-	Registry  string
-	Namespace string
-	Name      string
-	Tag       string
-	ID        string
 }
 
 // DefaultRegistryHostnameRetriever is a default implementation of

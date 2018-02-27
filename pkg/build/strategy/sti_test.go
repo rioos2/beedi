@@ -15,11 +15,11 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 	clienttesting "k8s.io/client-go/testing"
 
-	"github.com/openshift/origin/pkg/security/apis/security"
-	securityinternalversion "github.com/openshift/origin/pkg/security/generated/internalclientset/typed/security/internalversion"
-	"github.com/openshift/origin/pkg/security/generated/internalclientset/typed/security/internalversion/fake"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	_ "gitlab.com/rioos/beedi/pkg/apis/build/v1/install"
+	"gitlab.com/rioos/beedi/pkg/build/security/apis/security"
+	securityinternalversion "gitlab.com/rioos/beedi/pkg/build/security/generated/internalclientset/typed/security/internalversion"
+	"gitlab.com/rioos/beedi/pkg/build/security/generated/internalclientset/typed/security/internalversion/fake"
 	"gitlab.com/rioos/beedi/pkg/build/util"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 )

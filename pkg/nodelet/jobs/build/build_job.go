@@ -6,18 +6,18 @@ import (
 	"fmt"
 	"time"
 
-	// docker "github.com/fsouza/go-dockerclient"
+	docker "github.com/fsouza/go-dockerclient"
 
 	"github.com/golang/glog"
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
+	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
+	builderclient "gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// builderclient "gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd"
-	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
@@ -45,7 +45,7 @@ type handlerFunc func(id string) error
 type BuildJob struct {
 	aranClient clientset.Interface
 
-	// runtimes map[string]builderclient.BuilderInterface
+	runtimes map[string]builderclient.BuilderInterface
 
 	nodeID string
 
@@ -53,7 +53,7 @@ type BuildJob struct {
 
 	sourceSecretDir string
 
-	// dockerClient    *docker.Client
+	dockerClient *docker.Client
 
 	dockerEndpoint string
 
@@ -67,34 +67,36 @@ type BuildJob struct {
 
 func NewBuildJob(
 	aranClient clientset.Interface,
-	dockerClient *string, // *docker.Client,
 	dockerEndpoint string,
 	sourceSecretDir string,
-) jobs.JobInterface {
+) (jobs.JobInterface, error) {
 	glog.V(4).Infof("initializing  build job controller")
 	buildsClient := aranClient.BuildV1().Builds()
+	dockerClient, err := docker.NewClient(dockerEndpoint)
+	if err != nil {
+		return nil, err
+	}
 	bj := &BuildJob{
 		queue:           buildJob,
 		sourceSecretDir: sourceSecretDir,
-		// dockerClient:    dockerClient,
-		dockerEndpoint: dockerEndpoint,
-		buildsClient:   buildsClient,
-		aranClient:     aranClient,
+		dockerClient:    dockerClient,
+		dockerEndpoint:  dockerEndpoint,
+		buildsClient:    buildsClient,
+		aranClient:      aranClient,
 	}
-	// bj.runtimes = map[string]builderclient.BuilderInterface{
-	// 	buildv1.DefaultBuilder: builderclient.NewDockerBuilder(sourceSecretDir,
-	// 		// dockerClient,
-	// 		nil,
-	// 		dockerEndpoint,
-	// 		buildsClient,
-	// 		aranClient),
-	// }
+	bj.runtimes = map[string]builderclient.BuilderInterface{
+		buildv1.DefaultBuilder: builderclient.NewDockerBuilder(sourceSecretDir,
+			bj.dockerClient,
+			dockerEndpoint,
+			buildsClient,
+			aranClient),
+	}
 	bj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionCreate: bj.handleNewBuild,
 		v1.ActionDelete: bj.handleDeleteBuild,
 	}
 
-	return bj
+	return bj, nil
 }
 
 // Run begins watching and syncing.
@@ -127,12 +129,12 @@ func (bj *BuildJob) SyncJob() {
 	}
 }
 
-// func (bj *BuildJob) FindPluginByType(builder string) (builderclient.BuilderInterface, error) {
-// 	if runtime, found := bj.runtimes[builder]; found {
-// 		return runtime, nil
-// 	}
-// 	return nil, fmt.Errorf("could not find %v builder server or not registers ", builder)
-// }
+func (bj *BuildJob) FindPluginByType(builder string) (builderclient.BuilderInterface, error) {
+	if runtime, found := bj.runtimes[builder]; found {
+		return runtime, nil
+	}
+	return nil, fmt.Errorf("could not find %v builder server or not registers ", builder)
+}
 
 func (bj *BuildJob) SetJob(jobs nodetypes.JobUpdate) {
 	glog.V(4).Infof("build job controller received %d jobs", len(jobs.Jobs))
@@ -157,20 +159,20 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 	glog.V(4).Infof("Build :%#v", build)
 	switch defaultBuilder {
 	case "docker":
-		// provisioner, err := bj.FindPluginByType(defaultBuilder)
-		// if err != nil {
-		// 	return err
-		// }
-		//
-		// err = provisioner.Build(build)
-		// if err != nil {
-		// 	build.Status.Phase = buildv1.BuildPhaseFailed
-		// 	build.Status.Reason = buildv1.StatusReasonDockerBuildFailed
-		// } else {
-		// 	build.Status.Phase = buildv1.BuildPhaseComplete
-		// 	cond.Status = buildv1.ConditionTrue
-		// }
-		// glog.V(4).Infof("container image created Successfully %v", build.Name)
+		provisioner, err := bj.FindPluginByType(defaultBuilder)
+		if err != nil {
+			return err
+		}
+
+		err = provisioner.Build(build)
+		if err != nil {
+			build.Status.Phase = buildv1.BuildPhaseFailed
+			build.Status.Reason = buildv1.StatusReasonDockerBuildFailed
+		} else {
+			build.Status.Phase = buildv1.BuildPhaseComplete
+			cond.Status = buildv1.ConditionTrue
+		}
+		glog.V(4).Infof("container image created Successfully %v", build.Name)
 		return fmt.Errorf("not yet implemented")
 	case "blockchain":
 		return fmt.Errorf("not yet implemented")

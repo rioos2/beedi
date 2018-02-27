@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"testing"
 
-	dockercontainer "github.com/docker/engine-api/types/container"
+	dockercontainer "github.com/docker/docker/api/types/container"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 )
