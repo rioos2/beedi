@@ -553,7 +553,7 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, config, assemblyIP)
 	if err != nil {
 		// startContainerResult.Fail(err, msg)
-		utilruntime.HandleError(fmt.Errorf("container start failed: %v", err))
+		utilruntime.HandleError(fmt.Errorf("Failed to start container: %v", err))
 		// continue
 	}
 

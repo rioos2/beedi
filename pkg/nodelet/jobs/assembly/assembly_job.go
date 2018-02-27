@@ -306,9 +306,9 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	}
 
 	assembly.Status.Phase = corev1.AssemblyInitializing
-	assembly.Status.Message = fmt.Sprintf("assembly initializing deployment process on node(%s)", aj.nodeID)
+	assembly.Status.Message = fmt.Sprintf("Assembly initializing deployment process on node(%s)", aj.nodeID)
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
+		glog.V(4).Infof("Failed to update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 	var err error
 	pr := assembly.ProvisionerType()
@@ -332,7 +332,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
+		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
 	}
 
 	return nil
