@@ -4,20 +4,20 @@ package assemblyup
 
 import (
 	"errors"
+	"fmt"
+	"github.com/golang/glog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"sync"
 	"testing"
-	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"fmt"
 )
 
 const (
@@ -38,8 +38,7 @@ func TestSyncAssemblyUp(t *testing.T) {
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(fakeClient.Core().RESTClient()).Events("")})
 
-
-	acc := AssemblyUpController{aranClient: fakeClient,eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "assembly-up"}),}
+	acc := AssemblyUpController{aranClient: fakeClient, eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "assembly-up"})}
 
 	tc.testClient.AddReactor("get", "account", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
@@ -68,7 +67,6 @@ func TestSyncAssemblyUp(t *testing.T) {
 		obj := action.(core.CreateAction).GetObject().(*corev1.Event)
 		return true, obj, nil
 	})
-
 
 	acc.syncAssemblyUp(id)
 	actions := tc.testClient.Actions()
@@ -122,7 +120,7 @@ func (tc *testCase) getAccount() *corev1.Account {
 		FirstName: "Rio",
 		LastName:  "corp",
 		Token:     "23456rfghj4567gbcnjd",
-		ApiKey:   "4567fghjtyui",
+		ApiKey:    "4567fghjtyui",
 	}
 }
 

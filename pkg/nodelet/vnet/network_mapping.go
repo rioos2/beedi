@@ -11,7 +11,6 @@ import (
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/net/sets"
-
 )
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
@@ -31,7 +30,7 @@ type NetworkMapping struct {
 	ContainerPort int32
 	Protocol      v1.Protocol
 	HostIP        string
-	Mac						string
+	Mac           string
 }
 
 // AssemblyNetworkMapping represents a assembly's network state and associated machine ip mappings
@@ -70,7 +69,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 						DNS:           network.DNS,
 						Bridge:        bridge.Name,
 						BridgeType:    bridge.Type,
-						Mac:					 sets.NewMacAddress(),
+						Mac:           sets.NewMacAddress(),
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,

@@ -183,7 +183,7 @@ type EndpointAddress struct {
 	// IPv6 is also accepted but not fully supported on all platforms. Also, certain
 	// rioos components, like rio-proxy, are not IPv6 ready.
 	// TODO: This should allow hostname or IP, See #4447.
-	IP string `json:"ip"`
+	IP         string `json:"ip"`
 	MacAddress string `json:"mac_address"`
 }
 

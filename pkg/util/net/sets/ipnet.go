@@ -3,11 +3,11 @@
 package sets
 
 import (
+	"fmt"
+	"math/rand"
 	"net"
 	"strings"
-	"math/rand"
 	"time"
-	"fmt"
 )
 
 type IPNet map[string]*net.IPNet

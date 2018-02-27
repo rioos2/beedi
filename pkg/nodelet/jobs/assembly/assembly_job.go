@@ -112,16 +112,16 @@ func NewAssemblyJob(
 	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
-		queue:          assemblyJob,
-		aranClient:     aranClient,
-		runtimes:       runtimes,
-		portMgr:        jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:        jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
-		bridgeMgr:      bridgeMgr,
-		processQueue:   make(map[string]v1.ActionType, 0),
-		instanceIDs:    make(map[string]string, 0),
+		queue:            assemblyJob,
+		aranClient:       aranClient,
+		runtimes:         runtimes,
+		portMgr:          jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
+		vnetMgr:          jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
+		bridgeMgr:        bridgeMgr,
+		processQueue:     make(map[string]v1.ActionType, 0),
+		instanceIDs:      make(map[string]string, 0),
 		globalGlupSecret: secretName,
-		eventRecorder:  eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
+		eventRecorder:    eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
