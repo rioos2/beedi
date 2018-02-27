@@ -3,15 +3,15 @@ package vnet
 
 import (
 	"fmt"
-	"math/rand"
 	"net"
 	"strconv"
-	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/util/net/sets"
+
 )
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
@@ -70,7 +70,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 						DNS:           network.DNS,
 						Bridge:        bridge.Name,
 						BridgeType:    bridge.Type,
-						Mac:					 genMac(),
+						Mac:					 sets.AddMac(),
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,
@@ -136,19 +136,4 @@ func bridgeName(m map[string]string) []string {
 		idx++
 	}
 	return v
-}
-
-func genMac() string {
-	// Reference: https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/5/html/Virtualization/sect-Virtualization-Tips_and_tricks-Generating_a_new_unique_MAC_address.html
-	mac := [6]byte{}
-	mac[0] = byte(52)
-	mac[1] = byte(54)
-	mac[2] = 0x3e
-
-	// Make sure we have a good seed right now, not sure it is the best way for that
-	rand.Seed(time.Now().UTC().UnixNano())
-	mac[3] = byte(rand.Intn(255))
-	mac[4] = byte(rand.Intn(255))
-	mac[5] = byte(rand.Intn(255))
-	return fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5])
 }
