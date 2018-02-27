@@ -185,7 +185,7 @@ func (c *FakeAssemblys) GetServices(serviceid string) (result *v1.AssemblyList, 
 				Spec: &v1.AssemblySpec{
 					Endpoints: v1.Endpoints{
 						Subsets: v1.EndpointSubset{
-							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.1.1.1", ProtocolVersion: "v4"}},
+							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.1.1.1", ProtocolVersion: "v4", MacAddress: "00:0a:95:9d:68:14"}},
 							EndpointPorts: []v1.EndpointPort{{Port: "8888", Protocol: "http"}},
 						},
 					},
@@ -196,7 +196,7 @@ func (c *FakeAssemblys) GetServices(serviceid string) (result *v1.AssemblyList, 
 				Spec: &v1.AssemblySpec{
 					Endpoints: v1.Endpoints{
 						Subsets: v1.EndpointSubset{
-							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:4", ProtocolVersion: "v6"}},
+							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:4", ProtocolVersion: "v6", MacAddress: "00:0a:95:9d:68:14"}},
 							EndpointPorts: []v1.EndpointPort{{Port: "1111", Protocol: "http"}},
 						},
 					},

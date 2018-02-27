@@ -160,7 +160,7 @@ func NewRequest(client HTTPClient, baseURL *url.URL, verb string, backoff Backof
 
 	//For serviceaccount authentication
 	if len(c.ServiceAccountName) > 0 {
-		r.SetHeader("X-AUTH-RIOOS-SERVICE-ACCOUNT-USERNAME", c.ServiceAccountName)
+		r.SetHeader("X-AUTH-RIOOS-SERVICE-ACCOUNT-NAME", c.ServiceAccountName)
 	}
 
 	//For user account authentication

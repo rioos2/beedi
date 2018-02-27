@@ -25,7 +25,7 @@ import (
 
 const (
 	// Interval of synchronizing plan status from apiserver
-	planSyncPeriod = 30 * time.Second
+	planSyncPeriod             = 30 * time.Second
 	BurstReplicpc              = 500
 	statusUpdateRetries        = 1
 	DefaultFreeStorageSizeInMB = 10240
