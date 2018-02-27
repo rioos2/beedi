@@ -3,12 +3,11 @@
 package types
 
 const (
-	RioosAssemblyNameLabel       = "io.rioos.assembly.name"
+	RioosAssemblyNameLabel       = "rioos_assembly_id"
 	RioosAssemblyNamespaceLabel  = "io.rioos.assembly.namespace"
 	RioosAssemblyUIDLabel        = "io.rioos.assembly.uid"
 	RioosContainerNameLabel      = "io.rioos.container.name"
-	RioosAssemblyFactoryUIDLabel = "io.rioos.assemblyfactory.uid"
-
+	RioosAssemblyFactoryUIDLabel = "rioos_assemblyfactory_id"
 	RioosAssemblyUID            = "RIOOS_SH_ASSEMBLY_ID"
 	RioosAssemblyName           = "RIOOS_SH_ASSEMBLY"
 	RioosAssemblyNamespace      = "ASSEMBLY_ORIGIN"

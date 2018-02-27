@@ -82,9 +82,10 @@ func newAssemblyAnnotations(assembly *v1.Assembly) map[string]string {
 // newContainerLabels creates container labels from v1.Container and v1.Assembly.
 func newContainerLabels(container *v1.Container, config *rioruntime.ContainerConfig) map[string]string {
 	labels := map[string]string{}
+	labels[types.RioosAssemblyFactoryUIDLabel] = config.AssemblyFactory.Id
 	labels[types.RioosAssemblyNameLabel] = config.Id
 	labels[types.RioosAssemblyNamespaceLabel] = config.Namespace
-	labels[types.RioosAssemblyUIDLabel] = config.Id // string(config.UID)
+	labels[types.RioosAssemblyUIDLabel] = config.Id
 	labels[types.RioosContainerNameLabel] = config.Name
 
 	return labels
