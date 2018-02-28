@@ -52,7 +52,7 @@ func (c *FakeAccounts) Get(name string, options meta_v1.GetOptions) (result *v1.
 }
 
 func (c *FakeAccounts) Authenticate(account *v1.Account) (*v1.Account, error) {
-	accountsResource.Resource ="authenticate"
+	accountsResource.Resource = "authenticate"
 
 	obj, err := c.Fake.
 		Invokes(testing.NewRootUpdateAction(accountsResource, account), &v1.Account{})

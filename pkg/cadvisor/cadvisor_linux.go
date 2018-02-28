@@ -62,8 +62,6 @@ func init() {
 }
 
 func containerLabels(c *cadvisorapi.ContainerInfo) map[string]string {
-	fmt.Println("++++++++++++++++++++++++++++function+++++++++++++++++++++++++++++++++++++")
-	fmt.Printf("%#v", c)
 	set := map[string]string{metrics.LabelID: c.Name}
 	if len(c.Aliases) > 0 {
 		set[metrics.LabelName] = c.Aliases[0]

@@ -129,7 +129,7 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 	if assembly.Spec == nil {
 		return nil, fmt.Errorf("assembly endpoints empty")
 	}
-	netList, err := vn.getNetworks(assembly.Spec.Endpoints.Subsets)
+	netList, macMap, err := vn.getNetworks(assembly.Spec.Endpoints.Subsets)
 	if err != nil {
 		return nil, err
 	}
@@ -142,6 +142,7 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 			Gateway:       network.Gateway,
 			NetworkType:   network.NetworkType,
 			DNS:           network.DNS,
+			Mac:           macMap[ip],
 			// Bridge:          bridge.Name,
 			// BridgeType:      bridge.Type,
 			// InterfaceTarget: bridge.NextInterface(),
@@ -163,18 +164,20 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 	}, nil
 }
 
-func (v *VirtualNetworks) getNetworks(endpoints corev1.EndpointSubset) (map[string]*v1.Network, error) {
+func (v *VirtualNetworks) getNetworks(endpoints corev1.EndpointSubset) (map[string]*v1.Network, map[string]string, error) {
 	ns := make(map[string]*v1.Network, 0)
+	macAddress := make(map[string]string, 0)
 
 	for _, addr := range endpoints.Addresses {
 		if n := v.getNetwork(v.networks, addr.Name); n != nil {
 			ns[addr.IP] = n
+			macAddress[addr.IP] = addr.MacAddress
 		}
 	}
 	if len(ns) == 0 {
-		return ns, fmt.Errorf("no network available for assembly")
+		return ns, macAddress, fmt.Errorf("no network available for assembly")
 	}
-	return ns, nil
+	return ns, macAddress, nil
 }
 
 func (anm *VirtualNetworks) getNetwork(ns []*v1.Network, id string) *v1.Network {
