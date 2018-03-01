@@ -10,7 +10,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
+	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
@@ -79,8 +79,7 @@ type StorageHandshakeManager struct {
 
 // NewStorageHandshakeManager configures a replica set controller with the specified event recorder
 func NewStorageHandshakeManager(
-	sharedDCinformer cache.SharedIndexInformer,
-	datacenterLister dclisters.DatacenterLister,
+	sharedDCinformer dcinformers.DatacenterInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	statusUpdateFrequency time.Duration,
@@ -106,14 +105,14 @@ func NewStorageHandshakeManager(
 		return nil, fmt.Errorf("Could not initialize volume plugins for Datacenter Controller: %v", err)
 	}
 
-	sharedDCinformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+	sharedDCinformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    sp.enqueueDatacenter,
 		UpdateFunc: sp.updateDatacenter,
 		DeleteFunc: sp.enqueueDatacenter,
 	})
 
-	sp.datacenterLister = datacenterLister
-	sp.datacenterListerSynced = sharedDCinformer.HasSynced
+	sp.datacenterLister = sharedDCinformer.Lister()
+	sp.datacenterListerSynced = sharedDCinformer.Informer().HasSynced
 	sp.syncHandler = sp.syncDatacenterCompute
 	sp.apiGeneratedNodeId = nodeID
 	sp.dockerClient = dockerClient
@@ -263,9 +262,35 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 
 	if needToSkip == nil {
 		glog.V(4).Infof("node storage connection already ready (%s) ", key)
-		return nil
+		// return nil
+	}
+	ncond := v1.NodeCondition{
+		Type:   v1.NodeDockerNetworkReady,
+		Status: v1.ConditionFalse,
+	}
+	err = ac.storageServerHandshake(dc, node)
+	if err != nil {
+		glog.V(4).Infof("Failed to handshake with storage server (%s) ", err)
 	}
 
+	if err := ac.dockerNetworksCreate(node, dc); err != nil {
+		glog.V(4).Infof("Error Docker networks create on node (%s) storage : %v ", node.Name, err)
+		ncond.Status = v1.ConditionFalse
+		ncond.Reason = err.Error()
+		ncond.Message = fmt.Sprintf("failed to create docker networks on node %s ", string(node.Name))
+	} else {
+		ncond.Status = v1.ConditionTrue
+		ncond.Reason = fmt.Sprintf("Docker networks created on node (%s)", node.Name)
+		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
+	}
+	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
+		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, ncond.Type, err)
+		//  return err
+	}
+	return nil
+}
+
+func (ac *StorageHandshakeManager) storageServerHandshake(dc *dcv1.Datacenter, node *v1.Node) error {
 	storage, err := ac.getStorage(dc.Storage)
 	if err != nil {
 		glog.V(4).Infof("Error get storage connector %s : %v ", dc.Storage, err)
@@ -328,35 +353,13 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 			node.Labels[v1.RioOSDockerStoragePool] = stgpool.Id
 			if err := ac.updateNode(node); err != nil {
 				glog.V(4).Infof("Error update docker pool id on Node (%s) labels (%s) : %v ", node.Name, stgpool.Id, err)
-				return err
+				// return err
 			}
 		} else {
 			glog.V(4).Infof("Error migrate docker storage to pool (%s) : %v ", stgpool.Id, err)
 		}
 	}
-
-	ncond := v1.NodeCondition{
-		Type:   v1.NodeDockerNetworkReady,
-		Status: v1.ConditionFalse,
-	}
-
-	if err := ac.dockerNetworksCreate(node, dc); err != nil {
-		glog.V(4).Infof("Error Docker networks create on node (%s) storage : %v ", node.Name, err)
-		ncond.Status = v1.ConditionFalse
-		ncond.Reason = err.Error()
-		ncond.Message = fmt.Sprintf("failed to create docker networks on node %s ", string(node.Name))
-	} else {
-		ncond.Status = v1.ConditionTrue
-		ncond.Reason = fmt.Sprintf("Docker networks created on node (%s)", node.Name)
-		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
-	}
-
-	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
-		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, cond.Type, err)
-		//  return err
-	}
-
-	return nil
+	return err
 }
 
 func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
