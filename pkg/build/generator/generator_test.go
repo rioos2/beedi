@@ -8,16 +8,22 @@ import (
 	"testing"
 
 	kapi "gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/errors"
-	"gitlab.com/rioos/beedi/pkg/api/resource"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
-	"gitlab.com/rioos/beedi/pkg/runtime"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	// "gitlab.com/rioos/beedi/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	// genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	imageapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/build/v1/validation"
 	mocks "gitlab.com/rioos/beedi/pkg/build/generator/test"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
-	imageapi "gitlab.com/rioos/beedi/pkg/image/api"
 )
 
 type FakeDockerCfg map[string]map[string]string
@@ -42,7 +48,7 @@ const (
 
 func TestInstantiate(t *testing.T) {
 	generator := mockBuildGenerator()
-	_, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := generator.Instantiate(&buildapi.BuildRequest{})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
@@ -50,14 +56,14 @@ func TestInstantiate(t *testing.T) {
 
 func TestInstantiateBinary(t *testing.T) {
 	generator := mockBuildGenerator()
-	build, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{Binary: &buildapi.BinaryBuildSource{}})
+	build, err := generator.Instantiate(&buildapi.BuildRequest{Binary: &buildapi.BinaryBuildSource{}})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
 	if build.Spec.Source.Binary == nil {
 		t.Errorf("build should have a binary source value, has nil")
 	}
-	build, err = generator.Clone(kapi.NewDefaultContext(), &buildapi.BuildRequest{Binary: &buildapi.BinaryBuildSource{}})
+	build, err = generator.Clone(&buildapi.BuildRequest{Binary: &buildapi.BinaryBuildSource{}})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
@@ -84,17 +90,17 @@ func TestInstantiateRetry(t *testing.T) {
 	generator := BuildGenerator{
 		Secrets:         testclient.NewSimpleFake(fakeSecrets...),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
-		Client: Client{
-			GetBuildConfigFunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+		Client: TestingClient{
+			GetBuildConfigFunc: func( name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockSourceStrategyForImageRepository(), mocks.MockOutput()), nil
 			},
-			UpdateBuildConfigFunc: func(ctx kapi.Context, buildConfig *buildapi.BuildConfig) error {
+			UpdateBuildConfigFunc: func( buildConfig *buildapi.BuildConfig) error {
 				instantiationCalls++
 				return fmt.Errorf("update-error")
 			},
 		}}
 
-	_, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := generator.Instantiate( &buildapi.BuildRequest{})
 	if err == nil || !strings.Contains(err.Error(), "update-error") {
 		t.Errorf("Expected update-error, got different %v", err)
 	}
@@ -103,10 +109,10 @@ func TestInstantiateRetry(t *testing.T) {
 
 func TestInstantiateDeletingError(t *testing.T) {
 	source := mocks.MockSource()
-	generator := BuildGenerator{Client: Client{
-		GetBuildConfigFunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+	generator := BuildGenerator{Client: TestingClient{
+		GetBuildConfigFunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 			bc := &buildapi.BuildConfig{
-				ObjectMeta: kapi.ObjectMeta{
+				ObjectMeta: metav1.ObjectMeta{
 					Annotations: map[string]string{
 						buildapi.BuildConfigPausedAnnotation: "true",
 					},
@@ -124,7 +130,7 @@ func TestInstantiateDeletingError(t *testing.T) {
 			}
 			return bc, nil
 		},
-		GetBuildFunc: func(ctx kapi.Context, name string) (*buildapi.Build, error) {
+		GetBuildFunc: func(name string, options *metav1.GetOptions) (*buildapi.Build, error) {
 			build := &buildapi.Build{
 				Spec: buildapi.BuildSpec{
 					CommonSpec: buildapi.CommonSpec{
@@ -137,7 +143,7 @@ func TestInstantiateDeletingError(t *testing.T) {
 					},
 				},
 				Status: buildapi.BuildStatus{
-					Config: &kapi.ObjectReference{
+					Config: &corev1.ObjectReference{
 						Name: "buildconfig",
 					},
 				},
@@ -145,11 +151,11 @@ func TestInstantiateDeletingError(t *testing.T) {
 			return build, nil
 		},
 	}}
-	_, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := generator.Instantiate(&buildapi.BuildRequest{})
 	if err == nil || !strings.Contains(err.Error(), "BuildConfig is paused") {
 		t.Errorf("Expected error, got different %v", err)
 	}
-	_, err = generator.Clone(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err = generator.Clone(&buildapi.BuildRequest{})
 	if err == nil || !strings.Contains(err.Error(), "BuildConfig is paused") {
 		t.Errorf("Expected error, got different %v", err)
 	}
@@ -160,10 +166,10 @@ func TestInstantiateDeletingError(t *testing.T) {
 // (because the request did not include one)
 func TestInstantiateBinaryRemoved(t *testing.T) {
 	generator := mockBuildGenerator()
-	client := generator.Client.(Client)
-	client.GetBuildConfigFunc = func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+	client := generator.Client.(TestingClient)
+	client.GetBuildConfigFunc = func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 		bc := &buildapi.BuildConfig{
-			ObjectMeta: kapi.ObjectMeta{
+			ObjectMeta: metav1.ObjectMeta{
 				Annotations: map[string]string{},
 			},
 			Spec: buildapi.BuildConfigSpec{
@@ -176,7 +182,7 @@ func TestInstantiateBinaryRemoved(t *testing.T) {
 		}
 		return bc, nil
 	}
-	client.GetBuildFunc = func(ctx kapi.Context, name string) (*buildapi.Build, error) {
+	client.GetBuildFunc = func(name string, options *metav1.GetOptions) (*buildapi.Build, error) {
 		build := &buildapi.Build{
 			Spec: buildapi.BuildSpec{
 				CommonSpec: buildapi.CommonSpec{
@@ -186,7 +192,7 @@ func TestInstantiateBinaryRemoved(t *testing.T) {
 				},
 			},
 			Status: buildapi.BuildStatus{
-				Config: &kapi.ObjectReference{
+				Config: &corev1.ObjectReference{
 					Name: "buildconfig",
 				},
 			},
@@ -194,14 +200,14 @@ func TestInstantiateBinaryRemoved(t *testing.T) {
 		return build, nil
 	}
 
-	build, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	build, err := generator.Instantiate(&buildapi.BuildRequest{})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
 	if build.Spec.Source.Binary != nil {
 		t.Errorf("build should not have a binary source value, has %v", build.Spec.Source.Binary)
 	}
-	build, err = generator.Clone(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	build, err = generator.Clone(&buildapi.BuildRequest{})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
@@ -211,22 +217,22 @@ func TestInstantiateBinaryRemoved(t *testing.T) {
 }
 
 func TestInstantiateGetBuildConfigError(t *testing.T) {
-	generator := BuildGenerator{Client: Client{
-		GetBuildConfigFunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+	generator := BuildGenerator{Client: TestingClient{
+		GetBuildConfigFunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 			return nil, fmt.Errorf("get-error")
 		},
-		GetImageStreamFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+		GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 			return nil, fmt.Errorf("get-error")
 		},
-		GetImageStreamImageFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamImage, error) {
+		GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
 			return nil, fmt.Errorf("get-error")
 		},
-		GetImageStreamTagFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamTag, error) {
+		GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
 			return nil, fmt.Errorf("get-error")
 		},
 	}}
 
-	_, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := generator.Instantiate(&buildapi.BuildRequest{})
 	if err == nil || !strings.Contains(err.Error(), "get-error") {
 		t.Errorf("Expected get-error, got different %v", err)
 	}
@@ -240,13 +246,13 @@ func TestInstantiateGenerateBuildError(t *testing.T) {
 	generator := BuildGenerator{
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
-		Client: Client{
-			GetBuildConfigFunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+		Client: TestingClient{
+			GetBuildConfigFunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return nil, fmt.Errorf("get-error")
 			},
 		}}
 
-	_, err := generator.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := generator.Instantiate(&buildapi.BuildRequest{})
 	if err == nil || !strings.Contains(err.Error(), "get-error") {
 		t.Errorf("Expected get-error, got different %v", err)
 	}
@@ -266,7 +272,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 			{
 				Type: buildapi.ImageChangeBuildTriggerType,
 				ImageChange: &buildapi.ImageChangeTrigger{
-					From: &kapi.ObjectReference{
+					From: &corev1.ObjectReference{
 						Name: "image1:tag1",
 						Kind: "ImageStreamTag",
 					},
@@ -275,7 +281,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 			{
 				Type: buildapi.ImageChangeBuildTriggerType,
 				ImageChange: &buildapi.ImageChangeTrigger{
-					From: &kapi.ObjectReference{
+					From: &corev1.ObjectReference{
 						Name:      "image2:tag2",
 						Namespace: "image2ns",
 						Kind:      "ImageStreamTag",
@@ -291,14 +297,14 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 	}
 	tests := []struct {
 		name          string
-		reqFrom       *kapi.ObjectReference
+		reqFrom       *corev1.ObjectReference
 		triggerIndex  int // index of trigger that will be updated with the image id, if -1, no update expected
 		triggers      []buildapi.BuildTriggerPolicy
 		errorExpected bool
 	}{
 		{
 			name: "default trigger",
-			reqFrom: &kapi.ObjectReference{
+			reqFrom: &corev1.ObjectReference{
 				Kind: "ImageStreamTag",
 				Name: "image3:tag3",
 			},
@@ -307,7 +313,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		},
 		{
 			name: "trigger with from",
-			reqFrom: &kapi.ObjectReference{
+			reqFrom: &corev1.ObjectReference{
 				Kind: "ImageStreamTag",
 				Name: "image1:tag1",
 			},
@@ -316,7 +322,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		},
 		{
 			name: "trigger with from and namespace",
-			reqFrom: &kapi.ObjectReference{
+			reqFrom: &corev1.ObjectReference{
 				Kind:      "ImageStreamTag",
 				Name:      "image2:tag2",
 				Namespace: "image2ns",
@@ -326,7 +332,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		},
 		{
 			name: "existing image id",
-			reqFrom: &kapi.ObjectReference{
+			reqFrom: &corev1.ObjectReference{
 				Kind: "ImageStreamTag",
 				Name: "image1:tag1",
 			},
@@ -338,12 +344,12 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 	source := mocks.MockSource()
 	for _, tc := range tests {
 		bc := &buildapi.BuildConfig{
-			ObjectMeta: kapi.ObjectMeta{Namespace: kapi.NamespaceDefault},
+			ObjectMeta: metav1.ObjectMeta{Namespace: kapi.NamespaceDefault},
 			Spec: buildapi.BuildConfigSpec{
 				CommonSpec: buildapi.CommonSpec{
 					Strategy: buildapi.BuildStrategy{
 						SourceStrategy: &buildapi.SourceBuildStrategy{
-							From: kapi.ObjectReference{
+							From: corev1.ObjectReference{
 								Name: "image3:tag3",
 								Kind: "ImageStreamTag",
 							},
@@ -360,20 +366,20 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 			},
 		}
 		generator := mockBuildGeneratorForInstantiate()
-		client := generator.Client.(Client)
+		client := generator.Client.(TestingClient)
 		client.GetBuildConfigFunc =
-			func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return bc, nil
 			}
 		client.UpdateBuildConfigFunc =
-			func(ctx kapi.Context, buildConfig *buildapi.BuildConfig) error {
+			func(buildConfig *buildapi.BuildConfig) error {
 				bc = buildConfig
 				return nil
 			}
 		client.GetImageStreamFunc =
-			func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+			func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 				return &imageapi.ImageStream{
-					ObjectMeta: kapi.ObjectMeta{Name: name},
+					ObjectMeta: metav1.ObjectMeta{Name: name},
 					Status: imageapi.ImageStreamStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
@@ -405,13 +411,13 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		generator.Client = client
 
 		req := &buildapi.BuildRequest{
-			TriggeredByImage: &kapi.ObjectReference{
+			TriggeredByImage: &corev1.ObjectReference{
 				Kind: "DockerImage",
 				Name: imageID,
 			},
 			From: tc.reqFrom,
 		}
-		_, err := generator.Instantiate(kapi.NewDefaultContext(), req)
+		_, err := generator.Instantiate(req)
 		if err != nil && !tc.errorExpected {
 			t.Errorf("%s: unexpected error %v", tc.name, err)
 			continue
@@ -447,66 +453,66 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 
 func TestInstantiateWithBuildRequestEnvs(t *testing.T) {
 	buildRequestWithEnv := buildapi.BuildRequest{
-		Env: []kapi.EnvVar{{Name: "FOO", Value: "BAR"}},
+		Env: []corev1.EnvVar{{Name: "FOO", Value: "BAR"}},
 	}
 	buildRequestWithoutEnv := buildapi.BuildRequest{}
 
 	tests := []struct {
-		bcfunc           func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error)
+		bcfunc           func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error)
 		req              buildapi.BuildRequest
 		expectedEnvValue string
 	}{
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockSourceStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithEnv,
 			expectedEnvValue: "BAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockDockerStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithEnv,
 			expectedEnvValue: "BAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockCustomStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithEnv,
 			expectedEnvValue: "BAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockJenkinsStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithEnv,
 			expectedEnvValue: "BAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockSourceStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithoutEnv,
 			expectedEnvValue: "VAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockDockerStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithoutEnv,
 			expectedEnvValue: "VAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockCustomStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithoutEnv,
 			expectedEnvValue: "VAR",
 		},
 		{
-			bcfunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+			bcfunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockJenkinsStrategyForEnvs(), mocks.MockOutput()), nil
 			},
 			req:              buildRequestWithoutEnv,
@@ -516,10 +522,10 @@ func TestInstantiateWithBuildRequestEnvs(t *testing.T) {
 
 	for _, tc := range tests {
 		generator := mockBuildGenerator()
-		client := generator.Client.(Client)
+		client := generator.Client.(TestingClient)
 		client.GetBuildConfigFunc = tc.bcfunc
 		generator.Client = client
-		build, err := generator.Instantiate(kapi.NewDefaultContext(), &tc.req)
+		build, err := generator.Instantiate(&tc.req)
 		if err != nil {
 			t.Errorf("unexpected error %v", err)
 		} else {
@@ -565,30 +571,30 @@ func TestInstantiateWithBuildRequestEnvs(t *testing.T) {
 
 func TestInstantiateWithLastVersion(t *testing.T) {
 	g := mockBuildGenerator()
-	c := g.Client.(Client)
-	c.GetBuildConfigFunc = func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+	c := g.Client.(TestingClient)
+	c.GetBuildConfigFunc = func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 		bc := mocks.MockBuildConfig(mocks.MockSource(), mocks.MockSourceStrategyForImageRepository(), mocks.MockOutput())
-		bc.Status.LastVersion = 1
+		bc.Spec.LastVersion = 1
 		return bc, nil
 	}
 	g.Client = c
 
 	// Version not specified
-	_, err := g.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := g.Instantiate(&buildapi.BuildRequest{})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
 
 	// Version specified and it matches
 	lastVersion := int64(1)
-	_, err = g.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{LastVersion: &lastVersion})
+	_, err = g.Instantiate(&buildapi.BuildRequest{LastVersion: &lastVersion})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
 
 	// Version specified, but doesn't match
 	lastVersion = 0
-	_, err = g.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{LastVersion: &lastVersion})
+	_, err = g.Instantiate(&buildapi.BuildRequest{LastVersion: &lastVersion})
 	if err == nil {
 		t.Errorf("Expected an error and did not get one")
 	}
@@ -596,13 +602,13 @@ func TestInstantiateWithLastVersion(t *testing.T) {
 
 func TestInstantiateWithMissingImageStream(t *testing.T) {
 	g := mockBuildGenerator()
-	c := g.Client.(Client)
-	c.GetImageStreamFunc = func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+	c := g.Client.(TestingClient)
+	c.GetImageStreamFunc = func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 		return nil, errors.NewNotFound(imageapi.Resource("imagestreams"), "testRepo")
 	}
 	g.Client = c
 
-	_, err := g.Instantiate(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := g.Instantiate(&buildapi.BuildRequest{})
 	se, ok := err.(*errors.StatusError)
 
 	if !ok {
@@ -620,16 +626,16 @@ func TestInstantiateWithMissingImageStream(t *testing.T) {
 
 func TestInstantiateWithLabelsAndAnnotations(t *testing.T) {
 	g := mockBuildGenerator()
-	c := g.Client.(Client)
-	c.GetBuildConfigFunc = func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+	c := g.Client.(TestingClient)
+	c.GetBuildConfigFunc = func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 		bc := mocks.MockBuildConfig(mocks.MockSource(), mocks.MockSourceStrategyForImageRepository(), mocks.MockOutput())
-		bc.Status.LastVersion = 1
+		bc.Spec.LastVersion = 1
 		return bc, nil
 	}
 	g.Client = c
 
 	req := &buildapi.BuildRequest{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
 				"a_1": "a_value1",
 				// build number is set as an annotation on the generated build, so we
@@ -645,7 +651,7 @@ func TestInstantiateWithLabelsAndAnnotations(t *testing.T) {
 		},
 	}
 
-	build, err := g.Instantiate(kapi.NewDefaultContext(), req)
+	build, err := g.Instantiate(req)
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
@@ -660,29 +666,29 @@ func TestInstantiateWithLabelsAndAnnotations(t *testing.T) {
 func TestFindImageTrigger(t *testing.T) {
 	defaultTrigger := &buildapi.ImageChangeTrigger{}
 	image1Trigger := &buildapi.ImageChangeTrigger{
-		From: &kapi.ObjectReference{
+		From: &corev1.ObjectReference{
 			Name: "image1:tag1",
 		},
 	}
 	image2Trigger := &buildapi.ImageChangeTrigger{
-		From: &kapi.ObjectReference{
+		From: &corev1.ObjectReference{
 			Name:      "image2:tag2",
 			Namespace: "image2ns",
 		},
 	}
 	image4Trigger := &buildapi.ImageChangeTrigger{
-		From: &kapi.ObjectReference{
+		From: &corev1.ObjectReference{
 			Name: "image4:tag4",
 		},
 	}
 	image5Trigger := &buildapi.ImageChangeTrigger{
-		From: &kapi.ObjectReference{
+		From: &corev1.ObjectReference{
 			Name:      "image5:tag5",
 			Namespace: "bcnamespace",
 		},
 	}
 	bc := &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "testbc",
 			Namespace: "bcnamespace",
 		},
@@ -690,7 +696,7 @@ func TestFindImageTrigger(t *testing.T) {
 			CommonSpec: buildapi.CommonSpec{
 				Strategy: buildapi.BuildStrategy{
 					SourceStrategy: &buildapi.SourceBuildStrategy{
-						From: kapi.ObjectReference{
+						From: corev1.ObjectReference{
 							Name: "image3:tag3",
 							Kind: "ImageStreamTag",
 						},
@@ -727,7 +733,7 @@ func TestFindImageTrigger(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		input  *kapi.ObjectReference
+		input  *corev1.ObjectReference
 		expect *buildapi.ImageChangeTrigger
 	}{
 		{
@@ -737,14 +743,14 @@ func TestFindImageTrigger(t *testing.T) {
 		},
 		{
 			name: "match name",
-			input: &kapi.ObjectReference{
+			input: &corev1.ObjectReference{
 				Name: "image1:tag1",
 			},
 			expect: image1Trigger,
 		},
 		{
 			name: "mismatched namespace",
-			input: &kapi.ObjectReference{
+			input: &corev1.ObjectReference{
 				Name:      "image1:tag1",
 				Namespace: "otherns",
 			},
@@ -752,7 +758,7 @@ func TestFindImageTrigger(t *testing.T) {
 		},
 		{
 			name: "match name and namespace",
-			input: &kapi.ObjectReference{
+			input: &corev1.ObjectReference{
 				Name:      "image2:tag2",
 				Namespace: "image2ns",
 			},
@@ -760,14 +766,14 @@ func TestFindImageTrigger(t *testing.T) {
 		},
 		{
 			name: "match default trigger",
-			input: &kapi.ObjectReference{
+			input: &corev1.ObjectReference{
 				Name: "image3:tag3",
 			},
 			expect: defaultTrigger,
 		},
 		{
 			name: "input includes bc namespace",
-			input: &kapi.ObjectReference{
+			input: &corev1.ObjectReference{
 				Name:      "image4:tag4",
 				Namespace: "bcnamespace",
 			},
@@ -775,7 +781,7 @@ func TestFindImageTrigger(t *testing.T) {
 		},
 		{
 			name: "implied namespace in trigger input",
-			input: &kapi.ObjectReference{
+			input: &corev1.ObjectReference{
 				Name: "image5:tag5",
 			},
 			expect: image5Trigger,
@@ -792,13 +798,13 @@ func TestFindImageTrigger(t *testing.T) {
 }
 
 func TestClone(t *testing.T) {
-	generator := BuildGenerator{Client: Client{
-		CreateBuildFunc: func(ctx kapi.Context, build *buildapi.Build) error {
+	generator := BuildGenerator{Client: TestingClient{
+		CreateBuildFunc: func(build *buildapi.Build) error {
 			return nil
 		},
-		GetBuildFunc: func(ctx kapi.Context, name string) (*buildapi.Build, error) {
+		GetBuildFunc: func(name string, options *metav1.GetOptions) (*buildapi.Build, error) {
 			return &buildapi.Build{
-				ObjectMeta: kapi.ObjectMeta{
+				ObjectMeta: metav1.ObjectMeta{
 					Name:      "test-build-1",
 					Namespace: kapi.NamespaceDefault,
 				},
@@ -806,20 +812,20 @@ func TestClone(t *testing.T) {
 		},
 	}}
 
-	_, err := generator.Clone(kapi.NewDefaultContext(), &buildapi.BuildRequest{})
+	_, err := generator.Clone(&buildapi.BuildRequest{})
 	if err != nil {
 		t.Errorf("Unexpected error %v", err)
 	}
 }
 
 func TestCloneError(t *testing.T) {
-	generator := BuildGenerator{Client: Client{
-		GetBuildFunc: func(ctx kapi.Context, name string) (*buildapi.Build, error) {
+	generator := BuildGenerator{Client: TestingClient{
+		GetBuildFunc: func(name string, options *metav1.GetOptions) (*buildapi.Build, error) {
 			return nil, fmt.Errorf("get-error")
 		},
 	}}
 
-	_, err := generator.Clone(kapi.NewContext(), &buildapi.BuildRequest{})
+	_, err := generator.Clone(&buildapi.BuildRequest{})
 	if err == nil || !strings.Contains(err.Error(), "get-error") {
 		t.Errorf("Expected get-error, got different %v", err)
 	}
@@ -827,21 +833,21 @@ func TestCloneError(t *testing.T) {
 
 func TestCreateBuild(t *testing.T) {
 	build := &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test-build",
 			Namespace: kapi.NamespaceDefault,
 		},
 	}
-	generator := BuildGenerator{Client: Client{
-		CreateBuildFunc: func(ctx kapi.Context, build *buildapi.Build) error {
+	generator := BuildGenerator{Client: TestingClient{
+		CreateBuildFunc: func(build *buildapi.Build) error {
 			return nil
 		},
-		GetBuildFunc: func(ctx kapi.Context, name string) (*buildapi.Build, error) {
+		GetBuildFunc: func(name string, options *metav1.GetOptions) (*buildapi.Build, error) {
 			return build, nil
 		},
 	}}
 
-	build, err := generator.createBuild(kapi.NewDefaultContext(), build)
+	build, err := generator.createBuild(build)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -852,13 +858,13 @@ func TestCreateBuild(t *testing.T) {
 
 func TestCreateBuildNamespaceError(t *testing.T) {
 	build := &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: "test-build",
 		},
 	}
 	generator := mockBuildGenerator()
 
-	_, err := generator.createBuild(kapi.NewContext(), build)
+	_, err := generator.createBuild(build)
 	if err == nil || !strings.Contains(err.Error(), "Build.Namespace") {
 		t.Errorf("Expected namespace error, got different %v", err)
 	}
@@ -866,18 +872,18 @@ func TestCreateBuildNamespaceError(t *testing.T) {
 
 func TestCreateBuildCreateError(t *testing.T) {
 	build := &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test-build",
 			Namespace: kapi.NamespaceDefault,
 		},
 	}
-	generator := BuildGenerator{Client: Client{
-		CreateBuildFunc: func(ctx kapi.Context, build *buildapi.Build) error {
+	generator := BuildGenerator{Client: TestingClient{
+		CreateBuildFunc: func(build *buildapi.Build) error {
 			return fmt.Errorf("create-error")
 		},
 	}}
 
-	_, err := generator.createBuild(kapi.NewDefaultContext(), build)
+	_, err := generator.createBuild(build)
 	if err == nil || !strings.Contains(err.Error(), "create-error") {
 		t.Errorf("Expected create-error, got different %v", err)
 	}
@@ -889,7 +895,7 @@ func TestGenerateBuildFromConfig(t *testing.T) {
 	output := mocks.MockOutput()
 	resources := mockResources()
 	bc := &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			UID:       "test-uid",
 			Name:      "test-build-config",
 			Namespace: kapi.NamespaceDefault,
@@ -907,8 +913,6 @@ func TestGenerateBuildFromConfig(t *testing.T) {
 				Output:    output,
 				Resources: resources,
 			},
-		},
-		Status: buildapi.BuildConfigStatus{
 			LastVersion: 12,
 		},
 	}
@@ -919,7 +923,7 @@ func TestGenerateBuildFromConfig(t *testing.T) {
 	}
 	generator := mockBuildGenerator()
 
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, revision, nil)
+	build, err := generator.generateBuildFromConfig(bc, revision, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -966,7 +970,7 @@ func TestGenerateBuildFromConfig(t *testing.T) {
 
 	// Test long name
 	bc.Name = strings.Repeat("a", 100)
-	build, err = generator.generateBuildFromConfig(kapi.NewContext(), bc, revision, nil)
+	build, err = generator.generateBuildFromConfig(bc, revision, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -982,7 +986,7 @@ func TestGenerateBuildWithImageTagForSourceStrategyImageRepository(t *testing.T)
 	strategy := mocks.MockSourceStrategyForImageRepository()
 	output := mocks.MockOutput()
 	bc := &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test-build-config",
 			Namespace: kapi.NamespaceDefault,
 		},
@@ -1006,10 +1010,10 @@ func TestGenerateBuildWithImageTagForSourceStrategyImageRepository(t *testing.T)
 	generator := BuildGenerator{
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
-		Client: Client{
-			GetImageStreamFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+		Client: TestingClient{
+			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 				return &imageapi.ImageStream{
-					ObjectMeta: kapi.ObjectMeta{Name: imageRepoName},
+					ObjectMeta: metav1.ObjectMeta{Name: imageRepoName},
 					Status: imageapi.ImageStreamStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
@@ -1025,29 +1029,29 @@ func TestGenerateBuildWithImageTagForSourceStrategyImageRepository(t *testing.T)
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamTag, error) {
+			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
 				return &imageapi.ImageStreamTag{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":" + newTag},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamImage, error) {
+			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
 				return &imageapi.ImageStreamImage{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":@id"},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
 
-			UpdateBuildConfigFunc: func(ctx kapi.Context, buildConfig *buildapi.BuildConfig) error {
+			UpdateBuildConfigFunc: func(buildConfig *buildapi.BuildConfig) error {
 				return nil
 			},
 		}}
 
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -1061,7 +1065,7 @@ func TestGenerateBuildWithImageTagForDockerStrategyImageRepository(t *testing.T)
 	strategy := mockDockerStrategyForImageRepository()
 	output := mocks.MockOutput()
 	bc := &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test-build-config",
 			Namespace: kapi.NamespaceDefault,
 		},
@@ -1085,10 +1089,10 @@ func TestGenerateBuildWithImageTagForDockerStrategyImageRepository(t *testing.T)
 	generator := BuildGenerator{
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
-		Client: Client{
-			GetImageStreamFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+		Client: TestingClient{
+			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 				return &imageapi.ImageStream{
-					ObjectMeta: kapi.ObjectMeta{Name: imageRepoName},
+					ObjectMeta: metav1.ObjectMeta{Name: imageRepoName},
 					Status: imageapi.ImageStreamStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
@@ -1104,28 +1108,28 @@ func TestGenerateBuildWithImageTagForDockerStrategyImageRepository(t *testing.T)
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamTag, error) {
+			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
 				return &imageapi.ImageStreamTag{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":" + newTag},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamImage, error) {
+			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
 				return &imageapi.ImageStreamImage{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":@id"},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			UpdateBuildConfigFunc: func(ctx kapi.Context, buildConfig *buildapi.BuildConfig) error {
+			UpdateBuildConfigFunc: func(buildConfig *buildapi.BuildConfig) error {
 				return nil
 			},
 		}}
 
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -1139,7 +1143,7 @@ func TestGenerateBuildWithImageTagForCustomStrategyImageRepository(t *testing.T)
 	strategy := mockCustomStrategyForImageRepository()
 	output := mocks.MockOutput()
 	bc := &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test-build-config",
 			Namespace: kapi.NamespaceDefault,
 		},
@@ -1163,10 +1167,10 @@ func TestGenerateBuildWithImageTagForCustomStrategyImageRepository(t *testing.T)
 	generator := BuildGenerator{
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
-		Client: Client{
-			GetImageStreamFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+		Client: TestingClient{
+			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 				return &imageapi.ImageStream{
-					ObjectMeta: kapi.ObjectMeta{Name: imageRepoName},
+					ObjectMeta: metav1.ObjectMeta{Name: imageRepoName},
 					Status: imageapi.ImageStreamStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
@@ -1182,28 +1186,28 @@ func TestGenerateBuildWithImageTagForCustomStrategyImageRepository(t *testing.T)
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamTag, error) {
+			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
 				return &imageapi.ImageStreamTag{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":" + newTag},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamImage, error) {
+			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
 				return &imageapi.ImageStreamImage{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":@id"},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			UpdateBuildConfigFunc: func(ctx kapi.Context, buildConfig *buildapi.BuildConfig) error {
+			UpdateBuildConfigFunc: func(buildConfig *buildapi.BuildConfig) error {
 				return nil
 			},
 		}}
 
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -1217,7 +1221,7 @@ func TestGenerateBuildFromBuild(t *testing.T) {
 	strategy := mockDockerStrategyForImageRepository()
 	output := mocks.MockOutput()
 	build := &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: "test-build",
 			Annotations: map[string]string{
 				buildapi.BuildJenkinsStatusJSONAnnotation:      "foo",
@@ -1225,9 +1229,9 @@ func TestGenerateBuildFromBuild(t *testing.T) {
 				buildapi.BuildJenkinsConsoleLogURLAnnotation:   "bar",
 				buildapi.BuildJenkinsBlueOceanLogURLAnnotation: "bar",
 				buildapi.BuildJenkinsBuildURIAnnotation:        "baz",
-				buildapi.BuildPodNameAnnotation:                "ruby-sample-build-1-build",
+				buildapi.BuildAssemblyNameAnnotation:           "ruby-sample-build-1-build",
 			},
-			OwnerReferences: []kapi.OwnerReference{
+			OwnerReferences: []metav1.OwnerReference{
 				{
 					Name:       "test-owner",
 					Kind:       "BuildConfig",
@@ -1272,8 +1276,8 @@ func TestGenerateBuildFromBuild(t *testing.T) {
 	if _, ok := newBuild.ObjectMeta.Annotations[buildapi.BuildJenkinsBuildURIAnnotation]; ok {
 		t.Errorf("%s annotation exists, expected it not to", buildapi.BuildJenkinsBuildURIAnnotation)
 	}
-	if _, ok := newBuild.ObjectMeta.Annotations[buildapi.BuildPodNameAnnotation]; ok {
-		t.Errorf("%s annotation exists, expected it not to", buildapi.BuildPodNameAnnotation)
+	if _, ok := newBuild.ObjectMeta.Annotations[buildapi.BuildAssemblyNameAnnotation]; ok {
+		t.Errorf("%s annotation exists, expected it not to", buildapi.BuildAssemblyNameAnnotation)
 	}
 	if !reflect.DeepEqual(build.ObjectMeta.OwnerReferences, newBuild.ObjectMeta.OwnerReferences) {
 		t.Errorf("Build OwnerReferences does not match the original Build OwnerReferences")
@@ -1286,7 +1290,7 @@ func TestGenerateBuildFromBuildWithBuildConfig(t *testing.T) {
 	strategy := mockDockerStrategyForImageRepository()
 	output := mocks.MockOutput()
 	annotatedBuild := &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: "annotatedBuild",
 			Annotations: map[string]string{
 				buildapi.BuildCloneAnnotation: "sourceOfBuild",
@@ -1306,7 +1310,7 @@ func TestGenerateBuildFromBuildWithBuildConfig(t *testing.T) {
 		},
 	}
 	nonAnnotatedBuild := &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: "nonAnnotatedBuild",
 		},
 		Spec: buildapi.BuildSpec{
@@ -1324,10 +1328,10 @@ func TestGenerateBuildFromBuildWithBuildConfig(t *testing.T) {
 	}
 
 	buildConfig := &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: "buildConfigName",
 		},
-		Status: buildapi.BuildConfigStatus{
+		Spec: buildapi.BuildConfigSpec{
 			LastVersion: 5,
 		},
 	}
@@ -1369,16 +1373,16 @@ func TestSubstituteImageCustomAllMatch(t *testing.T) {
 	output := mocks.MockOutput()
 	bc := mocks.MockBuildConfig(source, strategy, output)
 	generator := mockBuildGenerator()
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
 
 	// Full custom build with a Image and a well defined environment variable image value,
 	// both should be replaced.  Additional environment variables should not be touched.
-	build.Spec.Strategy.CustomStrategy.Env = make([]kapi.EnvVar, 2)
-	build.Spec.Strategy.CustomStrategy.Env[0] = kapi.EnvVar{Name: "someImage", Value: originalImage}
-	build.Spec.Strategy.CustomStrategy.Env[1] = kapi.EnvVar{Name: buildapi.CustomBuildStrategyBaseImageKey, Value: originalImage}
+	build.Spec.Strategy.CustomStrategy.Env = make([]corev1.EnvVar, 2)
+	build.Spec.Strategy.CustomStrategy.Env[0] = corev1.EnvVar{Name: "someImage", Value: originalImage}
+	build.Spec.Strategy.CustomStrategy.Env[1] = corev1.EnvVar{Name: buildapi.CustomBuildStrategyBaseImageKey, Value: originalImage}
 	updateCustomImageEnv(build.Spec.Strategy.CustomStrategy, newImage)
 	if build.Spec.Strategy.CustomStrategy.Env[0].Value != originalImage {
 		t.Errorf("Random env variable %s was improperly substituted in custom strategy", build.Spec.Strategy.CustomStrategy.Env[0].Name)
@@ -1403,7 +1407,7 @@ func TestSubstituteImageCustomAllMismatch(t *testing.T) {
 	output := mocks.MockOutput()
 	bc := mocks.MockBuildConfig(source, strategy, output)
 	generator := mockBuildGenerator()
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -1422,16 +1426,16 @@ func TestSubstituteImageCustomBaseMatchEnvMismatch(t *testing.T) {
 	output := mocks.MockOutput()
 	bc := mocks.MockBuildConfig(source, strategy, output)
 	generator := mockBuildGenerator()
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
 
 	// Full custom build with a Image and a well defined environment variable image value that does not match the new image
 	// Environment variables should not be updated.
-	build.Spec.Strategy.CustomStrategy.Env = make([]kapi.EnvVar, 2)
-	build.Spec.Strategy.CustomStrategy.Env[0] = kapi.EnvVar{Name: "someEnvVar", Value: originalImage}
-	build.Spec.Strategy.CustomStrategy.Env[1] = kapi.EnvVar{Name: buildapi.CustomBuildStrategyBaseImageKey, Value: "dummy"}
+	build.Spec.Strategy.CustomStrategy.Env = make([]corev1.EnvVar, 2)
+	build.Spec.Strategy.CustomStrategy.Env[0] = corev1.EnvVar{Name: "someEnvVar", Value: originalImage}
+	build.Spec.Strategy.CustomStrategy.Env[1] = corev1.EnvVar{Name: buildapi.CustomBuildStrategyBaseImageKey, Value: "dummy"}
 	updateCustomImageEnv(build.Spec.Strategy.CustomStrategy, newImage)
 	if build.Spec.Strategy.CustomStrategy.Env[0].Value != originalImage {
 		t.Errorf("Random env variable %s was improperly substituted in custom strategy", build.Spec.Strategy.CustomStrategy.Env[0].Name)
@@ -1450,7 +1454,7 @@ func TestSubstituteImageCustomBaseMatchEnvMissing(t *testing.T) {
 	output := mocks.MockOutput()
 	bc := mocks.MockBuildConfig(source, strategy, output)
 	generator := mockBuildGenerator()
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -1458,8 +1462,8 @@ func TestSubstituteImageCustomBaseMatchEnvMissing(t *testing.T) {
 	// Custom build with a base Image but no image environment variable.
 	// base image should be replaced, new image environment variable should be added,
 	// existing environment variable should be untouched
-	build.Spec.Strategy.CustomStrategy.Env = make([]kapi.EnvVar, 1)
-	build.Spec.Strategy.CustomStrategy.Env[0] = kapi.EnvVar{Name: "someImage", Value: originalImage}
+	build.Spec.Strategy.CustomStrategy.Env = make([]corev1.EnvVar, 1)
+	build.Spec.Strategy.CustomStrategy.Env[0] = corev1.EnvVar{Name: "someImage", Value: originalImage}
 	updateCustomImageEnv(build.Spec.Strategy.CustomStrategy, newImage)
 	if build.Spec.Strategy.CustomStrategy.Env[0].Value != originalImage {
 		t.Errorf("Random env variable was improperly substituted in custom strategy")
@@ -1478,7 +1482,7 @@ func TestSubstituteImageCustomBaseMatchEnvNil(t *testing.T) {
 	output := mocks.MockOutput()
 	bc := mocks.MockBuildConfig(source, strategy, output)
 	generator := mockBuildGenerator()
-	build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, nil, nil)
+	build, err := generator.generateBuildFromConfig(bc, nil, nil)
 	if err != nil {
 		t.Fatalf("Unexpected error %v", err)
 	}
@@ -1499,7 +1503,7 @@ func TestGetNextBuildName(t *testing.T) {
 	if expected, actual := bc.Name+"-1", getNextBuildName(bc); expected != actual {
 		t.Errorf("Wrong buildName, expected %s, got %s", expected, actual)
 	}
-	if expected, actual := int64(1), bc.Status.LastVersion; expected != actual {
+	if expected, actual := int64(1), bc.Spec.LastVersion; expected != actual {
 		t.Errorf("Wrong version, expected %d, got %d", expected, actual)
 	}
 }
@@ -1522,7 +1526,7 @@ func TestGetNextBuildNameFromBuild(t *testing.T) {
 	}
 
 	for i, tc := range testCases {
-		buildName := getNextBuildNameFromBuild(&buildapi.Build{ObjectMeta: kapi.ObjectMeta{Name: tc.value}}, nil)
+		buildName := getNextBuildNameFromBuild(&buildapi.Build{ObjectMeta: metav1.ObjectMeta{Name: tc.value}}, nil)
 		if matched, err := regexp.MatchString(tc.expected, buildName); !matched || err != nil {
 			t.Errorf("(%d) Unexpected build name, got %s expected %s", i, buildName, tc.expected)
 		}
@@ -1539,10 +1543,10 @@ func TestGetNextBuildNameFromBuildWithBuildConfig(t *testing.T) {
 		{
 			"mybuild-1",
 			&buildapi.BuildConfig{
-				ObjectMeta: kapi.ObjectMeta{
+				ObjectMeta: metav1.ObjectMeta{
 					Name: "buildConfigName",
 				},
-				Status: buildapi.BuildConfigStatus{
+				Spec: buildapi.BuildConfigSpec{
 					LastVersion: 5,
 				},
 			},
@@ -1552,10 +1556,10 @@ func TestGetNextBuildNameFromBuildWithBuildConfig(t *testing.T) {
 		{
 			"mybuild-1-1426794070",
 			&buildapi.BuildConfig{
-				ObjectMeta: kapi.ObjectMeta{
+				ObjectMeta: metav1.ObjectMeta{
 					Name: "buildConfigName",
 				},
-				Status: buildapi.BuildConfigStatus{
+				Spec: buildapi.BuildConfigSpec{
 					LastVersion: 5,
 				},
 			},
@@ -1564,7 +1568,7 @@ func TestGetNextBuildNameFromBuildWithBuildConfig(t *testing.T) {
 	}
 
 	for i, tc := range testCases {
-		buildName := getNextBuildNameFromBuild(&buildapi.Build{ObjectMeta: kapi.ObjectMeta{Name: tc.value}}, tc.buildConfig)
+		buildName := getNextBuildNameFromBuild(&buildapi.Build{ObjectMeta: metav1.ObjectMeta{Name: tc.value}}, tc.buildConfig)
 		if matched, err := regexp.MatchString(tc.expected, buildName); !matched || err != nil {
 			t.Errorf("(%d) Unexpected build name, got %s expected %s", i, buildName, tc.expected)
 		}
@@ -1573,7 +1577,7 @@ func TestGetNextBuildNameFromBuildWithBuildConfig(t *testing.T) {
 
 func TestResolveImageStreamRef(t *testing.T) {
 	type resolveTest struct {
-		streamRef         kapi.ObjectReference
+		streamRef         corev1.ObjectReference
 		tag               string
 		expectedSuccess   bool
 		expectedDockerRef string
@@ -1582,7 +1586,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 
 	tests := []resolveTest{
 		{
-			streamRef: kapi.ObjectReference{
+			streamRef: corev1.ObjectReference{
 				Name: imageRepoName,
 			},
 			tag:               tagName,
@@ -1590,7 +1594,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 			expectedDockerRef: dockerReference,
 		},
 		{
-			streamRef: kapi.ObjectReference{
+			streamRef: corev1.ObjectReference{
 				Kind: "ImageStreamTag",
 				Name: imageRepoName + ":" + tagName,
 			},
@@ -1598,7 +1602,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 			expectedDockerRef: dockerReference,
 		},
 		{
-			streamRef: kapi.ObjectReference{
+			streamRef: corev1.ObjectReference{
 				Kind: "ImageStreamImage",
 				Name: imageRepoName + "@myid",
 			},
@@ -1609,7 +1613,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 		},
 	}
 	for i, test := range tests {
-		ref, error := generator.resolveImageStreamReference(kapi.NewDefaultContext(), test.streamRef, "")
+		ref, error := generator.resolveImageStreamReference(test.streamRef, "")
 		if error != nil {
 			if test.expectedSuccess {
 				t.Errorf("Scenario %d: Unexpected error %v", i, error)
@@ -1624,11 +1628,11 @@ func TestResolveImageStreamRef(t *testing.T) {
 	}
 }
 
-func mockResources() kapi.ResourceRequirements {
-	res := kapi.ResourceRequirements{}
-	res.Limits = kapi.ResourceList{}
-	res.Limits[kapi.ResourceCPU] = resource.MustParse("100m")
-	res.Limits[kapi.ResourceMemory] = resource.MustParse("100Mi")
+func mockResources() corev1.ResourceRequirements {
+	res := corev1.ResourceRequirements{}
+	res.Limits = corev1.ResourceList{}
+	res.Limits[corev1.ResourceCPU] = resource.MustParse("100m")
+	res.Limits[corev1.ResourceMemory] = resource.MustParse("100Mi")
 	return res
 }
 
@@ -1644,7 +1648,7 @@ func mockDockerStrategyForDockerImage(name string) buildapi.BuildStrategy {
 	return buildapi.BuildStrategy{
 		DockerStrategy: &buildapi.DockerBuildStrategy{
 			NoCache: true,
-			From: &kapi.ObjectReference{
+			From: &corev1.ObjectReference{
 				Kind: "DockerImage",
 				Name: name,
 			},
@@ -1656,7 +1660,7 @@ func mockDockerStrategyForImageRepository() buildapi.BuildStrategy {
 	return buildapi.BuildStrategy{
 		DockerStrategy: &buildapi.DockerBuildStrategy{
 			NoCache: true,
-			From: &kapi.ObjectReference{
+			From: &corev1.ObjectReference{
 				Kind:      "ImageStreamTag",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
@@ -1668,7 +1672,7 @@ func mockDockerStrategyForImageRepository() buildapi.BuildStrategy {
 func mockCustomStrategyForDockerImage(name string) buildapi.BuildStrategy {
 	return buildapi.BuildStrategy{
 		CustomStrategy: &buildapi.CustomBuildStrategy{
-			From: kapi.ObjectReference{
+			From: corev1.ObjectReference{
 				Kind: "DockerImage",
 				Name: originalImage,
 			},
@@ -1679,7 +1683,7 @@ func mockCustomStrategyForDockerImage(name string) buildapi.BuildStrategy {
 func mockCustomStrategyForImageRepository() buildapi.BuildStrategy {
 	return buildapi.BuildStrategy{
 		CustomStrategy: &buildapi.CustomBuildStrategy{
-			From: kapi.ObjectReference{
+			From: corev1.ObjectReference{
 				Kind:      "ImageStreamTag",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
@@ -1690,7 +1694,7 @@ func mockCustomStrategyForImageRepository() buildapi.BuildStrategy {
 
 func mockOutputWithImageName(name string) buildapi.BuildOutput {
 	return buildapi.BuildOutput{
-		To: &kapi.ObjectReference{
+		To: &corev1.ObjectReference{
 			Kind: "DockerImage",
 			Name: name,
 		},
@@ -1699,7 +1703,7 @@ func mockOutputWithImageName(name string) buildapi.BuildOutput {
 
 func mockBuild(source buildapi.BuildSource, strategy buildapi.BuildStrategy, output buildapi.BuildOutput) *buildapi.Build {
 	return &buildapi.Build{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: "test-build",
 		},
 		Spec: buildapi.BuildSpec{
@@ -1719,11 +1723,11 @@ func mockBuild(source buildapi.BuildSource, strategy buildapi.BuildStrategy, out
 
 func mockBuildGeneratorForInstantiate() *BuildGenerator {
 	g := mockBuildGenerator()
-	c := g.Client.(Client)
-	c.GetImageStreamTagFunc = func(ctx kapi.Context, name string) (*imageapi.ImageStreamTag, error) {
+	c := g.Client.(TestingClient)
+	c.GetImageStreamTagFunc = func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
 		return &imageapi.ImageStreamTag{
 			Image: imageapi.Image{
-				ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":" + newTag},
+				ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 				DockerImageReference: "ref@" + name,
 			},
 		}, nil
@@ -1740,29 +1744,29 @@ func mockBuildGenerator() *BuildGenerator {
 	return &BuildGenerator{
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
-		Client: Client{
-			GetBuildConfigFunc: func(ctx kapi.Context, name string) (*buildapi.BuildConfig, error) {
+		Client: TestingClient{
+			GetBuildConfigFunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 				return mocks.MockBuildConfig(mocks.MockSource(), mocks.MockSourceStrategyForImageRepository(), mocks.MockOutput()), nil
 			},
-			UpdateBuildConfigFunc: func(ctx kapi.Context, buildConfig *buildapi.BuildConfig) error {
+			UpdateBuildConfigFunc: func(buildConfig *buildapi.BuildConfig) error {
 				return nil
 			},
-			CreateBuildFunc: func(ctx kapi.Context, build *buildapi.Build) error {
+			CreateBuildFunc: func(build *buildapi.Build) error {
 				b = build
 				return nil
 			},
-			GetBuildFunc: func(ctx kapi.Context, name string) (*buildapi.Build, error) {
+			GetBuildFunc: func(name string, options *metav1.GetOptions) (*buildapi.Build, error) {
 				if b == nil {
 					return &buildapi.Build{}, nil
 				}
 				return b, nil
 			},
-			GetImageStreamFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStream, error) {
+			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
 				if name != imageRepoName {
 					return &imageapi.ImageStream{}, nil
 				}
 				return &imageapi.ImageStream{
-					ObjectMeta: kapi.ObjectMeta{
+					ObjectMeta: metav1.ObjectMeta{
 						Name:      imageRepoName,
 						Namespace: imageRepoNamespace,
 					},
@@ -1783,18 +1787,18 @@ func mockBuildGenerator() *BuildGenerator {
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamTag, error) {
+			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
 				return &imageapi.ImageStreamTag{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":" + newTag},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: latestDockerReference,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(ctx kapi.Context, name string) (*imageapi.ImageStreamImage, error) {
+			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
 				return &imageapi.ImageStreamImage{
 					Image: imageapi.Image{
-						ObjectMeta:           kapi.ObjectMeta{Name: imageRepoName + ":@id"},
+						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: latestDockerReference,
 					},
 				}, nil
@@ -1809,7 +1813,7 @@ func TestGenerateBuildFromConfigWithSecrets(t *testing.T) {
 			Commit: "abcd",
 		},
 	}
-	dockerCfgTable := map[string]map[string][]byte{
+	dockerCfgTable := map[string]map[string]string{
 		// FIXME: This image pull spec does not return ANY registry, but it should
 		// return the hub.
 		//"docker.io/secret2/image":     {".dockercfg": sampleDockerConfigs["hub"]},
@@ -1823,7 +1827,7 @@ func TestGenerateBuildFromConfigWithSecrets(t *testing.T) {
 		output := mockOutputWithImageName(imageName)
 		generator := mockBuildGenerator()
 		bc := mocks.MockBuildConfig(source, strategy, output)
-		build, err := generator.generateBuildFromConfig(kapi.NewContext(), bc, revision, nil)
+		build, err := generator.generateBuildFromConfig(bc, revision, nil)
 
 		if build.Spec.Output.PushSecret == nil {
 			t.Errorf("Expected PushSecret for image '%s' to be set, got nil", imageName)
@@ -1833,10 +1837,10 @@ func TestGenerateBuildFromConfigWithSecrets(t *testing.T) {
 			t.Errorf("Expected PullSecret for image '%s' to be set, got nil", imageName)
 			continue
 		}
-		if len(build.Spec.Output.PushSecret.Name) == 0 {
+		if len(*build.Spec.Output.PushSecret) == 0 {
 			t.Errorf("Expected PushSecret for image %s to be set not empty", imageName)
 		}
-		if len(build.Spec.Strategy.DockerStrategy.PullSecret.Name) == 0 {
+		if len(*build.Spec.Strategy.DockerStrategy.PullSecret) == 0 {
 			t.Errorf("Expected PullSecret for image %s to be set not empty", imageName)
 		}
 		if err != nil {
@@ -1857,7 +1861,7 @@ func TestInstantiateBuildTriggerCauseConfigChange(t *testing.T) {
 		),
 	}
 	generator := mockBuildGenerator()
-	buildObject, err := generator.Instantiate(kapi.NewDefaultContext(), buildRequest)
+	buildObject, err := generator.Instantiate(buildRequest)
 	if err != nil {
 		t.Errorf("Expected error to be nil, got %v", err)
 	}
@@ -1882,7 +1886,7 @@ func TestInstantiateBuildTriggerCauseImageChange(t *testing.T) {
 				Message: changeMessage,
 				ImageChangeBuild: &buildapi.ImageChangeCause{
 					ImageID: imageID,
-					FromRef: &kapi.ObjectReference{
+					FromRef: &corev1.ObjectReference{
 						Name: refName,
 						Kind: refKind,
 					},
@@ -1892,7 +1896,7 @@ func TestInstantiateBuildTriggerCauseImageChange(t *testing.T) {
 	}
 
 	generator := mockBuildGenerator()
-	buildObject, err := generator.Instantiate(kapi.NewDefaultContext(), buildRequest)
+	buildObject, err := generator.Instantiate(buildRequest)
 	if err != nil {
 		t.Errorf("Expected error to be nil, got %v", err)
 	}
@@ -1926,21 +1930,21 @@ func TestInstantiateBuildTriggerCauseGenericWebHook(t *testing.T) {
 			Message: "A random act of kindness",
 		},
 	}
-
+	var causes []*buildapi.CommonWebHookCause
 	buildRequest := &buildapi.BuildRequest{
 		TriggeredBy: append(buildTriggerCauses,
 			buildapi.BuildTriggerCause{
 				Message: changeMessage,
-				GenericWebHook: &buildapi.GenericWebHookCause{
+				WebhookCauses: append(causes, &buildapi.CommonWebHookCause{
 					Secret:   webHookSecret,
 					Revision: gitRevision,
-				},
+				}),
 			},
 		),
 	}
 
 	generator := mockBuildGenerator()
-	buildObject, err := generator.Instantiate(kapi.NewDefaultContext(), buildRequest)
+	buildObject, err := generator.Instantiate(buildRequest)
 	if err != nil {
 		t.Errorf("Expected error to be nil, got %v", err)
 	}
@@ -1948,10 +1952,10 @@ func TestInstantiateBuildTriggerCauseGenericWebHook(t *testing.T) {
 		if cause.Message != changeMessage {
 			t.Errorf("Expected reason %s, got %s", changeMessage, cause.Message)
 		}
-		if cause.GenericWebHook.Secret != webHookSecret {
-			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.GenericWebHook.Secret)
+		if cause.GenericWebHookCause() != nil && cause.GenericWebHookCause().Secret != webHookSecret {
+			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.GenericWebHookCause().Secret)
 		}
-		if !reflect.DeepEqual(gitRevision, cause.GenericWebHook.Revision) {
+		if cause.GenericWebHookCause() != nil && !reflect.DeepEqual(gitRevision, cause.GenericWebHookCause().Revision) {
 			t.Errorf("Expected return revision to match")
 		}
 	}
@@ -1971,21 +1975,21 @@ func TestInstantiateBuildTriggerCauseGitHubWebHook(t *testing.T) {
 			Message: "A random act of kindness",
 		},
 	}
-
+	var causes []*buildapi.CommonWebHookCause
 	buildRequest := &buildapi.BuildRequest{
 		TriggeredBy: append(buildTriggerCauses,
 			buildapi.BuildTriggerCause{
 				Message: changeMessage,
-				GitHubWebHook: &buildapi.GitHubWebHookCause{
+				WebhookCauses: append(causes, &buildapi.CommonWebHookCause{
 					Secret:   webHookSecret,
 					Revision: gitRevision,
-				},
+				}),
 			},
 		),
 	}
 
 	generator := mockBuildGenerator()
-	buildObject, err := generator.Instantiate(kapi.NewDefaultContext(), buildRequest)
+	buildObject, err := generator.Instantiate(buildRequest)
 	if err != nil {
 		t.Errorf("Expected error to be nil, got %v", err)
 	}
@@ -1993,10 +1997,10 @@ func TestInstantiateBuildTriggerCauseGitHubWebHook(t *testing.T) {
 		if cause.Message != changeMessage {
 			t.Errorf("Expected reason %s, got %s", changeMessage, cause.Message)
 		}
-		if cause.GitHubWebHook.Secret != webHookSecret {
-			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.GitHubWebHook.Secret)
+		if cause.GitHubWebHookCause() != nil && cause.GitHubWebHookCause().Secret != webHookSecret {
+			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.GitHubWebHookCause().Secret)
 		}
-		if !reflect.DeepEqual(gitRevision, cause.GitHubWebHook.Revision) {
+		if cause.GitHubWebHookCause() != nil && !reflect.DeepEqual(gitRevision, cause.GitHubWebHookCause().Revision) {
 			t.Errorf("Expected return revision to match")
 		}
 	}
@@ -2016,23 +2020,21 @@ func TestInstantiateBuildTriggerCauseGitLabWebHook(t *testing.T) {
 			Message: "A random act of kindness",
 		},
 	}
-
+	var causes []*buildapi.CommonWebHookCause
 	buildRequest := &buildapi.BuildRequest{
 		TriggeredBy: append(buildTriggerCauses,
 			buildapi.BuildTriggerCause{
 				Message: changeMessage,
-				GitLabWebHook: &buildapi.GitLabWebHookCause{
-					CommonWebHookCause: buildapi.CommonWebHookCause{
-						Revision: gitRevision,
-						Secret:   webHookSecret,
-					},
-				},
+				WebhookCauses: append(causes, &buildapi.CommonWebHookCause{
+					Secret:   webHookSecret,
+					Revision: gitRevision,
+				}),
 			},
 		),
 	}
 
 	generator := mockBuildGenerator()
-	buildObject, err := generator.Instantiate(kapi.NewDefaultContext(), buildRequest)
+	buildObject, err := generator.Instantiate(buildRequest)
 	if err != nil {
 		t.Errorf("Expected error to be nil, got %v", err)
 	}
@@ -2040,10 +2042,10 @@ func TestInstantiateBuildTriggerCauseGitLabWebHook(t *testing.T) {
 		if cause.Message != changeMessage {
 			t.Errorf("Expected reason %s, got %s", changeMessage, cause.Message)
 		}
-		if cause.GitLabWebHook.Secret != webHookSecret {
-			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.GitLabWebHook.Secret)
+		if cause.GitLabWebHookCause() != nil && cause.GitLabWebHookCause().Secret != webHookSecret {
+			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.GitLabWebHookCause().Secret)
 		}
-		if !reflect.DeepEqual(gitRevision, cause.GitLabWebHook.Revision) {
+		if cause.GitLabWebHookCause() != nil && !reflect.DeepEqual(gitRevision, cause.GitLabWebHookCause().Revision) {
 			t.Errorf("Expected return revision to match")
 		}
 	}
@@ -2063,23 +2065,21 @@ func TestInstantiateBuildTriggerCauseBitbucketWebHook(t *testing.T) {
 			Message: "A random act of kindness",
 		},
 	}
-
+	var causes []*buildapi.CommonWebHookCause
 	buildRequest := &buildapi.BuildRequest{
 		TriggeredBy: append(buildTriggerCauses,
 			buildapi.BuildTriggerCause{
 				Message: changeMessage,
-				BitbucketWebHook: &buildapi.BitbucketWebHookCause{
-					CommonWebHookCause: buildapi.CommonWebHookCause{
-						Secret:   webHookSecret,
-						Revision: gitRevision,
-					},
-				},
+				WebhookCauses: append(causes, &buildapi.CommonWebHookCause{
+					Secret:   webHookSecret,
+					Revision: gitRevision,
+				}),
 			},
 		),
 	}
 
 	generator := mockBuildGenerator()
-	buildObject, err := generator.Instantiate(kapi.NewDefaultContext(), buildRequest)
+	buildObject, err := generator.Instantiate(buildRequest)
 	if err != nil {
 		t.Errorf("Expected error to be nil, got %v", err)
 	}
@@ -2087,10 +2087,10 @@ func TestInstantiateBuildTriggerCauseBitbucketWebHook(t *testing.T) {
 		if cause.Message != changeMessage {
 			t.Errorf("Expected reason %s, got %s", changeMessage, cause.Message)
 		}
-		if cause.BitbucketWebHook.Secret != webHookSecret {
-			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.BitbucketWebHook.Secret)
+		if cause.BitbucketWebHookCause() != nil && cause.BitbucketWebHookCause().Secret != webHookSecret {
+			t.Errorf("Expected WebHook secret %s, got %s", webHookSecret, cause.BitbucketWebHookCause().Secret)
 		}
-		if !reflect.DeepEqual(gitRevision, cause.BitbucketWebHook.Revision) {
+		if cause.BitbucketWebHookCause() != nil && !reflect.DeepEqual(gitRevision, cause.BitbucketWebHookCause().Revision) {
 			t.Errorf("Expected return revision to match")
 		}
 	}

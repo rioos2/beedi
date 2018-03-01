@@ -8,10 +8,10 @@ import (
 	"os"
 
 	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	buildinformers "gitlab.com/rioos/beedi/pkg/client/informers/build/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
-
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 
@@ -86,6 +86,7 @@ func CreateScheduler(
 	replicationControllerInformer coreinformers.ReplicationControllerInformer,
 	replicaSetInformer extensionsinformers.ReplicaSetInformer,
 	serviceInformer coreinformers.ServiceInformer,
+	buildInformer buildinformers.BuildInformer,
 	recorder record.EventRecorder,
 ) (*scheduler.Scheduler, error) {
 	configurator := factory.NewConfigFactory(
@@ -93,6 +94,7 @@ func CreateScheduler(
 		aranClient,
 		nodeInformer,
 		assemblyInformer,
+		buildInformer,
 		pvInformer,
 		pvcInformer,
 		replicationControllerInformer,

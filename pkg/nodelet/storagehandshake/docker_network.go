@@ -111,20 +111,25 @@ func (v *StorageHandshakeManager) creatableNetworkBridges(node *v1.Node, dm *dcv
 		return networks, bridges, err
 	}
 	for _, dn := range netList {
-		if supoort, br := networkVerify(nodeBridges, dn.NetworkType); supoort {
-			networks = append(networks, dn)
-			bridges = append(bridges, &br)
+		if brs := networkVerify(nodeBridges, dn.NetworkType); len(brs) > 0 {
+			for _, br := range brs {
+				if dn.BridgeHostsMap[node.Id] == br.Name {
+					networks = append(networks, dn)
+					bridges = append(bridges, &br)
+				}
+			}
 		}
 	}
 
 	return networks, bridges, nil
 }
 
-func networkVerify(bridges []v1.Bridge, nettype string) (bool, v1.Bridge) {
+func networkVerify(bridges []v1.Bridge, nettype string) []v1.Bridge {
+	brs := make([]v1.Bridge, 0)
 	for _, br := range bridges {
 		if slice.ContainsString(br.NetworkTypes, nettype) {
-			return true, br
+			brs = append(brs, br)
 		}
 	}
-	return false, v1.Bridge{}
+	return brs
 }

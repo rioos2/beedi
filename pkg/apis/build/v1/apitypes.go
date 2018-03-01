@@ -8,6 +8,10 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
+const (
+	RioosBuildNode = "rioos_sh_scheduled_node"
+)
+
 // StageInfo contains details about a build stage.
 type StageInfo struct {
 	// name is a unique identifier for each build stage that occurs.

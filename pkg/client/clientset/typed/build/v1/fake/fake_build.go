@@ -18,9 +18,11 @@ type FakeBuilds struct {
 
 var buildsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "builds"}
 
+var buildsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Build"}
+
 func (c *FakeBuilds) Create(build *v1.Build) (result *v1.Build, err error) {
 	obj, err := c.Fake.
-		Invokes(core.NewCreateAction(buildsResource, c.ns, build), &v1.Build{})
+		Invokes(core.NewRootCreateAction(buildsResource, build), &v1.Build{})
 
 	if obj == nil {
 		return nil, err
@@ -30,8 +32,7 @@ func (c *FakeBuilds) Create(build *v1.Build) (result *v1.Build, err error) {
 
 func (c *FakeBuilds) Update(build *v1.Build) (result *v1.Build, err error) {
 	obj, err := c.Fake.
-		Invokes(core.NewUpdateAction(buildsResource, c.ns, build), &v1.Build{})
-
+		Invokes(core.NewRootUpdateAction(buildsResource, build), &v1.Build{})
 	if obj == nil {
 		return nil, err
 	}
@@ -40,7 +41,7 @@ func (c *FakeBuilds) Update(build *v1.Build) (result *v1.Build, err error) {
 
 func (c *FakeBuilds) UpdateStatus(build *v1.Build) (*v1.Build, error) {
 	obj, err := c.Fake.
-		Invokes(core.NewUpdateSubresourceAction(buildsResource, "status", c.ns, build), &v1.Build{})
+		Invokes(core.NewRootUpdateSubresourceAction(buildsResource, "status", build), &v1.Build{})
 
 	if obj == nil {
 		return nil, err
@@ -50,13 +51,13 @@ func (c *FakeBuilds) UpdateStatus(build *v1.Build) (*v1.Build, error) {
 
 func (c *FakeBuilds) Delete(name string, options *metav1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(core.NewDeleteAction(buildsResource, c.ns, name), &v1.Build{})
+		Invokes(core.NewRootDeleteAction(buildsResource, name), &v1.Build{})
 
 	return err
 }
 
 func (c *FakeBuilds) DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error {
-	action := core.NewDeleteCollectionAction(buildsResource, c.ns, listOptions)
+	action := core.NewRootDeleteCollectionAction(buildsResource, listOptions)
 
 	_, err := c.Fake.Invokes(action, &v1.BuildList{})
 	return err
@@ -64,7 +65,7 @@ func (c *FakeBuilds) DeleteCollection(options *metav1.DeleteOptions, listOptions
 
 func (c *FakeBuilds) Get(name string) (result *v1.Build, err error) {
 	obj, err := c.Fake.
-		Invokes(core.NewGetAction(buildsResource, c.ns, name), &v1.Build{})
+		Invokes(core.NewRootGetAction(buildsResource, name), &v1.Build{})
 
 	if obj == nil {
 		return nil, err
@@ -74,8 +75,7 @@ func (c *FakeBuilds) Get(name string) (result *v1.Build, err error) {
 
 func (c *FakeBuilds) List(opts metav1.ListOptions) (result *v1.BuildList, err error) {
 	obj, err := c.Fake.
-		Invokes(core.NewListAction(buildsResource, c.ns, opts), &v1.BuildList{})
-
+		Invokes(core.NewRootListAction(buildsResource, buildsKind, opts), &v1.BuildList{})
 	if obj == nil {
 		return nil, err
 	}
@@ -96,14 +96,14 @@ func (c *FakeBuilds) List(opts metav1.ListOptions) (result *v1.BuildList, err er
 // Watch returns a watch.Interface that watches the requested builds.
 func (c *FakeBuilds) Watch(opts metav1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
-		InvokesWatch(core.NewWatchAction(buildsResource, c.ns, opts))
+		InvokesWatch(core.NewRootWatchAction(buildsResource, opts))
 
 }
 
 // Patch applies the patch and returns the patched build.
 func (c *FakeBuilds) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Build, err error) {
 	obj, err := c.Fake.
-		Invokes(core.NewPatchSubresourceAction(buildsResource, c.ns, name, data, subresources...), &v1.Build{})
+		Invokes(core.NewRootPatchSubresourceAction(buildsResource, name, data, subresources...), &v1.Build{})
 
 	if obj == nil {
 		return nil, err

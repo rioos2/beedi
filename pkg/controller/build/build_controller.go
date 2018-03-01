@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	// "gitlab.com/rioos/beedi/pkg/apis/build/meta"
+	"gitlab.com/rioos/beedi/pkg/apis/build/meta"
 	// "gitlab.com/rioos/beedi/pkg/build/apis/build/validation"
 
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
@@ -18,6 +18,7 @@ import (
 
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	buildlister "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
+	imagelister "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
 	// buildgenerator "gitlab.com/rioos/beedi/pkg/build/generator"
 
 	"github.com/golang/glog"
@@ -26,13 +27,12 @@ import (
 	strategy "gitlab.com/rioos/beedi/pkg/build/strategy"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 
-	kclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	// riocoreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	rioclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	// kcontroller "gitlab.com/rioos/beedi/pkg/controller"
+	imageapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	kapi "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	kclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	buildinformers "gitlab.com/rioos/beedi/pkg/client/informers/build/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -140,10 +140,9 @@ type BuildController struct {
 	// buildDefaults  builddefaults.BuildDefaults
 	// buildOverrides buildoverrides.BuildOverrides
 
-	// imageStreamStoreSynced func() bool
-	// imageStreamQueue *resourceTriggerQueue
-	// imageStreamStore imagelister.ImageStreamLister
-
+	imageStreamStoreSynced func() bool
+	imageStreamQueue       *resourceTriggerQueue
+	imageStreamStore       imagelister.ImageStreamLister
 }
 
 // BuildControllerParams is the set of parameters needed to
@@ -160,7 +159,7 @@ type BuildControllerParams struct {
 	CustomBuildStrategy *strategy.CustomBuildStrategy
 	// BuildDefaults       builddefaults.BuildDefaults
 	// BuildOverrides      buildoverrides.BuildOverrides
-	// ImageStreamInformer imageinformers.ImageStreamInformer
+	ImageStreamInformer buildinformers.ImageStreamInformer
 }
 
 // NewBuildController creates a new BuildController.
@@ -202,15 +201,15 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 		UpdateFunc: c.buildUpdated,
 		DeleteFunc: c.buildDeleted,
 	})
-	// params.ImageStreamInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-	// 	AddFunc:    c.imageStreamAdded,
-	// 	UpdateFunc: c.imageStreamUpdated,
-	// })
+	params.ImageStreamInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc:    c.imageStreamAdded,
+		UpdateFunc: c.imageStreamUpdated,
+	})
 
 	c.buildStoreSynced = c.buildInformer.HasSynced
 	c.assemblyStoreSynced = c.assemblyInformer.HasSynced
 	c.secretStoreSynced = params.SecretInformer.Informer().HasSynced
-	// c.imageStreamStoreSynced = params.ImageStreamInformer.Informer().HasSynced
+	c.imageStreamStoreSynced = params.ImageStreamInformer.Informer().HasSynced
 
 	return c
 }
@@ -527,145 +526,135 @@ var (
 	errNoIntegratedRegistry = fmt.Errorf("the integrated registry is not configured")
 )
 
-// // unresolvedImageStreamReferences finds all image stream references in the provided
-// // mutator that need to be resolved prior to the resource being accepted and returns
-// // them as an array of "namespace/name" strings. If any references are invalid, an error
-// // is returned.
-// func unresolvedImageStreamReferences(m meta.ImageReferenceMutator, defaultNamespace string) ([]string, error) {
-// 	var streams []string
-// 	fn := func(ref *kapi.ObjectReference) error {
-// 		switch ref.Kind {
-// 		case "ImageStreamImage":
-// 			namespace := ref.Namespace
-// 			if len(namespace) == 0 {
-// 				namespace = defaultNamespace
-// 			}
-// 			name, _, ok := imageapi.SplitImageStreamImage(ref.Name)
-// 			if !ok {
-// 				return errInvalidImageReferences
-// 			}
-// 			streams = append(streams, resourceName(namespace, name))
-// 		case "ImageStreamTag":
-// 			namespace := ref.Namespace
-// 			if len(namespace) == 0 {
-// 				namespace = defaultNamespace
-// 			}
-// 			name, _, ok := imageapi.SplitImageStreamTag(ref.Name)
-// 			if !ok {
-// 				return errInvalidImageReferences
-// 			}
-// 			streams = append(streams, resourceName(namespace, name))
-// 		}
-// 		return nil
-// 	}
-// 	errs := m.Mutate(fn)
-// 	if len(errs) > 0 {
-// 		return nil, errInvalidImageReferences
-// 	}
-// 	return streams, nil
-// }
+// unresolvedImageStreamReferences finds all image stream references in the provided
+// mutator that need to be resolved prior to the resource being accepted and returns
+// them as an array of "namespace/name" strings. If any references are invalid, an error
+// is returned.
+func unresolvedImageStreamReferences(m meta.ImageReferenceMutator, defaultNamespace string) ([]string, error) {
+	var streams []string
+	fn := func(ref *kapi.ObjectReference) error {
+		switch ref.Kind {
+		case "ImageStreamTag":
+			namespace := ref.Namespace
+			if len(namespace) == 0 {
+				namespace = defaultNamespace
+			}
+			name, _, ok := imageapi.SplitImageStreamTag(ref.Name)
+			if !ok {
+				return errInvalidImageReferences
+			}
+			streams = append(streams, resourceName(namespace, name))
+		}
+		return nil
+	}
+	errs := m.Mutate(fn)
+	if len(errs) > 0 {
+		return nil, errInvalidImageReferences
+	}
+	return streams, nil
+}
 
-// // resolveImageStreamLocation transforms the provided reference into a string pointing to the integrated registry,
-// // or returns an error.
-// func resolveImageStreamLocation(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (string, error) {
-// 	namespace := ref.Namespace
-// 	if len(namespace) == 0 {
-// 		namespace = defaultNamespace
-// 	}
-//
-// 	var (
-// 		name string
-// 		tag  string
-// 	)
-// 	switch ref.Kind {
-// 	case "ImageStreamImage":
-// 		var ok bool
-// 		name, _, ok = imageapi.SplitImageStreamImage(ref.Name)
-// 		if !ok {
-// 			return "", errInvalidImageReferences
-// 		}
-// 		// for backwards compatibility, image stream images will be resolved to the :latest tag
-// 		tag = imageapi.DefaultImageTag
-// 	case "ImageStreamTag":
-// 		var ok bool
-// 		name, tag, ok = imageapi.SplitImageStreamTag(ref.Name)
-// 		if !ok {
-// 			return "", errInvalidImageReferences
-// 		}
-// 	case "ImageStream":
-// 		name = ref.Name
-// 	}
-//
-// 	stream, err := lister.ImageStreams(namespace).Get(name)
-// 	if err != nil {
-// 		if errors.IsNotFound(err) {
-// 			return "", err
-// 		}
-// 		return "", fmt.Errorf("the referenced output image stream %s/%s could not be found: %v", namespace, name, err)
-// 	}
-//
-// 	// TODO: this check will not work if the admin installs the registry without restarting the controller, because
-// 	// only a relist from the API server will correct the empty value here (no watch events are sent)
-// 	if len(stream.Status.DockerImageRepository) == 0 {
-// 		return "", errNoIntegratedRegistry
-// 	}
-//
-// 	repo, err := imageapi.ParseDockerImageReference(stream.Status.DockerImageRepository)
-// 	if err != nil {
-// 		return "", fmt.Errorf("the referenced output image stream does not represent a valid reference name: %v", err)
-// 	}
-// 	repo.ID = ""
-// 	repo.Tag = tag
-// 	return repo.Exact(), nil
-// }
+// resolveImageStreamLocation transforms the provided reference into a string pointing to the integrated registry,
+// or returns an error.
+func resolveImageStreamLocation(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (string, error) {
+	namespace := ref.Namespace
+	if len(namespace) == 0 {
+		namespace = defaultNamespace
+	}
 
-// func resolveImageStreamImage(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (*kapi.ObjectReference, error) {
-// 	namespace := ref.Namespace
-// 	if len(namespace) == 0 {
-// 		namespace = defaultNamespace
-// 	}
-// 	name, imageID, ok := imageapi.SplitImageStreamImage(ref.Name)
-// 	if !ok {
-// 		return nil, errInvalidImageReferences
-// 	}
-// 	stream, err := lister.ImageStreams(namespace).Get(name)
-// 	if err != nil {
-// 		if errors.IsNotFound(err) {
-// 			return nil, err
-// 		}
-// 		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", namespace, name, err)
-// 	}
-// 	event, err := imageapi.ResolveImageID(stream, imageID)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if len(event.DockerImageReference) == 0 {
-// 		return nil, fmt.Errorf("the referenced image stream image %s/%s does not have a pull spec", namespace, ref.Name)
-// 	}
-// 	return &kapi.ObjectReference{Kind: "DockerImage", Name: event.DockerImageReference}, nil
-// }
-//
-// func resolveImageStreamTag(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (*kapi.ObjectReference, error) {
-// 	namespace := ref.Namespace
-// 	if len(namespace) == 0 {
-// 		namespace = defaultNamespace
-// 	}
-// 	name, tag, ok := imageapi.SplitImageStreamTag(ref.Name)
-// 	if !ok {
-// 		return nil, errInvalidImageReferences
-// 	}
-// 	stream, err := lister.ImageStreams(namespace).Get(name)
-// 	if err != nil {
-// 		if errors.IsNotFound(err) {
-// 			return nil, err
-// 		}
-// 		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", namespace, name, err)
-// 	}
-// 	if newRef, ok := imageapi.ResolveLatestTaggedImage(stream, tag); ok {
-// 		return &kapi.ObjectReference{Kind: "DockerImage", Name: newRef}, nil
-// 	}
-// 	return nil, fmt.Errorf("the referenced image stream tag %s/%s does not exist", namespace, ref.Name)
-// }
+	var (
+		name string
+		tag  string
+	)
+	switch ref.Kind {
+	case "ImageStreamImage":
+		var ok bool
+		name, _, ok = imageapi.SplitImageStreamImage(ref.Name)
+		if !ok {
+			return "", errInvalidImageReferences
+		}
+		// for backwards compatibility, image stream images will be resolved to the :latest tag
+		tag = imageapi.DefaultImageTag
+	case "ImageStreamTag":
+		var ok bool
+		name, tag, ok = imageapi.SplitImageStreamTag(ref.Name)
+		if !ok {
+			return "", errInvalidImageReferences
+		}
+	case "ImageStream":
+		name = ref.Name
+	}
+
+	stream, err := lister.ImageStreams(namespace).Get(name)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return "", err
+		}
+		return "", fmt.Errorf("the referenced output image stream %s/%s could not be found: %v", namespace, name, err)
+	}
+
+	// TODO: this check will not work if the admin installs the registry without restarting the controller, because
+	// only a relist from the API server will correct the empty value here (no watch events are sent)
+	if len(stream.Status.DockerImageRepository) == 0 {
+		return "", errNoIntegratedRegistry
+	}
+
+	repo, err := imageapi.ParseDockerImageReference(stream.Status.DockerImageRepository)
+	if err != nil {
+		return "", fmt.Errorf("the referenced output image stream does not represent a valid reference name: %v", err)
+	}
+	repo.ID = ""
+	repo.Tag = tag
+	return repo.Exact(), nil
+}
+
+func resolveImageStreamImage(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (*kapi.ObjectReference, error) {
+	namespace := ref.Namespace
+	if len(namespace) == 0 {
+		namespace = defaultNamespace
+	}
+	name, imageID, ok := imageapi.SplitImageStreamImage(ref.Name)
+	if !ok {
+		return nil, errInvalidImageReferences
+	}
+	stream, err := lister.ImageStreams(namespace).Get(name)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", namespace, name, err)
+	}
+	event, err := imageapi.ResolveImageID(stream, imageID)
+	if err != nil {
+		return nil, err
+	}
+	if len(event.DockerImageReference) == 0 {
+		return nil, fmt.Errorf("the referenced image stream image %s/%s does not have a pull spec", namespace, ref.Name)
+	}
+	return &kapi.ObjectReference{Kind: "DockerImage", Name: event.DockerImageReference}, nil
+}
+
+func resolveImageStreamTag(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (*kapi.ObjectReference, error) {
+	namespace := ref.Namespace
+	if len(namespace) == 0 {
+		namespace = defaultNamespace
+	}
+	name, tag, ok := imageapi.SplitImageStreamTag(ref.Name)
+	if !ok {
+		return nil, errInvalidImageReferences
+	}
+	stream, err := lister.ImageStreams(namespace).Get(name)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", namespace, name, err)
+	}
+	if newRef, ok := imageapi.ResolveLatestTaggedImage(stream, tag); ok {
+		return &kapi.ObjectReference{Kind: "DockerImage", Name: newRef}, nil
+	}
+	return nil, fmt.Errorf("the referenced image stream tag %s/%s does not exist", namespace, ref.Name)
+}
 
 // resolveOutputDockerImageReference updates the output spec to a docker image reference.
 func (bc *BuildController) resolveOutputDockerImageReference(build *buildapi.Build) error {
@@ -676,78 +665,78 @@ func (bc *BuildController) resolveOutputDockerImageReference(build *buildapi.Bui
 
 	switch ref.Kind {
 	case "ImageStream", "ImageStreamTag":
-		// newRef, err := resolveImageStreamLocation(ref, bc.imageStreamStore, build.Namespace)
-		// if err != nil {
-		// 	return err
-		// }
-		// *ref = kapi.ObjectReference{Kind: "DockerImage", Name: newRef}
+		newRef, err := resolveImageStreamLocation(ref, bc.imageStreamStore, build.Namespace)
+		if err != nil {
+			return err
+		}
+		*ref = kapi.ObjectReference{Kind: "DockerImage", Name: newRef}
 		return nil
 	default:
 		return nil
 	}
 }
 
-// // resolveImageReferences resolves references to Docker images computed from the build.Spec. It will update
-// // the output spec as well if it has not already been updated.
-// func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update *buildUpdate) error {
-// 	m := meta.NewBuildMutator(build)
-//
-// 	// get a list of all unresolved references to add to the cache
-// 	streams, err := unresolvedImageStreamReferences(m, build.Namespace)
-// 	if err != nil {
-// 		return err
-// 	}
-// 	if len(streams) == 0 {
-// 		glog.V(5).Infof("Build %s contains no unresolved image references", build.Name)
-// 		return nil
-// 	}
-//
-// 	// build references are level driven, so we queue here to ensure we get notified if
-// 	// we are racing against updates in the image stream store
-// 	buildKey := resourceName(build.Namespace, build.Name)
-// 	// bc.imageStreamQueue.Add(buildKey, streams)
-//
-// 	// resolve the output image reference
-// 	if err := bc.resolveOutputDockerImageReference(build); err != nil {
-// 		// If we cannot resolve the output reference, the output image stream
-// 		// may not yet exist. The build should remain in the new state and show the
-// 		// reason that it is still in the new state.
-// 		update.setReason(buildapi.StatusReasonInvalidOutputReference)
-// 		update.setMessage(buildapi.StatusMessageInvalidOutputRef)
-// 		if err == errNoIntegratedRegistry {
-// 			e := fmt.Errorf("an image stream cannot be used as build output because the integrated Docker registry is not configured")
-// 			bc.recorder.Eventf(build, kapi.EventTypeWarning, "InvalidOutput", "Error starting build: %v", e)
-// 		}
-// 		return err
-// 	}
-// 	// resolve the remaining references
-// 	errs := m.Mutate(func(ref *kapi.ObjectReference) error {
-// 		switch ref.Kind {
-// 		case "ImageStreamImage":
-// 			// newRef, err := resolveImageStreamImage(ref, bc.imageStreamStore, build.Namespace)
-// 			// if err != nil {
-// 			// 	return err
-// 			// }
-// 			// *ref = *newRef
-// 		case "ImageStreamTag":
-// 			// newRef, err := resolveImageStreamTag(ref, bc.imageStreamStore, build.Namespace)
-// 			// if err != nil {
-// 			// 	return err
-// 			// }
-// 			// *ref = *newRef
-// 		}
-// 		return nil
-// 	})
-//
-// 	if len(errs) > 0 {
-// 		update.setReason(buildapi.StatusReasonInvalidImageReference)
-// 		update.setMessage(buildapi.StatusMessageInvalidImageRef)
-// 		return errs.ToAggregate()
-// 	}
-// 	// we have resolved all images, and will not need any further notifications
-// 	// bc.imageStreamQueue.Remove(buildKey, streams)
-// 	return nil
-// }
+// resolveImageReferences resolves references to Docker images computed from the build.Spec. It will update
+// the output spec as well if it has not already been updated.
+func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update *buildUpdate) error {
+	m := meta.NewBuildMutator(build)
+
+	// get a list of all unresolved references to add to the cache
+	streams, err := unresolvedImageStreamReferences(m, build.Namespace)
+	if err != nil {
+		return err
+	}
+	if len(streams) == 0 {
+		glog.V(5).Infof("Build %s contains no unresolved image references", build.Name)
+		return nil
+	}
+
+	// build references are level driven, so we queue here to ensure we get notified if
+	// we are racing against updates in the image stream store
+	buildKey := resourceName(build.Namespace, build.Name)
+	bc.imageStreamQueue.Add(buildKey, streams)
+
+	// resolve the output image reference
+	if err := bc.resolveOutputDockerImageReference(build); err != nil {
+		// If we cannot resolve the output reference, the output image stream
+		// may not yet exist. The build should remain in the new state and show the
+		// reason that it is still in the new state.
+		update.setReason(buildapi.StatusReasonInvalidOutputReference)
+		update.setMessage(buildapi.StatusMessageInvalidOutputRef)
+		if err == errNoIntegratedRegistry {
+			e := fmt.Errorf("an image stream cannot be used as build output because the integrated Docker registry is not configured")
+			bc.recorder.Eventf(build, kapi.EventTypeWarning, "InvalidOutput", "Error starting build: %v", e)
+		}
+		return err
+	}
+	// resolve the remaining references
+	errs := m.Mutate(func(ref *kapi.ObjectReference) error {
+		switch ref.Kind {
+		case "ImageStreamImage":
+			newRef, err := resolveImageStreamImage(ref, bc.imageStreamStore, build.Namespace)
+			if err != nil {
+				return err
+			}
+			*ref = *newRef
+		case "ImageStreamTag":
+			newRef, err := resolveImageStreamTag(ref, bc.imageStreamStore, build.Namespace)
+			if err != nil {
+				return err
+			}
+			*ref = *newRef
+		}
+		return nil
+	})
+
+	if len(errs) > 0 {
+		update.setReason(buildapi.StatusReasonInvalidImageReference)
+		update.setMessage(buildapi.StatusMessageInvalidImageRef)
+		return errs.ToAggregate()
+	}
+	// we have resolved all images, and will not need any further notifications
+	// bc.imageStreamQueue.Remove(buildKey, streams)
+	return nil
+}
 
 // // createBuildAssembly creates a new assembly to run a build
 // func (bc *BuildController) createBuildAssembly(build *buildapi.Build) (*buildUpdate, error) {
@@ -1225,20 +1214,20 @@ func (bc *BuildController) enqueueBuildForAssembly(assembly *corev1.Assembly) {
 	bc.buildQueue.Add(resourceName(assembly.Namespace, buildutil.GetBuildName(assembly)))
 }
 
-// // imageStreamAdded queues any builds that have registered themselves for this image stream.
-// // Because builds are level driven when resolving images, we are not concerned with duplicate
-// // build events.
-// func (bc *BuildController) imageStreamAdded(obj interface{}) {
-// 	stream := obj.(*imageapi.ImageStream)
-// 	for _, buildKey := range bc.imageStreamQueue.Pop(resourceName(stream.Namespace, stream.Name)) {
-// 		bc.buildQueue.Add(buildKey)
-// 	}
-// }
-//
-// // imageStreamUpdated queues any builds that have registered themselves for the image stream.
-// func (bc *BuildController) imageStreamUpdated(old, cur interface{}) {
-// 	bc.imageStreamAdded(cur)
-// }
+// imageStreamAdded queues any builds that have registered themselves for this image stream.
+// Because builds are level driven when resolving images, we are not concerned with duplicate
+// build events.
+func (bc *BuildController) imageStreamAdded(obj interface{}) {
+	stream := obj.(*imageapi.ImageStream)
+	for _, buildKey := range bc.imageStreamQueue.Pop(resourceName(stream.Namespace, stream.Name)) {
+		bc.buildQueue.Add(buildKey)
+	}
+}
+
+// imageStreamUpdated queues any builds that have registered themselves for the image stream.
+func (bc *BuildController) imageStreamUpdated(old, cur interface{}) {
+	bc.imageStreamAdded(cur)
+}
 
 // handleBuildError is called by the main work loop to check the return of calling handleBuild.
 // If an error occurred, then the key is re-added to the buildQueue unless it has been retried too many

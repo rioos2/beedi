@@ -69,8 +69,7 @@ func (dc *AssemblyFactoryController) scaleDownOldAssemblysForRecreate(assembly *
 
 // scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
 func (dc *AssemblyFactoryController) jobForScaleDownRecreate(assembly *v1.Assembly) error {
-	newJob := assembly.NewAssemblyJob(jv1.AssemblyJob, jv1.ActionDelete)
-	_, err := dc.client.JobV1().Jobs().Create(newJob)
+	_, err := dc.client.JobV1().Jobs().Create(assembly.NewAssemblyJob(jv1.ActionDelete))
 	return err
 }
 

@@ -10,7 +10,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/log"
 	"github.com/prometheus/common/version"
-	//kubecontainer "k8s.io/kubernetes/pkg/kubelet/container"
 	riocadvisor "gitlab.com/rioos/beedi/pkg/cadvisor"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodemetrics"

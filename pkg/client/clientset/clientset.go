@@ -70,6 +70,7 @@ type Interface interface {
 	Storage() storagev1.StorageV1Interface
 
 	BuildV1() buildv1.BuildV1Interface
+	Image() buildv1.BuildV1Interface
 
 	JobV1() jobv1.JobV1Interface
 
@@ -299,6 +300,14 @@ func (c *Clientset) StorageV1() storagev1.StorageV1Interface {
 
 // BuildV1 retrieves the BuildV1Client
 func (c *Clientset) BuildV1() buildv1.BuildV1Interface {
+	if c == nil {
+		return nil
+	}
+	return c.BuildV1Client
+}
+
+// Image retrieves the BuildV1Client
+func (c *Clientset) Image() buildv1.BuildV1Interface {
 	if c == nil {
 		return nil
 	}

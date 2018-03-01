@@ -24,6 +24,7 @@ type BuildInterface interface {
 	Get(name string) (*api.Build, error)
 	List(opts meta_v1.ListOptions) (*api.BuildList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
+	UpdateStatus(*api.Build) (*api.Build, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *api.Build, err error)
 }
 
@@ -59,6 +60,20 @@ func (c *builds) Update(build *api.Build) (result *api.Build, err error) {
 		Namespace(c.ns).
 		Resource("builds").
 		Name(build.Name).
+		Body(build).
+		Do().
+		Into(result)
+	return
+}
+
+// Update takes the representation of a build and updates it. Returns the server's representation of the build, and an error, if there is any.
+func (c *builds) UpdateStatus(build *api.Build) (result *api.Build, err error) {
+	result = &api.Build{}
+	err = c.client.Put().
+		Namespace(c.ns).
+		Resource("builds").
+		Name(build.Name).
+		SubResource("status").
 		Body(build).
 		Do().
 		Into(result)

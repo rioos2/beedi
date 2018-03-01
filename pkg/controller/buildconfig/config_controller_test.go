@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"gitlab.com/rioos/beedi/pkg/client/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 )
@@ -46,7 +46,7 @@ func TestHandleBuildConfig(t *testing.T) {
 		}
 		controller := &BuildConfigController{
 			BuildConfigInstantiator: instantiator,
-			Recorder:                &record.FakeRecorder{},
+			recorder:                &record.FakeRecorder{},
 		}
 		err := controller.HandleBuildConfig(tc.bc)
 		if err != nil {
@@ -74,7 +74,7 @@ type testInstantiator struct {
 	err         bool
 }
 
-func (i *testInstantiator) Instantiate(namespace string, request *buildapi.BuildRequest) (*buildapi.Build, error) {
+func (i *testInstantiator) Instantiate(request *buildapi.BuildRequest) (*buildapi.Build, error) {
 	i.requestName = request.Name
 	if i.err {
 		return nil, fmt.Errorf("error")
@@ -101,6 +101,6 @@ func buildConfigWithConfigChangeTrigger() *buildapi.BuildConfig {
 
 func buildConfigWithNonZeroLastVersion() *buildapi.BuildConfig {
 	bc := buildConfigWithConfigChangeTrigger()
-	bc.Status.LastVersion = 1
+	bc.Spec.LastVersion = 1
 	return bc
 }

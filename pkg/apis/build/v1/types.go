@@ -102,6 +102,8 @@ type Build struct {
 	metav1.TypeMeta   `json:"type_meta"`
 	metav1.ObjectMeta `json:"object_meta"`
 
+	Id       string            `json:"id"`
+	Metadata map[string]string `json:"metadata"`
 	// Spec is all the inputs used to execute the build.
 	Spec BuildSpec `json:"spec"`
 
@@ -341,6 +343,9 @@ const (
 
 	// BuildPhaseCancelled indicates that a running/pending build was stopped from executing.
 	BuildPhaseCancelled BuildPhase = "Cancelled"
+
+	// BuildScheduled indicates that a pending build was scheduled to a node.
+	BuildPhaseScheduled BuildPhase = "Scheduled"
 )
 
 // StatusReason is a brief CamelCase string that describes a temporary or
@@ -364,6 +369,9 @@ const (
 	// StatusReasonInvalidOutputReference is an error condition when the build
 	// output is an invalid reference.
 	StatusReasonInvalidOutputReference StatusReason = "InvalidOutputReference"
+	// StatusReasonInvalidImageReference is an error condition when the build
+	// references an invalid image.
+	StatusReasonInvalidImageReference StatusReason = "InvalidImageReference"
 
 	// StatusReasonCancelBuildFailed is an error condition when cancelling a build
 	// fails.
@@ -416,12 +424,15 @@ const (
 	// StatusReasonGenericBuildFailed is the reason associated with a broad
 	// range of build failures.
 	StatusReasonGenericBuildFailed StatusReason = "GenericBuildFailed"
+
+	StatusReasonBuildNodeScheduled StatusReason = "BuilderNodeScheduled"
 )
 
 // NOTE: These messages might change.
 const (
 	StatusMessageCannotCreateBuildAssemblySpec = "Failed to create assembly spec."
 	StatusMessageCannotCreateBuildAssembly     = "Failed creating build assembly."
+	StatusMessageInvalidImageRef               = "Referenced image could not be resolved."
 	StatusMessageInvalidOutputRef              = "Output image could not be resolved."
 	StatusMessageCancelBuildFailed             = "Failed to cancel build."
 	StatusMessageBuildAssemblyDeleted          = "The assembly for this build was deleted before the build completed."

@@ -6,21 +6,29 @@ import (
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
-type FakeCoreV1 struct {
+type FakeBuildV1 struct {
 	*testing.Fake
 }
 
-func (c *FakeBuildV1) Builds(namespace string) v1.BuildInterface {
-	return &FakeBuilds{c, namespace}
+func (c *FakeBuildV1) Builds() v1.BuildInterface {
+	return &FakeBuilds{c, ""}
 }
 
 func (c *FakeBuildV1) BuildConfigs() v1.BuildConfigInterface {
-	return &FakeBuildConfigs{c}
+	return &FakeBuildConfigs{c, ""}
+}
+
+func (c *FakeBuildV1) ImageStreams(namespace string) v1.ImageStreamInterface {
+	return &FakeImageStreams{c, namespace}
+}
+
+func (c *FakeBuildV1) ImageStreamTags(namespace string) v1.ImageStreamTagInterface {
+	return &FakeImageStreamTags{c, namespace}
 }
 
 // RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
-func (c *FakeCoreV1) RESTClient() restclient.Interface {
+func (c *FakeBuildV1) RESTClient() restclient.Interface {
 	var ret *restclient.RESTClient
 	return ret
 }

@@ -4,6 +4,8 @@ package v1
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 )
 
@@ -109,4 +111,68 @@ func (t *BuildTriggerCause) webHookCauses(typ BuildTriggerType) *CommonWebHookCa
 		}
 	}
 	return nil
+}
+
+func (sc *Build) NodeName() string {
+	return sc.Metadata[RioosBuildNode]
+}
+
+func (sc *Build) AssemblyFactoryID() string {
+	for _, owner := range sc.GetOwnerReferences() {
+		if owner.Kind == "AssemblyFactory" {
+			return owner.UID
+		}
+	}
+	return ""
+}
+
+func (b *Build) NewObject() metav1.ObjectMeta {
+	del := int64(2)
+	block := true
+	obj := &metav1.ObjectMeta{
+		Namespace:   b.Namespace,
+		Account:     b.Account,
+		ClusterName: b.ClusterName,
+		Name:        b.Name,
+		Annotations: map[string]string{"rioos_sh/build": b.Name},
+		Labels:      map[string]string{"rioos_sh/group": "custom_application"},
+		DeletionGracePeriodSeconds: &del,
+	}
+	obj.Finalizers = []string{}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion:         b.APIVersion,
+			Kind:               b.Kind,
+			UID:                b.Id,
+			Name:               b.Name,
+			BlockOwnerDeletion: &block,
+		},
+	})
+	return *obj
+}
+
+func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
+	return &jobv1.Job{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Jobs",
+			APIVersion: "v1",
+		},
+		ObjectMeta: b.NewObject(),
+		Spec: &jobv1.Spec{
+			Selector: map[string]string{"rioos_sh/build_name": b.Name},
+			Group:    jobv1.BuildJob,
+			Action:   action,
+			NodeID:   b.NodeName(),
+		},
+		Status: &jobv1.JobStatus{
+			Phase:   jobv1.JobPending,
+			Message: "new job process initialzing",
+			Conditions: []jobv1.JobCondition{
+				{
+					Type:   "",
+					Status: "",
+				},
+			},
+		},
+	}
 }

@@ -37,6 +37,8 @@ type sharedInformerFactory struct {
 	// startedInformers is used for tracking which informers have been started.
 	// This allows Start() to be called multiple times safely.
 	startedInformers map[reflect.Type]bool
+	namespace        string
+	tweakListOptions internalinterfaces.TweakListOptionsFunc
 }
 
 // NewSharedInformerFactory constructs a new instance of sharedInformerFactory
@@ -118,6 +120,7 @@ type SharedInformerFactory interface {
 	Settings() settings.Interface
 	Storage() storage.Interface
 	Build() build.Interface
+	Image() build.Interface
 	Datacenter() dc.Interface
 	Job() job.Interface
 }
@@ -168,6 +171,10 @@ func (f *sharedInformerFactory) Storage() storage.Interface {
 
 func (f *sharedInformerFactory) Build() build.Interface {
 	return build.New(f)
+}
+
+func (f *sharedInformerFactory) Image() build.Interface {
+	return build.NewImage(f, f.namespace, f.tweakListOptions)
 }
 
 func (f *sharedInformerFactory) Job() job.Interface {

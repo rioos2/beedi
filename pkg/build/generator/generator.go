@@ -11,6 +11,8 @@ import (
 
 	kapi "gitlab.com/rioos/beedi/pkg/api"
 	buildclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
+	imageclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
+
 	kcoreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -24,9 +26,9 @@ import (
 
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 	// "gitlab.com/rioos/beedi/pkg/cmd/admin/policy"
-	// "gitlab.com/rioos/beedi/pkg/cmd/server/bootstrappolicy"
-	// imageapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	imageapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	"gitlab.com/rioos/beedi/pkg/build/server/bootstrappolicy"
 )
 
 // GeneratorFatalError represents a fatal error while generating a build.
@@ -63,18 +65,16 @@ type GeneratorClient interface {
 	GetBuild(name string, options *metav1.GetOptions) (*buildapi.Build, error)
 	CreateBuild(build *buildapi.Build) error
 	UpdateBuild(build *buildapi.Build) error
-	// GetImageStream(name string) (*imageapi.ImageStream, error)
-	// GetImageStreamImage( name string) (*imageapi.ImageStreamImage, error)
-	// GetImageStreamTag( name string) (*imageapi.ImageStreamTag, error)
+	GetImageStream(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error)
+	GetImageStreamTag(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error)
 }
 
 // Client is an implementation of the GeneratorClient interface
 type Client struct {
-	BuildConfigs buildclient.BuildConfigsGetter
-	Builds       buildclient.BuildsGetter
-	// ImageStreams      imageclient.ImageStreamsGetter
-	// ImageStreamImages imageclient.ImageStreamImagesGetter
-	// ImageStreamTags   imageclient.ImageStreamTagsGetter
+	BuildConfigs    buildclient.BuildConfigsGetter
+	Builds          buildclient.BuildsGetter
+	ImageStreams    imageclient.ImageStreamsGetter
+	ImageStreamTags imageclient.ImageStreamTagsGetter
 }
 
 // GetBuildConfig retrieves a named build config
@@ -105,20 +105,15 @@ func (c Client) UpdateBuild(build *buildapi.Build) error {
 	return err
 }
 
-// // GetImageStream retrieves a named image stream
-// func (c Client) GetImageStream(ctx apirequest.Context, name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-// 	return c.ImageStreams.ImageStreams(apirequest.NamespaceValue(ctx)).Get(name, *options)
-// }
-//
-// // GetImageStreamImage retrieves an image stream image
-// func (c Client) GetImageStreamImage(ctx apirequest.Context, name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
-// 	return c.ImageStreamImages.ImageStreamImages(apirequest.NamespaceValue(ctx)).Get(name, *options)
-// }
-//
-// // GetImageStreamTag retrieves and image stream tag
-// func (c Client) GetImageStreamTag(ctx apirequest.Context, name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-// 	return c.ImageStreamTags.ImageStreamTags(apirequest.NamespaceValue(ctx)).Get(name, *options)
-// }
+// GetImageStream retrieves a named image stream
+func (c Client) GetImageStream(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
+	return c.ImageStreams.ImageStreams("").Get(name, *options)
+}
+
+// GetImageStreamTag retrieves and image stream tag
+func (c Client) GetImageStreamTag(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
+	return c.ImageStreamTags.ImageStreamTags("").Get(name, *options)
+}
 
 type streamRef struct {
 	ref *corev1.ObjectReference
@@ -642,49 +637,47 @@ func (g *BuildGenerator) resolveImageStreamReference(from corev1.ObjectReference
 	glog.V(4).Infof("Resolving ImageStreamReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
 	switch from.Kind {
 	case "ImageStreamImage":
-		// name, id, err := imageapi.ParseImageStreamImageName(from.Name)
-		// if err != nil {
-		// 	err = resolveError(from.Kind, namespace, from.Name, err)
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// stream, err := g.Client.GetImageStream(name)
-		// if err != nil {
-		// 	err = resolveError(from.Kind, namespace, from.Name, err)
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// reference, ok := imageapi.DockerImageReferenceForImage(stream, id)
-		// if !ok {
-		// 	err = resolveError(from.Kind, namespace, from.Name, fmt.Errorf("unable to find corresponding tag for image %q", id))
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// glog.V(4).Infof("Resolved ImageStreamImage %s to image %q", from.Name, reference)
-		// return reference, nil
-		return "", fmt.Errorf("unsupported From Kind %s", from.Kind)
+		name, id, err := imageapi.ParseImageStreamImageName(from.Name)
+		if err != nil {
+			err = resolveError(from.Kind, namespace, from.Name, err)
+			glog.V(2).Info(err)
+			return "", err
+		}
+		stream, err := g.Client.GetImageStream(name, &metav1.GetOptions{})
+		if err != nil {
+			err = resolveError(from.Kind, namespace, from.Name, err)
+			glog.V(2).Info(err)
+			return "", err
+		}
+		reference, ok := imageapi.DockerImageReferenceForImage(stream, id)
+		if !ok {
+			err = resolveError(from.Kind, namespace, from.Name, fmt.Errorf("unable to find corresponding tag for image %q", id))
+			glog.V(2).Info(err)
+			return "", err
+		}
+		glog.V(4).Infof("Resolved ImageStreamImage %s to image %q", from.Name, reference)
+		return reference, nil
 	case "ImageStreamTag":
-		// name, tag, err := imageapi.ParseImageStreamTagName(from.Name)
-		// if err != nil {
-		// 	err = resolveError(from.Kind, namespace, from.Name, err)
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// stream, err := g.Client.GetImageStream(name)
-		// if err != nil {
-		// 	err = resolveError(from.Kind, namespace, from.Name, err)
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// reference, ok := imageapi.ResolveLatestTaggedImage(stream, tag)
-		// if !ok {
-		// 	err = resolveError(from.Kind, namespace, from.Name, fmt.Errorf("unable to find latest tagged image"))
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// glog.V(4).Infof("Resolved ImageStreamTag %s to image %q", from.Name, reference)
-		// return reference, nil
-		return "", fmt.Errorf("unsupported From Kind %s", from.Kind)
+		name, tag, err := imageapi.ParseImageStreamTagName(from.Name)
+		if err != nil {
+			err = resolveError(from.Kind, namespace, from.Name, err)
+			glog.V(2).Info(err)
+			return "", err
+		}
+		stream, err := g.Client.GetImageStream(name, &metav1.GetOptions{})
+		if err != nil {
+			err = resolveError(from.Kind, namespace, from.Name, err)
+			glog.V(2).Info(err)
+			return "", err
+		}
+		reference, ok := imageapi.ResolveLatestTaggedImage(stream, tag)
+		if !ok {
+			err = resolveError(from.Kind, namespace, from.Name, fmt.Errorf("unable to find latest tagged image"))
+			glog.V(2).Info(err)
+			return "", err
+		}
+		glog.V(4).Infof("Resolved ImageStreamTag %s to image %q", from.Name, reference)
+		return reference, nil
 	case "DockerImage":
 		return from.Name, nil
 	default:
@@ -702,33 +695,21 @@ func (g *BuildGenerator) resolveImageStreamDockerRepository(from corev1.ObjectRe
 
 	glog.V(4).Infof("Resolving ImageStreamReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
 	switch from.Kind {
-	case "ImageStreamImage":
-		// imageStreamImage, err := g.Client.GetImageStreamImage(from.Name)
-		// if err != nil {
-		// 	err = resolveError(from.Kind, namespace, from.Name, err)
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// image := imageStreamImage.Image
-		// glog.V(4).Infof("Resolved ImageStreamReference %s to image %s with reference %s in namespace %s", from.Name, image.Name, image.DockerImageReference, namespace)
-		// return image.DockerImageReference, nil
-		return "", fmt.Errorf("Not yet implemented From Kind %s", from.Kind)
 	case "ImageStreamTag":
-		// name := strings.Split(from.Name, ":")[0]
-		// is, err := g.Client.GetImageStream(name)
-		// if err != nil {
-		// 	err = resolveError("ImageStream", namespace, from.Name, err)
-		// 	glog.V(2).Info(err)
-		// 	return "", err
-		// }
-		// image, err := imageapi.DockerImageReferenceForStream(is)
-		// if err != nil {
-		// 	glog.V(2).Infof("Error resolving Docker image reference for %s/%s: %v", namespace, name, err)
-		// 	return "", err
-		// }
-		// glog.V(4).Infof("Resolved ImageStreamTag %s/%s to repository %s", namespace, from.Name, image)
-		// return image.String(), nil
-		return "", fmt.Errorf("Not yet implemented From Kind %s", from.Kind)
+		name := strings.Split(from.Name, ":")[0]
+		is, err := g.Client.GetImageStream(name, &metav1.GetOptions{})
+		if err != nil {
+			err = resolveError("ImageStream", namespace, from.Name, err)
+			glog.V(2).Info(err)
+			return "", err
+		}
+		image, err := imageapi.DockerImageReferenceForStream(is)
+		if err != nil {
+			glog.V(2).Infof("Error resolving Docker image reference for %s/%s: %v", namespace, name, err)
+			return "", err
+		}
+		glog.V(4).Infof("Resolved ImageStreamTag %s/%s to repository %s", namespace, from.Name, image)
+		return image.String(), nil
 	case "DockerImage":
 		return from.Name, nil
 	default:
@@ -909,7 +890,7 @@ func getServiceAccount(buildConfig *buildapi.BuildConfig, defaultServiceAccount 
 		serviceAccount = defaultServiceAccount
 	}
 	if len(serviceAccount) == 0 {
-		serviceAccount = "" // bootstrappolicy.BuilderServiceAccountName
+		serviceAccount = bootstrappolicy.BuilderServiceAccountName
 	}
 	return serviceAccount
 }

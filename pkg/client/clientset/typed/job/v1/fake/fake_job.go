@@ -28,9 +28,8 @@ func (c *FakeJobs) SyncJobCreate(job *v1.Job, serviceAccountName string) (result
 		return nil, err
 	}
 	return obj.(*v1.Job), err
-	
-}
 
+}
 
 func (c *FakeJobs) Create(job *v1.Job) (result *v1.Job, err error) {
 	obj, err := c.Fake.

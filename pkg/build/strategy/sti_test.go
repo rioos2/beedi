@@ -13,7 +13,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
-	clienttesting "k8s.io/client-go/testing"
+	clienttesting "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	_ "gitlab.com/rioos/beedi/pkg/apis/build/v1/install"

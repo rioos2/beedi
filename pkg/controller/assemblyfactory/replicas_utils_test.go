@@ -12,8 +12,8 @@ import (
 	"reflect"
 	"testing"
 
-	"k8s.io/api/core/v1"
-	extensions "k8s.io/api/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/rio.io/api/core/v1"
+	extensions "gitlab.com/rioos/beedi/rio.io/api/extensions/v1beta1"
 )
 
 func TestCalculateStatus(t *testing.T) {

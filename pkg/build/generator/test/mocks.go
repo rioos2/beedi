@@ -3,14 +3,16 @@ package test
 import (
 	"fmt"
 
-	kapi "gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
-	kcoreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
-	"gitlab.com/rioos/beedi/pkg/runtime"
+	kapi "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	kcoreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	"gitlab.com/rioos/beedi/pkg/cmd/server/bootstrappolicy"
-	imageapi "gitlab.com/rioos/beedi/pkg/image/api"
+	imageapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	"gitlab.com/rioos/beedi/pkg/build/server/bootstrappolicy"
 )
 
 const (
@@ -25,10 +27,10 @@ var (
 		return []byte(src)
 	}
 
-	SampleDockerConfigs = map[string][]byte{
-		"hub":  Encode(`{"https://index.docker.io/v1/":{"auth": "Zm9vOmJhcgo=", "email": ""}}`),
-		"ipv4": Encode(`{"https://1.1.1.1:5000/v1/":{"auth": "Zm9vOmJhcgo=", "email": ""}}`),
-		"host": Encode(`{"https://registry.host/v1/":{"auth": "Zm9vOmJhcgo=", "email": ""}}`),
+	SampleDockerConfigs = map[string]string{
+		"hub":  `{"https://index.docker.io/v1/":{"auth": "Zm9vOmJhcgo=", "email": ""}}`,
+		"ipv4": `{"https://1.1.1.1:5000/v1/":{"auth": "Zm9vOmJhcgo=", "email": ""}}`,
+		"host": `{"https://registry.host/v1/":{"auth": "Zm9vOmJhcgo=", "email": ""}}`,
 	}
 )
 
@@ -36,12 +38,12 @@ func MockBuilderSecrets() []*kapi.Secret {
 	var secrets []*kapi.Secret
 	for name, conf := range SampleDockerConfigs {
 		secrets = append(secrets, &kapi.Secret{
-			ObjectMeta: kapi.ObjectMeta{
+			ObjectMeta: metav1.ObjectMeta{
 				Name:      name,
 				Namespace: kapi.NamespaceDefault,
 			},
 			Type: kapi.SecretTypeDockercfg,
-			Data: map[string][]byte{".dockercfg": conf},
+			Data: map[string]string{".dockercfg": conf},
 		})
 	}
 	return secrets
@@ -60,7 +62,7 @@ func MockBuilderServiceAccount(secrets []*kapi.Secret) kcoreclient.ServiceAccoun
 		fakeObjects = append(fakeObjects, secret)
 	}
 	fakeObjects = append(fakeObjects, &kapi.ServiceAccount{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      bootstrappolicy.BuilderServiceAccountName,
 			Namespace: kapi.NamespaceDefault,
 		},
@@ -71,7 +73,7 @@ func MockBuilderServiceAccount(secrets []*kapi.Secret) kcoreclient.ServiceAccoun
 
 func MockBuildConfig(source buildapi.BuildSource, strategy buildapi.BuildStrategy, output buildapi.BuildOutput) *buildapi.BuildConfig {
 	return &buildapi.BuildConfig{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test-build-config",
 			Namespace: kapi.NamespaceDefault,
 			Labels: map[string]string{
@@ -184,7 +186,7 @@ func MockImageStream(repoName, dockerImageRepo string, tags map[string]string) *
 	}
 
 	return &imageapi.ImageStream{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: repoName,
 		},
 		Status: imageapi.ImageStreamStatus{
@@ -196,7 +198,7 @@ func MockImageStream(repoName, dockerImageRepo string, tags map[string]string) *
 
 func MockImage(name, dockerSpec string) *imageapi.Image {
 	return &imageapi.Image{
-		ObjectMeta: kapi.ObjectMeta{
+		ObjectMeta: metav1.ObjectMeta{
 			Name: name,
 		},
 		DockerImageReference: dockerSpec,

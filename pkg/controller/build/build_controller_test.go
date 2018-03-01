@@ -9,36 +9,35 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	kapi "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	kinternalclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	kinternalclientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	rioclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioclientsetfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	kexternalinformers "k8s.io/client-go/informers"
-	kexternalclientset "k8s.io/client-go/kubernetes"
-	kexternalclientfake "k8s.io/client-go/kubernetes/fake"
-	clientgotesting "k8s.io/client-go/testing"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
+	rioinformers "gitlab.com/rioos/beedi/rio.io/client/clientset/informers"
 
-	buildutil "gitlab.com/rioos/beedi/pkg/apis/build/util"
+	clientgotesting "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/build/v1/validation"
-	builddefaults "gitlab.com/rioos/beedi/pkg/build/build/defaults"
-	buildoverrides "gitlab.com/rioos/beedi/pkg/build/build/overrides"
+	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
+	// builddefaults "gitlab.com/rioos/beedi/pkg/build/build/defaults"
+	// buildoverrides "gitlab.com/rioos/beedi/pkg/build/build/overrides"
 	"gitlab.com/rioos/beedi/pkg/build/common"
-	buildinternalclientset "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset"
-	buildfake "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset/fake"
-	buildinternalfakeclient "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset/fake"
-	imageinformersinternal "gitlab.com/rioos/beedi/pkg/build/image/generated/informers/internalversion"
-	imageinternalclientset "gitlab.com/rioos/beedi/pkg/build/image/generated/internalclientset"
-	imageinternalfakeclient "gitlab.com/rioos/beedi/pkg/build/image/generated/internalclientset/fake"
 	"gitlab.com/rioos/beedi/pkg/build/policy"
 	strategy "gitlab.com/rioos/beedi/pkg/build/strategy"
 	imageapi "gitlab.com/rioos/beedi/pkg/build/v1"
+	imageclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	buildfakeclient "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	imagefakeclient "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	imageinformers "gitlab.com/rioos/beedi/pkg/client/informers/build/v1"
+	rioclientsetfake "gitlab.com/rioos/beedi/pkg/client/lclientset/fake"
+	rioclientset "gitlab.com/rioos/beedi/pkg/clientclientset"
 	buildinformersinternal "gitlab.com/rioos/beedi/pkg/informers/build/v1"
 )
 
@@ -304,7 +303,7 @@ func TestHandleBuild(t *testing.T) {
 			var patchedBuild *buildapi.Build
 			var appliedPatch string
 			buildClient := fakeBuildClient(tc.build)
-			buildClient.(*buildfake.Clientset).PrependReactor("patch", "builds",
+			buildClient.(*rioclientsetfake.Clientset).PrependReactor("patch", "builds",
 				func(action clientgotesting.Action) (bool, runtime.Object, error) {
 					if tc.errorOnBuildUpdate {
 						return true, nil, fmt.Errorf("error")
@@ -318,15 +317,15 @@ func TestHandleBuild(t *testing.T) {
 					}
 					return true, patchedBuild, nil
 				})
-			var kubeClient kexternalclientset.Interface
+			var aranClient rioclientset.Interface
 			if tc.pod != nil {
-				kubeClient = fakeKubeExternalClientSet(tc.pod)
+				aranClient = fakeRioOSClientSet(tc.pod)
 			} else {
-				kubeClient = fakeKubeExternalClientSet()
+				aranClient = fakeRioOSClientSet()
 			}
 			podDeleted := false
 			podCreated := false
-			kubeClient.(*kexternalclientfake.Clientset).PrependReactor("delete", "pods",
+			aranClient.(*rioclientsetfake.Clientset).PrependReactor("delete", "pods",
 				func(action clientgotesting.Action) (bool, runtime.Object, error) {
 					if tc.errorOnPodDelete {
 						return true, nil, fmt.Errorf("error")
@@ -334,7 +333,7 @@ func TestHandleBuild(t *testing.T) {
 					podDeleted = true
 					return true, nil, nil
 				})
-			kubeClient.(*kexternalclientfake.Clientset).PrependReactor("create", "pods",
+			aranClient.(*rioclientsetfake.Clientset).PrependReactor("create", "pods",
 				func(action clientgotesting.Action) (bool, runtime.Object, error) {
 					if tc.errorOnPodCreate {
 						return true, nil, fmt.Errorf("error")
@@ -343,7 +342,7 @@ func TestHandleBuild(t *testing.T) {
 					return true, nil, nil
 				})
 
-			bc := newFakeBuildController(buildClient, nil, kubeClient, nil)
+			bc := newFakeBuildController(buildClient, nil, aranClient, nil)
 			defer bc.stop()
 
 			runPolicy := tc.runPolicy
@@ -400,7 +399,7 @@ func TestWorkWithNewBuild(t *testing.T) {
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{}))
 	var patchedBuild *buildapi.Build
 	buildClient := fakeBuildClient(build)
-	buildClient.(*buildfake.Clientset).PrependReactor("patch", "builds", applyBuildPatchReaction(t, build, &patchedBuild))
+	buildClient.(*rioclientsetfake.Clientset).PrependReactor("patch", "builds", applyBuildPatchReaction(t, build, &patchedBuild))
 
 	bc := newFakeBuildController(buildClient, nil, nil, nil)
 	defer bc.stop()
@@ -421,8 +420,8 @@ func TestWorkWithNewBuild(t *testing.T) {
 }
 
 func TestCreateBuildPod(t *testing.T) {
-	kubeClient := fakeKubeExternalClientSet()
-	bc := newFakeBuildController(nil, nil, kubeClient, nil)
+	aranClient := fakeRioOSClientSet()
+	bc := newFakeBuildController(nil, nil, aranClient, nil)
 	defer bc.stop()
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{}))
 
@@ -441,7 +440,7 @@ func TestCreateBuildPod(t *testing.T) {
 	expected.setMessage("")
 	validateUpdate(t, "create build pod", expected, update)
 	// Make sure that a pod was created
-	_, err = kubeClient.Core().Pods("namespace").Get(podName, metav1.GetOptions{})
+	_, err = aranClient.Core().Pods("namespace").Get(podName, metav1.GetOptions{})
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -573,12 +572,12 @@ func TestCreateBuildPodWithNewerExistingPod(t *testing.T) {
 	existingPod.Namespace = build.Namespace
 	existingPod.CreationTimestamp = metav1.NewTime(now.Time.Add(time.Hour))
 
-	kubeClient := fakeKubeExternalClientSet(existingPod)
+	aranClient := fakeRioOSClientSet(existingPod)
 	errorReaction := func(action clientgotesting.Action) (bool, runtime.Object, error) {
 		return true, nil, errors.NewAlreadyExists(schema.GroupResource{Group: "", Resource: "pods"}, existingPod.Name)
 	}
-	kubeClient.(*kexternalclientfake.Clientset).PrependReactor("create", "pods", errorReaction)
-	bc := newFakeBuildController(nil, nil, kubeClient, nil)
+	aranClient.(*rioclientsetfake.Clientset).PrependReactor("create", "pods", errorReaction)
+	bc := newFakeBuildController(nil, nil, aranClient, nil)
 	bc.start()
 	defer bc.stop()
 
@@ -603,12 +602,12 @@ func TestCreateBuildPodWithOlderExistingPod(t *testing.T) {
 	existingPod.Namespace = build.Namespace
 	existingPod.CreationTimestamp = metav1.NewTime(now.Time.Add(-1 * time.Hour))
 
-	kubeClient := fakeKubeExternalClientSet(existingPod)
+	aranClient := fakeRioOSClientSet(existingPod)
 	errorReaction := func(action clientgotesting.Action) (bool, runtime.Object, error) {
 		return true, nil, errors.NewAlreadyExists(schema.GroupResource{Group: "", Resource: "pods"}, existingPod.Name)
 	}
-	kubeClient.(*kexternalclientfake.Clientset).PrependReactor("create", "pods", errorReaction)
-	bc := newFakeBuildController(nil, nil, kubeClient, nil)
+	aranClient.(*rioclientsetfake.Clientset).PrependReactor("create", "pods", errorReaction)
+	bc := newFakeBuildController(nil, nil, aranClient, nil)
 	defer bc.stop()
 
 	update, err := bc.createBuildPod(build)
@@ -625,12 +624,12 @@ func TestCreateBuildPodWithOlderExistingPod(t *testing.T) {
 }
 
 func TestCreateBuildPodWithPodCreationError(t *testing.T) {
-	kubeClient := fakeKubeExternalClientSet()
+	aranClient := fakeRioOSClientSet()
 	errorReaction := func(action clientgotesting.Action) (bool, runtime.Object, error) {
 		return true, nil, fmt.Errorf("error")
 	}
-	kubeClient.(*kexternalclientfake.Clientset).PrependReactor("create", "pods", errorReaction)
-	bc := newFakeBuildController(nil, nil, kubeClient, nil)
+	aranClient.(*rioclientsetfake.Clientset).PrependReactor("create", "pods", errorReaction)
+	bc := newFakeBuildController(nil, nil, aranClient, nil)
 	defer bc.stop()
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{}))
 
@@ -653,7 +652,7 @@ func TestCancelBuild(t *testing.T) {
 	pod := &v1.Pod{}
 	pod.Name = "canceltest-build"
 	pod.Namespace = "testns"
-	client := kexternalclientfake.NewSimpleClientset(pod).Core()
+	client := rioclientsetfake.NewSimpleClientset(pod).Core()
 	bc := BuildController{
 		podClient: client,
 	}
@@ -984,36 +983,36 @@ func pipelineStrategy(build *buildapi.Build) *buildapi.Build {
 	return build
 }
 
-func fakeImageClient(objects ...runtime.Object) imageinternalclientset.Interface {
-	return imageinternalfakeclient.NewSimpleClientset(objects...)
+func fakeImageClient(objects ...runtime.Object) imageclientset.Interface {
+	return imagefakeclient.NewSimpleClientset(objects...)
 }
 
-func fakeBuildClient(objects ...runtime.Object) buildinternalclientset.Interface {
-	return buildinternalfakeclient.NewSimpleClientset(objects...)
+func fakeBuildClient(objects ...runtime.Object) rioclientset.Interface {
+	return buildfakeclient.NewSimpleClientset(objects...)
 }
 
-func fakeKubeExternalClientSet(objects ...runtime.Object) kexternalclientset.Interface {
-	return kexternalclientfake.NewSimpleClientset(objects...)
+func fakeRioOSClientSet(objects ...runtime.Object) rioclientset.Interface {
+	return rioclientsetfake.NewSimpleClientset(objects...)
 }
 
-func fakeKubeInternalClientSet(objects ...runtime.Object) kinternalclientset.Interface {
-	return kinternalclientfake.NewSimpleClientset(objects...)
+func fakeKubeInternalClientSet(objects ...runtime.Object) rioclientset.Interface {
+	return rioclientsetfake.NewSimpleClientset(objects...)
 }
 
-func fakeKubeExternalInformers(clientSet kexternalclientset.Interface) kexternalinformers.SharedInformerFactory {
-	return kexternalinformers.NewSharedInformerFactory(clientSet, 0)
+func fakeRioOSInformers(clientSet rioclientset.Interface) rioinformers.SharedInformerFactory {
+	return rioinformers.NewSharedInformerFactory(clientSet, 0)
 }
 
 type fakeBuildController struct {
 	*BuildController
-	kubeExternalInformers kexternalinformers.SharedInformerFactory
-	buildInformers        buildinformersinternal.SharedInformerFactory
-	imageInformers        imageinformersinternal.SharedInformerFactory
-	stopChan              chan struct{}
+	rioosInformers rioinformers.SharedInformerFactory
+	buildInformers buildinformersinternal.SharedInformerFactory
+	imageInformers imageinformers.SharedInformerFactory
+	stopChan       chan struct{}
 }
 
 func (c *fakeBuildController) start() {
-	c.kubeExternalInformers.Start(c.stopChan)
+	c.rioosInformers.Start(c.stopChan)
 	c.imageInformers.Start(c.stopChan)
 	c.buildInformers.Start(c.stopChan)
 	if !cache.WaitForCacheSync(wait.NeverStop, c.buildStoreSynced, c.podStoreSynced, c.secretStoreSynced, c.imageStreamStoreSynced) {
@@ -1025,36 +1024,36 @@ func (c *fakeBuildController) stop() {
 	close(c.stopChan)
 }
 
-func newFakeBuildController(buildClient buildinternalclientset.Interface, imageClient imageinternalclientset.Interface, kubeExternalClient kexternalclientset.Interface, kubeInternalClient kinternalclientset.Interface) *fakeBuildController {
+func newFakeBuildController(buildClient rioclientset.Interface, imageClient imageclientset.Interface, rioosClient rioclientset.Interface, aranClient rioclientset.Interface) *fakeBuildController {
 	if buildClient == nil {
 		buildClient = fakeBuildClient()
 	}
 	if imageClient == nil {
 		imageClient = fakeImageClient()
 	}
-	if kubeExternalClient == nil {
-		kubeExternalClient = fakeKubeExternalClientSet()
+	if rioosClient == nil {
+		rioosClient = fakeRioOSClientSet()
 	}
-	if kubeInternalClient == nil {
+	if aranClient == nil {
 		builderSA := kapi.ServiceAccount{}
 		builderSA.Name = "builder"
 		builderSA.Namespace = "namespace"
-		kubeInternalClient = fakeKubeInternalClientSet(&builderSA)
+		aranClient = fakeKubeInternalClientSet(&builderSA)
 	}
 
-	kubeExternalInformers := fakeKubeExternalInformers(kubeExternalClient)
+	rioosInformers := fakeRioOSInformers(rioosClient)
 	buildInformers := buildinformersinternal.NewSharedInformerFactory(buildClient, 0)
-	imageInformers := imageinformersinternal.NewSharedInformerFactory(imageClient, 0)
+	imageInformers := imageinformers.NewSharedInformerFactory(imageClient, 0)
 	stopChan := make(chan struct{})
 
 	params := &BuildControllerParams{
 		BuildInformer:       buildInformers.Build().InternalVersion().Builds(),
 		BuildConfigInformer: buildInformers.Build().InternalVersion().BuildConfigs(),
 		ImageStreamInformer: imageInformers.Image().InternalVersion().ImageStreams(),
-		PodInformer:         kubeExternalInformers.Core().V1().Pods(),
-		SecretInformer:      kubeExternalInformers.Core().V1().Secrets(),
-		KubeClientExternal:  kubeExternalClient,
-		KubeClientInternal:  kubeInternalClient,
+		PodInformer:         rioosInformers.Core().V1().Pods(),
+		SecretInformer:      rioosInformers.Core().V1().Secrets(),
+		KubeClientExternal:  rioosClient,
+		KubeClientInternal:  aranClient,
 		BuildClientInternal: buildClient,
 		DockerBuildStrategy: &strategy.DockerBuildStrategy{
 			Image: "test/image:latest",
@@ -1071,11 +1070,11 @@ func newFakeBuildController(buildClient buildinternalclientset.Interface, imageC
 		BuildOverrides: buildoverrides.BuildOverrides{},
 	}
 	bc := &fakeBuildController{
-		BuildController:       NewBuildController(params),
-		stopChan:              stopChan,
-		kubeExternalInformers: kubeExternalInformers,
-		buildInformers:        buildInformers,
-		imageInformers:        imageInformers,
+		BuildController: NewBuildController(params),
+		stopChan:        stopChan,
+		rioosInformers:  rioosInformers,
+		buildInformers:  buildInformers,
+		imageInformers:  imageInformers,
 	}
 	bc.BuildController.recorder = &record.FakeRecorder{}
 	bc.start()

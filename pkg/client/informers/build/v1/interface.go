@@ -13,23 +13,44 @@ type Interface interface {
 	// Builds returns a BuildInformer.
 	Builds() BuildInformer
 	BuildConfigs() BuildConfigInformer
+	// // Images returns a ImageInformer.
+	// Images() ImageInformer
+	// ImageStreams returns a ImageStreamInformer.
+	ImageStreams() ImageStreamInformer
 }
 
 type version struct {
-	internalinterfaces.SharedInformerFactory
+	factory          internalinterfaces.SharedInformerFactory
+	namespace        string
+	tweakListOptions internalinterfaces.TweakListOptionsFunc
 }
 
 // New returns a new Interface.
 func New(f internalinterfaces.SharedInformerFactory) Interface {
-	return &version{f}
+	return &version{factory: f}
+}
+
+// New returns a new Interface.
+func NewImage(f internalinterfaces.SharedInformerFactory, namespace string, tweakListOptions internalinterfaces.TweakListOptionsFunc) Interface {
+	return &version{factory: f, namespace: namespace, tweakListOptions: tweakListOptions}
+}
+
+// // Images returns a ImageInformer.
+// func (v *version) Images() ImageInformer {
+// 	return &imageInformer{factory: v.factory, tweakListOptions: v.tweakListOptions}
+// }
+
+// ImageStreams returns a ImageStreamInformer.
+func (v *version) ImageStreams() ImageStreamInformer {
+	return &imageStreamInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
 
 // Builds returns a BuildInformer.
 func (v *version) Builds() BuildInformer {
-	return &buildInformer{factory: v.SharedInformerFactory}
+	return &buildInformer{factory: v.factory}
 }
 
 // Builds returns a BuildInformer.
 func (v *version) BuildConfigs() BuildConfigInformer {
-	return &buildConfigInformer{factory: v.SharedInformerFactory}
+	return &buildConfigInformer{factory: v.factory}
 }

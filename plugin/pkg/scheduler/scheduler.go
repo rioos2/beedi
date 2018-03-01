@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -103,15 +104,25 @@ type Config struct {
 	// stale while they sit in a channel.
 	NextAssembly func() *v1.Assembly
 
+	// WaitForCacheSyncAssembly waits for scheduler cache to populate.
+	// It returns true if it was successful, false if the controller should shutdown.
+	WaitForCacheSyncAssembly func() bool
+
+	// NextBuild should be a function that blocks until the next service
+	// is available. We don't use a channel for this, because scheduling
+	// a service may take some amount of time and we don't want services to get
+	// stale while they sit in a channel.
+	NextBuild func() *buildapi.Build
+
+	// WaitForCacheSyncBuild waits for scheduler cache to populate.
+	// It returns true if it was successful, false if the controller should shutdown.
+	WaitForCacheSyncBuild func() bool
+
 	// NextService should be a function that blocks until the next service
 	// is available. We don't use a channel for this, because scheduling
 	// a service may take some amount of time and we don't want services to get
 	// stale while they sit in a channel.
 	NextService func() *v1.Service
-
-	// WaitForCacheSyncAssembly waits for scheduler cache to populate.
-	// It returns true if it was successful, false if the controller should shutdown.
-	WaitForCacheSyncAssembly func() bool
 
 	// WaitForCacheSyncService waits for scheduler cache to populate.
 	// It returns true if it was successful, false if the controller should shutdown.
@@ -163,6 +174,15 @@ func (sched *Scheduler) RunService() {
 	}
 
 	go wait.Until(sched.scheduleService, 0, sched.config.StopEverything)
+
+}
+
+func (sched *Scheduler) RunBuild() {
+	if !sched.config.WaitForCacheSyncBuild() {
+		return
+	}
+
+	go wait.Until(sched.scheduleBuild, 0, sched.config.StopEverything)
 
 }
 
@@ -288,7 +308,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		return
 	}
 
-	newJob := sched.newAssemblyJob(assembly)
+	newJob := assembly.NewAssemblyJob(jobv1.ActionDeploy)
 	if err := sched.createJob(newJob); err != nil {
 		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
 		return
@@ -381,14 +401,14 @@ func (sched *Scheduler) scheduleService() {
 	// 	return
 	// }
 	bindingStart := time.Now()
-	service.Spec.Selector["node_id"] = suggestedHost
+	service.Spec.Selector[v1.RioosServiceNode] = suggestedHost
 
 	_, err = sched.config.ApiClient.Core().Services().Update(service)
 	if err != nil {
 		glog.V(1).Infof("Failed to update service suggested Host : %v/%v", service.Name, suggestedHost)
 	}
 
-	if err := sched.createJob(sched.newServiceJob(service)); err != nil {
+	if err := sched.createJob(service.NewServiceJob(jobv1.ActionDeploy)); err != nil {
 		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
 		return
 	}
@@ -409,69 +429,78 @@ func (sched *Scheduler) scheduleService() {
 	return
 }
 
+// scheduleBuild does the entire scheduling workflow for a single build.  It is serialized on the scheduling algorithm's host fitting.
+func (sched *Scheduler) scheduleBuild() {
+	build := sched.config.NextBuild()
+	if build.DeletionTimestamp != nil {
+		sched.config.Recorder.Eventf(build, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting build: %v/%v", build.Namespace, build.Name)
+		glog.V(3).Infof("Skip schedule deleting build: %v/%v", build.Namespace, build.Name)
+		return
+	}
+	if build.Status.Phase != buildapi.BuildPhaseNew {
+		glog.V(3).Infof("Skip schedule build: %v/%v because of state  %v", build.Namespace, build.Name, build.Status.Phase)
+		return
+	}
+	glog.V(3).Infof("Attempting to schedule build: %v/%v", build.Namespace, build.Name)
+	// if build.IsStorageReady() {
+	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", build.Name)
+	// 	return
+	// }
+
+	// Synchronously attempt to find a fit for the build.
+	start := time.Now()
+	factory_id := build.AssemblyFactoryID()
+	assemblyfactory, err := sched.config.ApiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
+	if err != nil {
+		glog.V(4).Infof("Error getting assembly factory from build %s ", build.Name)
+		return
+	}
+
+	suggestedHost, err := sched.schedule(assemblyfactory)
+	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
+	if err != nil {
+		return
+	}
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
+	// Tell the cache to assume that a build now is running on a given node, even though it hasn't been bound yet.
+	// This allows us to keep scheduling without waiting on binding to occur.
+	// err = sched.assume(build, suggestedHost)
+	// if err != nil {
+	// 	return
+	// }
+	bindingStart := time.Now()
+	build.Metadata[buildapi.RioosBuildNode] = suggestedHost
+
+	_, err = sched.config.ApiClient.BuildV1().Builds().Update(build)
+	if err != nil {
+		glog.V(1).Infof("Failed to update build suggested Host : %v/%v", build.Name, suggestedHost)
+	}
+
+	if err := sched.createJob(build.NewBuildJob(jobv1.ActionDeploy)); err != nil {
+		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
+		return
+	}
+
+	build.Status.Phase = buildapi.BuildPhaseScheduled
+	build.Status.Reason = buildapi.StatusReasonBuildNodeScheduled
+	build.Status.Message = fmt.Sprintf("build successfully binded to [%s] host", suggestedHost)
+	_, err = sched.config.ApiClient.BuildV1().Builds().UpdateStatus(build)
+	if err != nil {
+		glog.V(1).Infof("Failed to update build stauts update : %v/%v", build.Name, build.Status.Phase)
+	}
+
+	if err := sched.config.SchedulerCache.FinishBuildBinding(build); err != nil {
+		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
+	}
+	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
+	sched.config.Recorder.Eventf(build, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", build.Name, suggestedHost)
+	return
+}
+
 func (sched *Scheduler) createJob(job *jobv1.Job) error {
 	_, err := sched.config.ApiClient.JobV1().Jobs().Create(job)
 	if err != nil {
 		glog.V(1).Infof("Failed to create job : %v/%v", job.Name, job.Status.Phase)
 	}
 	return err
-}
-
-func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
-	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
-		ObjectMeta: assembly.NewObject(),
-		Spec: &jobv1.Spec{
-			Selector: map[string]string{"rioos/assembly_name": assembly.Name},
-			Group:    jobv1.AssemblyJob,
-			Action:   jobv1.ActionDeploy,
-			NodeID:   assembly.NodeName(),
-		},
-		Status: &jobv1.JobStatus{
-			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
-			Conditions: []jobv1.JobCondition{
-				{
-					Type:   "",
-					Status: "",
-				},
-			},
-		},
-	}
-}
-
-func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
-	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:        "",
-			UID:         "",
-			ClusterName: "",
-			CreatedAt:   "",
-			Annotations: map[string]string{"rioos.sh/assembly": "api"},
-			Labels:      map[string]string{"group": "development"},
-		},
-		Spec: &jobv1.Spec{
-			Selector: map[string]string{"service_name": service.Id},
-			Group:    jobv1.ServiceJob,
-			Action:   jobv1.ActionDeploy,
-			NodeID:   service.Spec.Selector[v1.NodeID],
-		},
-		Status: &jobv1.JobStatus{
-			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
-			Conditions: []jobv1.JobCondition{
-				{
-					Type:   "",
-					Status: "",
-				},
-			},
-		},
-	}
 }
