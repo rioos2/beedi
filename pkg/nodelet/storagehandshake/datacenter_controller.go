@@ -268,13 +268,9 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		Type:   v1.NodeDockerNetworkReady,
 		Status: v1.ConditionFalse,
 	}
-	cond := v1.NodeCondition{
-		Type:   v1.NodeStorageConnectionReady,
-		Status: v1.ConditionFalse,
-	}
-	err = ac.updateDockerNetworkInNode(dc, node)
+	err = ac.storageServerHandshake(dc, node)
 	if err != nil {
-		glog.V(4).Infof("Error in update docker network in node")
+		glog.V(4).Infof("Failed to handshake with storage server")
 	}
 
 	if err := ac.dockerNetworksCreate(node, dc); err != nil {
@@ -288,13 +284,13 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
 	}
 	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
-		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, cond.Type, err)
+		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, ncond.Type, err)
 		//  return err
 	}
 	return nil
 }
 
-func (ac *StorageHandshakeManager) updateDockerNetworkInNode(dc *dcv1.Datacenter, node *v1.Node) error {
+func (ac *StorageHandshakeManager) storageServerHandshake(dc *dcv1.Datacenter, node *v1.Node) error {
 	storage, err := ac.getStorage(dc.Storage)
 	if err != nil {
 		glog.V(4).Infof("Error get storage connector %s : %v ", dc.Storage, err)
