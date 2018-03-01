@@ -26,9 +26,9 @@ var errNoRegistryURLPathAllowed = errors.New("no path after <host>[:<port>] is a
 var errNoRegistryURLQueryAllowed = errors.New("no query arguments are allowed after <host>[:<port>]")
 var errRegistryURLHostEmpty = errors.New("no host name specified")
 
-// ErrImageStreamImportUnsupported is an error client receive when the import
+// ErrImageReferenceImportUnsupported is an error client receive when the import
 // failed.
-var ErrImageStreamImportUnsupported = errors.New("the server does not support directly importing images - create an image stream with tags or the dockerImageRepository field set")
+var ErrImageReferenceImportUnsupported = errors.New("the server does not support directly importing images - create an image stream with tags or the dockerImageRepository field set")
 
 // ErrCircularReference is an error when reference tag is circular.
 var ErrCircularReference = errors.New("reference tag is circular")
@@ -37,7 +37,7 @@ var ErrCircularReference = errors.New("reference tag is circular")
 var ErrNotFoundReference = errors.New("reference tag is not found")
 
 // ErrCircularReference is an error when reference tag points to another imagestream.
-var ErrCrossImageStreamReference = errors.New("reference tag points to another imagestream")
+var ErrCrossImageReferenceReference = errors.New("reference tag points to another imagestream")
 
 // ErrInvalidReference is an error when reference tag is invalid.
 var ErrInvalidReference = errors.New("reference tag is invalid")
@@ -91,9 +91,9 @@ func (r *defaultRegistryHostnameRetriever) ExternalRegistryHostname() (string, b
 	return r.externalHostname, len(r.externalHostname) > 0
 }
 
-// ParseImageStreamImageName splits a string into its name component and ID component, and returns an error
+// ParseImageReferenceImageName splits a string into its name component and ID component, and returns an error
 // if the string is not in the right form.
-func ParseImageStreamImageName(input string) (name string, id string, err error) {
+func ParseImageReferenceImageName(input string) (name string, id string, err error) {
 	segments := strings.SplitN(input, "@", 3)
 	switch len(segments) {
 	case 2:
@@ -108,9 +108,9 @@ func ParseImageStreamImageName(input string) (name string, id string, err error)
 	return
 }
 
-// ParseImageStreamTagName splits a string into its name component and tag component, and returns an error
+// ParseImageMarkName splits a string into its name component and tag component, and returns an error
 // if the string is not in the right form.
-func ParseImageStreamTagName(istag string) (name string, tag string, err error) {
+func ParseImageMarkName(istag string) (name string, tag string, err error) {
 	if strings.Contains(istag, "@") {
 		err = fmt.Errorf("%q is an image stream image, not an image stream tag", istag)
 		return
@@ -314,9 +314,9 @@ func (r DockerImageReference) String() string {
 	return r.Exact()
 }
 
-// SplitImageStreamTag turns the name of an ImageStreamTag into Name and Tag.
+// SplitImageMark turns the name of an ImageMark into Name and Tag.
 // It returns false if the tag was not properly specified in the name.
-func SplitImageStreamTag(nameAndTag string) (name string, tag string, ok bool) {
+func SplitImageMark(nameAndTag string) (name string, tag string, ok bool) {
 	parts := strings.SplitN(nameAndTag, ":", 2)
 	name = parts[0]
 	if len(parts) > 1 {
@@ -328,9 +328,9 @@ func SplitImageStreamTag(nameAndTag string) (name string, tag string, ok bool) {
 	return name, tag, len(parts) == 2
 }
 
-// SplitImageStreamImage turns the name of an ImageStreamImage into Name and ID.
+// SplitImageReferenceImage turns the name of an ImageReferenceImage into Name and ID.
 // It returns false if the ID was not properly specified in the name.
-func SplitImageStreamImage(nameAndID string) (name string, id string, ok bool) {
+func SplitImageReferenceImage(nameAndID string) (name string, id string, ok bool) {
 	parts := strings.SplitN(nameAndID, "@", 2)
 	name = parts[0]
 	if len(parts) > 1 {
@@ -339,33 +339,33 @@ func SplitImageStreamImage(nameAndID string) (name string, id string, ok bool) {
 	return name, id, len(parts) == 2
 }
 
-// JoinImageStreamTag turns a name and tag into the name of an ImageStreamTag
-func JoinImageStreamTag(name, tag string) string {
+// JoinImageMark turns a name and tag into the name of an ImageMark
+func JoinImageMark(name, tag string) string {
 	if len(tag) == 0 {
 		tag = DefaultImageTag
 	}
 	return fmt.Sprintf("%s:%s", name, tag)
 }
 
-// JoinImageStreamImage creates a name for image stream image object from an image stream name and an id.
-func JoinImageStreamImage(name, id string) string {
+// JoinImageReferenceImage creates a name for image stream image object from an image stream name and an id.
+func JoinImageReferenceImage(name, id string) string {
 	return fmt.Sprintf("%s@%s", name, id)
 }
 
-// NormalizeImageStreamTag normalizes an image stream tag by defaulting to 'latest'
+// NormalizeImageMark normalizes an image stream tag by defaulting to 'latest'
 // if no tag has been specified.
-func NormalizeImageStreamTag(name string) string {
-	stripped, tag, ok := SplitImageStreamTag(name)
+func NormalizeImageMark(name string) string {
+	stripped, tag, ok := SplitImageMark(name)
 	if !ok {
 		// Default to latest
-		return JoinImageStreamTag(stripped, tag)
+		return JoinImageMark(stripped, tag)
 	}
 	return name
 }
 
 // DockerImageReferenceForStream returns a DockerImageReference that represents
-// the ImageStream or false, if no valid reference exists.
-func DockerImageReferenceForStream(stream *ImageStream) (DockerImageReference, error) {
+// the ImageReference or false, if no valid reference exists.
+func DockerImageReferenceForStream(stream *ImageReference) (DockerImageReference, error) {
 	spec := stream.Status.DockerImageRepository
 	if len(spec) == 0 {
 		spec = stream.Spec.DockerImageRepository
@@ -379,7 +379,7 @@ func DockerImageReferenceForStream(stream *ImageStream) (DockerImageReference, e
 // FollowTagReference walks through the defined tags on a stream, following any referential tags in the stream.
 // Will return multiple if the tag had at least reference, and ref and finalTag will be the last tag seen.
 // If an invalid reference is found, err will be returned.
-func FollowTagReference(stream *ImageStream, tag string) (finalTag string, ref *TagReference, multiple bool, err error) {
+func FollowTagReference(stream *ImageReference, tag string) (finalTag string, ref *TagReference, multiple bool, err error) {
 	seen := sets.NewString()
 	for {
 		if seen.Has(tag) {
@@ -393,7 +393,7 @@ func FollowTagReference(stream *ImageStream, tag string) (finalTag string, ref *
 			// no tag at the end of the rainbow
 			return tag, nil, multiple, ErrNotFoundReference
 		}
-		if tagRef.From == nil || tagRef.From.Kind != "ImageStreamTag" {
+		if tagRef.From == nil || tagRef.From.Kind != "ImageMark" {
 			// terminating tag
 			return tag, &tagRef, multiple, nil
 		}
@@ -401,13 +401,13 @@ func FollowTagReference(stream *ImageStream, tag string) (finalTag string, ref *
 		// The reference needs to be followed with two format patterns:
 		// a) sameis:sometag and b) sometag
 		if strings.Contains(tagRef.From.Name, ":") {
-			name, tagref, ok := SplitImageStreamTag(tagRef.From.Name)
+			name, tagref, ok := SplitImageMark(tagRef.From.Name)
 			if !ok {
 				return tag, nil, multiple, ErrInvalidReference
 			}
 			if name != stream.ObjectMeta.Name {
 				// anotheris:sometag - this should not happen.
-				return tag, nil, multiple, ErrCrossImageStreamReference
+				return tag, nil, multiple, ErrCrossImageReferenceReference
 			}
 			// sameis:sometag - follow the reference as sometag
 			tag = tagref
@@ -421,7 +421,7 @@ func FollowTagReference(stream *ImageStream, tag string) (finalTag string, ref *
 
 // LatestImageTagEvent returns the most recent TagEvent and the tag for the specified
 // image.
-func LatestImageTagEvent(stream *ImageStream, imageID string) (string, *TagEvent) {
+func LatestImageTagEvent(stream *ImageReference, imageID string) (string, *TagEvent) {
 	var (
 		latestTagEvent *TagEvent
 		latestTag      string
@@ -444,7 +444,7 @@ func LatestImageTagEvent(stream *ImageStream, imageID string) (string, *TagEvent
 // LatestTaggedImage returns the most recent TagEvent for the specified image
 // repository and tag. Will resolve lookups for the empty tag. Returns nil
 // if tag isn't present in stream.status.tags.
-func LatestTaggedImage(stream *ImageStream, tag string) *TagEvent {
+func LatestTaggedImage(stream *ImageReference, tag string) *TagEvent {
 	if len(tag) == 0 {
 		tag = DefaultImageTag
 	}
@@ -463,9 +463,9 @@ func LatestTaggedImage(stream *ImageStream, tag string) *TagEvent {
 
 // ResolveLatestTaggedImage returns the appropriate pull spec for a given tag in
 // the image stream, handling the tag's reference policy if necessary to return
-// a resolved image. Callers that transform an ImageStreamTag into a pull spec
+// a resolved image. Callers that transform an ImageMark into a pull spec
 // should use this method instead of LatestTaggedImage.
-func ResolveLatestTaggedImage(stream *ImageStream, tag string) (string, bool) {
+func ResolveLatestTaggedImage(stream *ImageReference, tag string) (string, bool) {
 	if len(tag) == 0 {
 		tag = DefaultImageTag
 	}
@@ -474,7 +474,7 @@ func ResolveLatestTaggedImage(stream *ImageStream, tag string) (string, bool) {
 
 // ResolveTagReference applies the tag reference rules for a stream, tag, and tag event for
 // that tag. It returns true if the tag is
-func ResolveTagReference(stream *ImageStream, tag string, latest *TagEvent) (string, bool) {
+func ResolveTagReference(stream *ImageReference, tag string, latest *TagEvent) (string, bool) {
 	if latest == nil {
 		return "", false
 	}
@@ -483,7 +483,7 @@ func ResolveTagReference(stream *ImageStream, tag string, latest *TagEvent) (str
 
 // ResolveReferenceForTagEvent applies the tag reference rules for a stream, tag, and tag event for
 // that tag.
-func ResolveReferenceForTagEvent(stream *ImageStream, tag string, latest *TagEvent) string {
+func ResolveReferenceForTagEvent(stream *ImageReference, tag string, latest *TagEvent) string {
 	// retrieve spec policy - if not found, we use the latest spec
 	ref, ok := stream.Spec.Tags[tag]
 	if !ok {
@@ -523,7 +523,7 @@ func ResolveReferenceForTagEvent(stream *ImageStream, tag string, latest *TagEve
 // will try to find this tag and take the reference policy into the account.
 // If the image stream does not reference the image or the image does not have
 // corresponding tag event, this function will return false.
-func DockerImageReferenceForImage(stream *ImageStream, imageID string) (string, bool) {
+func DockerImageReferenceForImage(stream *ImageReference, imageID string) (string, bool) {
 	tag, event := LatestImageTagEvent(stream, imageID)
 	if len(tag) == 0 {
 		return "", false
@@ -548,7 +548,7 @@ func DockerImageReferenceForImage(stream *ImageStream, imageID string) (string, 
 
 // DifferentTagEvent returns true if the supplied tag event matches the current stream tag event.
 // Generation is not compared.
-func DifferentTagEvent(stream *ImageStream, tag string, next TagEvent) bool {
+func DifferentTagEvent(stream *ImageReference, tag string, next TagEvent) bool {
 	tags, ok := stream.Status.Tags[tag]
 	if !ok || len(tags.Items) == 0 {
 		return true
@@ -561,7 +561,7 @@ func DifferentTagEvent(stream *ImageStream, tag string, next TagEvent) bool {
 
 // DifferentTagEvent compares the generation on tag's spec vs its status.
 // Returns if spec generation is newer than status one.
-func DifferentTagGeneration(stream *ImageStream, tag string) bool {
+func DifferentTagGeneration(stream *ImageReference, tag string) bool {
 	specTag, ok := stream.Spec.Tags[tag]
 	if !ok || specTag.Generation == nil {
 		return true
@@ -573,10 +573,10 @@ func DifferentTagGeneration(stream *ImageStream, tag string) bool {
 	return *specTag.Generation > statusTag.Items[0].Generation
 }
 
-// AddTagEventToImageStream attempts to update the given image stream with a tag event. It will
+// AddTagEventToImageReference attempts to update the given image stream with a tag event. It will
 // collapse duplicate entries - returning true if a change was made or false if no change
 // occurred. Any successful tag resets the status field.
-func AddTagEventToImageStream(stream *ImageStream, tag string, next TagEvent) bool {
+func AddTagEventToImageReference(stream *ImageReference, tag string, next TagEvent) bool {
 	if stream.Status.Tags == nil {
 		stream.Status.Tags = make(map[string]TagEventList)
 	}
@@ -620,7 +620,7 @@ func AddTagEventToImageStream(stream *ImageStream, tag string, next TagEvent) bo
 // UpdateChangedTrackingTags identifies any tags in the status that have changed and
 // ensures any referenced tracking tags are also updated. It returns the number of
 // updates applied.
-func UpdateChangedTrackingTags(new, old *ImageStream) int {
+func UpdateChangedTrackingTags(new, old *ImageReference) int {
 	changes := 0
 	for newTag, newImages := range new.Status.Tags {
 		if len(newImages.Items) == 0 {
@@ -654,7 +654,7 @@ func tagsChanged(new, old []TagEvent) (changed bool, deleted bool) {
 }
 
 // UpdateTrackingTags sets updatedImage as the most recent TagEvent for all tags
-// in stream.spec.tags that have from.kind = "ImageStreamTag" and the tag in from.name
+// in stream.spec.tags that have from.kind = "ImageMark" and the tag in from.name
 // = updatedTag. from.name may be either <tag> or <stream name>:<tag>. For now, only
 // references to tags in the current stream are supported.
 //
@@ -663,7 +663,7 @@ func tagsChanged(new, old []TagEvent) (changed bool, deleted bool) {
 // to point at the same image that was just pushed for 2.0.
 //
 // Returns the number of tags changed.
-func UpdateTrackingTags(stream *ImageStream, updatedTag string, updatedImage TagEvent) int {
+func UpdateTrackingTags(stream *ImageReference, updatedTag string, updatedImage TagEvent) int {
 	updated := 0
 	glog.V(5).Infof("UpdateTrackingTags: stream=%s/%s, updatedTag=%s, updatedImage.dockerImageReference=%s, updatedImage.image=%s", stream.Namespace, stream.Name, updatedTag, updatedImage.DockerImageReference, updatedImage.Image)
 	for specTag, tagRef := range stream.Spec.Tags {
@@ -676,8 +676,8 @@ func UpdateTrackingTags(stream *ImageStream, updatedTag string, updatedImage Tag
 		}
 
 		// wrong kind
-		if tagRef.From.Kind != "ImageStreamTag" {
-			glog.V(5).Infof("tagRef.Kind %q isn't ImageStreamTag, skipping", tagRef.From.Kind)
+		if tagRef.From.Kind != "ImageMark" {
+			glog.V(5).Infof("tagRef.Kind %q isn't ImageMark, skipping", tagRef.From.Kind)
 			continue
 		}
 
@@ -697,7 +697,7 @@ func UpdateTrackingTags(stream *ImageStream, updatedTag string, updatedImage Tag
 		if strings.Contains(tagRef.From.Name, ":") {
 			// <stream>:<tag>
 			ok := true
-			tagRefName, tag, ok = SplitImageStreamTag(tagRef.From.Name)
+			tagRefName, tag, ok = SplitImageMark(tagRef.From.Name)
 			if !ok {
 				glog.V(5).Infof("tagRefName %q contains invalid reference - skipping", tagRef.From.Name)
 				continue
@@ -723,7 +723,7 @@ func UpdateTrackingTags(stream *ImageStream, updatedTag string, updatedImage Tag
 			continue
 		}
 
-		if AddTagEventToImageStream(stream, specTag, updatedImage) {
+		if AddTagEventToImageReference(stream, specTag, updatedImage) {
 			glog.V(5).Infof("stream updated")
 			updated++
 		}
@@ -741,7 +741,7 @@ func DigestOrImageMatch(image, imageID string) bool {
 
 // ResolveImageID returns latest TagEvent for specified imageID and an error if
 // there's more than one image matching the ID or when one does not exist.
-func ResolveImageID(stream *ImageStream, imageID string) (*TagEvent, error) {
+func ResolveImageID(stream *ImageReference, imageID string) (*TagEvent, error) {
 	var event *TagEvent
 	set := sets.NewString()
 	for _, history := range stream.Status.Tags {
@@ -797,7 +797,7 @@ func ShortDockerImageID(image *DockerImage, length int) string {
 
 // HasTagCondition returns true if the specified image stream tag has a condition with the same type, status, and
 // reason (does not check generation, date, or message).
-func HasTagCondition(stream *ImageStream, tag string, condition TagEventCondition) bool {
+func HasTagCondition(stream *ImageReference, tag string, condition TagEventCondition) bool {
 	for _, existing := range stream.Status.Tags[tag].Conditions {
 		if condition.Type == existing.Type && condition.Status == existing.Status && condition.Reason == existing.Reason {
 			return true
@@ -807,7 +807,7 @@ func HasTagCondition(stream *ImageStream, tag string, condition TagEventConditio
 }
 
 // SetTagConditions applies the specified conditions to the status of the given tag.
-func SetTagConditions(stream *ImageStream, tag string, conditions ...TagEventCondition) {
+func SetTagConditions(stream *ImageReference, tag string, conditions ...TagEventCondition) {
 	tagEvents := stream.Status.Tags[tag]
 	tagEvents.Conditions = conditions
 	if stream.Status.Tags == nil {
@@ -818,7 +818,7 @@ func SetTagConditions(stream *ImageStream, tag string, conditions ...TagEventCon
 
 // LatestObservedTagGeneration returns the generation value for the given tag that has been observed by the controller
 // monitoring the image stream. If the tag has not been observed, the generation is zero.
-func LatestObservedTagGeneration(stream *ImageStream, tag string) int64 {
+func LatestObservedTagGeneration(stream *ImageReference, tag string) int64 {
 	tagEvents, ok := stream.Status.Tags[tag]
 	if !ok {
 		return 0
@@ -968,7 +968,7 @@ func PrioritizeTags(tags []string) {
 	}
 }
 
-func LabelForStream(stream *ImageStream) string {
+func LabelForStream(stream *ImageReference) string {
 	return fmt.Sprintf("%s/%s", stream.Namespace, stream.Name)
 }
 

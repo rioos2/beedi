@@ -446,13 +446,13 @@ func TestCreateBuildPod(t *testing.T) {
 	}
 }
 
-func TestCreateBuildPodWithImageStreamOutput(t *testing.T) {
-	imageStream := &imageapi.ImageStream{}
+func TestCreateBuildPodWithImageReferenceOutput(t *testing.T) {
+	imageStream := &imageapi.ImageReference{}
 	imageStream.Namespace = "isnamespace"
 	imageStream.Name = "isname"
 	imageStream.Status.DockerImageRepository = "namespace/image-name"
 	imageClient := fakeImageClient(imageStream)
-	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Namespace: "isnamespace", Kind: "ImageStreamTag"}
+	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Namespace: "isnamespace", Kind: "ImageMark"}
 	bc := newFakeBuildController(nil, imageClient, nil, nil)
 	defer bc.stop()
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{To: imageStreamRef, PushSecret: &kapi.LocalObjectReference{}}))
@@ -474,8 +474,8 @@ func TestCreateBuildPodWithImageStreamOutput(t *testing.T) {
 	}
 }
 
-func TestCreateBuildPodWithOutputImageStreamMissing(t *testing.T) {
-	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Namespace: "isnamespace", Kind: "ImageStreamTag"}
+func TestCreateBuildPodWithOutputImageReferenceMissing(t *testing.T) {
+	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Namespace: "isnamespace", Kind: "ImageMark"}
 	bc := newFakeBuildController(nil, nil, nil, nil)
 	defer bc.stop()
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{To: imageStreamRef, PushSecret: &kapi.LocalObjectReference{}}))
@@ -494,12 +494,12 @@ func TestCreateBuildPodWithOutputImageStreamMissing(t *testing.T) {
 	}
 }
 
-func TestCreateBuildPodWithImageStreamMissing(t *testing.T) {
+func TestCreateBuildPodWithImageReferenceMissing(t *testing.T) {
 	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Kind: "DockerImage"}
 	bc := newFakeBuildController(nil, nil, nil, nil)
 	defer bc.stop()
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{To: imageStreamRef, PushSecret: &kapi.LocalObjectReference{}}))
-	build.Spec.Strategy.DockerStrategy.From = &kapi.ObjectReference{Kind: "ImageStreamTag", Name: "isname:latest"}
+	build.Spec.Strategy.DockerStrategy.From = &kapi.ObjectReference{Kind: "ImageMark", Name: "isname:latest"}
 
 	update, err := bc.createBuildPod(build)
 	if err != nil {
@@ -514,13 +514,13 @@ func TestCreateBuildPodWithImageStreamMissing(t *testing.T) {
 	}
 }
 
-func TestCreateBuildPodWithImageStreamUnresolved(t *testing.T) {
-	imageStream := &imageapi.ImageStream{}
+func TestCreateBuildPodWithImageReferenceUnresolved(t *testing.T) {
+	imageStream := &imageapi.ImageReference{}
 	imageStream.Namespace = "isnamespace"
 	imageStream.Name = "isname"
 	imageStream.Status.DockerImageRepository = ""
 	imageClient := fakeImageClient(imageStream)
-	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Namespace: "isnamespace", Kind: "ImageStreamTag"}
+	imageStreamRef := &kapi.ObjectReference{Name: "isname:latest", Namespace: "isnamespace", Kind: "ImageMark"}
 	bc := newFakeBuildController(nil, imageClient, nil, nil)
 	defer bc.stop()
 	build := dockerStrategy(mockBuild(buildapi.BuildPhaseNew, buildapi.BuildOutput{To: imageStreamRef, PushSecret: &kapi.LocalObjectReference{}}))
@@ -1047,14 +1047,14 @@ func newFakeBuildController(buildClient rioclientset.Interface, imageClient imag
 	stopChan := make(chan struct{})
 
 	params := &BuildControllerParams{
-		BuildInformer:       buildInformers.Build().InternalVersion().Builds(),
-		BuildConfigInformer: buildInformers.Build().InternalVersion().BuildConfigs(),
-		ImageStreamInformer: imageInformers.Image().InternalVersion().ImageStreams(),
-		PodInformer:         rioosInformers.Core().V1().Pods(),
-		SecretInformer:      rioosInformers.Core().V1().Secrets(),
-		KubeClientExternal:  rioosClient,
-		KubeClientInternal:  aranClient,
-		BuildClientInternal: buildClient,
+		BuildInformer:          buildInformers.Build().InternalVersion().Builds(),
+		BuildConfigInformer:    buildInformers.Build().InternalVersion().BuildConfigs(),
+		ImageReferenceInformer: imageInformers.Image().InternalVersion().ImageReferences(),
+		PodInformer:            rioosInformers.Core().V1().Pods(),
+		SecretInformer:         rioosInformers.Core().V1().Secrets(),
+		KubeClientExternal:     rioosClient,
+		KubeClientInternal:     aranClient,
+		BuildClientInternal:    buildClient,
 		DockerBuildStrategy: &strategy.DockerBuildStrategy{
 			Image: "test/image:latest",
 			Codec: legacyscheme.Codecs.LegacyCodec(buildapi.LegacySchemeGroupVersion),

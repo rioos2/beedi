@@ -65,16 +65,16 @@ type GeneratorClient interface {
 	GetBuild(name string, options *metav1.GetOptions) (*buildapi.Build, error)
 	CreateBuild(build *buildapi.Build) error
 	UpdateBuild(build *buildapi.Build) error
-	GetImageStream(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error)
-	GetImageStreamTag(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error)
+	GetImageReference(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error)
+	GetImageMark(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error)
 }
 
 // Client is an implementation of the GeneratorClient interface
 type Client struct {
 	BuildConfigs    buildclient.BuildConfigsGetter
 	Builds          buildclient.BuildsGetter
-	ImageStreams    imageclient.ImageStreamsGetter
-	ImageStreamTags imageclient.ImageStreamTagsGetter
+	ImageReferences imageclient.ImageReferencesGetter
+	ImageMarks      imageclient.ImageMarksGetter
 }
 
 // GetBuildConfig retrieves a named build config
@@ -105,14 +105,14 @@ func (c Client) UpdateBuild(build *buildapi.Build) error {
 	return err
 }
 
-// GetImageStream retrieves a named image stream
-func (c Client) GetImageStream(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-	return c.ImageStreams.ImageStreams("").Get(name, *options)
+// GetImageReference retrieves a named image stream
+func (c Client) GetImageReference(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
+	return c.ImageReferences.ImageReferences("").Get(name, *options)
 }
 
-// GetImageStreamTag retrieves and image stream tag
-func (c Client) GetImageStreamTag(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-	return c.ImageStreamTags.ImageStreamTags("").Get(name, *options)
+// GetImageMark retrieves and image stream tag
+func (c Client) GetImageMark(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+	return c.ImageMarks.ImageMarks("").Get(name, *options)
 }
 
 type streamRef struct {
@@ -152,7 +152,7 @@ func findImageChangeTrigger(bc *buildapi.BuildConfig, ref *corev1.ObjectReferenc
 		triggerRef := imageChange.From
 		if triggerRef == nil {
 			triggerRef = buildutil.GetInputReference(bc.Spec.Strategy)
-			if triggerRef == nil || triggerRef.Kind != "ImageStreamTag" {
+			if triggerRef == nil || triggerRef.Kind != "ImageMark" {
 				continue
 			}
 		}
@@ -326,7 +326,7 @@ func (g *BuildGenerator) checkLastVersion(bc *buildapi.BuildConfig, lastVersion 
 }
 
 // updateImageTriggers sets the LastTriggeredImageID on all the ImageChangeTriggers on the BuildConfig and
-// updates the From reference of the strategy if the strategy uses an ImageStream or ImageStreamTag reference
+// updates the From reference of the strategy if the strategy uses an ImageReference or ImageMark reference
 func (g *BuildGenerator) updateImageTriggers(bc *buildapi.BuildConfig, from, triggeredBy *corev1.ObjectReference) error {
 	var requestTrigger *buildapi.ImageChangeTrigger
 	if from != nil {
@@ -352,10 +352,10 @@ func (g *BuildGenerator) updateImageTriggers(bc *buildapi.BuildConfig, from, tri
 			triggerImageRef = buildutil.GetInputReference(bc.Spec.Strategy)
 		}
 		if triggerImageRef == nil {
-			glog.Warningf("Could not get ImageStream reference for default ImageChangeTrigger on BuildConfig %s/%s", bc.Namespace, bc.Name)
+			glog.Warningf("Could not get ImageReference reference for default ImageChangeTrigger on BuildConfig %s/%s", bc.Namespace, bc.Name)
 			continue
 		}
-		image, err := g.resolveImageStreamReference(*triggerImageRef, bc.Namespace)
+		image, err := g.resolveImageReferenceReference(*triggerImageRef, bc.Namespace)
 		if err != nil {
 			// If the trigger is for the strategy from ref, return an error
 			if trigger.ImageChange.From == nil {
@@ -435,7 +435,7 @@ func (g *BuildGenerator) createBuild(build *buildapi.Build) (*buildapi.Build, er
 }
 
 // generateBuildFromConfig generates a build definition based on the current imageid
-// from any ImageStream that is associated to the BuildConfig by From reference in
+// from any ImageReference that is associated to the BuildConfig by From reference in
 // the Strategy, or uses the Image field of the Strategy. If binary is provided, override
 // the current build strategy with a binary artifact for this specific build.
 // Takes a BuildConfig to base the build on, and an optional SourceRevision to build.
@@ -526,7 +526,7 @@ func (g *BuildGenerator) setBuildSourceImage(builderSecrets []corev1.Secret, bcC
 			// if there is no trigger associated with this imagesource, resolve the imagesource reference now.
 			// otherwise use the imageid from the imagesource trigger.
 			if refImageChangeTrigger == nil {
-				sourceImageSpec, err = g.resolveImageStreamReference(sourceImage.From, bcCopy.Namespace)
+				sourceImageSpec, err = g.resolveImageReferenceReference(sourceImage.From, bcCopy.Namespace)
 				if err != nil {
 					return err
 				}
@@ -553,12 +553,12 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 		image = strategyImageChangeTrigger.LastTriggeredImageID
 	}
 	// If the Build is using a From reference instead of a resolved image, we need to resolve that From
-	// reference to a valid image so we can run the build.  Builds do not consume ImageStream references,
+	// reference to a valid image so we can run the build.  Builds do not consume ImageReference references,
 	// only image specs.
 	switch {
 	case strategy.SourceStrategy != nil:
 		if image == "" {
-			image, err = g.resolveImageStreamReference(strategy.SourceStrategy.From, bcCopy.Namespace)
+			image, err = g.resolveImageReferenceReference(strategy.SourceStrategy.From, bcCopy.Namespace)
 			if err != nil {
 				return err
 			}
@@ -568,7 +568,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 			Name: image,
 		}
 		if strategy.SourceStrategy.RuntimeImage != nil {
-			runtimeImageName, err := g.resolveImageStreamReference(*strategy.SourceStrategy.RuntimeImage, bcCopy.Namespace)
+			runtimeImageName, err := g.resolveImageReferenceReference(*strategy.SourceStrategy.RuntimeImage, bcCopy.Namespace)
 			if err != nil {
 				return err
 			}
@@ -593,7 +593,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 	case strategy.DockerStrategy != nil &&
 		strategy.DockerStrategy.From != nil:
 		if image == "" {
-			image, err = g.resolveImageStreamReference(*strategy.DockerStrategy.From, bcCopy.Namespace)
+			image, err = g.resolveImageReferenceReference(*strategy.DockerStrategy.From, bcCopy.Namespace)
 			if err != nil {
 				return err
 			}
@@ -607,7 +607,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 		}
 	case strategy.CustomStrategy != nil:
 		if image == "" {
-			image, err = g.resolveImageStreamReference(strategy.CustomStrategy.From, bcCopy.Namespace)
+			image, err = g.resolveImageReferenceReference(strategy.CustomStrategy.From, bcCopy.Namespace)
 			if err != nil {
 				return err
 			}
@@ -624,9 +624,9 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 	return nil
 }
 
-// resolveImageStreamReference looks up the ImageStream[Tag/Image] and converts it to a
+// resolveImageReferenceReference looks up the ImageReference[Tag/Image] and converts it to a
 // docker pull spec that can be used in an Image field.
-func (g *BuildGenerator) resolveImageStreamReference(from corev1.ObjectReference, defaultNamespace string) (string, error) {
+func (g *BuildGenerator) resolveImageReferenceReference(from corev1.ObjectReference, defaultNamespace string) (string, error) {
 	var namespace string
 	if len(from.Namespace) != 0 {
 		namespace = from.Namespace
@@ -634,16 +634,16 @@ func (g *BuildGenerator) resolveImageStreamReference(from corev1.ObjectReference
 		namespace = defaultNamespace
 	}
 
-	glog.V(4).Infof("Resolving ImageStreamReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
+	glog.V(4).Infof("Resolving ImageReferenceReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
 	switch from.Kind {
-	case "ImageStreamImage":
-		name, id, err := imageapi.ParseImageStreamImageName(from.Name)
+	case "ImageReferenceImage":
+		name, id, err := imageapi.ParseImageReferenceImageName(from.Name)
 		if err != nil {
 			err = resolveError(from.Kind, namespace, from.Name, err)
 			glog.V(2).Info(err)
 			return "", err
 		}
-		stream, err := g.Client.GetImageStream(name, &metav1.GetOptions{})
+		stream, err := g.Client.GetImageReference(name, &metav1.GetOptions{})
 		if err != nil {
 			err = resolveError(from.Kind, namespace, from.Name, err)
 			glog.V(2).Info(err)
@@ -655,16 +655,16 @@ func (g *BuildGenerator) resolveImageStreamReference(from corev1.ObjectReference
 			glog.V(2).Info(err)
 			return "", err
 		}
-		glog.V(4).Infof("Resolved ImageStreamImage %s to image %q", from.Name, reference)
+		glog.V(4).Infof("Resolved ImageReferenceImage %s to image %q", from.Name, reference)
 		return reference, nil
-	case "ImageStreamTag":
-		name, tag, err := imageapi.ParseImageStreamTagName(from.Name)
+	case "ImageMark":
+		name, tag, err := imageapi.ParseImageMarkName(from.Name)
 		if err != nil {
 			err = resolveError(from.Kind, namespace, from.Name, err)
 			glog.V(2).Info(err)
 			return "", err
 		}
-		stream, err := g.Client.GetImageStream(name, &metav1.GetOptions{})
+		stream, err := g.Client.GetImageReference(name, &metav1.GetOptions{})
 		if err != nil {
 			err = resolveError(from.Kind, namespace, from.Name, err)
 			glog.V(2).Info(err)
@@ -676,7 +676,7 @@ func (g *BuildGenerator) resolveImageStreamReference(from corev1.ObjectReference
 			glog.V(2).Info(err)
 			return "", err
 		}
-		glog.V(4).Infof("Resolved ImageStreamTag %s to image %q", from.Name, reference)
+		glog.V(4).Infof("Resolved ImageMark %s to image %q", from.Name, reference)
 		return reference, nil
 	case "DockerImage":
 		return from.Name, nil
@@ -685,21 +685,21 @@ func (g *BuildGenerator) resolveImageStreamReference(from corev1.ObjectReference
 	}
 }
 
-// resolveImageStreamDockerRepository looks up the ImageStream[Tag/Image] and converts it to a
+// resolveImageReferenceDockerRepository looks up the ImageReference[Tag/Image] and converts it to a
 // the docker repository reference with no tag information
-func (g *BuildGenerator) resolveImageStreamDockerRepository(from corev1.ObjectReference, defaultNamespace string) (string, error) {
+func (g *BuildGenerator) resolveImageReferenceDockerRepository(from corev1.ObjectReference, defaultNamespace string) (string, error) {
 	namespace := defaultNamespace
 	if len(from.Namespace) > 0 {
 		namespace = from.Namespace
 	}
 
-	glog.V(4).Infof("Resolving ImageStreamReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
+	glog.V(4).Infof("Resolving ImageReferenceReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
 	switch from.Kind {
-	case "ImageStreamTag":
+	case "ImageMark":
 		name := strings.Split(from.Name, ":")[0]
-		is, err := g.Client.GetImageStream(name, &metav1.GetOptions{})
+		is, err := g.Client.GetImageReference(name, &metav1.GetOptions{})
 		if err != nil {
-			err = resolveError("ImageStream", namespace, from.Name, err)
+			err = resolveError("ImageReference", namespace, from.Name, err)
 			glog.V(2).Info(err)
 			return "", err
 		}
@@ -708,7 +708,7 @@ func (g *BuildGenerator) resolveImageStreamDockerRepository(from corev1.ObjectRe
 			glog.V(2).Infof("Error resolving Docker image reference for %s/%s: %v", namespace, name, err)
 			return "", err
 		}
-		glog.V(4).Infof("Resolved ImageStreamTag %s/%s to repository %s", namespace, from.Name, image)
+		glog.V(4).Infof("Resolved ImageMark %s/%s to repository %s", namespace, from.Name, image)
 		return image.String(), nil
 	case "DockerImage":
 		return from.Name, nil
@@ -725,7 +725,7 @@ func (g *BuildGenerator) resolveImageSecret(secrets []corev1.Secret, imageRef *c
 	}
 	emptyKeyring := credentialprovider.BasicDockerKeyring{}
 	// Get the image pull spec from the image stream reference
-	imageSpec, err := g.resolveImageStreamDockerRepository(*imageRef, buildNamespace)
+	imageSpec, err := g.resolveImageReferenceDockerRepository(*imageRef, buildNamespace)
 	if err != nil {
 		glog.V(2).Infof("Unable to resolve the image name for %s/%s: %v", buildNamespace, imageRef, err)
 		return nil
@@ -871,7 +871,7 @@ func getStrategyImageChangeTrigger(bc *buildapi.BuildConfig) *buildapi.ImageChan
 // getImageChangeTriggerForRef returns the ImageChangeTrigger that is triggered by a change to
 // the provided object reference, if any
 func getImageChangeTriggerForRef(bc *buildapi.BuildConfig, ref *corev1.ObjectReference) *buildapi.ImageChangeTrigger {
-	if ref == nil || ref.Kind != "ImageStreamTag" {
+	if ref == nil || ref.Kind != "ImageMark" {
 		return nil
 	}
 	for _, trigger := range bc.Spec.Triggers {

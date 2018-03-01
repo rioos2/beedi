@@ -11,14 +11,14 @@ import (
 
 // TestingClient is an implementation of the GeneratorClient interface
 type TestingClient struct {
-	GetBuildConfigFunc      func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error)
-	UpdateBuildConfigFunc   func(buildConfig *buildapi.BuildConfig) error
-	GetBuildFunc            func(name string, options *metav1.GetOptions) (*buildapi.Build, error)
-	CreateBuildFunc         func(build *buildapi.Build) error
-	UpdateBuildFunc         func(build *buildapi.Build) error
-	GetImageStreamFunc      func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error)
-	GetImageStreamImageFunc func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error)
-	GetImageStreamTagFunc   func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error)
+	GetBuildConfigFunc         func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error)
+	UpdateBuildConfigFunc      func(buildConfig *buildapi.BuildConfig) error
+	GetBuildFunc               func(name string, options *metav1.GetOptions) (*buildapi.Build, error)
+	CreateBuildFunc            func(build *buildapi.Build) error
+	UpdateBuildFunc            func(build *buildapi.Build) error
+	GetImageReferenceFunc      func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error)
+	GetImageReferenceImageFunc func(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error)
+	GetImageMarkFunc           func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error)
 }
 
 // GetBuildConfig retrieves a named build config
@@ -46,17 +46,17 @@ func (c TestingClient) UpdateBuild(build *buildapi.Build) error {
 	return c.UpdateBuildFunc(build)
 }
 
-// GetImageStream retrieves a named image stream
-func (c TestingClient) GetImageStream(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-	return c.GetImageStreamFunc(name, options)
+// GetImageReference retrieves a named image stream
+func (c TestingClient) GetImageReference(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
+	return c.GetImageReferenceFunc(name, options)
 }
 
-// GetImageStreamImage retrieves an image stream image
-func (c TestingClient) GetImageStreamImage(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
-	return c.GetImageStreamImageFunc(name, options)
+// GetImageReferenceImage retrieves an image stream image
+func (c TestingClient) GetImageReferenceImage(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error) {
+	return c.GetImageReferenceImageFunc(name, options)
 }
 
-// GetImageStreamTag retrieves and image stream tag
-func (c TestingClient) GetImageStreamTag(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-	return c.GetImageStreamTagFunc(name, options)
+// GetImageMark retrieves and image stream tag
+func (c TestingClient) GetImageMark(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+	return c.GetImageMarkFunc(name, options)
 }

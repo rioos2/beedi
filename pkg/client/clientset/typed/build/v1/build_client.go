@@ -13,8 +13,8 @@ type BuildV1Interface interface {
 	RESTClient() rest.Interface
 	BuildsGetter
 	BuildConfigsGetter
-	ImageStreamsGetter
-	ImageStreamTagsGetter
+	ImageReferencesGetter
+	ImageMarksGetter
 }
 
 // BuildV1Client is used to interact with features provided by the storage.k8s.io group.
@@ -30,12 +30,12 @@ func (c *BuildV1Client) BuildConfigs() BuildConfigInterface {
 	return newBuildConfigs(c)
 }
 
-func (c *BuildV1Client) ImageStreams(namespace string) ImageStreamInterface {
-	return newImageStreams(c, namespace)
+func (c *BuildV1Client) ImageReferences(namespace string) ImageReferenceInterface {
+	return newImageReferences(c, namespace)
 }
 
-func (c *BuildV1Client) ImageStreamTags(namespace string) ImageStreamTagInterface {
-	return newImageStreamTags(c, namespace)
+func (c *BuildV1Client) ImageMarks(namespace string) ImageMarkInterface {
+	return newImageMarks(c, namespace)
 }
 
 // NewForConfig creates a new BuildV1Client for the given config.

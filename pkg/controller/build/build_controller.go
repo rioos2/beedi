@@ -142,7 +142,7 @@ type BuildController struct {
 
 	imageStreamStoreSynced func() bool
 	imageStreamQueue       *resourceTriggerQueue
-	imageStreamStore       imagelister.ImageStreamLister
+	imageStreamStore       imagelister.ImageReferenceLister
 }
 
 // BuildControllerParams is the set of parameters needed to
@@ -159,7 +159,7 @@ type BuildControllerParams struct {
 	CustomBuildStrategy *strategy.CustomBuildStrategy
 	// BuildDefaults       builddefaults.BuildDefaults
 	// BuildOverrides      buildoverrides.BuildOverrides
-	ImageStreamInformer buildinformers.ImageStreamInformer
+	ImageReferenceInformer buildinformers.ImageReferenceInformer
 }
 
 // NewBuildController creates a new BuildController.
@@ -201,7 +201,7 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 		UpdateFunc: c.buildUpdated,
 		DeleteFunc: c.buildDeleted,
 	})
-	params.ImageStreamInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	params.ImageReferenceInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    c.imageStreamAdded,
 		UpdateFunc: c.imageStreamUpdated,
 	})
@@ -209,7 +209,7 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 	c.buildStoreSynced = c.buildInformer.HasSynced
 	c.assemblyStoreSynced = c.assemblyInformer.HasSynced
 	c.secretStoreSynced = params.SecretInformer.Informer().HasSynced
-	c.imageStreamStoreSynced = params.ImageStreamInformer.Informer().HasSynced
+	c.imageStreamStoreSynced = params.ImageReferenceInformer.Informer().HasSynced
 
 	return c
 }
@@ -526,20 +526,20 @@ var (
 	errNoIntegratedRegistry = fmt.Errorf("the integrated registry is not configured")
 )
 
-// unresolvedImageStreamReferences finds all image stream references in the provided
+// unresolvedImageReferenceReferences finds all image stream references in the provided
 // mutator that need to be resolved prior to the resource being accepted and returns
 // them as an array of "namespace/name" strings. If any references are invalid, an error
 // is returned.
-func unresolvedImageStreamReferences(m meta.ImageReferenceMutator, defaultNamespace string) ([]string, error) {
+func unresolvedImageReferenceReferences(m meta.ImageReferenceMutator, defaultNamespace string) ([]string, error) {
 	var streams []string
 	fn := func(ref *kapi.ObjectReference) error {
 		switch ref.Kind {
-		case "ImageStreamTag":
+		case "ImageMark":
 			namespace := ref.Namespace
 			if len(namespace) == 0 {
 				namespace = defaultNamespace
 			}
-			name, _, ok := imageapi.SplitImageStreamTag(ref.Name)
+			name, _, ok := imageapi.SplitImageMark(ref.Name)
 			if !ok {
 				return errInvalidImageReferences
 			}
@@ -554,9 +554,9 @@ func unresolvedImageStreamReferences(m meta.ImageReferenceMutator, defaultNamesp
 	return streams, nil
 }
 
-// resolveImageStreamLocation transforms the provided reference into a string pointing to the integrated registry,
+// resolveImageReferenceLocation transforms the provided reference into a string pointing to the integrated registry,
 // or returns an error.
-func resolveImageStreamLocation(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (string, error) {
+func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultNamespace string) (string, error) {
 	namespace := ref.Namespace
 	if len(namespace) == 0 {
 		namespace = defaultNamespace
@@ -567,25 +567,25 @@ func resolveImageStreamLocation(ref *kapi.ObjectReference, lister imagelister.Im
 		tag  string
 	)
 	switch ref.Kind {
-	case "ImageStreamImage":
+	case "ImageReferenceImage":
 		var ok bool
-		name, _, ok = imageapi.SplitImageStreamImage(ref.Name)
+		name, _, ok = imageapi.SplitImageReferenceImage(ref.Name)
 		if !ok {
 			return "", errInvalidImageReferences
 		}
 		// for backwards compatibility, image stream images will be resolved to the :latest tag
 		tag = imageapi.DefaultImageTag
-	case "ImageStreamTag":
+	case "ImageMark":
 		var ok bool
-		name, tag, ok = imageapi.SplitImageStreamTag(ref.Name)
+		name, tag, ok = imageapi.SplitImageMark(ref.Name)
 		if !ok {
 			return "", errInvalidImageReferences
 		}
-	case "ImageStream":
+	case "ImageReference":
 		name = ref.Name
 	}
 
-	stream, err := lister.ImageStreams(namespace).Get(name)
+	stream, err := lister.ImageReferences(namespace).Get(name)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return "", err
@@ -608,16 +608,16 @@ func resolveImageStreamLocation(ref *kapi.ObjectReference, lister imagelister.Im
 	return repo.Exact(), nil
 }
 
-func resolveImageStreamImage(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (*kapi.ObjectReference, error) {
+func resolveImageReferenceImage(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultNamespace string) (*kapi.ObjectReference, error) {
 	namespace := ref.Namespace
 	if len(namespace) == 0 {
 		namespace = defaultNamespace
 	}
-	name, imageID, ok := imageapi.SplitImageStreamImage(ref.Name)
+	name, imageID, ok := imageapi.SplitImageReferenceImage(ref.Name)
 	if !ok {
 		return nil, errInvalidImageReferences
 	}
-	stream, err := lister.ImageStreams(namespace).Get(name)
+	stream, err := lister.ImageReferences(namespace).Get(name)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return nil, err
@@ -634,16 +634,16 @@ func resolveImageStreamImage(ref *kapi.ObjectReference, lister imagelister.Image
 	return &kapi.ObjectReference{Kind: "DockerImage", Name: event.DockerImageReference}, nil
 }
 
-func resolveImageStreamTag(ref *kapi.ObjectReference, lister imagelister.ImageStreamLister, defaultNamespace string) (*kapi.ObjectReference, error) {
+func resolveImageMark(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultNamespace string) (*kapi.ObjectReference, error) {
 	namespace := ref.Namespace
 	if len(namespace) == 0 {
 		namespace = defaultNamespace
 	}
-	name, tag, ok := imageapi.SplitImageStreamTag(ref.Name)
+	name, tag, ok := imageapi.SplitImageMark(ref.Name)
 	if !ok {
 		return nil, errInvalidImageReferences
 	}
-	stream, err := lister.ImageStreams(namespace).Get(name)
+	stream, err := lister.ImageReferences(namespace).Get(name)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return nil, err
@@ -664,8 +664,8 @@ func (bc *BuildController) resolveOutputDockerImageReference(build *buildapi.Bui
 	}
 
 	switch ref.Kind {
-	case "ImageStream", "ImageStreamTag":
-		newRef, err := resolveImageStreamLocation(ref, bc.imageStreamStore, build.Namespace)
+	case "ImageReference", "ImageMark":
+		newRef, err := resolveImageReferenceLocation(ref, bc.imageStreamStore, build.Namespace)
 		if err != nil {
 			return err
 		}
@@ -682,7 +682,7 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 	m := meta.NewBuildMutator(build)
 
 	// get a list of all unresolved references to add to the cache
-	streams, err := unresolvedImageStreamReferences(m, build.Namespace)
+	streams, err := unresolvedImageReferenceReferences(m, build.Namespace)
 	if err != nil {
 		return err
 	}
@@ -712,14 +712,14 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 	// resolve the remaining references
 	errs := m.Mutate(func(ref *kapi.ObjectReference) error {
 		switch ref.Kind {
-		case "ImageStreamImage":
-			newRef, err := resolveImageStreamImage(ref, bc.imageStreamStore, build.Namespace)
+		case "ImageReferenceImage":
+			newRef, err := resolveImageReferenceImage(ref, bc.imageStreamStore, build.Namespace)
 			if err != nil {
 				return err
 			}
 			*ref = *newRef
-		case "ImageStreamTag":
-			newRef, err := resolveImageStreamTag(ref, bc.imageStreamStore, build.Namespace)
+		case "ImageMark":
+			newRef, err := resolveImageMark(ref, bc.imageStreamStore, build.Namespace)
 			if err != nil {
 				return err
 			}
@@ -1218,7 +1218,7 @@ func (bc *BuildController) enqueueBuildForAssembly(assembly *corev1.Assembly) {
 // Because builds are level driven when resolving images, we are not concerned with duplicate
 // build events.
 func (bc *BuildController) imageStreamAdded(obj interface{}) {
-	stream := obj.(*imageapi.ImageStream)
+	stream := obj.(*imageapi.ImageReference)
 	for _, buildKey := range bc.imageStreamQueue.Pop(resourceName(stream.Namespace, stream.Name)) {
 		bc.buildQueue.Add(buildKey)
 	}

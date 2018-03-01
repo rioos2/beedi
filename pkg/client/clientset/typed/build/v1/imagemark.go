@@ -7,28 +7,28 @@ import (
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// ImageStreamTagsGetter has a method to return a ImageStreamTagInterface.
+// ImageMarksGetter has a method to return a ImageMarkInterface.
 // A group's client should implement this interface.
-type ImageStreamTagsGetter interface {
-	ImageStreamTags(namespace string) ImageStreamTagInterface
+type ImageMarksGetter interface {
+	ImageMarks(namespace string) ImageMarkInterface
 }
 
-// ImageStreamTagInterface has methods to work with ImageStreamTag resources.
-type ImageStreamTagInterface interface {
-	Create(*image.ImageStreamTag) (*image.ImageStreamTag, error)
-	Update(*image.ImageStreamTag) (*image.ImageStreamTag, error)
+// ImageMarkInterface has methods to work with ImageMark resources.
+type ImageMarkInterface interface {
+	Create(*image.ImageMark) (*image.ImageMark, error)
+	Update(*image.ImageMark) (*image.ImageMark, error)
 	Delete(name string, options *v1.DeleteOptions) error
-	Get(name string, options v1.GetOptions) (*image.ImageStreamTag, error)
+	Get(name string, options v1.GetOptions) (*image.ImageMark, error)
 }
 
-// imageStreamTags implements ImageStreamTagInterface
+// imageStreamTags implements ImageMarkInterface
 type imageStreamTags struct {
 	client rest.Interface
 	ns     string
 }
 
-// newImageStreamTags returns a ImageStreamTags
-func newImageStreamTags(c *BuildV1Client, namespace string) *imageStreamTags {
+// newImageMarks returns a ImageMarks
+func newImageMarks(c *BuildV1Client, namespace string) *imageStreamTags {
 	return &imageStreamTags{
 		client: c.RESTClient(),
 		ns:     namespace,
@@ -36,8 +36,8 @@ func newImageStreamTags(c *BuildV1Client, namespace string) *imageStreamTags {
 }
 
 // Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
-func (c *imageStreamTags) Get(name string, options v1.GetOptions) (result *image.ImageStreamTag, err error) {
-	result = &image.ImageStreamTag{}
+func (c *imageStreamTags) Get(name string, options v1.GetOptions) (result *image.ImageMark, err error) {
+	result = &image.ImageMark{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("imagestreamtags").
@@ -49,8 +49,8 @@ func (c *imageStreamTags) Get(name string, options v1.GetOptions) (result *image
 }
 
 // Create takes the representation of a imageStreamTag and creates it.  Returns the server's representation of the imageStreamTag, and an error, if there is any.
-func (c *imageStreamTags) Create(imageStreamTag *image.ImageStreamTag) (result *image.ImageStreamTag, err error) {
-	result = &image.ImageStreamTag{}
+func (c *imageStreamTags) Create(imageStreamTag *image.ImageMark) (result *image.ImageMark, err error) {
+	result = &image.ImageMark{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("imagestreamtags").
@@ -61,8 +61,8 @@ func (c *imageStreamTags) Create(imageStreamTag *image.ImageStreamTag) (result *
 }
 
 // Update takes the representation of a imageStreamTag and updates it. Returns the server's representation of the imageStreamTag, and an error, if there is any.
-func (c *imageStreamTags) Update(imageStreamTag *image.ImageStreamTag) (result *image.ImageStreamTag, err error) {
-	result = &image.ImageStreamTag{}
+func (c *imageStreamTags) Update(imageStreamTag *image.ImageMark) (result *image.ImageMark, err error) {
+	result = &image.ImageMark{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("imagestreamtags").

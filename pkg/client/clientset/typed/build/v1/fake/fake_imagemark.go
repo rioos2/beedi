@@ -7,53 +7,53 @@ import (
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
-// FakeImageStreamTags implements ImageStreamTagInterface
-type FakeImageStreamTags struct {
+// FakeImageMarks implements ImageMarkInterface
+type FakeImageMarks struct {
 	Fake *FakeBuildV1
 	ns   string
 }
 
 var imagestreamtagsResource = schema.GroupVersionResource{Group: "image.openshift.io", Version: "", Resource: "imagestreamtags"}
 
-var imagestreamtagsKind = schema.GroupVersionKind{Group: "image.openshift.io", Version: "", Kind: "ImageStreamTag"}
+var imagestreamtagsKind = schema.GroupVersionKind{Group: "image.openshift.io", Version: "", Kind: "ImageMark"}
 
 // Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
-func (c *FakeImageStreamTags) Get(name string, options v1.GetOptions) (result *image.ImageStreamTag, err error) {
+func (c *FakeImageMarks) Get(name string, options v1.GetOptions) (result *image.ImageMark, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(imagestreamtagsResource, c.ns, name), &image.ImageStreamTag{})
+		Invokes(testing.NewGetAction(imagestreamtagsResource, c.ns, name), &image.ImageMark{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*image.ImageStreamTag), err
+	return obj.(*image.ImageMark), err
 }
 
 // Create takes the representation of a imageStreamTag and creates it.  Returns the server's representation of the imageStreamTag, and an error, if there is any.
-func (c *FakeImageStreamTags) Create(imageStreamTag *image.ImageStreamTag) (result *image.ImageStreamTag, err error) {
+func (c *FakeImageMarks) Create(imageStreamTag *image.ImageMark) (result *image.ImageMark, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(imagestreamtagsResource, c.ns, imageStreamTag), &image.ImageStreamTag{})
+		Invokes(testing.NewCreateAction(imagestreamtagsResource, c.ns, imageStreamTag), &image.ImageMark{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*image.ImageStreamTag), err
+	return obj.(*image.ImageMark), err
 }
 
 // Update takes the representation of a imageStreamTag and updates it. Returns the server's representation of the imageStreamTag, and an error, if there is any.
-func (c *FakeImageStreamTags) Update(imageStreamTag *image.ImageStreamTag) (result *image.ImageStreamTag, err error) {
+func (c *FakeImageMarks) Update(imageStreamTag *image.ImageMark) (result *image.ImageMark, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(imagestreamtagsResource, c.ns, imageStreamTag), &image.ImageStreamTag{})
+		Invokes(testing.NewUpdateAction(imagestreamtagsResource, c.ns, imageStreamTag), &image.ImageMark{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*image.ImageStreamTag), err
+	return obj.(*image.ImageMark), err
 }
 
 // Delete takes name of the imageStreamTag and deletes it. Returns an error if one occurs.
-func (c *FakeImageStreamTags) Delete(name string, options *v1.DeleteOptions) error {
+func (c *FakeImageMarks) Delete(name string, options *v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(imagestreamtagsResource, c.ns, name), &image.ImageStreamTag{})
+		Invokes(testing.NewDeleteAction(imagestreamtagsResource, c.ns, name), &image.ImageMark{})
 
 	return err
 }

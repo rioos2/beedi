@@ -513,7 +513,7 @@ type BuildSource struct {
 
 // ImageSource describes an image that is used as source for the build
 type ImageSource struct {
-	// From is a reference to an ImageStreamTag, ImageStreamImage, or DockerImage to
+	// From is a reference to an ImageMark, ImageReferenceImage, or DockerImage to
 	// copy source from.
 	From corev1.ObjectReference `json:"from"`
 
@@ -661,7 +661,7 @@ const (
 
 // CustomBuildStrategy defines input parameters specific to Custom build.
 type CustomBuildStrategy struct {
-	// From is reference to an DockerImage, ImageStream, ImageStreamTag, or ImageStreamImage from which
+	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
 	From corev1.ObjectReference
 
@@ -713,7 +713,7 @@ const (
 
 // DockerBuildStrategy defines input parameters specific to Docker build.
 type DockerBuildStrategy struct {
-	// From is reference to an DockerImage, ImageStream, ImageStreamTag, or ImageStreamImage from which
+	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
 	// the resulting image will be used in the FROM line of the Dockerfile for this build.
 	From *corev1.ObjectReference
@@ -754,7 +754,7 @@ type DockerBuildStrategy struct {
 
 // SourceBuildStrategy defines input parameters specific to an Source build.
 type SourceBuildStrategy struct {
-	// From is reference to an DockerImage, ImageStream, ImageStreamTag, or ImageStreamImage from which
+	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
 	From corev1.ObjectReference
 
@@ -899,9 +899,9 @@ type BuildPostCommitSpec struct {
 // should produce.
 type BuildOutput struct {
 	// To defines an optional location to push the output of this build to.
-	// Kind must be one of 'ImageStreamTag' or 'DockerImage'.
+	// Kind must be one of 'ImageMark' or 'DockerImage'.
 	// This value will be used to look up a Docker image repository to push to.
-	// In the case of an ImageStreamTag, the ImageStreamTag will be looked for in the namespace of
+	// In the case of an ImageMark, the ImageMark will be looked for in the namespace of
 	// the build unless Namespace is specified.
 	To *corev1.ObjectReference `json:"to"`
 
@@ -1040,13 +1040,13 @@ type WebHookTrigger struct {
 	AllowEnv bool
 }
 
-// ImageChangeTrigger allows builds to be triggered when an ImageStream changes
+// ImageChangeTrigger allows builds to be triggered when an ImageReference changes
 type ImageChangeTrigger struct {
 	// LastTriggeredImageID is used internally by the ImageChangeController to save last
 	// used image ID for build
 	LastTriggeredImageID string
 
-	// From is a reference to an ImageStreamTag that will trigger a build when updated
+	// From is a reference to an ImageMark that will trigger a build when updated
 	// It is optional. If no From is specified, the From image from the build strategy
 	// will be used. Only one ImageChangeTrigger with an empty From reference is allowed in
 	// a build configuration.
@@ -1193,7 +1193,7 @@ type BuildRequest struct {
 	// TriggeredByImage is the Image that triggered this build.
 	TriggeredByImage *corev1.ObjectReference
 
-	// From is the reference to the ImageStreamTag that triggered the build.
+	// From is the reference to the ImageMark that triggered the build.
 	From *corev1.ObjectReference
 
 	// Binary indicates a request to build from a binary provided to the builder

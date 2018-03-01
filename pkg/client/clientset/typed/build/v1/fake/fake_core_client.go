@@ -18,12 +18,12 @@ func (c *FakeBuildV1) BuildConfigs() v1.BuildConfigInterface {
 	return &FakeBuildConfigs{c, ""}
 }
 
-func (c *FakeBuildV1) ImageStreams(namespace string) v1.ImageStreamInterface {
-	return &FakeImageStreams{c, namespace}
+func (c *FakeBuildV1) ImageReferences(namespace string) v1.ImageReferenceInterface {
+	return &FakeImageReferences{c, namespace}
 }
 
-func (c *FakeBuildV1) ImageStreamTags(namespace string) v1.ImageStreamTagInterface {
-	return &FakeImageStreamTags{c, namespace}
+func (c *FakeBuildV1) ImageMarks(namespace string) v1.ImageMarkInterface {
+	return &FakeImageMarks{c, namespace}
 }
 
 // RESTClient returns a RESTClient that is used to communicate

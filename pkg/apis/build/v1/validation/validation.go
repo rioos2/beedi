@@ -69,7 +69,7 @@ func ValidateBuildUpdate(build *buildapi.Build, older *buildapi.Build) field.Err
 // refKey returns a key for the given ObjectReference. If the ObjectReference
 // doesn't include a namespace, the passed in namespace is used for the reference
 func refKey(namespace string, ref *kapi.ObjectReference) string {
-	if ref == nil || ref.Kind != "ImageStreamTag" {
+	if ref == nil || ref.Kind != "ImageMark" {
 		return "nil"
 	}
 	ns := ref.Namespace
@@ -334,15 +334,15 @@ func validateToImageReference(reference *kapi.ObjectReference, fldPath *field.Pa
 	allErrs := field.ErrorList{}
 	kind, name, namespace := reference.Kind, reference.Name, reference.Namespace
 	switch kind {
-	case "ImageStreamTag":
+	case "ImageMark":
 		if len(name) == 0 {
 			allErrs = append(allErrs, field.Required(fldPath.Child("name"), ""))
-		} else if _, _, ok := imageapi.SplitImageStreamTag(name); !ok {
-			allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, "ImageStreamTag object references must be in the form <name>:<tag>"))
+		} else if _, _, ok := imageapi.SplitImageMark(name); !ok {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, "ImageMark object references must be in the form <name>:<tag>"))
 		}
 		// TODO:MVIJ check imagestream purpose
-		//  else if name, _, _ := imageapi.SplitImageStreamTag(name); len(imageapivalidation.ValidateImageStreamName(name, false)) != 0 {
-		// 	allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, "ImageStreamTag name contains invalid syntax"))
+		//  else if name, _, _ := imageapi.SplitImageMark(name); len(imageapivalidation.ValidateImageReferenceName(name, false)) != 0 {
+		// 	allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, "ImageMark name contains invalid syntax"))
 		// }
 		if len(namespace) != 0 && len(kvalidation.IsDNS1123Subdomain(namespace)) != 0 {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("namespace"), namespace, "namespace must be a valid subdomain"))
@@ -358,7 +358,7 @@ func validateToImageReference(reference *kapi.ObjectReference, fldPath *field.Pa
 	case "":
 		allErrs = append(allErrs, field.Required(fldPath.Child("kind"), ""))
 	default:
-		allErrs = append(allErrs, field.Invalid(fldPath.Child("kind"), kind, "the target of build output must be an 'ImageStreamTag' or 'DockerImage'"))
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("kind"), kind, "the target of build output must be an 'ImageMark' or 'DockerImage'"))
 
 	}
 	return allErrs
@@ -371,14 +371,14 @@ func validateImageReference(reference *kapi.ObjectReference, fldPath *field.Path
 	allErrs := field.ErrorList{}
 	kind, name, namespace := reference.Kind, reference.Name, reference.Namespace
 	switch kind {
-	case "ImageStreamTag":
+	case "ImageMark":
 		if len(name) == 0 {
 			allErrs = append(allErrs, field.Required(fldPath.Child("name"), ""))
-		} else if _, _, ok := imageapi.SplitImageStreamTag(name); !ok {
+		} else if _, _, ok := imageapi.SplitImageMark(name); !ok {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, "must be <name>:<tag>"))
 		}
 		// TODO:MVIJ check imagestream purpose
-		// else if name, _, _ := imageapi.SplitImageStreamTag(name); len(imageapivalidation.ValidateImageStreamName(name, false)) != 0 {
+		// else if name, _, _ := imageapi.SplitImageMark(name); len(imageapivalidation.ValidateImageReferenceName(name, false)) != 0 {
 		// 	allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, "invalid name syntax"))
 		// }
 
@@ -395,7 +395,7 @@ func validateImageReference(reference *kapi.ObjectReference, fldPath *field.Path
 		} else if _, err := imageapi.ParseDockerImageReference(name); err != nil {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), name, fmt.Sprintf("not a valid Docker pull specification: %v", err)))
 		}
-	case "ImageStreamImage":
+	case "ImageReferenceImage":
 		if len(name) == 0 {
 			allErrs = append(allErrs, field.Required(fldPath.Child("name"), ""))
 		}
@@ -405,7 +405,7 @@ func validateImageReference(reference *kapi.ObjectReference, fldPath *field.Path
 	case "":
 		allErrs = append(allErrs, field.Required(fldPath.Child("kind"), ""))
 	default:
-		allErrs = append(allErrs, field.Invalid(fldPath.Child("kind"), kind, "must be 'ImageStreamTag', 'ImageStreamImage', or 'DockerImage'"))
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("kind"), kind, "must be 'ImageMark', 'ImageReferenceImage', or 'DockerImage'"))
 
 	}
 	return allErrs
@@ -584,22 +584,22 @@ func validateTrigger(trigger *buildapi.BuildTriggerPolicy, buildFrom *kapi.Objec
 			break
 		}
 		if trigger.ImageChange.From == nil {
-			if buildFrom == nil || buildFrom.Kind != "ImageStreamTag" {
+			if buildFrom == nil || buildFrom.Kind != "ImageMark" {
 				invalidKindErr := field.Invalid(
 					fldPath.Child("imageChange"),
 					fmt.Sprintf("build from: %v", buildFrom),
-					"a default ImageChange trigger can only be used when the build strategy includes an ImageStreamTag reference.")
+					"a default ImageChange trigger can only be used when the build strategy includes an ImageMark reference.")
 				allErrs = append(allErrs, invalidKindErr)
 				break
 			}
 
 			break
 		}
-		if kind := trigger.ImageChange.From.Kind; kind != "ImageStreamTag" {
+		if kind := trigger.ImageChange.From.Kind; kind != "ImageMark" {
 			invalidKindErr := field.Invalid(
 				fldPath.Child("imageChange").Child("from").Child("kind"),
 				kind,
-				"only an ImageStreamTag type of reference is allowed in an ImageChange trigger.")
+				"only an ImageMark type of reference is allowed in an ImageChange trigger.")
 			allErrs = append(allErrs, invalidKindErr)
 			break
 		}

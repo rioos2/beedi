@@ -15,8 +15,8 @@ type Interface interface {
 	BuildConfigs() BuildConfigInformer
 	// // Images returns a ImageInformer.
 	// Images() ImageInformer
-	// ImageStreams returns a ImageStreamInformer.
-	ImageStreams() ImageStreamInformer
+	// ImageReferences returns a ImageReferenceInformer.
+	ImageReferences() ImageReferenceInformer
 }
 
 type version struct {
@@ -40,8 +40,8 @@ func NewImage(f internalinterfaces.SharedInformerFactory, namespace string, twea
 // 	return &imageInformer{factory: v.factory, tweakListOptions: v.tweakListOptions}
 // }
 
-// ImageStreams returns a ImageStreamInformer.
-func (v *version) ImageStreams() ImageStreamInformer {
+// ImageReferences returns a ImageReferenceInformer.
+func (v *version) ImageReferences() ImageReferenceInformer {
 	return &imageStreamInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
 

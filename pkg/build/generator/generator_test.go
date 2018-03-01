@@ -221,13 +221,13 @@ func TestInstantiateGetBuildConfigError(t *testing.T) {
 		GetBuildConfigFunc: func(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error) {
 			return nil, fmt.Errorf("get-error")
 		},
-		GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
+		GetImageReferenceFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
 			return nil, fmt.Errorf("get-error")
 		},
-		GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
+		GetImageReferenceImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error) {
 			return nil, fmt.Errorf("get-error")
 		},
-		GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
+		GetImageMarkFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
 			return nil, fmt.Errorf("get-error")
 		},
 	}}
@@ -274,7 +274,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 				ImageChange: &buildapi.ImageChangeTrigger{
 					From: &corev1.ObjectReference{
 						Name: "image1:tag1",
-						Kind: "ImageStreamTag",
+						Kind: "ImageMark",
 					},
 				},
 			},
@@ -284,7 +284,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 					From: &corev1.ObjectReference{
 						Name:      "image2:tag2",
 						Namespace: "image2ns",
-						Kind:      "ImageStreamTag",
+						Kind:      "ImageMark",
 					},
 				},
 			},
@@ -305,7 +305,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		{
 			name: "default trigger",
 			reqFrom: &corev1.ObjectReference{
-				Kind: "ImageStreamTag",
+				Kind: "ImageMark",
 				Name: "image3:tag3",
 			},
 			triggerIndex: 1,
@@ -314,7 +314,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		{
 			name: "trigger with from",
 			reqFrom: &corev1.ObjectReference{
-				Kind: "ImageStreamTag",
+				Kind: "ImageMark",
 				Name: "image1:tag1",
 			},
 			triggerIndex: 2,
@@ -323,7 +323,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		{
 			name: "trigger with from and namespace",
 			reqFrom: &corev1.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      "image2:tag2",
 				Namespace: "image2ns",
 			},
@@ -333,7 +333,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 		{
 			name: "existing image id",
 			reqFrom: &corev1.ObjectReference{
-				Kind: "ImageStreamTag",
+				Kind: "ImageMark",
 				Name: "image1:tag1",
 			},
 			triggers:      triggersWithImageID(),
@@ -351,7 +351,7 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 						SourceStrategy: &buildapi.SourceBuildStrategy{
 							From: corev1.ObjectReference{
 								Name: "image3:tag3",
-								Kind: "ImageStreamTag",
+								Kind: "ImageMark",
 							},
 						},
 					},
@@ -376,11 +376,11 @@ func TestInstantiateWithImageTrigger(t *testing.T) {
 				bc = buildConfig
 				return nil
 			}
-		client.GetImageStreamFunc =
-			func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-				return &imageapi.ImageStream{
+		client.GetImageReferenceFunc =
+			func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
+				return &imageapi.ImageReference{
 					ObjectMeta: metav1.ObjectMeta{Name: name},
-					Status: imageapi.ImageStreamStatus{
+					Status: imageapi.ImageReferenceStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
 							"tag1": {
@@ -600,10 +600,10 @@ func TestInstantiateWithLastVersion(t *testing.T) {
 	}
 }
 
-func TestInstantiateWithMissingImageStream(t *testing.T) {
+func TestInstantiateWithMissingImageReference(t *testing.T) {
 	g := mockBuildGenerator()
 	c := g.Client.(TestingClient)
-	c.GetImageStreamFunc = func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
+	c.GetImageReferenceFunc = func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
 		return nil, errors.NewNotFound(imageapi.Resource("imagestreams"), "testRepo")
 	}
 	g.Client = c
@@ -698,7 +698,7 @@ func TestFindImageTrigger(t *testing.T) {
 					SourceStrategy: &buildapi.SourceBuildStrategy{
 						From: corev1.ObjectReference{
 							Name: "image3:tag3",
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 						},
 					},
 				},
@@ -1011,10 +1011,10 @@ func TestGenerateBuildWithImageTagForSourceStrategyImageRepository(t *testing.T)
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
 		Client: TestingClient{
-			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-				return &imageapi.ImageStream{
+			GetImageReferenceFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
+				return &imageapi.ImageReference{
 					ObjectMeta: metav1.ObjectMeta{Name: imageRepoName},
-					Status: imageapi.ImageStreamStatus{
+					Status: imageapi.ImageReferenceStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
 							tagName: {
@@ -1029,16 +1029,16 @@ func TestGenerateBuildWithImageTagForSourceStrategyImageRepository(t *testing.T)
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-				return &imageapi.ImageStreamTag{
+			GetImageMarkFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+				return &imageapi.ImageMark{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
-				return &imageapi.ImageStreamImage{
+			GetImageReferenceImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error) {
+				return &imageapi.ImageReferenceImage{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: originalImage + ":" + newTag,
@@ -1090,10 +1090,10 @@ func TestGenerateBuildWithImageTagForDockerStrategyImageRepository(t *testing.T)
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
 		Client: TestingClient{
-			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-				return &imageapi.ImageStream{
+			GetImageReferenceFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
+				return &imageapi.ImageReference{
 					ObjectMeta: metav1.ObjectMeta{Name: imageRepoName},
-					Status: imageapi.ImageStreamStatus{
+					Status: imageapi.ImageReferenceStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
 							tagName: {
@@ -1108,16 +1108,16 @@ func TestGenerateBuildWithImageTagForDockerStrategyImageRepository(t *testing.T)
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-				return &imageapi.ImageStreamTag{
+			GetImageMarkFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+				return &imageapi.ImageMark{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
-				return &imageapi.ImageStreamImage{
+			GetImageReferenceImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error) {
+				return &imageapi.ImageReferenceImage{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: originalImage + ":" + newTag,
@@ -1168,10 +1168,10 @@ func TestGenerateBuildWithImageTagForCustomStrategyImageRepository(t *testing.T)
 		Secrets:         fake.NewSimpleClientset(fakeSecrets...).Core(),
 		ServiceAccounts: mocks.MockBuilderServiceAccount(mocks.MockBuilderSecrets()),
 		Client: TestingClient{
-			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
-				return &imageapi.ImageStream{
+			GetImageReferenceFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
+				return &imageapi.ImageReference{
 					ObjectMeta: metav1.ObjectMeta{Name: imageRepoName},
-					Status: imageapi.ImageStreamStatus{
+					Status: imageapi.ImageReferenceStatus{
 						DockerImageRepository: originalImage,
 						Tags: map[string]imageapi.TagEventList{
 							tagName: {
@@ -1186,16 +1186,16 @@ func TestGenerateBuildWithImageTagForCustomStrategyImageRepository(t *testing.T)
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-				return &imageapi.ImageStreamTag{
+			GetImageMarkFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+				return &imageapi.ImageMark{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: originalImage + ":" + newTag,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
-				return &imageapi.ImageStreamImage{
+			GetImageReferenceImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error) {
+				return &imageapi.ImageReferenceImage{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: originalImage + ":" + newTag,
@@ -1575,7 +1575,7 @@ func TestGetNextBuildNameFromBuildWithBuildConfig(t *testing.T) {
 	}
 }
 
-func TestResolveImageStreamRef(t *testing.T) {
+func TestResolveImageReferenceRef(t *testing.T) {
 	type resolveTest struct {
 		streamRef         corev1.ObjectReference
 		tag               string
@@ -1595,7 +1595,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 		},
 		{
 			streamRef: corev1.ObjectReference{
-				Kind: "ImageStreamTag",
+				Kind: "ImageMark",
 				Name: imageRepoName + ":" + tagName,
 			},
 			expectedSuccess:   true,
@@ -1603,7 +1603,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 		},
 		{
 			streamRef: corev1.ObjectReference{
-				Kind: "ImageStreamImage",
+				Kind: "ImageReferenceImage",
 				Name: imageRepoName + "@myid",
 			},
 			expectedSuccess: true,
@@ -1613,7 +1613,7 @@ func TestResolveImageStreamRef(t *testing.T) {
 		},
 	}
 	for i, test := range tests {
-		ref, error := generator.resolveImageStreamReference(test.streamRef, "")
+		ref, error := generator.resolveImageReferenceReference(test.streamRef, "")
 		if error != nil {
 			if test.expectedSuccess {
 				t.Errorf("Scenario %d: Unexpected error %v", i, error)
@@ -1661,7 +1661,7 @@ func mockDockerStrategyForImageRepository() buildapi.BuildStrategy {
 		DockerStrategy: &buildapi.DockerBuildStrategy{
 			NoCache: true,
 			From: &corev1.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
 			},
@@ -1684,7 +1684,7 @@ func mockCustomStrategyForImageRepository() buildapi.BuildStrategy {
 	return buildapi.BuildStrategy{
 		CustomStrategy: &buildapi.CustomBuildStrategy{
 			From: corev1.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
 			},
@@ -1724,8 +1724,8 @@ func mockBuild(source buildapi.BuildSource, strategy buildapi.BuildStrategy, out
 func mockBuildGeneratorForInstantiate() *BuildGenerator {
 	g := mockBuildGenerator()
 	c := g.Client.(TestingClient)
-	c.GetImageStreamTagFunc = func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-		return &imageapi.ImageStreamTag{
+	c.GetImageMarkFunc = func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+		return &imageapi.ImageMark{
 			Image: imageapi.Image{
 				ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 				DockerImageReference: "ref@" + name,
@@ -1761,16 +1761,16 @@ func mockBuildGenerator() *BuildGenerator {
 				}
 				return b, nil
 			},
-			GetImageStreamFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStream, error) {
+			GetImageReferenceFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error) {
 				if name != imageRepoName {
-					return &imageapi.ImageStream{}, nil
+					return &imageapi.ImageReference{}, nil
 				}
-				return &imageapi.ImageStream{
+				return &imageapi.ImageReference{
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      imageRepoName,
 						Namespace: imageRepoNamespace,
 					},
-					Status: imageapi.ImageStreamStatus{
+					Status: imageapi.ImageReferenceStatus{
 						DockerImageRepository: "repo/namespace/image",
 						Tags: map[string]imageapi.TagEventList{
 							tagName: {
@@ -1787,16 +1787,16 @@ func mockBuildGenerator() *BuildGenerator {
 					},
 				}, nil
 			},
-			GetImageStreamTagFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamTag, error) {
-				return &imageapi.ImageStreamTag{
+			GetImageMarkFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error) {
+				return &imageapi.ImageMark{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":" + newTag},
 						DockerImageReference: latestDockerReference,
 					},
 				}, nil
 			},
-			GetImageStreamImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageStreamImage, error) {
-				return &imageapi.ImageStreamImage{
+			GetImageReferenceImageFunc: func(name string, options *metav1.GetOptions) (*imageapi.ImageReferenceImage, error) {
+				return &imageapi.ImageReferenceImage{
 					Image: imageapi.Image{
 						ObjectMeta:           metav1.ObjectMeta{Name: imageRepoName + ":@id"},
 						DockerImageReference: latestDockerReference,
@@ -1878,7 +1878,7 @@ func TestInstantiateBuildTriggerCauseImageChange(t *testing.T) {
 	changeMessage := buildapi.BuildTriggerCauseImageMsg
 	imageID := "centos@sha256:b3da5267165b"
 	refName := "centos:7"
-	refKind := "ImageStreamTag"
+	refKind := "ImageMark"
 
 	buildRequest := &buildapi.BuildRequest{
 		TriggeredBy: append(buildTriggerCauses,

@@ -10,34 +10,34 @@ import (
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
-// ImageStreamsGetter has a method to return a ImageStreamInterface.
+// ImageReferencesGetter has a method to return a ImageReferenceInterface.
 // A group's client should implement this interface.
-type ImageStreamsGetter interface {
-	ImageStreams(namespace string) ImageStreamInterface
+type ImageReferencesGetter interface {
+	ImageReferences(namespace string) ImageReferenceInterface
 }
 
-// ImageStreamInterface has methods to work with ImageStream resources.
-type ImageStreamInterface interface {
-	Create(*image.ImageStream) (*image.ImageStream, error)
-	Update(*image.ImageStream) (*image.ImageStream, error)
-	UpdateStatus(*image.ImageStream) (*image.ImageStream, error)
+// ImageReferenceInterface has methods to work with ImageReference resources.
+type ImageReferenceInterface interface {
+	Create(*image.ImageReference) (*image.ImageReference, error)
+	Update(*image.ImageReference) (*image.ImageReference, error)
+	UpdateStatus(*image.ImageReference) (*image.ImageReference, error)
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
-	Get(name string, options v1.GetOptions) (*image.ImageStream, error)
-	List(opts v1.ListOptions) (*image.ImageStreamList, error)
+	Get(name string, options v1.GetOptions) (*image.ImageReference, error)
+	List(opts v1.ListOptions) (*image.ImageReferenceList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *image.ImageStream, err error)
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *image.ImageReference, err error)
 	Secrets(imageStreamName string, opts v1.ListOptions) (*core.SecretList, error)
 }
 
-// imageStreams implements ImageStreamInterface
+// imageStreams implements ImageReferenceInterface
 type imageStreams struct {
 	client rest.Interface
 	ns     string
 }
 
-// newImageStreams returns a ImageStreams
-func newImageStreams(c *BuildV1Client, namespace string) *imageStreams {
+// newImageReferences returns a ImageReferences
+func newImageReferences(c *BuildV1Client, namespace string) *imageStreams {
 	return &imageStreams{
 		client: c.RESTClient(),
 		ns:     namespace,
@@ -45,8 +45,8 @@ func newImageStreams(c *BuildV1Client, namespace string) *imageStreams {
 }
 
 // Get takes name of the imageStream, and returns the corresponding imageStream object, and an error if there is any.
-func (c *imageStreams) Get(name string, options v1.GetOptions) (result *image.ImageStream, err error) {
-	result = &image.ImageStream{}
+func (c *imageStreams) Get(name string, options v1.GetOptions) (result *image.ImageReference, err error) {
+	result = &image.ImageReference{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("imagestreams").
@@ -57,9 +57,9 @@ func (c *imageStreams) Get(name string, options v1.GetOptions) (result *image.Im
 	return
 }
 
-// List takes label and field selectors, and returns the list of ImageStreams that match those selectors.
-func (c *imageStreams) List(opts v1.ListOptions) (result *image.ImageStreamList, err error) {
-	result = &image.ImageStreamList{}
+// List takes label and field selectors, and returns the list of ImageReferences that match those selectors.
+func (c *imageStreams) List(opts v1.ListOptions) (result *image.ImageReferenceList, err error) {
+	result = &image.ImageReferenceList{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("imagestreams").
@@ -80,8 +80,8 @@ func (c *imageStreams) Watch(opts v1.ListOptions) (watch.Interface, error) {
 }
 
 // Create takes the representation of a imageStream and creates it.  Returns the server's representation of the imageStream, and an error, if there is any.
-func (c *imageStreams) Create(imageStream *image.ImageStream) (result *image.ImageStream, err error) {
-	result = &image.ImageStream{}
+func (c *imageStreams) Create(imageStream *image.ImageReference) (result *image.ImageReference, err error) {
+	result = &image.ImageReference{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("imagestreams").
@@ -92,8 +92,8 @@ func (c *imageStreams) Create(imageStream *image.ImageStream) (result *image.Ima
 }
 
 // Update takes the representation of a imageStream and updates it. Returns the server's representation of the imageStream, and an error, if there is any.
-func (c *imageStreams) Update(imageStream *image.ImageStream) (result *image.ImageStream, err error) {
-	result = &image.ImageStream{}
+func (c *imageStreams) Update(imageStream *image.ImageReference) (result *image.ImageReference, err error) {
+	result = &image.ImageReference{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("imagestreams").
@@ -107,8 +107,8 @@ func (c *imageStreams) Update(imageStream *image.ImageStream) (result *image.Ima
 // UpdateStatus was generated because the type contains a Status member.
 // Add a +genclient:noStatus comment above the type to avoid generating UpdateStatus().
 
-func (c *imageStreams) UpdateStatus(imageStream *image.ImageStream) (result *image.ImageStream, err error) {
-	result = &image.ImageStream{}
+func (c *imageStreams) UpdateStatus(imageStream *image.ImageReference) (result *image.ImageReference, err error) {
+	result = &image.ImageReference{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("imagestreams").
@@ -143,8 +143,8 @@ func (c *imageStreams) DeleteCollection(options *v1.DeleteOptions, listOptions v
 }
 
 // Patch applies the patch and returns the patched imageStream.
-func (c *imageStreams) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *image.ImageStream, err error) {
-	result = &image.ImageStream{}
+func (c *imageStreams) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *image.ImageReference, err error) {
+	result = &image.ImageReference{}
 	err = c.client.Patch(pt).
 		Namespace(c.ns).
 		Resource("imagestreams").
@@ -156,7 +156,7 @@ func (c *imageStreams) Patch(name string, pt types.PatchType, data []byte, subre
 	return
 }
 
-// Secrets takes image.ImageStream name, label and field selectors, and returns the list of Secrets that match those selectors.
+// Secrets takes image.ImageReference name, label and field selectors, and returns the list of Secrets that match those selectors.
 func (c *imageStreams) Secrets(imageStreamName string, opts v1.ListOptions) (result *core.SecretList, err error) {
 	result = &core.SecretList{}
 	err = c.client.Get().

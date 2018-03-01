@@ -495,7 +495,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					ImageChange: &buildapi.ImageChangeTrigger{},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: false,
 		},
 		{
@@ -506,7 +506,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					ImageChange: &buildapi.ImageChangeTrigger{},
 				},
 			},
-			fromKind:    "ImageStreamImage",
+			fromKind:    "ImageReferenceImage",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -534,7 +534,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					ImageChange: &buildapi.ImageChangeTrigger{},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -545,7 +545,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeRequired,
 		},
@@ -560,13 +560,13 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "myimage:tag",
 						},
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: false,
 		},
 		{
@@ -586,7 +586,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -606,7 +606,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -617,7 +617,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "myimage:tag",
 						},
 					},
@@ -626,13 +626,13 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "myimage:tag",
 						},
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -647,13 +647,13 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "builderimage:latest",
 						},
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -664,7 +664,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind:      "ImageStreamTag",
+							Kind:      "ImageMark",
 							Name:      "myimage:tag",
 							Namespace: "ns1",
 						},
@@ -674,14 +674,14 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind:      "ImageStreamTag",
+							Kind:      "ImageMark",
 							Name:      "myimage:tag",
 							Namespace: "ns2",
 						},
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: false,
 		},
 		{
@@ -691,7 +691,7 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind:      "ImageStreamTag",
+							Kind:      "ImageMark",
 							Name:      "myimage:tag",
 							Namespace: "ns",
 						},
@@ -701,14 +701,14 @@ func TestBuildConfigImageChangeTriggers(t *testing.T) {
 					Type: buildapi.ImageChangeBuildTriggerType,
 					ImageChange: &buildapi.ImageChangeTrigger{
 						From: &corev1.ObjectReference{
-							Kind:      "ImageStreamTag",
+							Kind:      "ImageMark",
 							Name:      "myimage:tag",
 							Namespace: "ns",
 						},
 					},
 				},
 			},
-			fromKind:    "ImageStreamTag",
+			fromKind:    "ImageMark",
 			expectError: true,
 			errorType:   field.ErrorTypeInvalid,
 		},
@@ -977,7 +977,7 @@ func TestValidateSource(t *testing.T) {
 				Images: []buildapi.ImageSource{
 					{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "my-image:latest",
 						},
 						Paths: []buildapi.ImageSourcePath{
@@ -989,7 +989,7 @@ func TestValidateSource(t *testing.T) {
 					},
 					{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "my-image:latest",
 						},
 						Paths: []buildapi.ImageSourcePath{
@@ -1010,7 +1010,7 @@ func TestValidateSource(t *testing.T) {
 				Images: []buildapi.ImageSource{
 					{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "my-image:latest",
 						},
 					},
@@ -1025,7 +1025,7 @@ func TestValidateSource(t *testing.T) {
 				Images: []buildapi.ImageSource{
 					{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "my-image:latest",
 						},
 						Paths: []buildapi.ImageSourcePath{
@@ -1046,7 +1046,7 @@ func TestValidateSource(t *testing.T) {
 				Images: []buildapi.ImageSource{
 					{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "my-image:latest",
 						},
 						Paths: []buildapi.ImageSourcePath{
@@ -1067,7 +1067,7 @@ func TestValidateSource(t *testing.T) {
 				Images: []buildapi.ImageSource{
 					{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "my-image:latest",
 						},
 						Paths: []buildapi.ImageSourcePath{
@@ -1270,7 +1270,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Output: buildapi.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind: "ImageStream",
+						Kind: "ImageReference",
 						Name: "///some/long/value/with/no/meaning",
 					},
 				},
@@ -1291,7 +1291,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Output: buildapi.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind: "ImageStreamTag",
+						Kind: "ImageMark",
 						Name: "///some/long/value/with/no/meaning",
 					},
 				},
@@ -1312,7 +1312,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Output: buildapi.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind: "ImageStreamTag",
+						Kind: "ImageMark",
 						Name: "///some/long/value/with/no/meaning:latest",
 					},
 				},
@@ -1372,7 +1372,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Output: buildapi.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind: "ImageStreamTag",
+						Kind: "ImageMark",
 					},
 				},
 			},
@@ -1392,7 +1392,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Output: buildapi.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind:      "ImageStreamTag",
+						Kind:      "ImageMark",
 						Name:      "missingtag",
 						Namespace: "subdomain",
 					},
@@ -1414,7 +1414,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Output: buildapi.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind:      "ImageStreamTag",
+						Kind:      "ImageMark",
 						Name:      "test:tag",
 						Namespace: "not_a_valid_subdomain",
 					},
@@ -1480,7 +1480,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Strategy: buildapi.BuildStrategy{
 					SourceStrategy: &buildapi.SourceBuildStrategy{
-						From: corev1.ObjectReference{Kind: "ImageStreamTag", Name: "bad format"},
+						From: corev1.ObjectReference{Kind: "ImageMark", Name: "bad format"},
 					},
 				},
 				Output: buildapi.BuildOutput{
@@ -1503,7 +1503,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Strategy: buildapi.BuildStrategy{
 					SourceStrategy: &buildapi.SourceBuildStrategy{
-						From: corev1.ObjectReference{Kind: "ImageStreamTag", Name: "badformat"},
+						From: corev1.ObjectReference{Kind: "ImageMark", Name: "badformat"},
 					},
 				},
 				Output: buildapi.BuildOutput{
@@ -1526,7 +1526,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Strategy: buildapi.BuildStrategy{
 					SourceStrategy: &buildapi.SourceBuildStrategy{
-						From: corev1.ObjectReference{Kind: "ImageStreamTag", Name: "bad/format:latest"},
+						From: corev1.ObjectReference{Kind: "ImageMark", Name: "bad/format:latest"},
 					},
 				},
 				Output: buildapi.BuildOutput{
@@ -1573,7 +1573,7 @@ func TestValidateCommonSpec(t *testing.T) {
 				},
 				Strategy: buildapi.BuildStrategy{
 					CustomStrategy: &buildapi.CustomBuildStrategy{
-						From: corev1.ObjectReference{Kind: "ImageStreamTag", Name: "bad format"},
+						From: corev1.ObjectReference{Kind: "ImageMark", Name: "bad format"},
 					},
 				},
 				Output: buildapi.BuildOutput{
@@ -2052,7 +2052,7 @@ func TestValidateCommonSpecSuccess(t *testing.T) {
 				Strategy: buildapi.BuildStrategy{
 					CustomStrategy: &buildapi.CustomBuildStrategy{
 						From: corev1.ObjectReference{
-							Kind: "ImageStreamTag",
+							Kind: "ImageMark",
 							Name: "imagestreamname:tag",
 						},
 					},
@@ -2095,7 +2095,7 @@ func TestValidateCommonSpecSuccess(t *testing.T) {
 				Strategy: buildapi.BuildStrategy{
 					DockerStrategy: &buildapi.DockerBuildStrategy{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamImage",
+							Kind: "ImageReferenceImage",
 							Name: "imagestreamimage",
 						},
 					},
@@ -2120,7 +2120,7 @@ func TestValidateCommonSpecSuccess(t *testing.T) {
 				Strategy: buildapi.BuildStrategy{
 					DockerStrategy: &buildapi.DockerBuildStrategy{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamImage",
+							Kind: "ImageReferenceImage",
 							Name: "imagestreamimage",
 						},
 					},
@@ -2144,7 +2144,7 @@ func TestValidateCommonSpecSuccess(t *testing.T) {
 				Strategy: buildapi.BuildStrategy{
 					DockerStrategy: &buildapi.DockerBuildStrategy{
 						From: &corev1.ObjectReference{
-							Kind: "ImageStreamImage",
+							Kind: "ImageReferenceImage",
 							Name: "imagestreamimage",
 						},
 						DockerfilePath: "dockerfiles/firstDockerfile",
@@ -2613,7 +2613,7 @@ func TestValidateTrigger(t *testing.T) {
 		},
 	}
 	for desc, test := range tests {
-		errors := validateTrigger(&test.trigger, &corev1.ObjectReference{Kind: "ImageStreamTag"}, nil)
+		errors := validateTrigger(&test.trigger, &corev1.ObjectReference{Kind: "ImageMark"}, nil)
 		if len(test.expected) == 0 {
 			if len(errors) != 0 {
 				t.Errorf("%s: Got unexpected validation errors: %#v", desc, errors)
@@ -2916,7 +2916,7 @@ func TestValidateBuildImageRefs(t *testing.T) {
 			expectedError: "not a valid Docker pull specification: invalid reference format",
 		},
 		{
-			name: "docker build with ImageStreamTag in from",
+			name: "docker build with ImageMark in from",
 			build: buildapi.Build{
 				ObjectMeta: metav1.ObjectMeta{Name: "build", Namespace: "default"},
 				Spec: buildapi.BuildSpec{
@@ -2927,7 +2927,7 @@ func TestValidateBuildImageRefs(t *testing.T) {
 						Strategy: buildapi.BuildStrategy{
 							DockerStrategy: &buildapi.DockerBuildStrategy{
 								From: &corev1.ObjectReference{
-									Kind: "ImageStreamTag",
+									Kind: "ImageMark",
 									Name: "myimagestream",
 								},
 							},
@@ -2974,7 +2974,7 @@ func TestValidateBuildImageRefs(t *testing.T) {
 			expectedError: "",
 		},
 		{
-			name: "image with sources uses ImageStreamTag",
+			name: "image with sources uses ImageMark",
 			build: buildapi.Build{
 				ObjectMeta: metav1.ObjectMeta{Name: "build", Namespace: "default"},
 				Spec: buildapi.BuildSpec{
@@ -2996,7 +2996,7 @@ func TestValidateBuildImageRefs(t *testing.T) {
 								},
 								{
 									From: corev1.ObjectReference{
-										Kind: "ImageStreamTag",
+										Kind: "ImageMark",
 										Name: "",
 									},
 									Paths: []buildapi.ImageSourcePath{
@@ -3022,7 +3022,7 @@ func TestValidateBuildImageRefs(t *testing.T) {
 			expectedError: "Required value",
 		},
 		{
-			name: "custom build with ImageStreamTag in from",
+			name: "custom build with ImageMark in from",
 			build: buildapi.Build{
 				ObjectMeta: metav1.ObjectMeta{Name: "build", Namespace: "default"},
 				Spec: buildapi.BuildSpec{
@@ -3033,7 +3033,7 @@ func TestValidateBuildImageRefs(t *testing.T) {
 						Strategy: buildapi.BuildStrategy{
 							CustomStrategy: &buildapi.CustomBuildStrategy{
 								From: corev1.ObjectReference{
-									Kind: "ImageStreamTag",
+									Kind: "ImageMark",
 									Name: ":tag",
 								},
 							},

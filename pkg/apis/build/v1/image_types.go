@@ -58,16 +58,16 @@ const (
 	// DefaultImageTag is used when an image tag is needed and the configuration does not specify a tag to use.
 	DefaultImageTag = "latest"
 
-	// ResourceImageStreams represents a number of image streams in a project.
-	ResourceImageStreams kapi.ResourceName = "rioos.sh/imagestreams"
+	// ResourceImageReferences represents a number of image streams in a project.
+	ResourceImageReferences kapi.ResourceName = "rioos.sh/imagestreams"
 
-	// ResourceImageStreamImages represents a number of unique references to images in all image stream
+	// ResourceImageReferenceImages represents a number of unique references to images in all image stream
 	// statuses of a project.
-	ResourceImageStreamImages kapi.ResourceName = "rioos.sh/images"
+	ResourceImageReferenceImages kapi.ResourceName = "rioos.sh/images"
 
-	// ResourceImageStreamTags represents a number of unique references to images in all image stream specs
+	// ResourceImageMarks represents a number of unique references to images in all image stream specs
 	// of a project.
-	ResourceImageStreamTags kapi.ResourceName = "rioos.sh/image-tags"
+	ResourceImageMarks kapi.ResourceName = "rioos.sh/image-tags"
 
 	// Limit that applies to images. Used with a max["storage"] LimitRangeItem to set
 	// the maximum size of an image.
@@ -75,7 +75,7 @@ const (
 
 	// Limit that applies to image streams. Used with a max[resource] LimitRangeItem to set the maximum number
 	// of resource. Where the resource is one of "rioos.sh/images" and "rioos.sh/image-tags".
-	LimitTypeImageStream kapi.LimitType = "rioos.sh/ImageStream"
+	LimitTypeImageReference kapi.LimitType = "rioos.sh/ImageReference"
 )
 
 // +genclient
@@ -219,33 +219,33 @@ type SignatureSubject struct {
 
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStreamList is a list of ImageStream objects.
-type ImageStreamList struct {
+// ImageReferenceList is a list of ImageReference objects.
+type ImageReferenceList struct {
 	metav1.TypeMeta
 	metav1.ListMeta
 
-	Items []ImageStream
+	Items []ImageReference
 }
 
 // +genclient
 // +genclient:method=Secrets,verb=list,subresource=secrets,result=gitlab.com/rioos/beedi/pkg/apis/core/v1.Secret
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStream stores a mapping of tags to images, metadata overrides that are applied
+// ImageReference stores a mapping of tags to images, metadata overrides that are applied
 // when images are tagged in a stream, and an optional reference to a Docker image
 // repository on a registry.
-type ImageStream struct {
+type ImageReference struct {
 	metav1.TypeMeta
 	metav1.ObjectMeta
 
 	// Spec describes the desired state of this stream
-	Spec ImageStreamSpec
+	Spec ImageReferenceSpec
 	// Status describes the current state of this stream
-	Status ImageStreamStatus
+	Status ImageReferenceStatus
 }
 
-// ImageStreamSpec represents options for ImageStreams.
-type ImageStreamSpec struct {
+// ImageReferenceSpec represents options for ImageReferences.
+type ImageReferenceSpec struct {
 	// lookupPolicy controls how other resources reference images within this namespace.
 	LookupPolicy ImageLookupPolicy
 	// Optional, if specified this stream is backed by a Docker repository on this server
@@ -268,14 +268,14 @@ type ImageLookupPolicy struct {
 }
 
 // TagReference specifies optional annotations for images using this tag and an optional reference to
-// an ImageStreamTag, ImageStreamImage, or DockerImage this tag should track.
+// an ImageMark, ImageReferenceImage, or DockerImage this tag should track.
 type TagReference struct {
 	// Name of the tag
 	Name string
-	// Optional; if specified, annotations that are applied to images retrieved via ImageStreamTags.
+	// Optional; if specified, annotations that are applied to images retrieved via ImageMarks.
 	Annotations map[string]string
 	// Optional; if specified, a reference to another image that this tag should point to. Valid values
-	// are ImageStreamTag, ImageStreamImage, and DockerImage.
+	// are ImageMark, ImageReferenceImage, and DockerImage.
 	From *kapi.ObjectReference
 	// Reference states if the tag will be imported. Default value is false, which means the tag will
 	// be imported.
@@ -330,8 +330,8 @@ type TagReferencePolicy struct {
 	Type TagReferencePolicyType
 }
 
-// ImageStreamStatus contains information about the state of this image stream.
-type ImageStreamStatus struct {
+// ImageReferenceStatus contains information about the state of this image stream.
+type ImageReferenceStatus struct {
 	// DockerImageRepository represents the effective location this stream may be accessed at. May be empty until the server
 	// determines where the repository is located
 	DockerImageRepository string
@@ -395,9 +395,9 @@ type TagEventCondition struct {
 // +genclient:method=Create,verb=create,result=metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStreamMapping represents a mapping from a single tag to a Docker image as
+// ImageReferenceMapping represents a mapping from a single tag to a Docker image as
 // well as the reference to the Docker image repository the image came from.
-type ImageStreamMapping struct {
+type ImageReferenceMapping struct {
 	metav1.TypeMeta
 	metav1.ObjectMeta
 
@@ -415,8 +415,8 @@ type ImageStreamMapping struct {
 // +genclient:onlyVerbs=get,create,update,delete
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStreamTag has a .Name in the format <stream name>:<tag>.
-type ImageStreamTag struct {
+// ImageMark has a .Name in the format <stream name>:<tag>.
+type ImageMark struct {
 	metav1.TypeMeta
 	metav1.ObjectMeta
 
@@ -437,30 +437,30 @@ type ImageStreamTag struct {
 	// namespace.
 	LookupPolicy ImageLookupPolicy
 
-	// The Image associated with the ImageStream and tag.
+	// The Image associated with the ImageReference and tag.
 	Image Image
 }
 
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStreamTagList is a list of ImageStreamTag objects.
-type ImageStreamTagList struct {
+// ImageMarkList is a list of ImageMark objects.
+type ImageMarkList struct {
 	metav1.TypeMeta
 	metav1.ListMeta
 
-	Items []ImageStreamTag
+	Items []ImageMark
 }
 
 // +genclient
 // +genclient:onlyVerbs=get
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStreamImage represents an Image that is retrieved by image name from an ImageStream.
-type ImageStreamImage struct {
+// ImageReferenceImage represents an Image that is retrieved by image name from an ImageReference.
+type ImageReferenceImage struct {
 	metav1.TypeMeta
 	metav1.ObjectMeta
 
-	// The Image associated with the ImageStream and image name.
+	// The Image associated with the ImageReference and image name.
 	Image Image
 }
 
@@ -477,22 +477,22 @@ type DockerImageReference struct {
 // +genclient:onlyVerbs=create
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
-// ImageStreamImport allows a caller to request information about a set of images for possible
+// ImageReferenceImport allows a caller to request information about a set of images for possible
 // import into an image stream, or actually tag the images into the image stream.
-type ImageStreamImport struct {
+type ImageReferenceImport struct {
 	metav1.TypeMeta
 	// ObjectMeta must identify the name of the image stream to create or update. If resourceVersion
 	// or UID are set, they must match the image stream that will be loaded from the server.
 	metav1.ObjectMeta
 
 	// Spec is the set of items desired to be imported
-	Spec ImageStreamImportSpec
+	Spec ImageReferenceImportSpec
 	// Status is the result of the import
-	Status ImageStreamImportStatus
+	Status ImageReferenceImportStatus
 }
 
-// ImageStreamImportSpec defines what images should be imported.
-type ImageStreamImportSpec struct {
+// ImageReferenceImportSpec defines what images should be imported.
+type ImageReferenceImportSpec struct {
 	// Import indicates whether to perform an import - if so, the specified tags are set on the spec
 	// and status of the image stream defined by the type meta.
 	Import bool
@@ -503,10 +503,10 @@ type ImageStreamImportSpec struct {
 	Images []ImageImportSpec
 }
 
-// ImageStreamImportStatus contains information about the status of an image stream import.
-type ImageStreamImportStatus struct {
+// ImageReferenceImportStatus contains information about the status of an image stream import.
+type ImageReferenceImportStatus struct {
 	// Import is the image stream that was successfully updated or created when 'to' was set.
-	Import *ImageStream
+	Import *ImageReference
 	// Repository is set if spec.repository was set to the outcome of the import
 	Repository *RepositoryImportStatus
 	// Images is set with the result of importing spec.images

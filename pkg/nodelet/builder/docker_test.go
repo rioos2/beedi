@@ -370,7 +370,7 @@ USER 1001`
 				},
 				Output: buildapiv1.BuildOutput{
 					To: &corev1.ObjectReference{
-						Kind: "ImageStreamTag",
+						Kind: "ImageMark",
 						Name: "scratch",
 					},
 				},

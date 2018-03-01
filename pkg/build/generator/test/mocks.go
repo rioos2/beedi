@@ -108,7 +108,7 @@ func MockSourceStrategyForImageRepository() buildapi.BuildStrategy {
 	return buildapi.BuildStrategy{
 		SourceStrategy: &buildapi.SourceBuildStrategy{
 			From: kapi.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
 			},
@@ -121,7 +121,7 @@ func MockSourceStrategyForEnvs() buildapi.BuildStrategy {
 		SourceStrategy: &buildapi.SourceBuildStrategy{
 			Env: []kapi.EnvVar{{Name: "FOO", Value: "VAR"}},
 			From: kapi.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
 			},
@@ -134,7 +134,7 @@ func MockDockerStrategyForEnvs() buildapi.BuildStrategy {
 		DockerStrategy: &buildapi.DockerBuildStrategy{
 			Env: []kapi.EnvVar{{Name: "FOO", Value: "VAR"}},
 			From: &kapi.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
 			},
@@ -147,7 +147,7 @@ func MockCustomStrategyForEnvs() buildapi.BuildStrategy {
 		CustomStrategy: &buildapi.CustomBuildStrategy{
 			Env: []kapi.EnvVar{{Name: "FOO", Value: "VAR"}},
 			From: kapi.ObjectReference{
-				Kind:      "ImageStreamTag",
+				Kind:      "ImageMark",
 				Name:      imageRepoName + ":" + tagName,
 				Namespace: imageRepoNamespace,
 			},
@@ -172,7 +172,7 @@ func MockOutput() buildapi.BuildOutput {
 	}
 }
 
-func MockImageStream(repoName, dockerImageRepo string, tags map[string]string) *imageapi.ImageStream {
+func MockImageReference(repoName, dockerImageRepo string, tags map[string]string) *imageapi.ImageReference {
 	tagHistory := make(map[string]imageapi.TagEventList)
 	for tag, imageID := range tags {
 		tagHistory[tag] = imageapi.TagEventList{
@@ -185,11 +185,11 @@ func MockImageStream(repoName, dockerImageRepo string, tags map[string]string) *
 		}
 	}
 
-	return &imageapi.ImageStream{
+	return &imageapi.ImageReference{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: repoName,
 		},
-		Status: imageapi.ImageStreamStatus{
+		Status: imageapi.ImageReferenceStatus{
 			DockerImageRepository: dockerImageRepo,
 			Tags: tagHistory,
 		},

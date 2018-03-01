@@ -87,7 +87,7 @@ func baseBuildConfig() *buildapi.BuildConfig {
 	bc.Name = "testBuildConfig"
 	bc.Spec.Strategy.SourceStrategy = &buildapi.SourceBuildStrategy{}
 	bc.Spec.Strategy.SourceStrategy.From.Name = "builderimage:latest"
-	bc.Spec.Strategy.SourceStrategy.From.Kind = "ImageStreamTag"
+	bc.Spec.Strategy.SourceStrategy.From.Kind = "ImageMark"
 	return bc
 }
 
