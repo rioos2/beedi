@@ -270,7 +270,7 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	}
 	err = ac.storageServerHandshake(dc, node)
 	if err != nil {
-		glog.V(4).Infof("Failed to handshake with storage server")
+		glog.V(4).Infof("Failed to handshake with storage server (%s) ", err)
 	}
 
 	if err := ac.dockerNetworksCreate(node, dc); err != nil {
