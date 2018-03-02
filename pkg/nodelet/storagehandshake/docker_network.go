@@ -10,6 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
@@ -43,6 +44,9 @@ func (ctrl *StorageHandshakeManager) isNetworkExist(netSrc []dockertypes.Network
 
 func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv1.Datacenter) error {
 	var needToProceed *bool
+
+	brgName := make(map[string]string, 0)
+	var gatewayIP string
 	for _, cond := range node.Status.Conditions {
 		if cond.Type == v1.NodeDockerNetworkReady && cond.Status == v1.ConditionFalse {
 			ok := true
@@ -60,6 +64,7 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv
 		return err
 	}
 
+	allIPs, _ := nodelet.AllLocalIPsWithoutLoopback()
 	networks, bridges, err := ctrl.creatableNetworkBridges(node, dc)
 	if err != nil {
 		return err
@@ -69,22 +74,31 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv
 	}
 	for i, network := range networks {
 		brName := bridges[i].Name
+		IPs := allIPs[brName]
+		if IPs != nil {
+			for _, IP := range IPs {
+				gatewayIP = IP.String()
+			}
+		} else {
+			return fmt.Errorf("Bridge doesn't have any IPaddress %s", IPs)
+		}
 		if ctrl.isNetworkExist(netSrcs, brName) {
 			glog.Infof("docker network (%s) already exist ", brName)
 			continue
 		}
+		brgName[nv1.DockerNetworkBridgeName] = brName
 		nc := dockertypes.NetworkCreate{
 			CheckDuplicate: true,
 			Driver:         "bridge",
 			Internal:       false,
 			EnableIPv6:     false,
-			Options:        map[string]string{},
+			Options:        brgName,
 			Labels:         map[string]string{},
 			IPAM: &dockernetwork.IPAM{
 				Config: []dockernetwork.IPAMConfig{
 					{
 						Subnet:     network.SubnetIP,
-						Gateway:    network.Gateway,
+						Gateway:    gatewayIP,
 						AuxAddress: map[string]string{},
 					},
 				},
