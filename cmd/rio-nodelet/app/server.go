@@ -18,6 +18,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
+	jobbuild "gitlab.com/rioos/beedi/pkg/nodelet/jobs/build"
 	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
@@ -109,7 +110,9 @@ func Run(s *options.NodeletServer) error {
 		return fmt.Errorf("failed to initialize nodelet :  %v", err)
 	}
 
-	ns.newJobWorkers()
+	if err := ns.newJobWorkers(); err != nil {
+		return fmt.Errorf("failed to initialize nodelet :  %v", err)
+	}
 
 	done := make(chan struct{})
 
@@ -168,9 +171,9 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 
 	for controllerName, initFunc := range controllers {
 		glog.V(4).Infof("Starting nodelet controller %s ...  ", controllerName)
-			if err := initFunc(done, ns); err != nil {
-				glog.V(4).Infof("Failed to start nodelet controller %s : %v ", controllerName, err)
-			}
+		if err := initFunc(done, ns); err != nil {
+			glog.V(4).Infof("Failed to start nodelet controller %s : %v ", controllerName, err)
+		}
 		glog.V(4).Infof("Nodelet controller started %s OK", controllerName)
 	}
 
@@ -184,7 +187,7 @@ func (ns *nodeServer) startNodeletServe(nodeCfg *componentconfig.NodeletConfigur
 	}, 0, wait.NeverStop)
 }
 
-func (ns *nodeServer) newJobWorkers() {
+func (ns *nodeServer) newJobWorkers() error {
 	glog.V(4).Infof("initializing job workers .... ")
 	runtimes := ns.bootstrap.Runtimes()
 	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
@@ -196,7 +199,16 @@ func (ns *nodeServer) newJobWorkers() {
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
 		ns.nodeDeps.AranClient,
 		runtimes)
+	buildWorker, err := jobbuild.NewBuildJob(
+		ns.nodeDeps.AranClient,
+		ns.server.DockerEndpoint,
+		ns.server.RootDirectory)
+	if err != nil {
+		return err
+	}
+	jobGroups[v1.BuildJob] = buildWorker
 	ns.jobGroups = jobGroups
+	return nil
 }
 
 func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {

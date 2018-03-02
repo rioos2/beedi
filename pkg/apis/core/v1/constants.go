@@ -22,7 +22,8 @@ const (
 	USER_EMAIL                 = "RIOOS_SH_EMAIL"
 	USER_PASSWORD              = "RIOOS_SH_PASSWORD"
 	USER_SECRET                = "RIOOS_SH_AGENT_SECRET"
-	SYNCJOBANNOTATIONS         = "rioos_sh_syncjob"
+	SYNC_JOB_ANNOTATIONS       = "rioos_sh_syncjob"
+	RioosServiceNode           = "rioos_sh_scheduled_node"
 
 	//AssemblyFailure some standard reasons
 	NetworkFull        = "selected subnet full"

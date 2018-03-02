@@ -137,16 +137,16 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 		Account:                    a.Account,
 		Labels:                     a.Labels,
 		ClusterName:                a.ClusterName,
-		Annotations:                map[string]string{SYNCJOBANNOTATIONS: ""},
+		Annotations:                map[string]string{SYNC_JOB_ANNOTATIONS: ""},
 		DeletionGracePeriodSeconds: &del,
 	}
 	obj.Initializers = nil
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
-			APIVersion:         "v1",
+			APIVersion:         a.APIVersion,
 			BlockOwnerDeletion: &BlockOwnerDeletion,
-			Kind:               "PlanFactory",
+			Kind:               a.Kind,
 			UID:                a.Id,
 			Name:               a.Name,
 		},

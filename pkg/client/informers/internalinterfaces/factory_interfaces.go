@@ -6,6 +6,7 @@ package internalinterfaces
 
 import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	cache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	time "time"
@@ -18,3 +19,5 @@ type SharedInformerFactory interface {
 	Start(stopCh <-chan struct{})
 	InformerFor(obj runtime.Object, newFunc NewInformerFunc) cache.SharedIndexInformer
 }
+
+type TweakListOptionsFunc func(*metav1.ListOptions)

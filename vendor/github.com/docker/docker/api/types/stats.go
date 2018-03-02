@@ -49,7 +49,6 @@ type CPUStats struct {
 
 	// Online CPUs. Linux only.
 	OnlineCPUs uint32 `json:"online_cpus,omitempty"`
-
 	// Throttling Data. Linux only.
 	ThrottlingData ThrottlingData `json:"throttling_data,omitempty"`
 }

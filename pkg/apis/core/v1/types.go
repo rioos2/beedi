@@ -4401,7 +4401,7 @@ type Binding struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	//UID *string `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid,casttype=k8s.io/apimachinery/pkg/string"`
+	//UID *string `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid,casttype=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/string"`
 	UID string `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid"`
 }
 
@@ -4660,7 +4660,7 @@ type ObjectReference struct {
 	// UID of the referent.
 	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
-	//UID string `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/string"`
+	//UID string `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/string"`
 	UID string `json:"uid" protobuf:"bytes,4,opt,name=uid"`
 	// API version of the referent.
 	// +optional

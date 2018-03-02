@@ -65,6 +65,7 @@ func Run(s *options.SchedulerServer) error {
 	// cache only non-terminal assemblys
 	assemblyInformer := factory.NewAssemblyInformer(versionedClient, 0)
 	serviceInformer := factory.NewServiceInformer(versionedClient, 0)
+	buildInformer := factory.NewBuildInformer(versionedClient, 0)
 
 	sched, err := CreateScheduler(
 		s,
@@ -76,6 +77,7 @@ func Run(s *options.SchedulerServer) error {
 		dummyinformerFactory.Core().V1().ReplicationControllers(),
 		dummyinformerFactory.Extensions().V1beta1().ReplicaSets(),
 		serviceInformer,
+		buildInformer,
 		recorder,
 	)
 	if err != nil {
@@ -87,6 +89,7 @@ func Run(s *options.SchedulerServer) error {
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
 	go serviceInformer.Informer().Run(stop)
+	go buildInformer.Informer().Run(stop)
 	informerFactorynode.Start(stop)
 
 	// we dont need these informers to start

@@ -4,12 +4,12 @@ package util
 
 import (
 	"fmt"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	"net"
 	"os"
 	"reflect"
 	"regexp"
 	"time"
-	"net"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 // Takes a list of strings and compiles them into a list of regular expressions

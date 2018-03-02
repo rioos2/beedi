@@ -1269,8 +1269,9 @@ func (kl *Nodelet) initializeRuntimeDependentModules() {
 
 		glog.Fatalf("Failed to start cAdvisor %v", err)
 	}
+	// TODO: eviction manager not yet enabled
 	// eviction manager must start after cadvisor because it needs to know if the container runtime has a dedicated imagefs
-	kl.evictionManager.Start(kl.cadvisor, kl.GetActiveAssemblys, kl.assemblyResourcesAreReclaimed, kl, evictionMonitoringPeriod)
+	// kl.evictionManager.Start(kl.cadvisor, kl.GetActiveAssemblys, kl.assemblyResourcesAreReclaimed, kl, evictionMonitoringPeriod)
 }
 
 // Run starts the nodelet reacting to config updates

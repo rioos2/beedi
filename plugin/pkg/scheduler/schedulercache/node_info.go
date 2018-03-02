@@ -8,6 +8,7 @@ import (
 	"github.com/golang/glog"
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	clientcache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -26,6 +27,9 @@ type NodeInfo struct {
 
 	services             []*v1.Service
 	servicesWithAffinity []*v1.Service
+
+	builds             []*buildapi.Build
+	buildsWithAffinity []*buildapi.Build
 
 	assemblyFactorys             []*v1.AssemblyFactory
 	assemblyFactorysWithAffinity []*v1.AssemblyFactory
@@ -334,6 +338,13 @@ func hasServiceAffinityConstraints(service *v1.Service) bool {
 	return false
 }
 
+func hasBuildAffinityConstraints(build *buildapi.Build) bool {
+	/*MEGAM*/
+	//affinity := assembly.Spec.Affinity
+	//return affinity != nil && (affinity.AssemblyAffinity != nil || affinity.AssemblyAntiAffinity != nil)
+	return false
+}
+
 // addAssembly adds assembly information to this NodeInfo.
 func (n *NodeInfo) addAssembly(assembly *v1.Assembly) {
 	res, non0_cpu, non0_mem := calculateResource(assembly)
@@ -417,6 +428,88 @@ func (n *NodeInfo) removeAssembly(assembly *v1.Assembly) error {
 		}
 	}
 	return fmt.Errorf("no corresponding assembly %s in assemblys of node %s", assembly.Name, n.node.Name)
+}
+
+// addBuild adds build information to this NodeInfo.
+func (n *NodeInfo) addBuild(build *buildapi.Build) {
+	res, non0_cpu, non0_mem := calculateBuildResource(build)
+	n.requestedResource.MilliCPU += res.MilliCPU
+	n.requestedResource.Memory += res.Memory
+	n.requestedResource.NvidiaGPU += res.NvidiaGPU
+	n.requestedResource.StorageOverlay += res.StorageOverlay
+	n.requestedResource.StorageScratch += res.StorageScratch
+	if n.requestedResource.OpaqueIntResources == nil && len(res.OpaqueIntResources) > 0 {
+		n.requestedResource.OpaqueIntResources = map[v1.ResourceName]int64{}
+	}
+	for rName, rQuant := range res.OpaqueIntResources {
+		n.requestedResource.OpaqueIntResources[rName] += rQuant
+	}
+	n.nonzeroRequest.MilliCPU += non0_cpu
+	n.nonzeroRequest.Memory += non0_mem
+	n.builds = append(n.builds, build)
+	if hasBuildAffinityConstraints(build) {
+		n.buildsWithAffinity = append(n.buildsWithAffinity, build)
+	}
+
+	n.generation++
+}
+
+// removeBuild subtracts build information to this NodeInfo.
+func (n *NodeInfo) removeBuild(build *buildapi.Build) error {
+	k1, err := getBuildKey(build)
+	if err != nil {
+		return err
+	}
+
+	for i := range n.buildsWithAffinity {
+		k2, err := getBuildKey(n.buildsWithAffinity[i])
+		if err != nil {
+			glog.Errorf("Cannot get build key, err: %v", err)
+			continue
+		}
+		if k1 == k2 {
+			// delete the element
+			n.buildsWithAffinity[i] = n.buildsWithAffinity[len(n.buildsWithAffinity)-1]
+			n.buildsWithAffinity = n.buildsWithAffinity[:len(n.buildsWithAffinity)-1]
+			break
+		}
+	}
+	for i := range n.builds {
+		k2, err := getBuildKey(n.builds[i])
+		if err != nil {
+			glog.Errorf("Cannot get build key, err: %v", err)
+			continue
+		}
+		if k1 == k2 {
+			// delete the element
+			n.builds[i] = n.builds[len(n.builds)-1]
+			n.builds = n.builds[:len(n.builds)-1]
+			// reduce the resource data
+			res, non0_cpu, non0_mem := calculateBuildResource(build)
+
+			n.requestedResource.MilliCPU -= res.MilliCPU
+			n.requestedResource.Memory -= res.Memory
+			n.requestedResource.NvidiaGPU -= res.NvidiaGPU
+			if len(res.OpaqueIntResources) > 0 && n.requestedResource.OpaqueIntResources == nil {
+				n.requestedResource.OpaqueIntResources = map[v1.ResourceName]int64{}
+			}
+			for rName, rQuant := range res.OpaqueIntResources {
+				n.requestedResource.OpaqueIntResources[rName] -= rQuant
+			}
+			n.nonzeroRequest.MilliCPU -= non0_cpu
+			n.nonzeroRequest.Memory -= non0_mem
+
+			n.generation++
+
+			return nil
+		}
+	}
+	return fmt.Errorf("no corresponding build %s in builds of node %s", build.Name, n.node.Name)
+}
+
+func calculateBuildResource(build *buildapi.Build) (res Resource, non0_cpu int64, non0_mem int64) {
+	// TODO: messure build resource
+	return
 }
 
 // addService adds service information to this NodeInfo.

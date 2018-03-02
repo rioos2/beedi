@@ -3,9 +3,8 @@
 package algorithm
 
 import (
-	// apps "gitlab.com/rioos/beedi/pkg/apis/apps/v1beta1"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -81,6 +80,12 @@ type ServiceLister interface {
 	List(labels.Selector) ([]*v1.Service, error)
 	// // Gets the services for the given assembly
 	// GetAssemblyServices(*v1.Assembly) ([]*v1.Service, error)
+}
+
+// BuildLister interface represents anything that can produce a list of build; the list is consumed by a scheduler.
+type BuildLister interface {
+	// Lists all the build
+	List(labels.Selector) ([]*buildapi.Build, error)
 }
 
 // StatefulSetLister interface represents anything that can produce a list of StatefulSet; the list is consumed by a scheduler.

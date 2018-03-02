@@ -3,6 +3,7 @@
 package schedulercache
 
 import (
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
@@ -103,4 +104,25 @@ type Cache interface {
 
 	// RemoveService removes a service. The service's information would be subtracted from assigned node.
 	RemoveService(service *v1.Service) error
+
+	// AssumeBuild assumes a build scheduled and aggregates the build's information into its node.
+	// The implementation also decides the policy to expire build before being confirmed (receiving Add event).
+	// After expiration, its information would be subtracted.
+	AssumeBuild(build *buildapi.Build) error
+
+	// FinishBinding signals that cache for assumed build can be expired
+	FinishBuildBinding(build *buildapi.Build) error
+
+	// ForgetBuild removes an assumed build from cache.
+	ForgetBuild(build *buildapi.Build) error
+
+	// AddBuild either confirms a build if it's assumed, or adds it back if it's expired.
+	// If added back, the build's information would be added again.
+	AddBuild(build *buildapi.Build) error
+
+	// UpdateBuild removes oldBuild's information and adds newBuild's information.
+	UpdateBuild(oldBuild, newBuild *buildapi.Build) error
+
+	// RemoveBuild removes a build. The build's information would be subtracted from assigned node.
+	RemoveBuild(build *buildapi.Build) error
 }

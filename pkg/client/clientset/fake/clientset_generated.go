@@ -16,6 +16,8 @@ import (
 	//	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	fakebatchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2/fake"
+	buildv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
+	fakebuildv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1/fake"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	fakecertificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1/fake"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -148,6 +150,16 @@ func (c *Clientset) CoreV1() corev1.CoreV1Interface {
 // Core retrieves the CoreV1Client
 func (c *Clientset) Core() corev1.CoreV1Interface {
 	return &fakecorev1.FakeCoreV1{Fake: &c.Fake}
+}
+
+// Core retrieves the CoreV1Client
+func (c *Clientset) BuildV1() buildv1.BuildV1Interface {
+	return &fakebuildv1.FakeBuildV1{Fake: &c.Fake}
+}
+
+// Core retrieves the CoreV1Client
+func (c *Clientset) Image() buildv1.BuildV1Interface {
+	return &fakebuildv1.FakeBuildV1{Fake: &c.Fake}
 }
 
 // ExtensionsV1beta1 retrieves the ExtensionsV1beta1Client

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -43,8 +44,12 @@ type schedulerCache struct {
 	nodes map[string]*NodeInfo
 	// The key could further be used to get an entry in serviceStates.
 	assumedServices map[string]bool
-	// a map from assembly key to assemblyState.
+	// a map from service key to serviceState.
 	serviceStates map[string]*serviceState
+	// a map from build key to buildStates.
+	buildStates map[string]*buildState
+	// The key could further be used to get an entry in buildStates.
+	assumedBuilds map[string]bool
 }
 
 type assemblyState struct {
@@ -63,6 +68,14 @@ type serviceState struct {
 	bindingFinished bool
 }
 
+type buildState struct {
+	build *buildapi.Build
+	// Used by assumedAssembly to determinate expiration.
+	deadline *time.Time
+	// Used to block cache from expiring assumedService if binding still runs
+	bindingFinished bool
+}
+
 func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedulerCache {
 	return &schedulerCache{
 		ttl:    ttl,
@@ -74,6 +87,8 @@ func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedul
 		assemblyStates:   make(map[string]*assemblyState),
 		assumedServices:  make(map[string]bool),
 		serviceStates:    make(map[string]*serviceState),
+		assumedBuilds:    make(map[string]bool),
+		buildStates:      make(map[string]*buildState),
 	}
 }
 

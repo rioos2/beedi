@@ -9,14 +9,17 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	buildinformers "gitlab.com/rioos/beedi/pkg/client/informers/build/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
+	buildlisters "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler"
@@ -48,10 +51,16 @@ type ConfigFactory struct {
 	assemblyQueue *cache.FIFO
 	// queue for services that need scheduling
 	serviceQueue *cache.FIFO
+	// queue for build that need scheduling
+	buildQueue *cache.FIFO
 	// a means to list all known scheduled assemblys.
 	scheduledAssemblyLister corelisters.AssemblyLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
 	assemblyLister algorithm.AssemblyLister
+	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
+	buildLister algorithm.BuildLister
+	// a means to list all known scheduled assemblys.
+	scheduledBuildLister buildlisters.BuildLister
 	// a means to list all nodes
 	nodeLister corelisters.NodeLister
 	// a means to list all PersistentVolumes
@@ -73,6 +82,8 @@ type ConfigFactory struct {
 	scheduledAssemblysHasSynced cache.InformerSynced
 
 	scheduledServicesHasSynced cache.InformerSynced
+
+	scheduledBuildsHasSynced cache.InformerSynced
 
 	schedulerCache schedulercache.Cache
 
@@ -96,6 +107,7 @@ func NewConfigFactory(
 	client clientset.Interface,
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
+	buildInformer buildinformers.BuildInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
 	replicationControllerInformer coreinformers.ReplicationControllerInformer,
@@ -114,6 +126,7 @@ func NewConfigFactory(
 		pVLister:                            pvInformer.Lister(),
 		pVCLister:                           pvcInformer.Lister(),
 		serviceLister:                       serviceInformer.Lister(),
+		buildLister:                         buildInformer.Lister(),
 		controllerLister:                    replicationControllerInformer.Lister(),
 		replicaSetLister:                    replicaSetInformer.Lister(),
 		schedulerCache:                      schedulerCache,
@@ -230,6 +243,57 @@ func NewConfigFactory(
 				},
 				DeleteFunc: func(obj interface{}) {
 					if err := c.serviceQueue.Delete(obj); err != nil {
+						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
+					}
+				},
+			},
+		},
+	)
+	c.scheduledBuildsHasSynced = buildInformer.Informer().HasSynced
+	// scheduled build cache
+	buildInformer.Informer().AddEventHandler(
+		cache.FilteringResourceEventHandler{
+			FilterFunc: func(obj interface{}) bool {
+				switch t := obj.(type) {
+				case *buildapi.Build:
+					return assignedNonTerminatedBuild(t)
+				default:
+					runtime.HandleError(fmt.Errorf("unable to handle object in %T: %T", c, obj))
+					return false
+				}
+			},
+			Handler: cache.ResourceEventHandlerFuncs{
+				AddFunc:    c.addBuildToCache,
+				UpdateFunc: c.updateBuildInCache,
+				DeleteFunc: c.deleteBuildFromCache,
+			},
+		},
+	)
+	// unscheduled build queue
+	buildInformer.Informer().AddEventHandler(
+		cache.FilteringResourceEventHandler{
+			FilterFunc: func(obj interface{}) bool {
+				switch t := obj.(type) {
+				case *buildapi.Build:
+					return unassignedNonTerminatedBuild(t)
+				default:
+					runtime.HandleError(fmt.Errorf("unable to handle object in %T: %T", c, obj))
+					return false
+				}
+			},
+			Handler: cache.ResourceEventHandlerFuncs{
+				AddFunc: func(obj interface{}) {
+					if err := c.buildQueue.Add(obj); err != nil {
+						runtime.HandleError(fmt.Errorf("unable to queue %T: %v", obj, err))
+					}
+				},
+				UpdateFunc: func(oldObj, newObj interface{}) {
+					if err := c.buildQueue.Update(newObj); err != nil {
+						runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
+					}
+				},
+				DeleteFunc: func(obj interface{}) {
+					if err := c.buildQueue.Delete(obj); err != nil {
 						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
 					}
 				},
@@ -378,6 +442,57 @@ func (c *ConfigFactory) deleteServiceFromCache(obj interface{}) {
 	}
 	if err := c.schedulerCache.RemoveService(service); err != nil {
 		glog.Errorf("scheduler cache RemoveService failed: %v", err)
+	}
+}
+
+// TODO(resouer) need to update all the handlers here and below for equivalence cache
+func (c *ConfigFactory) addBuildToCache(obj interface{}) {
+	build, ok := obj.(*buildapi.Build)
+	if !ok {
+		glog.Errorf("cannot convert to *buildapi.Build: %v", obj)
+		return
+	}
+
+	if err := c.schedulerCache.AddBuild(build); err != nil {
+		glog.Errorf("scheduler cache AddBuild failed: %v", err)
+	}
+}
+
+func (c *ConfigFactory) updateBuildInCache(oldObj, newObj interface{}) {
+	oldBuild, ok := oldObj.(*buildapi.Build)
+	if !ok {
+		glog.Errorf("cannot convert oldObj to *buildapi.Build: %v", oldObj)
+		return
+	}
+	newBuild, ok := newObj.(*buildapi.Build)
+	if !ok {
+		glog.Errorf("cannot convert newObj to *buildapi.Build: %v", newObj)
+		return
+	}
+
+	if err := c.schedulerCache.UpdateBuild(oldBuild, newBuild); err != nil {
+		glog.Errorf("scheduler cache UpdateBuild failed: %v", err)
+	}
+}
+
+func (c *ConfigFactory) deleteBuildFromCache(obj interface{}) {
+	var build *buildapi.Build
+	switch t := obj.(type) {
+	case *buildapi.Build:
+		build = t
+	case cache.DeletedFinalStateUnknown:
+		var ok bool
+		build, ok = t.Obj.(*buildapi.Build)
+		if !ok {
+			glog.Errorf("cannot convert to *buildapi.Build: %v", t.Obj)
+			return
+		}
+	default:
+		glog.Errorf("cannot convert to *buildapi.Build: %v", t)
+		return
+	}
+	if err := c.schedulerCache.RemoveBuild(build); err != nil {
+		glog.Errorf("scheduler cache RemoveBuild failed: %v", err)
 	}
 }
 
@@ -600,6 +715,7 @@ func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
 		AssemblyLister:   f.assemblyLister,
 		ServiceLister:    f.serviceLister,
+		BuildLister:      f.buildLister,
 		ControllerLister: f.controllerLister,
 		ReplicaSetLister: f.replicaSetLister,
 		// All fit predicates only need to consider schedulable nodes.
@@ -872,6 +988,76 @@ func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) 
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "services", metav1.NamespaceAll, nil)
 	return &serviceInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
+	}
+}
+
+// unassignedNonTerminatedABuild selects assemblys that are unassigned and non-terminal.
+func unassignedNonTerminatedBuild(build *buildapi.Build) bool {
+	if len(build.NodeName()) != 0 {
+		return false
+	}
+	if build.Status.Phase == buildapi.BuildPhaseCancelled || build.Status.Phase == buildapi.BuildPhaseFailed {
+		return false
+	}
+	return true
+}
+
+// assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
+func assignedNonTerminatedBuild(build *buildapi.Build) bool {
+	if len(build.NodeName()) == 0 {
+		return false
+	}
+	if build.Status.Phase == buildapi.BuildPhaseCancelled || build.Status.Phase == buildapi.BuildPhaseFailed {
+		return false
+	}
+	return true
+}
+
+// assignedBuildLister filters the builds returned from a BuildLister to
+// only include those that have a node name set.
+type assignedBuildLister struct {
+	buildlisters.BuildLister
+}
+
+// List lists all Builds in the indexer for a given namespace.
+func (l assignedBuildLister) List(selector labels.Selector) ([]*buildapi.Build, error) {
+	list, err := l.BuildLister.List(selector)
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]*buildapi.Build, 0, len(list))
+	for _, build := range list {
+		if len(build.NodeName()) > 0 {
+			filtered = append(filtered, build)
+		}
+	}
+	return filtered, nil
+}
+
+// List lists all Builds in the indexer for a given namespace.
+func (l assignedBuildLister) Builds(namespace string) buildlisters.BuildLister {
+	return assignedBuildLister{l.BuildLister}
+}
+
+type buildInformer struct {
+	informer cache.SharedIndexInformer
+}
+
+func (i *buildInformer) Informer() cache.SharedIndexInformer {
+	return i.informer
+}
+
+func (i *buildInformer) Lister() buildlisters.BuildLister {
+	return buildlisters.NewBuildLister(i.informer.GetIndexer())
+}
+
+// NewBuildInformer creates a shared index informer that returns only non-terminal builds.
+func NewBuildInformer(client clientset.Interface, resyncPeriod time.Duration) buildinformers.BuildInformer {
+	// we don't need any selector
+	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(buildapi.BuildTerminating) + ",status.phase!=" + string(buildapi.BuildPhaseFailed))
+	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "builds", metav1.NamespaceAll, nil)
+	return &buildInformer{
+		informer: cache.NewSharedIndexInformer(lw, &buildapi.Build{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
 	}
 }
 

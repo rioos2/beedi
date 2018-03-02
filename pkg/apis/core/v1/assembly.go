@@ -257,7 +257,7 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 		Account:     a.Account,
 		ClusterName: a.ClusterName,
 		Name:        a.Name,
-		Annotations: map[string]string{"rioos.sh/assembly": "job"},
+		Annotations: map[string]string{"rioos.sh/assembly": a.Name},
 		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}
@@ -265,8 +265,8 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
-			APIVersion:         "v1",
-			Kind:               "Assembly",
+			APIVersion:         a.APIVersion,
+			Kind:               a.Kind,
 			UID:                a.Id,
 			Name:               a.Name,
 			BlockOwnerDeletion: &block,
@@ -498,7 +498,7 @@ func (i InstanceType) Instance() string {
 	return ""
 }
 
-func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionType) *jobv1.Job {
+func (a *Assembly) NewAssemblyJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Jobs",
@@ -506,8 +506,8 @@ func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionT
 		},
 		ObjectMeta: a.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector: map[string]string{"assembly_name": a.Name},
-			Group:    group,
+			Selector: map[string]string{"rioos_sh/assembly_name": a.Name},
+			Group:    jobv1.AssemblyJob,
 			Action:   action,
 			NodeID:   a.NodeName(),
 		},

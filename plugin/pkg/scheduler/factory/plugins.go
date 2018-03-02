@@ -21,6 +21,7 @@ import (
 type PluginFactoryArgs struct {
 	AssemblyLister                      algorithm.AssemblyLister
 	AssemblyFactoryLister               algorithm.AssemblyFactoryLister
+	BuildLister                         algorithm.BuildLister
 	ServiceLister                       algorithm.ServiceLister
 	ControllerLister                    algorithm.ControllerLister
 	ReplicaSetLister                    algorithm.ReplicaSetLister

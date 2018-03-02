@@ -61,6 +61,7 @@ var Propagations = []Propagation{
 	PropagationSlave,
 }
 
+
 // Consistency represents the consistency requirements of a mount.
 type Consistency string
 
@@ -74,7 +75,6 @@ const (
 	// ConsistencyDefault provides "consistent" behavior unless overridden
 	ConsistencyDefault Consistency = "default"
 )
-
 // BindOptions defines options specific to mounts of type "bind".
 type BindOptions struct {
 	Propagation Propagation `json:",omitempty"`
