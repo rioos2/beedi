@@ -83,12 +83,12 @@ func TestBuildUpdateSetters(t *testing.T) {
 		},
 		{
 			f: func(u *buildUpdate) {
-				u.setAssemblyNameAnnotation("test-pod-name")
+				u.setAssemblyNameAnnotation("test-assembly-name")
 			},
 			validateApply: func(b *buildapi.Build) bool {
-				return b.Annotations != nil && b.Annotations[buildapi.BuildAssemblyNameAnnotation] == "test-pod-name"
+				return b.Annotations != nil && b.Annotations[buildapi.BuildAssemblyNameAnnotation] == "test-assembly-name"
 			},
-			expected: "buildUpdate(podName: \"test-pod-name\")",
+			expected: "buildUpdate(assemblyName: \"test-assembly-name\")",
 		},
 	}
 

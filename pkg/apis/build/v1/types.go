@@ -315,6 +315,9 @@ type BuildStatus struct {
 	Stages []StageInfo `json:"stages,omitempty" protobuf:"bytes,11,opt,name=stages"`
 
 	Conditions []BuildCondition
+
+	// LogSnippet is the last few lines of the build log.  This value is only set for builds that failed.
+	LogSnippet string
 }
 
 // BuildPhase represents the status of a build at a point in time.

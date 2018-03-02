@@ -10,7 +10,6 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/build/apis/build/validation"
 
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
-	// metrics "gitlab.com/rioos/beedi/pkg/build/metrics/prometheus"
 	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
 	v1lister "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -236,8 +235,6 @@ func (bc *BuildController) Run(workers int, stopCh <-chan struct{}) {
 		go wait.Until(bc.buildConfigWorker, time.Second, stopCh)
 	}
 
-	// metrics.IntializeMetricsCollector(bc.buildLister)
-
 	<-stopCh
 	glog.Infof("Shutting down build controller")
 }
@@ -378,7 +375,7 @@ func shouldIgnore(build *buildapi.Build) bool {
 			}
 		case buildapi.BuildPhaseFailed:
 			// TODO: open LogSnippet
-			if build.Status.CompletionTimestamp == nil { // || len(build.Status.LogSnippet) == 0
+			if build.Status.CompletionTimestamp == nil || len(build.Status.LogSnippet) == 0 {
 				return false
 			}
 		}
@@ -434,83 +431,12 @@ func (bc *BuildController) handleNewBuild(build *buildapi.Build, assembly *corev
 	return bc.createBuildAssembly(build)
 }
 
+// TODO: MVIJ we use new api for createBuildAssembly instead of build here
 func (bc *BuildController) createBuildAssembly(build *buildapi.Build) (*buildUpdate, error) {
 	// TODO: have to call new assembly create api
 	bu := &buildUpdate{}
 	return bu, nil
 }
-
-// // createAssemblySpec creates a assembly spec for the given build, with all references already resolved.
-// func (bc *BuildController) createAssemblySpec(build *buildapi.Build) (*corev1.Assembly, error) {
-// 	if build.Spec.Output.To != nil {
-// 		build.Status.OutputDockerImageReference = build.Spec.Output.To.Name
-// 	}
-//
-// 	// ensure the build object the assembly sees starts with a clean set of reasons/messages,
-// 	// rather than inheriting the potential "invalidoutputreference" message from the current
-// 	// build state.  Otherwise when the assembly attempts to update the build (e.g. with the git
-// 	// revision information), it will re-assert the stale reason/message.
-// 	build.Status.Reason = ""
-// 	build.Status.Message = ""
-//
-// 	// Invoke the strategy to create a build assembly.
-// 	assemblySpec, err := bc.createStrategy.CreateBuildAssembly(build)
-// 	if err != nil {
-// 		if strategy.IsFatal(err) {
-// 			return nil, &strategy.FatalError{Reason: fmt.Sprintf("failed to create a build assembly spec for build %s/%s: %v", build.Namespace, build.Name, err)}
-// 		}
-// 		return nil, fmt.Errorf("failed to create a build assembly spec for build %s/%s: %v", build.Namespace, build.Name, err)
-// 	}
-// 	// if err := bc.buildDefaults.ApplyDefaults(assemblySpec); err != nil {
-// 	// 	return nil, fmt.Errorf("failed to apply build defaults for build %s/%s: %v", build.Namespace, build.Name, err)
-// 	// }
-// 	// if err := bc.buildOverrides.ApplyOverrides(assemblySpec); err != nil {
-// 	// 	return nil, fmt.Errorf("failed to apply build overrides for build %s/%s: %v", build.Namespace, build.Name, err)
-// 	// }
-//
-// 	// Handle resolving ValueFrom references in build environment variables
-// 	if err := common.ResolveValueFrom(assemblySpec, bc.aranClient); err != nil {
-// 		return nil, err
-// 	}
-// 	return assemblySpec, nil
-// }
-
-// // resolveImageSecretAsReference returns a LocalObjectReference to a secret that should
-// // be able to push/pull at the image location.
-// // Note that we are using controller level permissions to resolve the secret,
-// // meaning users could theoretically define a build that references an imagestream they cannot
-// // see, and 1) get the docker image reference of that imagestream and 2) a reference to a secret
-// // associated with a service account that can push to that location.  However they still cannot view the secret,
-// // and ability to use a service account implies access to its secrets, so this is considered safe.
-// // Furthermore it's necessary to enable triggered builds since a triggered build is not "requested"
-// // by a particular user, so there are no user permissions to validate against in that case.
-// func (bc *BuildController) resolveImageSecretAsReference(build *buildapi.Build, imagename string) (*kapi.LocalObjectReference, error) {
-// 	serviceAccount := build.Spec.ServiceAccount
-// 	if len(serviceAccount) == 0 {
-// 		serviceAccount = buildutil.BuilderServiceAccountName
-// 	}
-// 	builderSecrets, err := buildgenerator.FetchServiceAccountSecrets(bc.aranClient.Core(), bc.aranClient.Core(), build.Namespace, serviceAccount)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Error getting push/pull secrets for service account %s/%s: %v", build.Namespace, serviceAccount, err)
-// 	}
-// 	secret := buildutil.FindDockerSecretAsReference(builderSecrets, imagename)
-// 	if secret == nil {
-// 		dockerSecretExists := false
-// 		for _, builderSecret := range builderSecrets {
-// 			if builderSecret.Type == kapi.SecretTypeDockercfg || builderSecret.Type == kapi.SecretTypeDockerConfigJson {
-// 				dockerSecretExists = true
-// 				break
-// 			}
-// 		}
-// 		// If there are no docker secrets associated w/ the service account, return an error so the build
-// 		// will be retried.  The secrets will be created shortly.
-// 		if !dockerSecretExists {
-// 			return nil, fmt.Errorf("No docker secrets associated with build service account %s", serviceAccount)
-// 		}
-// 		glog.V(4).Infof("No secrets found for pushing or pulling image named %s for build %s/%s", imagename, build.Namespace, build.Name)
-// 	}
-// 	return secret, nil
-// }
 
 // resourceName creates a string that can be used to uniquely key the provided resource.
 func resourceName(namespace, name string) string {
@@ -738,160 +664,6 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 	return nil
 }
 
-// // createBuildAssembly creates a new assembly to run a build
-// func (bc *BuildController) createBuildAssembly(build *buildapi.Build) (*buildUpdate, error) {
-// 	update := &buildUpdate{}
-//
-// 	// image reference resolution requires a copy of the build
-// 	var err error
-//
-// 	// TODO: Rename this to buildCopy
-// 	build = build.DeepCopy()
-//
-// 	// Resolve all Docker image references to valid values.
-// 	if err := bc.resolveImageReferences(build, update); err != nil {
-// 		// if we're waiting for an image stream to exist, we will get an update via the
-// 		// trigger, and thus don't need to be requeued.
-// 		if hasError(err, errors.IsNotFound, field.NewErrorTypeMatcher(field.ErrorTypeNotFound)) {
-// 			return update, nil
-// 		}
-// 		return update, err
-// 	}
-//
-// 	// Set the pushSecret that will be needed by the build to push the image to the registry
-// 	// at the end of the build.
-// 	pushSecret := build.Spec.Output.PushSecret
-// 	// Only look up a push secret if the user hasn't explicitly provided one.
-// 	if build.Spec.Output.PushSecret == nil && build.Spec.Output.To != nil && len(build.Spec.Output.To.Name) > 0 {
-// 		var err error
-// 		pushSecret, err = bc.resolveImageSecretAsReference(build, build.Spec.Output.To.Name)
-// 		if err != nil {
-// 			update.setReason(buildapi.StatusReasonCannotRetrieveServiceAccount)
-// 			update.setMessage(buildapi.StatusMessageCannotRetrieveServiceAccount)
-// 			return update, err
-// 		}
-// 	}
-// 	build.Spec.Output.PushSecret = pushSecret
-//
-// 	// Set the pullSecret that will be needed by the build to pull the base/builder image.
-// 	var pullSecret *kapi.LocalObjectReference
-// 	var imageName string
-// 	switch {
-// 	case build.Spec.Strategy.SourceStrategy != nil:
-// 		pullSecret = build.Spec.Strategy.SourceStrategy.PullSecret
-// 		imageName = build.Spec.Strategy.SourceStrategy.From.Name
-// 	case build.Spec.Strategy.DockerStrategy != nil:
-// 		pullSecret = build.Spec.Strategy.DockerStrategy.PullSecret
-// 		if build.Spec.Strategy.DockerStrategy.From != nil {
-// 			imageName = build.Spec.Strategy.DockerStrategy.From.Name
-// 		}
-// 	case build.Spec.Strategy.CustomStrategy != nil:
-// 		pullSecret = build.Spec.Strategy.CustomStrategy.PullSecret
-// 		imageName = build.Spec.Strategy.CustomStrategy.From.Name
-// 	}
-// 	// Only look up a pull secret if the user hasn't explicitly provided one and
-// 	// we have a base/builder image (Docker builds may not have one).
-// 	if pullSecret == nil && len(imageName) != 0 {
-// 		var err error
-// 		pullSecret, err = bc.resolveImageSecretAsReference(build, imageName)
-// 		if err != nil {
-// 			update.setReason(buildapi.StatusReasonCannotRetrieveServiceAccount)
-// 			update.setMessage(buildapi.StatusMessageCannotRetrieveServiceAccount)
-// 			return update, err
-// 		}
-// 		if pullSecret != nil {
-// 			switch {
-// 			case build.Spec.Strategy.SourceStrategy != nil:
-// 				build.Spec.Strategy.SourceStrategy.PullSecret = pullSecret
-// 			case build.Spec.Strategy.DockerStrategy != nil:
-// 				build.Spec.Strategy.DockerStrategy.PullSecret = pullSecret
-// 			case build.Spec.Strategy.CustomStrategy != nil:
-// 				build.Spec.Strategy.CustomStrategy.PullSecret = pullSecret
-// 			}
-// 		}
-// 	}
-//
-// 	// look up the secrets needed to pull any source input images.
-// 	for i, s := range build.Spec.Source.Images {
-// 		if s.PullSecret != nil {
-// 			continue
-// 		}
-// 		imageInputPullSecret, err := bc.resolveImageSecretAsReference(build, s.From.Name)
-// 		if err != nil {
-// 			update.setReason(buildapi.StatusReasonCannotRetrieveServiceAccount)
-// 			update.setMessage(buildapi.StatusMessageCannotRetrieveServiceAccount)
-// 			return update, err
-// 		}
-// 		build.Spec.Source.Images[i].PullSecret = imageInputPullSecret
-// 	}
-//
-// 	if build.Spec.Strategy.CustomStrategy != nil {
-// 		buildgenerator.UpdateCustomImageEnv(build.Spec.Strategy.CustomStrategy, build.Spec.Strategy.CustomStrategy.From.Name)
-// 	}
-//
-// 	// Create the build assembly spec
-// 	buildAssembly, err := bc.createAssemblySpec(build)
-// 	if err != nil {
-// 		switch err.(type) {
-// 		case common.ErrEnvVarResolver:
-// 			update = transitionToPhase(buildapi.BuildPhaseError, buildapi.StatusReasonUnresolvableEnvironmentVariable, fmt.Sprintf("%v, %v", buildapi.StatusMessageUnresolvableEnvironmentVariable, err.Error()))
-// 		default:
-// 			update.setReason(buildapi.StatusReasonCannotCreateBuildAssemblySpec)
-// 			update.setMessage(buildapi.StatusMessageCannotCreateBuildAssemblySpec)
-//
-// 		}
-// 		// If an error occurred when creating the assembly spec, it likely means
-// 		// that the build is something we don't understand. For example, it could
-// 		// have a strategy that we don't recognize. It will remain in New state
-// 		// and be updated with the reason that it is still in New
-//
-// 		// The error will be logged, but will not be returned to the caller
-// 		// to be retried. The reason is that there's really no external factor
-// 		// that could cause the assembly creation to fail; therefore no reason
-// 		// to immediately retry processing the build.
-// 		//
-// 		// A scenario where this would happen is that we've introduced a
-// 		// new build strategy in the master, but the old version of the controller
-// 		// is still running. We don't want the old controller to move the
-// 		// build to the error phase and we don't want it to keep actively retrying.
-// 		utilruntime.HandleError(err)
-// 		return update, nil
-// 	}
-//
-// 	glog.V(4).Infof("Assembly %s/%s for build %s is about to be created", build.Namespace, buildAssembly.Name, buildDesc(build))
-// 	if _, err := bc.aranClient.CoreV1().Assemblys().Create(buildAssembly); err != nil {
-// 		if errors.IsAlreadyExists(err) {
-// 			bc.recorder.Eventf(build, kapi.EventTypeWarning, "FailedCreate", "Assembly already exists: %s/%s", buildAssembly.Namespace, buildAssembly.Name)
-// 			glog.V(4).Infof("Build assembly %s/%s for build %s already exists", build.Namespace, buildAssembly.Name, buildDesc(build))
-//
-// 			// If the existing assembly was created before this build, switch to the Error state.
-// 			existingAssembly, err := bc.aranClient.CoreV1().Assemblys().Get(buildAssembly.Name, metav1.GetOptions{})
-// 			if err == nil && existingAssembly.CreationTimestamp.Before(&build.CreationTimestamp) {
-// 				update = transitionToPhase(buildapi.BuildPhaseError, buildapi.StatusReasonBuildAssemblyExists, buildapi.StatusMessageBuildAssemblyExists)
-// 				return update, nil
-// 			}
-// 			return nil, nil
-// 		}
-// 		// Log an event if the assembly is not created (most likely due to quota denial).
-// 		bc.recorder.Eventf(build, kapi.EventTypeWarning, "FailedCreate", "Error creating: %v", err)
-// 		update.setReason(buildapi.StatusReasonCannotCreateBuildAssembly)
-// 		update.setMessage(buildapi.StatusMessageCannotCreateBuildAssembly)
-// 		return update, fmt.Errorf("failed to create build assembly: %v", err)
-// 	}
-// 	glog.V(4).Infof("Created assembly %s/%s for build %s", build.Namespace, buildAssembly.Name, buildDesc(build))
-// 	update = transitionToPhase(buildapi.BuildPhasePending, "", "")
-//
-// 	if pushSecret != nil {
-// 		update.setPushSecret(*pushSecret)
-// 	}
-//
-// 	update.setAssemblyNameAnnotation(buildAssembly.Name)
-// 	if build.Spec.Output.To != nil {
-// 		update.setOutputRef(build.Spec.Output.To.Name)
-// 	}
-// 	return update, nil
-// }
-
 // handleActiveBuild handles a build in either pending or running state
 func (bc *BuildController) handleActiveBuild(build *buildapi.Build, assembly *corev1.Assembly) (*buildUpdate, error) {
 	if assembly == nil {
@@ -936,21 +708,19 @@ func (bc *BuildController) handleActiveBuild(build *buildapi.Build, assembly *co
 		if build.Status.Phase != buildapi.BuildPhaseComplete {
 			update = transitionToPhase(buildapi.BuildPhaseComplete, "", "")
 		}
-		// TODO: open for this state
-		// if len(assembly.Status.ContainerStatuses) == 0 {
-		// 	// no containers in the assembly means something went terribly wrong, so the build
-		// 	// should be set to an error state
-		// 	glog.V(2).Infof("Setting build %s to error state because its assembly has no containers", buildDesc(build))
-		// 	update = transitionToPhase(buildapi.BuildPhaseError, buildapi.StatusReasonNoBuildContainerStatus, buildapi.StatusMessageNoBuildContainerStatus)
-		// } else {
-		// 	for _, info := range assembly.Status.ContainerStatuses {
-		// 		if info.State.Terminated != nil && info.State.Terminated.ExitCode != 0 {
-		// 			glog.V(2).Infof("Setting build %s to error state because a container in its assembly has non-zero exit code", buildDesc(build))
-		// 			update = transitionToPhase(buildapi.BuildPhaseError, buildapi.StatusReasonFailedContainer, buildapi.StatusMessageFailedContainer)
-		// 			break
-		// 		}
-		// 	}
-		// }
+		// TODO: manage assembly status for termination for failure or user request
+		if assembly.Status == nil {
+			// no containers in the assembly means something went terribly wrong, so the build
+			// should be set to an error state
+			glog.V(2).Infof("Setting build %s to error state because its assembly has no containers", buildDesc(build))
+			update = transitionToPhase(buildapi.BuildPhaseError, "StatusReasonNoBuildContainerStatus", "StatusMessageNoBuildContainerStatus")
+		} else {
+			if assembly.Status.Phase == corev1.AssemblyDestroyed && assembly.Status.Reason != "" {
+				glog.V(2).Infof("Setting build %s to error state because a container in its assembly has non-zero exit code", buildDesc(build))
+				update = transitionToPhase(buildapi.BuildPhaseError, "StatusReasonFailedContainer", "StatusMessageFailedContainer")
+				break
+			}
+		}
 	case corev1.AssemblyFailed:
 		if build.Status.Phase != buildapi.BuildPhaseFailed {
 			// If a DeletionTimestamp has been set, it means that the assembly will
@@ -1341,7 +1111,7 @@ func setBuildCompletionData(build *buildapi.Build, assembly *corev1.Assembly, up
 		update.setDuration(now.Rfc3339Copy().Time.Sub(startTime.Rfc3339Copy().Time))
 	}
 
-	if build.Status.Phase == buildapi.BuildPhaseFailed { // len(build.Status.LogSnippet) == 0 && assembly != nil && len(assembly.Status.ContainerStatuses) != 0 && assembly.Status.ContainerStatuses[0].State.Terminated != nil
+	if build.Status.Phase == buildapi.BuildPhaseFailed && assembly != nil && len(build.Status.LogSnippet) == 0 { // && len(assembly.Status.ContainerStatuses) != 0 && assembly.Status.ContainerStatuses[0].State.Terminated != nil
 		msg := assembly.Status.Message // assembly.Status.ContainerStatuses[0].State.Terminated.Message
 		if len(msg) != 0 {
 			parts := strings.Split(strings.TrimRight(msg, "\n"), "\n")

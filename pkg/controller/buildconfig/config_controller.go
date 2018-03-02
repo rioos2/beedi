@@ -179,11 +179,11 @@ func (bc *BuildConfigController) getBuildConfigByKey(key string) (*buildapi.Buil
 func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) error {
 	glog.V(4).Infof("Handling BuildConfig %s/%s", bc.Namespace, bc.Name)
 
-	// hasChangeTrigger := buildapi.HasTriggerType(buildapi.ConfigChangeBuildTriggerType, bc)
-	//
-	// if !hasChangeTrigger {
-	// 	return nil
-	// }
+	hasChangeTrigger := buildapi.HasTriggerType(buildapi.ConfigChangeBuildTriggerType, bc)
+
+	if !hasChangeTrigger {
+		return nil
+	}
 
 	if bc.Spec.LastVersion > 0 {
 		return nil
