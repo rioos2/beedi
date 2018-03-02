@@ -16,8 +16,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
 	s2ifs "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
 
-	buildfake "github.com/openshift/client-go/build/clientset/versioned/fake"
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	buildfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/util/dockerfile"
 
 	"gitlab.com/rioos/beedi/pkg/build/git"
@@ -184,7 +184,7 @@ func TestDockerfilePath(t *testing.T) {
 		// expected env variables
 		"\"OPENSHIFT_BUILD_NAME\"=\"name\"",
 		"\"OPENSHIFT_BUILD_NAMESPACE\"=\"namespace\"",
-		"\"OPENSHIFT_BUILD_SOURCE\"=\"http://github.com/openshift/origin.git\"",
+		"\"OPENSHIFT_BUILD_SOURCE\"=\"http://gitlab.com/rioos/beedi.git\"",
 		"\"OPENSHIFT_BUILD_COMMIT\"=\"commitid\"",
 		// expected labels
 		"\"io.openshift.build.commit.author\"=\"test user \\u003ctest@email.com\\u003e\"",
@@ -223,7 +223,7 @@ func TestDockerfilePath(t *testing.T) {
 				CommonSpec: buildapiv1.CommonSpec{
 					Source: buildapiv1.BuildSource{
 						Git: &buildapiv1.GitBuildSource{
-							URI: "http://github.com/openshift/origin.git",
+							URI: "http://gitlab.com/rioos/beedi.git",
 						},
 						ContextDir: test.contextDir,
 					},
@@ -318,7 +318,7 @@ func TestEmptySource(t *testing.T) {
 	client := buildfake.Clientset{}
 
 	dockerBuilder := &DockerBuilder{
-		client: client.Build().Builds(""),
+		client: client.BuildV1().Builds(),
 		build:  build,
 	}
 
@@ -386,7 +386,7 @@ USER 1001`
 	}
 
 	dockerBuilder := &DockerBuilder{
-		client:       client.Build().Builds(""),
+		client:       client.BuildV1().Builds(),
 		build:        build,
 		dockerClient: dockerClient,
 		tar:          tar.New(s2ifs.NewFileSystem()),

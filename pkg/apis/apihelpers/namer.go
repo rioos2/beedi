@@ -36,8 +36,8 @@ func GetName(base, suffix string, maxLength int) string {
 	return fmt.Sprintf("%s-%s-%s", prefix, hash(base), suffix)
 }
 
-// GetPodName calls GetName with the length restriction for pods
-func GetPodName(base, suffix string) string {
+// GetAssemblyName calls GetName with the length restriction for pods
+func GetAssemblyName(base, suffix string) string {
 	return GetName(base, suffix, kvalidation.DNS1123SubdomainMaxLength)
 }
 

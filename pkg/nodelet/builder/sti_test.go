@@ -8,9 +8,9 @@ import (
 
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
-	buildfake "github.com/openshift/client-go/build/clientset/versioned/fake"
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/build/git"
+	buildfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
 	s2ibuild "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/build"
 )
@@ -58,7 +58,7 @@ func newTestS2IBuilder(config testS2IBuilderConfig) *S2IBuilder {
 			errPushImage: config.errPushImage,
 		},
 		"unix:///var/run/docker.sock",
-		client.Build().Builds(""),
+		client.BuildV1().Builds(),
 		makeBuild(),
 		testStiBuilderFactory{
 			getStrategyErr: config.getStrategyErr,

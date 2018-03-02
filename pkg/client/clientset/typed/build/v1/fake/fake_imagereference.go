@@ -17,9 +17,9 @@ type FakeImageReferences struct {
 	ns   string
 }
 
-var imagestreamsResource = schema.GroupVersionResource{Group: "image.openshift.io", Version: "", Resource: "imagestreams"}
+var imagestreamsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "imagereferences"}
 
-var imagestreamsKind = schema.GroupVersionKind{Group: "image.openshift.io", Version: "", Kind: "ImageReference"}
+var imagestreamsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ImageReference"}
 
 // Get takes name of the imageStream, and returns the corresponding imageStream object, and an error if there is any.
 func (c *FakeImageReferences) Get(name string, options v1.GetOptions) (result *image.ImageReference, err error) {

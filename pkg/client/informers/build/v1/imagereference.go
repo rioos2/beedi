@@ -22,35 +22,28 @@ type ImageReferenceInformer interface {
 }
 
 type imageStreamInformer struct {
-	factory          internalinterfaces.SharedInformerFactory
-	tweakListOptions internalinterfaces.TweakListOptionsFunc
-	namespace        string
+	factory   internalinterfaces.SharedInformerFactory
+	namespace string
 }
 
 // NewImageReferenceInformer constructs a new informer for ImageReference type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
 func NewImageReferenceInformer(client clientset.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
-	return NewFilteredImageReferenceInformer(client, namespace, resyncPeriod, indexers, nil)
+	return NewFilteredImageReferenceInformer(client, namespace, resyncPeriod, indexers)
 }
 
 // NewFilteredImageReferenceInformer constructs a new informer for ImageReference type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
-func NewFilteredImageReferenceInformer(client clientset.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) cache.SharedIndexInformer {
+func NewFilteredImageReferenceInformer(client clientset.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
 	return cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options metav1.ListOptions) (runtime.Object, error) {
-				if tweakListOptions != nil {
-					tweakListOptions(&options)
-				}
-				return client.Image().ImageReferences(namespace).List(options)
+				return client.BuildV1().ImageReferences(namespace).List(options)
 			},
 			WatchFunc: func(options metav1.ListOptions) (watch.Interface, error) {
-				if tweakListOptions != nil {
-					tweakListOptions(&options)
-				}
-				return client.Image().ImageReferences(namespace).Watch(options)
+				return client.BuildV1().ImageReferences(namespace).Watch(options)
 			},
 		},
 		&image.ImageReference{},
@@ -60,7 +53,7 @@ func NewFilteredImageReferenceInformer(client clientset.Interface, namespace str
 }
 
 func (f *imageStreamInformer) defaultInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredImageReferenceInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
+	return NewFilteredImageReferenceInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
 }
 
 func (f *imageStreamInformer) Informer() cache.SharedIndexInformer {

@@ -157,6 +157,11 @@ func (c *Clientset) BuildV1() buildv1.BuildV1Interface {
 	return &fakebuildv1.FakeBuildV1{Fake: &c.Fake}
 }
 
+// Core retrieves the CoreV1Client
+func (c *Clientset) Image() buildv1.BuildV1Interface {
+	return &fakebuildv1.FakeBuildV1{Fake: &c.Fake}
+}
+
 // ExtensionsV1beta1 retrieves the ExtensionsV1beta1Client
 func (c *Clientset) ExtensionsV1beta1() extensionsv1beta1.ExtensionsV1beta1Interface {
 	return &fakeextensionsv1beta1.FakeExtensionsV1beta1{Fake: &c.Fake}

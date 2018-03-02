@@ -20,9 +20,7 @@ type Interface interface {
 }
 
 type version struct {
-	factory          internalinterfaces.SharedInformerFactory
-	namespace        string
-	tweakListOptions internalinterfaces.TweakListOptionsFunc
+	factory internalinterfaces.SharedInformerFactory
 }
 
 // New returns a new Interface.
@@ -30,19 +28,14 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 	return &version{factory: f}
 }
 
-// New returns a new Interface.
-func NewImage(f internalinterfaces.SharedInformerFactory, namespace string, tweakListOptions internalinterfaces.TweakListOptionsFunc) Interface {
-	return &version{factory: f, namespace: namespace, tweakListOptions: tweakListOptions}
-}
-
-// // Images returns a ImageInformer.
-// func (v *version) Images() ImageInformer {
-// 	return &imageInformer{factory: v.factory, tweakListOptions: v.tweakListOptions}
+// // ImageMarks returns a ImageMarksInformer.
+// func (v *version) ImageMarks() ImageMarksInformer {
+// 	return &imageMarksInformer{factory: v.factory, tweakListOptions: v.tweakListOptions}
 // }
 
 // ImageReferences returns a ImageReferenceInformer.
 func (v *version) ImageReferences() ImageReferenceInformer {
-	return &imageStreamInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
+	return &imageStreamInformer{factory: v.factory}
 }
 
 // Builds returns a BuildInformer.

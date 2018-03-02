@@ -158,6 +158,9 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		// Group=BuildConfig, Version=V1
 	case build_v1.SchemeGroupVersion.WithResource("buildconfigs"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Build().V1().BuildConfigs().Informer()}, nil
+		// Group=ImageReference, Version=V1
+	case build_v1.SchemeGroupVersion.WithResource("imagereferences"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Build().V1().ImageReferences().Informer()}, nil
 
 		// Group=Job, Version=V1
 	case job_v1.SchemeGroupVersion.WithResource("jobs"):

@@ -28,12 +28,12 @@ func TestBuildUpdateSetters(t *testing.T) {
 		},
 		{
 			f: func(u *buildUpdate) {
-				u.setReason(buildapi.StatusReasonCannotCreateBuildPodSpec)
+				u.setReason(buildapi.StatusReasonCannotCreateBuildAssemblySpec)
 			},
 			validateApply: func(b *buildapi.Build) bool {
-				return b.Status.Reason == buildapi.StatusReasonCannotCreateBuildPodSpec
+				return b.Status.Reason == buildapi.StatusReasonCannotCreateBuildAssemblySpec
 			},
-			expected: "buildUpdate(reason: \"CannotCreateBuildPodSpec\")",
+			expected: "buildUpdate(reason: \"CannotCreateBuildAssemblySpec\")",
 		},
 		{
 			f: func(u *buildUpdate) {
@@ -83,10 +83,10 @@ func TestBuildUpdateSetters(t *testing.T) {
 		},
 		{
 			f: func(u *buildUpdate) {
-				u.setPodNameAnnotation("test-pod-name")
+				u.setAssemblyNameAnnotation("test-pod-name")
 			},
 			validateApply: func(b *buildapi.Build) bool {
-				return b.Annotations != nil && b.Annotations[buildapi.BuildPodNameAnnotation] == "test-pod-name"
+				return b.Annotations != nil && b.Annotations[buildapi.BuildAssemblyNameAnnotation] == "test-pod-name"
 			},
 			expected: "buildUpdate(podName: \"test-pod-name\")",
 		},

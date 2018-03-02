@@ -15,59 +15,59 @@ import (
 	time "time"
 )
 
-// ImageInformer provides access to a shared informer and lister for
-// Images.
-type ImageInformer interface {
+// ImageMarkInformer provides access to a shared informer and lister for
+// ImageMarks.
+type ImageMarkInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.ImageLister
+	Lister() v1.ImageMarkLister
 }
 
-type imageInformer struct {
+type imageMarkInformer struct {
 	factory          internalinterfaces.SharedInformerFactory
 	tweakListOptions internalinterfaces.TweakListOptionsFunc
 }
 
-// NewImageInformer constructs a new informer for Image type.
+// NewImageMarkInformer constructs a new informer for ImageMark type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
-func NewImageInformer(client clientset.Interface, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
-	return NewFilteredImageInformer(client, resyncPeriod, indexers, nil)
+func NewImageMarkInformer(client clientset.Interface, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
+	return NewFilteredImageMarkInformer(client, resyncPeriod, indexers, nil)
 }
 
-// NewFilteredImageInformer constructs a new informer for Image type.
+// NewFilteredImageMarkInformer constructs a new informer for ImageMark type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
-func NewFilteredImageInformer(client clientset.Interface, resyncPeriod time.Duration, indexers cache.Indexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) cache.SharedIndexInformer {
+func NewFilteredImageMarkInformer(client clientset.Interface, resyncPeriod time.Duration, indexers cache.Indexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) cache.SharedIndexInformer {
 	return cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options metav1.ListOptions) (runtime.Object, error) {
 				if tweakListOptions != nil {
 					tweakListOptions(&options)
 				}
-				return client.Image().Images().List(options)
+				return client.ImageMark().ImageMarks().List(options)
 			},
 			WatchFunc: func(options metav1.ListOptions) (watch.Interface, error) {
 				if tweakListOptions != nil {
 					tweakListOptions(&options)
 				}
-				return client.Image().Images().Watch(options)
+				return client.ImageMark().ImageMarks().Watch(options)
 			},
 		},
-		&image.Image{},
+		&image.ImageMark{},
 		resyncPeriod,
 		indexers,
 	)
 }
 
-func (f *imageInformer) defaultInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredImageInformer(client, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
+func (f *imageMarkInformer) defaultInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+	return NewFilteredImageMarkInformer(client, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
 }
 
-func (f *imageInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&image.Image{}, f.defaultInformer)
+func (f *imageMarkInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&image.ImageMark{}, f.defaultInformer)
 }
 
-func (f *imageInformer) Lister() v1.ImageLister {
-	return v1.NewImageLister(f.Informer().GetIndexer())
+func (f *imageMarkInformer) Lister() v1.ImageMarkLister {
+	return v1.NewImageMarkLister(f.Informer().GetIndexer())
 }
 */

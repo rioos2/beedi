@@ -10,13 +10,13 @@ import (
 )
 
 const (
-	// BuildPodSuffix is the suffix used to append to a build pod name given a build name
-	BuildPodSuffix = "build"
+	// BuildAssemblySuffix is the suffix used to append to a build assembly name given a build name
+	BuildAssemblySuffix = "build"
 )
 
-// GetBuildPodName returns name of the build pod.
-func GetBuildPodName(build *Build) string {
-	return apihelpers.GetPodName(build.Name, BuildPodSuffix)
+// GetBuildAssemblyName returns name of the build assembly.
+func GetBuildAssemblyName(build *Build) string {
+	return apihelpers.GetAssemblyName(build.Name, BuildAssemblySuffix)
 }
 
 func StrategyType(strategy BuildStrategy) string {
@@ -54,7 +54,7 @@ func SourceType(source BuildSource) string {
 }
 
 // LabelValue returns a string to use as a value for the Build
-// label in a pod. If the length of the string parameter exceeds
+// label in a assembly. If the length of the string parameter exceeds
 // the maximum label length, the value will be truncated.
 func LabelValue(name string) string {
 	if len(name) <= validation.DNS1123LabelMaxLength {

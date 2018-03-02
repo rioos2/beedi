@@ -13,9 +13,9 @@ type FakeImageMarks struct {
 	ns   string
 }
 
-var imagestreamtagsResource = schema.GroupVersionResource{Group: "image.openshift.io", Version: "", Resource: "imagestreamtags"}
+var imagestreamtagsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "imagemarks"}
 
-var imagestreamtagsKind = schema.GroupVersionKind{Group: "image.openshift.io", Version: "", Kind: "ImageMark"}
+var imagestreamtagsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ImageMark"}
 
 // Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
 func (c *FakeImageMarks) Get(name string, options v1.GetOptions) (result *image.ImageMark, err error) {
