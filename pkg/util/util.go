@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"regexp"
 	"time"
+	"net"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 // Takes a list of strings and compiles them into a list of regular expressions
@@ -125,4 +127,16 @@ func Int32PtrDerefOr(ptr *int32, def int32) int32 {
 		return *ptr
 	}
 	return def
+}
+
+func FindNetworkType(ip net.IP) string {
+	if ip4 := ip.To4(); ip4 != nil {
+		if (ip4[0] == 192 && ip4[1] <= 168) || ip4[0] == 10 || ip4[0] == 172 {
+			return nv1.NetworkPrivateIPv4
+		} else {
+			return nv1.NetworkPublicIPv4
+		}
+	} else {
+		return nv1.NetworkPrivateIPv6
+	}
 }

@@ -4,7 +4,6 @@ package storagehandshake
 
 import (
 	"fmt"
-	"net"
 	dockertypes "github.com/docker/docker/api/types"
 	dockernetwork "github.com/docker/docker/api/types/network"
 	"github.com/golang/glog"
@@ -12,8 +11,10 @@ import (
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	errors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	"net"
 )
 
 func (v *StorageHandshakeManager) listDockerNetwork() ([]dockertypes.NetworkResource, error) {
@@ -47,7 +48,8 @@ func (ctrl *StorageHandshakeManager) isNetworkExist(netSrc []dockertypes.Network
 func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv1.Datacenter) error {
 	var needToProceed *bool
 	brgName := make(map[string]string, 0)
-	gatewayIPs := []string{}
+	var gatewayIP string
+	allErrs := []error{}
 	allIPsInNode := make(map[string][]net.IP, 0)
 	for _, cond := range node.Status.Conditions {
 		if cond.Type == v1.NodeDockerNetworkReady && cond.Status == v1.ConditionFalse {
@@ -80,45 +82,45 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv
 		IPs := allIPsInNode[brName]
 		if IPs != nil {
 			for _, IP := range IPs {
-				gatewayIPs = append(gatewayIPs, IP.String())
+				IPtype := util.FindNetworkType(IP)
+				if IPtype == network.NetworkType {
+					gatewayIP = IP.String()
+					break
+				}
 			}
 		} else {
-			allErrs := []error{}
 			allErrs = append(allErrs, fmt.Errorf("Bridge doesn't have any IPaddress %s", IPs))
 			continue
-			return errors.NewAggregate(allErrs)
 		}
 		if ctrl.isNetworkExist(netSrcs, brName) {
 			glog.Infof("docker network (%s) already exist ", brName)
 			continue
 		}
 		brgName[nv1.DockerNetworkBridgeName] = brName
-		for _, gatewayIP := range gatewayIPs {
-			nc := dockertypes.NetworkCreate{
-				CheckDuplicate: true,
-				Driver:         "bridge",
-				Internal:       false,
-				EnableIPv6:     false,
-				Options:        brgName,
-				Labels:         map[string]string{},
-				IPAM: &dockernetwork.IPAM{
-					Config: []dockernetwork.IPAMConfig{
-						{
-							Subnet:     network.SubnetIP,
-							Gateway:    gatewayIP,
-							AuxAddress: map[string]string{},
-						},
+		nc := dockertypes.NetworkCreate{
+			CheckDuplicate: true,
+			Driver:         "bridge",
+			Internal:       false,
+			EnableIPv6:     false,
+			Options:        brgName,
+			Labels:         map[string]string{},
+			IPAM: &dockernetwork.IPAM{
+				Config: []dockernetwork.IPAMConfig{
+					{
+						Subnet:     network.SubnetIP,
+						Gateway:    gatewayIP,
+						AuxAddress: map[string]string{},
 					},
 				},
-			}
-			name, err := ctrl.createDockerNetwork(brName, nc)
-			if err != nil {
-				glog.V(4).Infof("error : %v", err)
-			}
-			glog.Infof("network successfully created with bridge name (%s)", name)
+			},
 		}
+		name, err := ctrl.createDockerNetwork(brName, nc)
+		if err != nil {
+			glog.V(4).Infof("error : %v", err)
+		}
+		glog.Infof("network successfully created with bridge name (%s)", name)
 	}
-	return nil
+	return errors.NewAggregate(allErrs)
 }
 
 func (v *StorageHandshakeManager) creatableNetworkBridges(node *v1.Node, dm *dcv1.Datacenter) ([]*nv1.Network, []*v1.Bridge, error) {
