@@ -211,7 +211,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.CloudProvider = AutoDetectCloudProvider
 	}
 	if obj.CAdvisorPort == 0 {
-		obj.CAdvisorPort = int32(4194)
+		obj.CAdvisorPort = int32(10254)
 	}
 	if obj.VolumeStatsAggPeriod == zeroDuration {
 		obj.VolumeStatsAggPeriod = metav1.Duration{Duration: time.Minute}
@@ -414,7 +414,7 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 		obj.Address = "0.0.0.0"
 	}
 	if obj.CAdvisorPort == 0 {
-		obj.CAdvisorPort = int32(4194)
+		obj.CAdvisorPort = int32(10254)
 	}
 	if obj.RootDirectory == "" {
 		obj.RootDirectory = filepath.Join(RioosHome, defaultRootStorDir)

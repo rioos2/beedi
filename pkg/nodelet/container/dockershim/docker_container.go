@@ -169,6 +169,7 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	prefixLen, _ := strconv.Atoi(config.Labels[runtimeapi.RioosContainerIPPrefixLen])
 	if netSrc, ok := isNetworkExist(netSrcs, iface); ok {
 		endpointsConfig[iface] = &dockernetwork.EndpointSettings{
+			IPAMConfig:  &dockernetwork.EndpointIPAMConfig{IPv4Address: config.Labels[runtimeapi.RioosContainerIPAddress]},
 			NetworkID:   netSrc.ID,
 			Gateway:     config.Labels[runtimeapi.RioosCotainerGateway],
 			IPAddress:   config.Labels[runtimeapi.RioosContainerIPAddress],

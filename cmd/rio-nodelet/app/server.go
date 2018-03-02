@@ -170,13 +170,11 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 	}
 
 	for controllerName, initFunc := range controllers {
-		glog.V(4).Infof("starting nodelet controller %s ...  ", controllerName)
-		go func(done <-chan struct{}) {
-			if err := initFunc(done, ns); err != nil {
-				glog.V(4).Infof("failed to start nodelet controller %s : %v ", controllerName, err)
-			}
-		}(done)
-		glog.V(4).Infof("started nodelet controller %s OK", controllerName)
+		glog.V(4).Infof("Starting nodelet controller %s ...  ", controllerName)
+		if err := initFunc(done, ns); err != nil {
+			glog.V(4).Infof("Failed to start nodelet controller %s : %v ", controllerName, err)
+		}
+		glog.V(4).Infof("Nodelet controller started %s OK", controllerName)
 	}
 
 	return nil
@@ -218,7 +216,7 @@ func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
 }
 
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
-	controllers := make(map[string]InitFunc, 0)
+	controllers := map[string]InitFunc{}
 	controllers["storageclient"] = startStorageClientController
 	controllers["jobscontroller"] = startJobControllers
 
