@@ -39,7 +39,7 @@ import (
 type MutationCache interface {
 	GetByKey(key string) (interface{}, bool, error)
 	ByIndex(indexName, indexKey string) ([]interface{}, error)
-	Mutation(interface{})
+	Mutation(string, interface{})
 }
 
 type ResourceVersionComparator interface {
@@ -121,10 +121,12 @@ func (c *mutationCache) ByIndex(name string, indexKey string) ([]interface{}, er
 	if c.indexer == nil {
 		return nil, fmt.Errorf("no indexer has been provided to the mutation cache")
 	}
+
 	keys, err := c.indexer.IndexKeys(name, indexKey)
 	if err != nil {
 		return nil, err
 	}
+
 	var items []interface{}
 	keySet := sets.NewString()
 	for _, key := range keys {
@@ -196,11 +198,11 @@ func (c *mutationCache) newerObject(key string, backing runtime.Object) runtime.
 // which one.  This doesn't affect correctness, since the GetByKey guaranteed of "later of these two caches" is
 // preserved, but you may not get the version of the object you want.  The object you get is only guaranteed to
 // "one that was valid at some point in time", not "the one that I want".
-func (c *mutationCache) Mutation(obj interface{}) {
+func (c *mutationCache) Mutation(namespace string, obj interface{}) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 
-	key, err := DeletionHandlingMetaNamespaceKeyFunc(obj)
+	key, err := DeletionHandlingMetaOriginKeyFunc(namespace, obj)
 	if err != nil {
 		// this is a "nice to have", so failures shouldn't do anything weird
 		utilruntime.HandleError(err)
@@ -216,6 +218,7 @@ func (c *mutationCache) Mutation(obj interface{}) {
 			}
 		}
 	}
+
 	c.mutationCache.Add(key, obj, c.ttl)
 }
 

@@ -183,8 +183,8 @@ func (c *threadSafeMap) IndexKeys(indexName, indexKey string) ([]string, error) 
 	}
 
 	index := c.indices[indexName]
-
 	set := index[indexKey]
+
 	return set.List(), nil
 }
 
