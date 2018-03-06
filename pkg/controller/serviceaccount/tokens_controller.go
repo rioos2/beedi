@@ -446,7 +446,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	}
 	// Manually add the new token to the cache store.
 	// This prevents the service account update (below) triggering another token creation, if the referenced token couldn't be found in the store
-	e.updatedSecrets.Mutation(createdToken)
+	e.updatedSecrets.Mutation(serviceAccount.Metadata["origin"], createdToken)
 
 	// Try to add a reference to the newly created token to the service account
 	addedReference := false
@@ -690,13 +690,14 @@ func (e *TokensController) getSecret(ns string, name string, uid string, fetchOn
 	if err != nil {
 		return nil, err
 	}
+
 	if exists {
 		secret, ok := obj.(*v1.Secret)
 		if !ok {
 			return nil, fmt.Errorf("expected *v1.Secret, got %#v", secret)
 		}
 		// Ensure UID matches if given
-		if len(uid) == 0 || uid == secret.UID {
+		if len(uid) == 0 || uid == secret.Id {
 			return secret, nil
 		}
 	}
@@ -714,7 +715,7 @@ func (e *TokensController) getSecret(ns string, name string, uid string, fetchOn
 		return nil, err
 	}
 	// Ensure UID matches if given
-	if len(uid) == 0 || uid == secret.UID {
+	if len(uid) == 0 || uid == secret.Id {
 		return secret, nil
 	}
 	return nil, nil
@@ -723,7 +724,7 @@ func (e *TokensController) getSecret(ns string, name string, uid string, fetchOn
 // listTokenSecrets returns a list of all of the ServiceAccountToken secrets that
 // reference the given service account's name and uid
 func (e *TokensController) listTokenSecrets(serviceAccount *v1.ServiceAccount) ([]*v1.Secret, error) {
-	namespaceSecrets, err := e.updatedSecrets.ByIndex("namespace", serviceAccount.Metadata["origin"])
+	namespaceSecrets, err := e.updatedSecrets.ByIndex("namespace", "")
 	if err != nil {
 		return nil, err
 	}
@@ -736,6 +737,7 @@ func (e *TokensController) listTokenSecrets(serviceAccount *v1.ServiceAccount) (
 			items = append(items, secret)
 		}
 	}
+
 	return items, nil
 }
 
