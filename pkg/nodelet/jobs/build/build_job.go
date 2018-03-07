@@ -149,7 +149,7 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 	}
 
 	cond := &buildv1.BuildCondition{
-		// Type:      					buildv1.BuildPhaseComplete,
+		Type:               buildv1.BuildImageReady,
 		Message:            "Build initializing",
 		Status:             buildv1.ConditionFalse,
 		LastTransitionTime: metav1.Now().String(),
@@ -168,6 +168,8 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 		if err != nil {
 			build.Status.Phase = buildv1.BuildPhaseFailed
 			build.Status.Reason = buildv1.StatusReasonDockerBuildFailed
+			cond.Status = buildv1.ConditionTrue
+			cond.Message = err.Error()
 		} else {
 			build.Status.Phase = buildv1.BuildPhaseComplete
 			cond.Status = buildv1.ConditionTrue
@@ -196,11 +198,18 @@ func (bj *BuildJob) handleDeleteBuild(id string) error {
 }
 
 func (bj *BuildJob) serve(job *v1.Job) {
+	fmt.Printf("**************************build job*****  %#v", job)
 	action := job.Spec.Action
 	ref := job.Ref()
+	fmt.Printf("*********************ref**********  %v", ref)
+
 	switch action {
-	case v1.ActionDeploy, v1.ActionDelete:
-		fn := bj.actionHandlers[action]
+	case v1.ActionCreate, v1.ActionDelete:
+		fn, ok := bj.actionHandlers[action]
+		if !ok {
+			glog.V(4).Infof("action not initialized : %v", action)
+			return
+		}
 		if err := fn(ref); err != nil {
 			glog.V(4).Infof("error on process build(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}

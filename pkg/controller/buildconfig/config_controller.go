@@ -79,7 +79,7 @@ func NewBuildConfigController(
 		apiclient:               aranClient,
 		buildConfigLister:       buildConfigInformer.Lister(),
 		BuildConfigInstantiator: buildConfigInstantiator,
-		queue:    workqueue.NewRateLimitingQueue(workqueue.DefaultControllerRateLimiter()),
+		queue:    workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 1*time.Minute), "buildconfig"),
 		recorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "build-config-controller"}),
 	}
 
@@ -178,12 +178,11 @@ func (bc *BuildConfigController) getBuildConfigByKey(key string) (*buildapi.Buil
 
 func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) error {
 	glog.V(4).Infof("Handling BuildConfig %s/%s", bc.Namespace, bc.Name)
-
-	hasChangeTrigger := buildapi.HasTriggerType(buildapi.ConfigChangeBuildTriggerType, bc)
-
-	if !hasChangeTrigger {
-		return nil
-	}
+	// TODO: handle by status
+	// hasChangeTrigger := buildapi.HasTriggerType(buildapi.ConfigChangeBuildTriggerType, bc)
+	// if !hasChangeTrigger {
+	// 	return nil
+	// }
 
 	if bc.Spec.LastVersion > 0 {
 		return nil
@@ -200,8 +199,10 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 				Message: buildapi.BuildTriggerCauseConfigMsg,
 			}),
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      bc.Name,
-			Namespace: bc.Namespace,
+			UID:             bc.Id,
+			Name:            bc.Name,
+			Namespace:       bc.Namespace,
+			OwnerReferences: bc.GetOwnerReferences(),
 		},
 		LastVersion: &lastVersion,
 	}

@@ -204,7 +204,7 @@ func (d *DockerBuilder) copySecrets(secrets []buildapiv1.SecretBuildSource, buil
 		if err := os.MkdirAll(dstDir, 0777); err != nil {
 			return err
 		}
-		glog.V(3).Infof("Copying files from the build secret %q to %q", s.Secret.Name, dstDir)
+		glog.V(3).Infof("Copying files from the build secret %q to %q", s.Secret, dstDir)
 
 		// Secrets contain nested directories and fairly baroque links. To prevent extra data being
 		// copied, perform the following steps:
@@ -214,7 +214,7 @@ func (d *DockerBuilder) copySecrets(secrets []buildapiv1.SecretBuildSource, buil
 		// 3. Destination directories are created first with 0777
 		// 4. Use the '-L' option to cp to copy only contents.
 		//
-		srcDir := filepath.Join(strategy.SecretBuildSourceBaseMountPath, s.Secret.Name)
+		srcDir := filepath.Join(strategy.SecretBuildSourceBaseMountPath, s.Secret)
 		if err := filepath.Walk(srcDir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err
@@ -239,11 +239,11 @@ func (d *DockerBuilder) copySecrets(secrets []buildapiv1.SecretBuildSource, buil
 			}
 			out, err := exec.Command("cp", "-vLRf", path, dstDir+"/").Output()
 			if err != nil {
-				glog.V(4).Infof("Secret %q failed to copy: %q", s.Secret.Name, string(out))
+				glog.V(4).Infof("Secret %q failed to copy: %q", s.Secret, string(out))
 				return err
 			}
 			// See what is copied when debugging.
-			glog.V(5).Infof("Result of secret copy %s\n%s", s.Secret.Name, string(out))
+			glog.V(5).Infof("Result of secret copy %s\n%s", s.Secret, string(out))
 			return nil
 		}); err != nil {
 			return err

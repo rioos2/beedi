@@ -100,6 +100,7 @@ func Run(s *options.SchedulerServer) error {
 	run := func(_ <-chan struct{}) {
 		sched.RunAssembly()
 		sched.RunService()
+		sched.RunBuild()
 		select {}
 	}
 

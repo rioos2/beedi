@@ -43,11 +43,18 @@ import (
 )
 
 const (
+	// Interval of synchronizing service status from apiserver
+	buildSyncPeriod = 10 * time.Second
+	// Interval of synchronizing node status from apiserver
+	serviceSyncPeriod = 100 * time.Second
+
 	maxRetries = 15
 
 	// maxExcerptLength is the maximum length of the LogSnippet on a build.
 	maxExcerptLength = 5
 )
+
+var emptyTime metav1.Time
 
 // resourceTriggerQueue tracks a set of resource keys to trigger when another object changes.
 type resourceTriggerQueue struct {
@@ -158,7 +165,7 @@ type BuildControllerParams struct {
 	CustomBuildStrategy *strategy.CustomBuildStrategy
 	// BuildDefaults       builddefaults.BuildDefaults
 	// BuildOverrides      buildoverrides.BuildOverrides
-	ImageReferenceInformer buildinformers.ImageReferenceInformer
+	buildinformers.ImageReferenceInformer
 }
 
 // NewBuildController creates a new BuildController.
@@ -183,27 +190,28 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 			customBuildStrategy: params.CustomBuildStrategy,
 		},
 
-		buildQueue: workqueue.NewRateLimitingQueue(workqueue.DefaultControllerRateLimiter()),
+		buildQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 20*time.Minute), "build"),
 		// imageStreamQueue: newResourceTriggerQueue(),
-		buildConfigQueue: workqueue.NewRateLimitingQueue(workqueue.DefaultControllerRateLimiter()),
+		buildConfigQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 20*time.Minute), "buildconfig"),
 
 		recorder:    eventBroadcaster.NewRecorder(legacyscheme.Scheme, corev1.EventSource{Component: "build-controller"}),
 		runPolicies: policy.GetAllRunPolicies(buildLister, params.AranClient),
 	}
 
-	c.assemblyInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+	c.assemblyInformer.AddEventHandlerWithResyncPeriod(cache.ResourceEventHandlerFuncs{
 		UpdateFunc: c.assemblyUpdated,
 		DeleteFunc: c.assemblyDeleted,
-	})
-	c.buildInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+	}, buildSyncPeriod)
+	c.buildInformer.AddEventHandlerWithResyncPeriod(cache.ResourceEventHandlerFuncs{
 		AddFunc:    c.buildAdded,
 		UpdateFunc: c.buildUpdated,
 		DeleteFunc: c.buildDeleted,
-	})
-	params.ImageReferenceInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	}, buildSyncPeriod)
+
+	params.ImageReferenceInformer.Informer().AddEventHandlerWithResyncPeriod(cache.ResourceEventHandlerFuncs{
 		AddFunc:    c.imageStreamAdded,
 		UpdateFunc: c.imageStreamUpdated,
-	})
+	}, buildSyncPeriod)
 
 	c.buildStoreSynced = c.buildInformer.HasSynced
 	c.assemblyStoreSynced = c.assemblyInformer.HasSynced
@@ -370,12 +378,12 @@ func shouldIgnore(build *buildapi.Build) bool {
 	if buildutil.IsBuildComplete(build) {
 		switch build.Status.Phase {
 		case buildapi.BuildPhaseComplete:
-			if build.Status.CompletionTimestamp == nil {
+			if build.Status.CompletionTimestamp == emptyTime {
 				return false
 			}
 		case buildapi.BuildPhaseFailed:
 			// TODO: open LogSnippet
-			if build.Status.CompletionTimestamp == nil || len(build.Status.LogSnippet) == 0 {
+			if build.Status.CompletionTimestamp == emptyTime || len(build.Status.LogSnippet) == 0 {
 				return false
 			}
 		}
@@ -1096,17 +1104,17 @@ func setBuildCompletionData(build *buildapi.Build, assembly *corev1.Assembly, up
 	now := metav1.Now()
 
 	startTime := build.Status.StartTimestamp
-	if startTime == nil {
+	if startTime == emptyTime {
 		if assembly != nil {
 			// startTime = assembly.Status.StartTime
 		}
 
-		if startTime == nil {
-			startTime = &now
+		if startTime == emptyTime {
+			startTime = now
 		}
-		update.setStartTime(*startTime)
+		update.setStartTime(startTime)
 	}
-	if build.Status.CompletionTimestamp == nil {
+	if build.Status.CompletionTimestamp == emptyTime {
 		update.setCompletionTime(now)
 		update.setDuration(now.Rfc3339Copy().Time.Sub(startTime.Rfc3339Copy().Time))
 	}

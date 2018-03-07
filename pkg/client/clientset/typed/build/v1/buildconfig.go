@@ -55,7 +55,7 @@ func (c *buildConfigs) List(opts meta_v1.ListOptions) (result *buildapi.BuildCon
 	result = &buildapi.BuildConfigList{}
 	err = c.r.Get().
 		Namespace(c.ns).
-		Resource("buildConfigs").
+		Resource("buildconfig").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -65,7 +65,7 @@ func (c *buildConfigs) List(opts meta_v1.ListOptions) (result *buildapi.BuildCon
 // Get returns information about a particular buildconfig and error if one occurs.
 func (c *buildConfigs) Get(name string) (result *buildapi.BuildConfig, err error) {
 	result = &buildapi.BuildConfig{}
-	err = c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).Do().Into(result)
+	err = c.r.Get().Namespace(c.ns).Resource("buildconfig").Name(name).Do().Into(result)
 	return
 }
 
@@ -74,13 +74,13 @@ func (c *buildConfigs) Get(name string) (result *buildapi.BuildConfig, err error
 func (c *buildConfigs) WebHookURL(name string, trigger *buildapi.BuildTriggerPolicy) (*url.URL, error) {
 	switch {
 	case trigger.GenericWebHook() != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GenericWebHook().Secret, "generic").URL(), nil
+		return c.r.Get().Namespace(c.ns).Resource("buildconfig").Name(name).SubResource("webhooks").Suffix(trigger.GenericWebHook().Secret, "generic").URL(), nil
 	case trigger.GitHubWebHook() != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GitHubWebHook().Secret, "github").URL(), nil
+		return c.r.Get().Namespace(c.ns).Resource("buildconfig").Name(name).SubResource("webhooks").Suffix(trigger.GitHubWebHook().Secret, "github").URL(), nil
 	case trigger.GitLabWebHook() != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GitLabWebHook().Secret, "gitlab").URL(), nil
+		return c.r.Get().Namespace(c.ns).Resource("buildconfig").Name(name).SubResource("webhooks").Suffix(trigger.GitLabWebHook().Secret, "gitlab").URL(), nil
 	case trigger.BitbucketWebHook() != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.BitbucketWebHook().Secret, "bitbucket").URL(), nil
+		return c.r.Get().Namespace(c.ns).Resource("buildconfig").Name(name).SubResource("webhooks").Suffix(trigger.BitbucketWebHook().Secret, "bitbucket").URL(), nil
 	default:
 		return nil, ErrTriggerIsNotAWebHook
 	}
@@ -89,20 +89,20 @@ func (c *buildConfigs) WebHookURL(name string, trigger *buildapi.BuildTriggerPol
 // Create creates a new buildconfig. Returns the server's representation of the buildconfig and error if one occurs.
 func (c *buildConfigs) Create(build *buildapi.BuildConfig) (result *buildapi.BuildConfig, err error) {
 	result = &buildapi.BuildConfig{}
-	err = c.r.Post().Namespace(c.ns).Resource("buildConfigs").Body(build).Do().Into(result)
+	err = c.r.Post().Namespace(c.ns).Resource("buildconfig").Body(build).Do().Into(result)
 	return
 }
 
 // Update updates the buildconfig on server. Returns the server's representation of the buildconfig and error if one occurs.
 func (c *buildConfigs) Update(build *buildapi.BuildConfig) (result *buildapi.BuildConfig, err error) {
 	result = &buildapi.BuildConfig{}
-	err = c.r.Put().Namespace(c.ns).Resource("buildConfigs").Name(build.Name).Body(build).Do().Into(result)
+	err = c.r.Put().Namespace(c.ns).Resource("buildconfig").Name(build.Name).Body(build).Do().Into(result)
 	return
 }
 
 // Delete deletes a BuildConfig, returns error if one occurs.
 func (c *buildConfigs) Delete(name string) error {
-	return c.r.Delete().Namespace(c.ns).Resource("buildConfigs").Name(name).Do().Error()
+	return c.r.Delete().Namespace(c.ns).Resource("buildconfig").Name(name).Do().Error()
 }
 
 // Watch returns a watch.Interface that watches the requested buildConfigs.
@@ -110,7 +110,7 @@ func (c *buildConfigs) Watch(opts meta_v1.ListOptions) (watch.Interface, error) 
 	return c.r.Get().
 		Prefix("watch").
 		Namespace(c.ns).
-		Resource("buildConfigs").
+		Resource("buildconfig").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
@@ -118,7 +118,7 @@ func (c *buildConfigs) Watch(opts meta_v1.ListOptions) (watch.Interface, error) 
 // Instantiate instantiates a new build from build config returning new object or an error
 func (c *buildConfigs) Instantiate(request *buildapi.BuildRequest) (result *buildapi.Build, err error) {
 	result = &buildapi.Build{}
-	err = c.r.Post().Namespace(c.ns).Resource("buildConfigs").Name(request.Name).SubResource("instantiate").Body(request).Do().Into(result)
+	err = c.r.Post().Namespace(c.ns).Resource("buildConfig").Name(request.Name).SubResource("instantiate").Body(request).Do().Into(result)
 	return
 }
 
@@ -128,7 +128,7 @@ func (c *buildConfigs) InstantiateBinary(request *buildapi.BinaryBuildRequestOpt
 	result = &buildapi.Build{}
 	err = c.r.Post().
 		Namespace(c.ns).
-		Resource("buildConfigs").
+		Resource("buildconfig").
 		Name(request.Name).
 		SubResource("instantiatebinary").
 		VersionedParams(request, scheme.ParameterCodec).
