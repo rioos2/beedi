@@ -40,6 +40,7 @@ type GeneratorFatalError struct {
 }
 
 var emptyTime metav1.Time
+
 // Error returns the error string for this fatal error
 func (e *GeneratorFatalError) Error() string {
 	return fmt.Sprintf("fatal error generating Build from BuildConfig: %s", e.Reason)
@@ -322,25 +323,29 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 }
 
 // Update empty field to avoid api server null errors
-func (g *BuildGenerator) updateTriggeredBy(build *buildapi.Build, triggerCauses []BuildTriggerCause) {
+func (g *BuildGenerator) updateTriggeredBy(build *buildapi.Build, triggerCauses []buildapi.BuildTriggerCause) {
 	if build.Spec.TriggeredBy == nil {
-		build.Spec.TriggeredBy = make([]buildapi.BuildTriggerCause,0)
+		build.Spec.TriggeredBy = make([]buildapi.BuildTriggerCause, 0)
 	}
+
 	if len(triggerCauses) > 0 {
-		for _, cause := range build.Spec.triggerCauses {
+		for _, cause := range triggerCauses {
 			if cause.ImageChangeBuild == nil {
-				cause.ImageChangeBuild: &buildapi.ImageChangeCause{ImageID: "", FromRef: &corev1.ObjectReference{Name: ""}},
+				cause.ImageChangeBuild = &buildapi.ImageChangeCause{ImageID: ""}
 			}
-			if len(cause.WebhookCauses) <=0 {
-				var hookcauses buildapi.CommonWebhookCauses
-				cause.WebhookCauses = append(hookcauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}})
+			if cause.WebhookCauses == nil {
+				cause.WebhookCauses = []*buildapi.CommonWebHookCause{}
+			}
+			if len(cause.WebhookCauses) <= 0 {
+				cause.WebhookCauses = append(cause.WebhookCauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}})
 			}
 			build.Spec.TriggeredBy = append(build.Spec.TriggeredBy, cause)
 		}
 	} else {
+		var hookcauses buildapi.CommonWebhookCauses
 		build.Spec.TriggeredBy = append(build.Spec.TriggeredBy, buildapi.BuildTriggerCause{
-			Message: "Build configuration change",
-			WebhookCauses: append(hookcauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}}),
+			Message:          "Build configuration change",
+			WebhookCauses:    append(hookcauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}}),
 			ImageChangeBuild: &buildapi.ImageChangeCause{ImageID: "", FromRef: &corev1.ObjectReference{Name: ""}},
 		})
 	}
@@ -490,7 +495,7 @@ func (g *BuildGenerator) createBuild(build *buildapi.Build) (*buildapi.Build, er
 // the current build strategy with a binary artifact for this specific build.
 // Takes a BuildConfig to base the build on, and an optional SourceRevision to build.
 func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revision *buildapi.SourceRevision, binary *buildapi.BinaryBuildSource) (*buildapi.Build, error) {
-  block := false
+	block := false
 	// Need to copy the buildConfig here so that it doesn't share pointers with
 	// the build object which could be (will be) modified later.
 	buildName := getNextBuildName(bc)
@@ -512,15 +517,15 @@ func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revis
 			},
 		},
 		ObjectMeta: metav1.ObjectMeta{
-			Name:   buildName,
-			Labels: bcCopy.Labels,
+			Name:    buildName,
+			Labels:  bcCopy.Labels,
 			Account: bcCopy.Account,
 			OwnerReferences: []metav1.OwnerReference{
 				{
-					APIVersion: "v1", // BuildConfig.APIVersion is not populated
-					Kind:       "BuildConfig",       // BuildConfig.Kind is not populated
-					Name:       bcCopy.Name,
-					UID:        bcCopy.Id,
+					APIVersion:         "v1",          // BuildConfig.APIVersion is not populated
+					Kind:               "BuildConfig", // BuildConfig.Kind is not populated
+					Name:               bcCopy.Name,
+					UID:                bcCopy.Id,
 					BlockOwnerDeletion: &block,
 				},
 			},
@@ -543,15 +548,15 @@ func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revis
 		},
 	}
 	dgps := int64(10)
-	completionDeadlineSeconds :=  int64(100)
-  build.ObjectMeta.DeletionGracePeriodSeconds = &dgps
+	completionDeadlineSeconds := int64(100)
+	build.ObjectMeta.DeletionGracePeriodSeconds = &dgps
 	build.ObjectMeta.Finalizers = []string{}
 	build.ObjectMeta.ClusterName = bcCopy.ClusterName
 	build.ObjectMeta.OwnerReferences = append(build.ObjectMeta.OwnerReferences, bcCopy.GetOwnerReferences()...)
 	build.Metadata = map[string]string{}
-	build.Spec.Strategy.DockerStrategy =  &buildapi.DockerBuildStrategy{}
-  build.Status.StartTimestamp =  metav1.Now()
-	build.Status.CompletionTimestamp =  metav1.Now()
+	build.Spec.Strategy.DockerStrategy = &buildapi.DockerBuildStrategy{}
+	build.Status.StartTimestamp = metav1.Now()
+	build.Status.CompletionTimestamp = metav1.Now()
 	build.Spec.CompletionDeadlineSeconds = &completionDeadlineSeconds
 
 	setBuildSource(binary, build)
@@ -711,7 +716,7 @@ func (g *BuildGenerator) resolveImageReferenceReference(from corev1.ObjectRefere
 	} else {
 		namespace = defaultNamespace
 	}
-  // TODO: MVIJ added for testing failure have to remove
+	// TODO: MVIJ added for testing failure have to remove
 	// from.Kind = "DockerImage"
 
 	glog.V(4).Infof("Resolving ImageReferenceReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
