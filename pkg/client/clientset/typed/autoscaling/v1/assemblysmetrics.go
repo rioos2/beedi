@@ -5,7 +5,7 @@ package v1
 import (
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -34,8 +34,8 @@ func newAssemblysmetrics(c *Autoscalingv1Client) *assemblysmetrics {
 func (c *assemblysmetrics) List(id string) (result *v2.ScalingMetricList, err error) {
 	result = &v2.ScalingMetricList{}
 	opts := metav1.ListOptions{}
-	opts.LabelSelector = "job=v1.RioosApplicationJob"
-	opts.LabelSelector = "source=v1.RioosAssemblyCPUMetrics"
+	opts.LabelSelector = "job=rioos_sh_containers"
+	opts.LabelSelector = "source=container_cpu_user_seconds_total"
 	err = c.client.Get().
 		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).
