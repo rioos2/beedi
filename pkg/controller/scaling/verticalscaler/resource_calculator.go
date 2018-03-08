@@ -1,12 +1,11 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
-package podautoscaler
+package horizontalscaler
 
 import (
 	"fmt"
 	"math"
 	"time"
-	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -14,8 +13,7 @@ import (
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	hs "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
@@ -32,20 +30,13 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 }
 
 func (c *ReplicaCalculator) GetRawResources(currentResourse int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
-	// metrics, timestamp, err := c.metricsClient.GetResourceMetric(resource, namespace, selector)
-	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
 	metricss := make(map[string]int64, 0)
-
-	for _, scalingList := range metrics.Items {
-		for assembly, metric := range scalingList.Metrics {
-			met_val, _ := strconv.ParseInt(metric, 10, 64)
-			metricss[assembly] = met_val
-		}
-	}
+	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
 	if err != nil {
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
 
+	metricss = hs.GetMetricsData(metrics)
 	replicaCount, utilization, err = c.calcPlainMetricResources(metricss, currentResourse, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err
 }

@@ -16,7 +16,6 @@ type AssemblysmetricsGetter interface {
 
 type AssemblysmetricInterface interface {
 	List(id string) (*v2.ScalingMetricList, error)
-	// List(id string) (*v2.AssemblyMetricsInfo, error)
 	AssemblysmetricExpansion
 }
 

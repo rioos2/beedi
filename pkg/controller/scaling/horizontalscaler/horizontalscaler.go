@@ -1,6 +1,6 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
-package podautoscaler
+package horizontalscaler
 
 import (
 	"fmt"
@@ -359,15 +359,22 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 }
 
 func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalScaler, currentReplicas, desiredReplicas int32, timestamp time.Time) bool {
+	var LastScaleTime time.Time
+	var ScaleDownWaitTime, ScaleUpWaitTime int
+	var err error
 
 	if desiredReplicas == currentReplicas {
 		glog.V(4).Infof("Rescale can't processing desiredReplicas:%#v and currentReplicas:%#v are same", desiredReplicas, currentReplicas)
 		return false
 	}
 
-	LastScaleTime, _ := time.Parse(time.RFC3339, hs.Status.LastScaleTime)
-	ScaleDownWaitTime, _ := strconv.Atoi(hs.Spec.ScaleDownWaitTime)
-	ScaleUpWaitTime, _ := strconv.Atoi(hs.Spec.ScaleUpWaitTime)
+	LastScaleTime, err = time.Parse(time.RFC3339, hs.Status.LastScaleTime)
+	ScaleDownWaitTime, err = strconv.Atoi(hs.Spec.ScaleDownWaitTime)
+	ScaleUpWaitTime, err = strconv.Atoi(hs.Spec.ScaleUpWaitTime)
+	if err != nil {
+		fmt.Errorf("Invalid date/time format %s", err)
+		return false
+	}
 	// Going down only if the usageRatio dropped significantly below the target.
 	if desiredReplicas < currentReplicas && LastScaleTime.Add(time.Duration(ScaleDownWaitTime)*time.Minute).Before(timestamp) {
 		return true

@@ -1,6 +1,6 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
-package podautoscaler
+package horizontalscaler
 
 import (
 	"fmt"
@@ -15,7 +15,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
@@ -31,12 +31,7 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	}
 }
 
-func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
-	// metrics, timestamp, err := c.metricsClient.GetResourceMetric(resource, namespace, selector)
-	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
-	if err != nil {
-		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
-	}
+func GetMetricsData(metrics *scalingv1.ScalingMetricList) map[string]int64 {
 	metricss := make(map[string]int64, 0)
 
 	for _, scalingList := range metrics.Items {
@@ -45,7 +40,16 @@ func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, target
 			metricss[assembly] = met_val
 		}
 	}
+	return metricss
+}
+func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
+	metricss := make(map[string]int64, 0)
+	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
+	if err != nil {
+		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
+	}
 
+	metricss = GetMetricsData(metrics)
 	timestamp = time.Now()
 	replicaCount, utilization, err = c.calcPlainMetricReplicas(metricss, currentReplicas, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err

@@ -136,10 +136,6 @@ type ResourceMetricSource struct {
 
 	MetricTimeSpec MetricTimeSpec `json:"metric_time_spec,omitempty"`
 
-	// TargetAverageValue *resource.Quantity `json:"max_target_value,omitempty" protobuf:"bytes,3,opt,name=targetAverageValue"`
-	// TargetAverageValue int64 `json:"TargetAverageValue"`
-	//
-	// TargetAverageUtilization int32 `json:"TargetAverageUtilization"`
 }
 
 // HorizontalScalerStatus describes the current status of a horizontal assembly autoscaler.
@@ -430,9 +426,9 @@ type VerticalScalerList struct {
 
 type ScalingMetricList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
-
-	metav1.ObjectMeta `json:"object_meta"`
-
+	// metadata is the standard list metadata.
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty"`
 	// Metrics []Metrics `json:"metrics"`
 	Items    []Item `json:"items"`
 }
