@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"time"
-	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -14,7 +13,6 @@ import (
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
@@ -31,17 +29,7 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	}
 }
 
-func GetMetricsData(metrics *scalingv1.ScalingMetricList) map[string]int64 {
-	metricss := make(map[string]int64, 0)
 
-	for _, scalingList := range metrics.Items {
-		for assembly, metric := range scalingList.Metrics {
-			met_val, _ := strconv.ParseInt(metric, 10, 64)
-			metricss[assembly] = met_val
-		}
-	}
-	return metricss
-}
 func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
 	metricss := make(map[string]int64, 0)
 	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
@@ -49,7 +37,7 @@ func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, target
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
 
-	metricss = GetMetricsData(metrics)
+	metricss = scalingv1.GetMetricsData(metrics)
 	timestamp = time.Now()
 	replicaCount, utilization, err = c.calcPlainMetricReplicas(metricss, currentReplicas, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err

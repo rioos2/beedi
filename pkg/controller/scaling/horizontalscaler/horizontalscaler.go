@@ -373,16 +373,24 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 	ScaleUpWaitTime, err = strconv.Atoi(hs.Spec.ScaleUpWaitTime)
 	if err != nil {
 		fmt.Errorf("Invalid date/time format %s", err)
-		return false
-	}
-	// Going down only if the usageRatio dropped significantly below the target.
-	if desiredReplicas < currentReplicas && LastScaleTime.Add(time.Duration(ScaleDownWaitTime)*time.Minute).Before(timestamp) {
-		return true
-	}
+		// Going down only if the usageRatio dropped significantly below the target.
+		if desiredReplicas < currentReplicas {
+			return true
+		}
+		// Going up only if the usage ratio increased significantly above the target.
+		if desiredReplicas > currentReplicas {
+			return true
+		}
+	} else {
+		// Going down only if the usageRatio dropped significantly below the target.
+		if desiredReplicas < currentReplicas && LastScaleTime.Add(time.Duration(ScaleDownWaitTime)*time.Minute).Before(timestamp) {
+			return true
+		}
 
-	// Going up only if the usage ratio increased significantly above the target.
-	if desiredReplicas > currentReplicas && LastScaleTime.Add(time.Duration(ScaleUpWaitTime)*time.Minute).Before(timestamp) {
-		return true
+		// Going up only if the usage ratio increased significantly above the target.
+		if desiredReplicas > currentReplicas && LastScaleTime.Add(time.Duration(ScaleUpWaitTime)*time.Minute).Before(timestamp) {
+			return true
+		}
 	}
 
 	return false

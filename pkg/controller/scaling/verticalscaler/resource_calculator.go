@@ -13,7 +13,7 @@ import (
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	hs "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler"
+	scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
@@ -36,7 +36,7 @@ func (c *ReplicaCalculator) GetRawResources(currentResourse int32, targetUtiliza
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
 
-	metricss = hs.GetMetricsData(metrics)
+	metricss = scalingv1.GetMetricsData(metrics)
 	replicaCount, utilization, err = c.calcPlainMetricResources(metricss, currentResourse, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err
 }
