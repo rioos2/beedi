@@ -1,8 +1,8 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
-package podautoscaler
+package horizontalscaler
 
-/*import (
+import (
 	"encoding/json"
 	"fmt"
 	// "math"
@@ -11,30 +11,28 @@ package podautoscaler
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	// "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	// informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	// "gitlab.com/rioos/beedi/pkg/controller"
-	// "gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v2"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	// core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	// metricsfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/fake"
-	// cmfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics/fake"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	metricsfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/fake"
+	cmfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics/fake"
   //
-	// cmapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
-	// metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
+	cmapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
+	metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
   //
-	// "github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/assert"
   //
 	// _ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
 	// _ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
@@ -58,7 +56,7 @@ func statusOkWithOverrides(overrides ...autoscalingv1.HorizontalScalerCondition)
 	resv1 := make([]autoscalingv1.HorizontalScalerCondition, len(resv2))
 	for i, cond := range resv2 {
 		resv1[i] = autoscalingv1.HorizontalScalerCondition{
-			// Type:   autoscalingv1.HorizontalPodAutoscalerConditionType(cond.Type),
+			// Type:   autoscalingv1.HorizontalAssemblyAutoscalerConditionType(cond.Type),
 			Status: cond.Status,
 			Reason: cond.Reason,
 		}
@@ -88,7 +86,7 @@ type testCase struct {
 	verifyCPUCurrent     bool
 	reportedLevels       []uint64
 	reportedCPURequests  []resource.Quantity
-	reportedPodReadiness []v1.ConditionStatus
+	reportedAssemblyReadiness []v1.ConditionStatus
 	scaleUpdated         bool
 	statusUpdated        bool
 	eventCreated         bool
@@ -107,8 +105,8 @@ type testCase struct {
 
 	// override the test clients
 	testClient        *fake.Clientset
-	// testMetricsClient *metricsfake.Clientset
-	// testCMClient      *cmfake.FakeCustomMetricsClient
+	testMetricsClient *metricsfake.Clientset
+	testCMClient      *cmfake.FakeCustomMetricsClient
 }
 
 // Needs to be called under a lock.
@@ -135,9 +133,9 @@ func init() {
 func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfake.Clientset, *cmfake.FakeCustomMetricsClient) {
 	namespace := "test-namespace"
 	hpaName := "test-hpa"
-	podNamePrefix := "test-pod"
+	assemblyNamePrefix := "test-assembly"
 	// TODO: also test with TargetSelector
-	selector := map[string]string{"name": podNamePrefix}
+	selector := map[string]string{"name": assemblyNamePrefix}
 
 	tc.Lock()
 
@@ -165,24 +163,20 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := &autoscalingv2.HorizontalScalerList{
-			Items: []autoscalingv2.HorizontalPodAutoscaler{
+		obj := &autoscalingv1.HorizontalScalingList{
+			Items: []autoscalingv1.HorizontalScaler{
 				{
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      hpaName,
 						Namespace: namespace,
 						SelfLink:  "experimental/v1/namespaces/" + namespace + "/horizontalscalers/" + hpaName,
 					},
-					Spec: autoscalingv2.HorizontalScalerSpec{
-						ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{
-							Kind:       tc.resource.kind,
-							Name:       tc.resource.name,
-							APIVersion: tc.resource.api_version,
-						},
+					Spec: autoscalingv1.HorizontalScalerSpec{
+						ScaleTargetRef: tc.resource.name,
 						MinReplicas: &tc.minReplicas,
 						MaxReplicas: tc.maxReplicas,
 					},
-					Status: autoscalingv2.HorizontalPodAutoscalerStatus{
+					Status: autoscalingv1.HorizontalScalerStatus{
 						CurrentReplicas: tc.initialReplicas,
 						DesiredReplicas: tc.initialReplicas,
 						LastScaleTime:   tc.lastScaleTime,
@@ -192,12 +186,12 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		}
 
 		if tc.CPUTarget > 0 {
-			obj.Items[0].Spec.Metrics = []autoscalingv2.MetricSpec{
+			obj.Items[0].Spec.Metrics = []autoscalingv1.MetricSpec{
 				{
-					Type: autoscalingv2.ResourceMetricSourceType,
-					Resource: &autoscalingv2.ResourceMetricSource{
+					Type: autoscalingv1.ResourceMetricSourceType,
+					Resource: &autoscalingv1.ResourceMetricSource{
 						Name: v1.ResourceCPU,
-						TargetAverageUtilization: &tc.CPUTarget,
+						TargetAverageUtilization: tc.CPUTarget,
 					},
 				},
 			}
@@ -208,10 +202,10 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 
 		if len(obj.Items[0].Spec.Metrics) == 0 {
 			// manually add in the defaulting logic
-			obj.Items[0].Spec.Metrics = []autoscalingv2.MetricSpec{
+			obj.Items[0].Spec.Metrics = []autoscalingv1.MetricSpec{
 				{
-					Type: autoscalingv2.ResourceMetricSourceType,
-					Resource: &autoscalingv2.ResourceMetricSource{
+					Type: autoscalingv1.ResourceMetricSourceType,
+					Resource: &autoscalingv1.ResourceMetricSource{
 						Name: v1.ResourceCPU,
 					},
 				},
@@ -219,12 +213,12 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		}
 
 		// and... convert to autoscaling v1 to return the right type
-		objv1, err := UnsafeConvertToVersionVia(obj, autoscalingv1.SchemeGroupVersion)
-		if err != nil {
-			return true, nil, err
-		}
+		// objv1, err := UnsafeConvertToVersionVia(obj, autoscalingv1.SchemeGroupVersion)
+		// if err != nil {
+		// 	return true, nil, err
+		// }
 
-		return true, objv1, nil
+		return true, nil, nil
 	})
 
 	fakeClient.AddReactor("get", "replicationcontrollers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
@@ -287,35 +281,35 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		return true, obj, nil
 	})
 
-	fakeClient.AddReactor("list", "pods", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	fakeClient.AddReactor("list", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := &v1.PodList{}
+		obj := &v1.AssemblyList{}
 		for i := 0; i < len(tc.reportedCPURequests); i++ {
-			podReadiness := v1.ConditionTrue
-			if tc.reportedPodReadiness != nil {
-				podReadiness = tc.reportedPodReadiness[i]
+			assemblyReadiness := v1.ConditionTrue
+			if tc.reportedAssemblyReadiness != nil {
+				assemblyReadiness = tc.reportedAssemblyReadiness[i]
 			}
-			podName := fmt.Sprintf("%s-%d", podNamePrefix, i)
-			pod := v1.Pod{
-				Status: v1.PodStatus{
-					Phase: v1.PodRunning,
-					Conditions: []v1.PodCondition{
+			assemblyName := fmt.Sprintf("%s-%d", assemblyNamePrefix, i)
+			assembly := v1.Assembly{
+				Status: v1.AssemblyStatus{
+					Phase: v1.AssemblyRunning,
+					Conditions: []v1.AssemblyCondition{
 						{
-							Type:   v1.PodReady,
-							Status: podReadiness,
+							Type:   v1.AssemblyReady,
+							Status: assemblyReadiness,
 						},
 					},
 				},
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      podName,
+					Name:      assemblyName,
 					Namespace: namespace,
 					Labels: map[string]string{
-						"name": podNamePrefix,
+						"name": assemblyNamePrefix,
 					},
 				},
-				Spec: v1.PodSpec{
+				Spec: v1.AssemblySpec{
 					Containers: []v1.Container{
 						{
 							Resources: v1.ResourceRequirements{
@@ -327,7 +321,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 					},
 				},
 			}
-			obj.Items = append(obj.Items, pod)
+			obj.Items = append(obj.Items, assembly)
 		}
 		return true, obj, nil
 	})
@@ -369,16 +363,16 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalPodAutoscaler)
+		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalScaler)
 		assert.Equal(t, namespace, obj.Namespace, "the HPA namespace should be as expected")
 		assert.Equal(t, hpaName, obj.Name, "the HPA name should be as expected")
 		assert.Equal(t, tc.desiredReplicas, obj.Status.DesiredReplicas, "the desired replica count reported in the object status should be as expected")
 		if tc.verifyCPUCurrent {
-			assert.NotNil(t, obj.Status.CurrentCPUUtilizationPercentage, "the reported CPU utilization percentage should be non-nil")
-			assert.Equal(t, tc.CPUCurrent, *obj.Status.CurrentCPUUtilizationPercentage, "the report CPU utilization percentage should be as expected")
+			assert.NotNil(t, obj.Status.CurrentReplicas, "the reported CPU utilization percentage should be non-nil")
+			assert.Equal(t, tc.CPUCurrent, obj.Status.CurrentReplicas, "the report CPU utilization percentage should be as expected")
 		}
 		var actualConditions []autoscalingv1.HorizontalScalerCondition
-		if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations[autoscaling.HorizontalPodAutoscalerConditionsAnnotation]), &actualConditions); err != nil {
+		if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations["rio.io/scaling"]), &actualConditions); err != nil {
 			return true, nil, err
 		}
 		// TODO: it's ok not to sort these becaues statusOk
@@ -403,17 +397,17 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 	fakeClient.AddWatchReactor("*", core.DefaultWatchReactor(fakeWatch, nil))
 
 	fakeMetricsClient := &metricsfake.Clientset{}
-	fakeMetricsClient.AddReactor("list", "pods", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	fakeMetricsClient.AddReactor("list", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
-		metrics := &metricsapi.PodMetricsList{}
+		metrics := &metricsapi.AssemblyMetricsList{}
 		for i, cpu := range tc.reportedLevels {
 			// NB: the list reactor actually does label selector filtering for us,
 			// so we have to make sure our results match the label selector
-			podMetric := metricsapi.PodMetrics{
+			assemblyMetric := metricsapi.AssemblyMetrics{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      fmt.Sprintf("%s-%d", podNamePrefix, i),
+					Name:      fmt.Sprintf("%s-%d", assemblyNamePrefix, i),
 					Namespace: namespace,
 					Labels:    selector,
 				},
@@ -432,7 +426,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 					},
 				},
 			}
-			metrics.Items = append(metrics.Items, podMetric)
+			metrics.Items = append(metrics.Items, assemblyMetric)
 		}
 
 		return true, metrics, nil
@@ -452,21 +446,21 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			metrics := &cmapi.MetricValueList{}
 
 			// multiple objects
-			assert.Equal(t, "pods", getForAction.GetResource().Resource, "the type of object that we requested multiple metrics for should have been pods")
+			assert.Equal(t, "assemblys", getForAction.GetResource().Resource, "the type of object that we requested multiple metrics for should have been assemblys")
 			assert.Equal(t, "qps", getForAction.GetMetricName(), "the metric name requested should have been qps, as specified in the metric spec")
 
 			for i, level := range tc.reportedLevels {
-				podMetric := cmapi.MetricValue{
+				assemblyMetric := cmapi.MetricValue{
 					DescribedObject: clientv1.ObjectReference{
-						Kind:      "Pod",
-						Name:      fmt.Sprintf("%s-%d", podNamePrefix, i),
+						Kind:      "Assembly",
+						Name:      fmt.Sprintf("%s-%d", assemblyNamePrefix, i),
 						Namespace: namespace,
 					},
 					Timestamp:  metav1.Time{Time: time.Now()},
 					MetricName: "qps",
 					Value:      *resource.NewMilliQuantity(int64(level), resource.DecimalSI),
 				}
-				metrics.Items = append(metrics.Items, podMetric)
+				metrics.Items = append(metrics.Items, assemblyMetric)
 			}
 
 			return true, metrics, nil
@@ -474,10 +468,10 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			name := getForAction.GetName()
 			mapper := api.Registry.RESTMapper()
 			metrics := &cmapi.MetricValueList{}
-			var matchedTarget *autoscalingv2.MetricSpec
+			var matchedTarget *autoscalingv1.MetricSpec
 			for i, target := range tc.metricsTarget {
-				if target.Type == autoscalingv2.ObjectMetricSourceType && name == target.Object.Target.Name {
-					gk := schema.FromAPIVersionAndKind(target.Object.Target.APIVersion, target.Object.Target.Kind).GroupKind()
+				if target.Type == autoscalingv1.ObjectMetricSourceType {
+					gk := schema.FromAPIVersionAndKind("v1", "Assembly").GroupKind()
 					mapping, err := mapper.RESTMapping(gk)
 					if err != nil {
 						t.Logf("unable to get mapping for %s: %v", gk.String(), err)
@@ -496,8 +490,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			metrics.Items = []cmapi.MetricValue{
 				{
 					DescribedObject: clientv1.ObjectReference{
-						Kind:       matchedTarget.Object.Target.Kind,
-						APIVersion: matchedTarget.Object.Target.APIVersion,
+						Kind:       "Assembly",
+						APIVersion: "v1",
 						Name:       name,
 					},
 					Timestamp:  metav1.Time{Time: time.Now()},
@@ -524,7 +518,7 @@ func (tc *testCase) verifyResults(t *testing.T) {
 	}
 }
 
-func (tc *testCase) setupController(t *testing.T) (*HorizontalController, informers.SharedInformerFactory) {
+func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, informers.SharedInformerFactory) {
 	testClient, testMetricsClient, testCMClient := tc.prepareTestClient(t)
 	if tc.testClient != nil {
 		testClient = tc.testClient
@@ -565,29 +559,26 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalController, inform
 
 	replicaCalc := &ReplicaCalculator{
 		metricsClient: metricsClient,
-		podsGetter:    testClient.Core(),
+		assemblysGetter:    testClient.Core(),
 	}
 
 	informerFactory := informers.NewSharedInformerFactory(testClient, controller.NoResyncPeriodFunc())
 	defaultUpscaleForbiddenWindow := 3 * time.Minute
 	defaultDownscaleForbiddenWindow := 5 * time.Minute
 
-	hpaController := NewHorizontalController(
-		eventClient.Core(),
-		testClient.Extensions(),
-		testClient.Autoscaling(),
-		replicaCalc,
+	hpaController := NewHorizontalScalerController(
+		testClient.Core().Events(""),
+		testClient.Extensions().Autoscalingv1(),
 		informerFactory.Autoscaling().V1().HorizontalScalers(),
 		controller.NoResyncPeriodFunc(),
-		defaultUpscaleForbiddenWindow,
-		defaultDownscaleForbiddenWindow,
+		testClient,
 	)
-	hpaController.hpaListerSynced = alwaysReady
+	hpaController.hsListerSynced = alwaysReady
 
 	return hpaController, informerFactory
 }
 
-func (tc *testCase) runTestWithController(t *testing.T, hpaController *HorizontalController, informerFactory informers.SharedInformerFactory) {
+func (tc *testCase) runTestWithController(t *testing.T, hpaController *HorizontalScalerController, informerFactory informers.SharedInformerFactory) {
 	stop := make(chan struct{})
 	defer close(stop)
 	informerFactory.Start(stop)
@@ -626,6 +617,7 @@ func TestScaleUp(t *testing.T) {
 	tc.runTest(t)
 }
 
+
 // func TestScaleUpUnreadyLessScale(t *testing.T) {
 // 	tc := testCase{
 // 		minReplicas:          2,
@@ -637,7 +629,7 @@ func TestScaleUp(t *testing.T) {
 // 		verifyCPUCurrent:     true,
 // 		reportedLevels:       []uint64{300, 500, 700},
 // 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
-// 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
+// 		reportedAssemblyReadiness: []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
 // 		useMetricsApi:        true,
 // 	}
 // 	tc.runTest(t)
@@ -654,7 +646,7 @@ func TestScaleUp(t *testing.T) {
 // 		verifyCPUCurrent:     true,
 // 		reportedLevels:       []uint64{400, 500, 700},
 // 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
-// 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
+// 		reportedAssemblyReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
 // 		useMetricsApi:        true,
 // 		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 // 			Type:   autoscalingv2.AbleToScale,
@@ -714,8 +706,8 @@ func TestScaleUp(t *testing.T) {
 // 		CPUTarget:       0,
 // 		metricsTarget: []autoscalingv2.MetricSpec{
 // 			{
-// 				Type: autoscalingv2.PodsMetricSourceType,
-// 				Pods: &autoscalingv2.PodsMetricSource{
+// 				Type: autoscalingv2.AssemblysMetricSourceType,
+// 				Assemblys: &autoscalingv2.AssemblysMetricSource{
 // 					MetricName:         "qps",
 // 					TargetAverageValue: resource.MustParse("15.0"),
 // 				},
@@ -736,15 +728,15 @@ func TestScaleUp(t *testing.T) {
 // 		CPUTarget:       0,
 // 		metricsTarget: []autoscalingv2.MetricSpec{
 // 			{
-// 				Type: autoscalingv2.PodsMetricSourceType,
-// 				Pods: &autoscalingv2.PodsMetricSource{
+// 				Type: autoscalingv2.AssemblysMetricSourceType,
+// 				Assemblys: &autoscalingv2.AssemblysMetricSource{
 // 					MetricName:         "qps",
 // 					TargetAverageValue: resource.MustParse("15.0"),
 // 				},
 // 			},
 // 		},
 // 		reportedLevels:       []uint64{50000, 10000, 30000},
-// 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse},
+// 		reportedAssemblyReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse},
 // 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 // 	}
 // 	tc.runTest(t)
@@ -759,15 +751,15 @@ func TestScaleUp(t *testing.T) {
 // 		CPUTarget:       0,
 // 		metricsTarget: []autoscalingv2.MetricSpec{
 // 			{
-// 				Type: autoscalingv2.PodsMetricSourceType,
-// 				Pods: &autoscalingv2.PodsMetricSource{
+// 				Type: autoscalingv2.AssemblysMetricSourceType,
+// 				Assemblys: &autoscalingv2.AssemblysMetricSource{
 // 					MetricName:         "qps",
 // 					TargetAverageValue: resource.MustParse("15.0"),
 // 				},
 // 			},
 // 		},
 // 		reportedLevels:       []uint64{50000, 15000, 30000},
-// 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionFalse},
+// 		reportedAssemblyReadiness: []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionFalse},
 // 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 // 		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 // 			Type:   autoscalingv2.AbleToScale,
@@ -828,8 +820,8 @@ func TestScaleUp(t *testing.T) {
 // 		CPUTarget:       0,
 // 		metricsTarget: []autoscalingv2.MetricSpec{
 // 			{
-// 				Type: autoscalingv2.PodsMetricSourceType,
-// 				Pods: &autoscalingv2.PodsMetricSource{
+// 				Type: autoscalingv2.AssemblysMetricSourceType,
+// 				Assemblys: &autoscalingv2.AssemblysMetricSource{
 // 					MetricName:         "qps",
 // 					TargetAverageValue: resource.MustParse("20.0"),
 // 				},
@@ -868,7 +860,7 @@ func TestScaleUp(t *testing.T) {
 // 	tc.runTest(t)
 // }
 //
-// func TestScaleDownIgnoresUnreadyPods(t *testing.T) {
+// func TestScaleDownIgnoresUnreadyAssemblys(t *testing.T) {
 // 	tc := testCase{
 // 		minReplicas:          2,
 // 		maxReplicas:          6,
@@ -880,7 +872,7 @@ func TestScaleUp(t *testing.T) {
 // 		reportedLevels:       []uint64{100, 300, 500, 250, 250},
 // 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 // 		useMetricsApi:        true,
-// 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
+// 		reportedAssemblyReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
 // 	}
 // 	tc.runTest(t)
 // }
@@ -912,8 +904,8 @@ func TestScaleUp(t *testing.T) {
 // 		desiredReplicas: 3,
 // 		metricsTarget: []autoscalingv2.MetricSpec{
 // 			{
-// 				Type: autoscalingv2.PodsMetricSourceType,
-// 				Pods: &autoscalingv2.PodsMetricSource{
+// 				Type: autoscalingv2.AssemblysMetricSourceType,
+// 				Assemblys: &autoscalingv2.AssemblysMetricSource{
 // 					MetricName:         "qps",
 // 					TargetAverageValue: resource.MustParse("20.0"),
 // 				},
@@ -1281,10 +1273,10 @@ func TestScaleUp(t *testing.T) {
 // func TestConditionFailedGetMetrics(t *testing.T) {
 // 	metricsTargets := map[string][]autoscalingv2.MetricSpec{
 // 		"FailedGetResourceMetric": nil,
-// 		"FailedGetPodsMetric": {
+// 		"FailedGetAssemblysMetric": {
 // 			{
-// 				Type: autoscalingv2.PodsMetricSourceType,
-// 				Pods: &autoscalingv2.PodsMetricSource{
+// 				Type: autoscalingv2.AssemblysMetricSourceType,
+// 				Assemblys: &autoscalingv2.AssemblysMetricSource{
 // 					MetricName:         "qps",
 // 					TargetAverageValue: resource.MustParse("15.0"),
 // 				},
@@ -1321,8 +1313,8 @@ func TestScaleUp(t *testing.T) {
 // 		tc.testMetricsClient = testMetricsClient
 // 		tc.testCMClient = testCMClient
 //
-// 		testMetricsClient.PrependReactor("list", "pods", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-// 			return true, &metricsapi.PodMetricsList{}, fmt.Errorf("something went wrong!")
+// 		testMetricsClient.PrependReactor("list", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+// 			return true, &metricsapi.AssemblyMetricsList{}, fmt.Errorf("something went wrong!")
 // 		})
 // 		testCMClient.PrependReactor("get", "*", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 // 			return true, &cmapi.MetricValueList{}, fmt.Errorf("something went wrong!")
@@ -1479,57 +1471,57 @@ func TestScaleUp(t *testing.T) {
 //
 // // TestComputedToleranceAlgImplementation is a regression test which
 // // back-calculates a minimal percentage for downscaling based on a small percentage
-// // increase in pod utilization which is calibrated against the tolerance value.
+// // increase in assembly utilization which is calibrated against the tolerance value.
 // func TestComputedToleranceAlgImplementation(t *testing.T) {
 //
-// 	startPods := int32(10)
-// 	// 150 mCPU per pod.
-// 	totalUsedCPUOfAllPods := uint64(startPods * 150)
-// 	// Each pod starts out asking for 2X what is really needed.
+// 	startAssemblys := int32(10)
+// 	// 150 mCPU per assembly.
+// 	totalUsedCPUOfAllAssemblys := uint64(startAssemblys * 150)
+// 	// Each assembly starts out asking for 2X what is really needed.
 // 	// This means we will have a 50% ratio of used/requested
-// 	totalRequestedCPUOfAllPods := int32(2 * totalUsedCPUOfAllPods)
-// 	requestedToUsed := float64(totalRequestedCPUOfAllPods / int32(totalUsedCPUOfAllPods))
-// 	// Spread the amount we ask over 10 pods.  We can add some jitter later in reportedLevels.
-// 	perPodRequested := totalRequestedCPUOfAllPods / startPods
+// 	totalRequestedCPUOfAllAssemblys := int32(2 * totalUsedCPUOfAllAssemblys)
+// 	requestedToUsed := float64(totalRequestedCPUOfAllAssemblys / int32(totalUsedCPUOfAllAssemblys))
+// 	// Spread the amount we ask over 10 assemblys.  We can add some jitter later in reportedLevels.
+// 	perAssemblyRequested := totalRequestedCPUOfAllAssemblys / startAssemblys
 //
 // 	// Force a minimal scaling event by satisfying  (tolerance < 1 - resourcesUsedRatio).
 // 	target := math.Abs(1/(requestedToUsed*(1-tolerance))) + .01
 // 	finalCpuPercentTarget := int32(target * 100)
-// 	resourcesUsedRatio := float64(totalUsedCPUOfAllPods) / float64(float64(totalRequestedCPUOfAllPods)*target)
+// 	resourcesUsedRatio := float64(totalUsedCPUOfAllAssemblys) / float64(float64(totalRequestedCPUOfAllAssemblys)*target)
 //
 // 	// i.e. .60 * 20 -> scaled down expectation.
-// 	finalPods := int32(math.Ceil(resourcesUsedRatio * float64(startPods)))
+// 	finalAssemblys := int32(math.Ceil(resourcesUsedRatio * float64(startAssemblys)))
 //
 // 	// To breach tolerance we will create a utilization ratio difference of tolerance to usageRatioToleranceValue)
 // 	tc := testCase{
 // 		minReplicas:     0,
 // 		maxReplicas:     1000,
-// 		initialReplicas: startPods,
-// 		desiredReplicas: finalPods,
+// 		initialReplicas: startAssemblys,
+// 		desiredReplicas: finalAssemblys,
 // 		CPUTarget:       finalCpuPercentTarget,
 // 		reportedLevels: []uint64{
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
-// 			totalUsedCPUOfAllPods / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
+// 			totalUsedCPUOfAllAssemblys / 10,
 // 		},
 // 		reportedCPURequests: []resource.Quantity{
-// 			resource.MustParse(fmt.Sprint(perPodRequested+100) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested-100) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested+10) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested-10) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested+2) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested-2) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested+1) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested-1) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested) + "m"),
-// 			resource.MustParse(fmt.Sprint(perPodRequested) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested+100) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested-100) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested+10) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested-10) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested+2) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested-2) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested+1) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested-1) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested) + "m"),
+// 			resource.MustParse(fmt.Sprint(perAssemblyRequested) + "m"),
 // 		},
 // 		useMetricsApi: true,
 // 	}
@@ -1541,8 +1533,8 @@ func TestScaleUp(t *testing.T) {
 // 	target = math.Abs(1/(requestedToUsed*(1-tolerance))) + .004
 // 	finalCpuPercentTarget = int32(target * 100)
 // 	tc.CPUTarget = finalCpuPercentTarget
-// 	tc.initialReplicas = startPods
-// 	tc.desiredReplicas = startPods
+// 	tc.initialReplicas = startAssemblys
+// 	tc.desiredReplicas = startAssemblys
 // 	tc.expectedConditions = statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 // 		Type:   autoscalingv2.AbleToScale,
 // 		Status: v1.ConditionTrue,
@@ -1600,12 +1592,12 @@ func TestScaleUp(t *testing.T) {
 // 		verifyCPUCurrent:     true,
 // 		reportedLevels:       []uint64{400, 500, 700},
 // 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
-// 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
+// 		reportedAssemblyReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
 // 		useMetricsApi:        true,
 // 	}
 // 	testClient, _, _ := tc.prepareTestClient(t)
 // 	tc.testClient = testClient
-// 	var savedHPA *autoscalingv1.HorizontalPodAutoscaler
+// 	var savedHPA *autoscalingv1.HorizontalAssemblyAutoscaler
 // 	testClient.PrependReactor("list", "horizontalscalers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 // 		tc.Lock()
 // 		defer tc.Unlock()
@@ -1619,8 +1611,8 @@ func TestScaleUp(t *testing.T) {
 // 				tc.statusUpdated = true
 // 				tc.processed <- "test-hpa"
 // 			}()
-// 			return true, &autoscalingv1.HorizontalScalerList{
-// 				Items: []autoscalingv1.HorizontalPodAutoscaler{*savedHPA},
+// 			return true, &autoscalingv1.HorizontalScalingList{
+// 				Items: []autoscalingv1.HorizontalAssemblyAutoscaler{*savedHPA},
 // 			}, nil
 // 		}
 //
@@ -1633,7 +1625,7 @@ func TestScaleUp(t *testing.T) {
 //
 // 		if savedHPA == nil {
 // 			// save the HPA and return it
-// 			savedHPA = action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalPodAutoscaler)
+// 			savedHPA = action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalAssemblyAutoscaler)
 // 			return true, savedHPA, nil
 // 		}
 //
@@ -1657,4 +1649,3 @@ func TestScaleUp(t *testing.T) {
 // 	// actually run the test
 // 	tc.runTestWithController(t, controller, informerFactory)
 // }
-*/

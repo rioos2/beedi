@@ -1,6 +1,6 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
-package podautoscaler
+package horizontalscaler
 
 /*
 import (
@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
+	"gitlab.com/rioos/beedi/pkg/controller/horizontalscaler/metrics"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
@@ -39,55 +39,55 @@ type legacyReplicaCalcTestCase struct {
 	resource *resourceInfo
 	metric   *metricInfo
 
-	podReadiness []v1.ConditionStatus
+	assemblyReadiness []v1.ConditionStatus
 }
 
 func (tc *legacyReplicaCalcTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 
 	fakeClient := &fake.Clientset{}
-	fakeClient.AddReactor("list", "pods", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		obj := &v1.PodList{}
+	fakeClient.AddReactor("list", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		obj := &v1.AssemblyList{}
 		for i := 0; i < int(tc.currentReplicas); i++ {
-			podReadiness := v1.ConditionTrue
-			if tc.podReadiness != nil {
-				podReadiness = tc.podReadiness[i]
+			assemblyReadiness := v1.ConditionTrue
+			if tc.assemblyReadiness != nil {
+				assemblyReadiness = tc.assemblyReadiness[i]
 			}
-			podName := fmt.Sprintf("%s-%d", podNamePrefix, i)
-			pod := v1.Pod{
-				Status: v1.PodStatus{
-					Phase: v1.PodRunning,
-					Conditions: []v1.PodCondition{
+			assemblyName := fmt.Sprintf("%s-%d", assemblyNamePrefix, i)
+			assembly := v1.Assembly{
+				Status: v1.AssemblyStatus{
+					Phase: v1.AssemblyRunning,
+					Conditions: []v1.AssemblyCondition{
 						{
-							Type:   v1.PodReady,
-							Status: podReadiness,
+							Type:   v1.AssemblyReady,
+							Status: assemblyReadiness,
 						},
 					},
 				},
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      podName,
+					Name:      assemblyName,
 					Namespace: testNamespace,
 					Labels: map[string]string{
-						"name": podNamePrefix,
+						"name": assemblyNamePrefix,
 					},
 				},
-				Spec: v1.PodSpec{
+				Spec: v1.AssemblySpec{
 					Containers: []v1.Container{{}, {}},
 				},
 			}
 
 			if tc.resource != nil && i < len(tc.resource.requests) {
-				pod.Spec.Containers[0].Resources = v1.ResourceRequirements{
+				assembly.Spec.Containers[0].Resources = v1.ResourceRequirements{
 					Requests: v1.ResourceList{
 						tc.resource.name: tc.resource.requests[i],
 					},
 				}
-				pod.Spec.Containers[1].Resources = v1.ResourceRequirements{
+				assembly.Spec.Containers[1].Resources = v1.ResourceRequirements{
 					Requests: v1.ResourceList{
 						tc.resource.name: tc.resource.requests[i],
 					},
 				}
 			}
-			obj.Items = append(obj.Items, pod)
+			obj.Items = append(obj.Items, assembly)
 		}
 		return true, obj, nil
 	})
@@ -96,23 +96,23 @@ func (tc *legacyReplicaCalcTestCase) prepareTestClient(t *testing.T) *fake.Clien
 		var heapsterRawMemResponse []byte
 
 		if tc.resource != nil {
-			metrics := metricsapi.PodMetricsList{}
+			metrics := metricsapi.AssemblyMetricsList{}
 			for i, resValue := range tc.resource.levels {
-				podName := fmt.Sprintf("%s-%d", podNamePrefix, i)
-				if len(tc.resource.podNames) > i {
-					podName = tc.resource.podNames[i]
+				assemblyName := fmt.Sprintf("%s-%d", assemblyNamePrefix, i)
+				if len(tc.resource.assemblyNames) > i {
+					assemblyName = tc.resource.assemblyNames[i]
 				}
-				podMetric := metricsapi.PodMetrics{
+				assemblyMetric := metricsapi.AssemblyMetrics{
 					ObjectMeta: metav1.ObjectMeta{
-						Name:      podName,
+						Name:      assemblyName,
 						Namespace: testNamespace,
 					},
 					Timestamp:  metav1.Time{Time: tc.timestamp},
-					Containers: make([]metricsapi.ContainerMetrics, numContainersPerPod),
+					Containers: make([]metricsapi.ContainerMetrics, numContainersPerAssembly),
 				}
 
-				for i := 0; i < numContainersPerPod; i++ {
-					podMetric.Containers[i] = metricsapi.ContainerMetrics{
+				for i := 0; i < numContainersPerAssembly; i++ {
+					assemblyMetric.Containers[i] = metricsapi.ContainerMetrics{
 						Name: fmt.Sprintf("container%v", i),
 						Usage: clientv1.ResourceList{
 							clientv1.ResourceName(tc.resource.name): *resource.NewMilliQuantity(
@@ -121,35 +121,35 @@ func (tc *legacyReplicaCalcTestCase) prepareTestClient(t *testing.T) *fake.Clien
 						},
 					}
 				}
-				metrics.Items = append(metrics.Items, podMetric)
+				metrics.Items = append(metrics.Items, assemblyMetric)
 			}
 			heapsterRawMemResponse, _ = json.Marshal(&metrics)
 		} else {
-			// only return the pods that we actually asked for
+			// only return the assemblys that we actually asked for
 			proxyAction := action.(core.ProxyGetAction)
 			pathParts := strings.Split(proxyAction.GetPath(), "/")
-			// pathParts should look like [ api, v1, model, namespaces, $NS, pod-list, $PODS, metrics, $METRIC... ]
+			// pathParts should look like [ api, v1, model, namespaces, $NS, assembly-list, $PODS, metrics, $METRIC... ]
 			if len(pathParts) < 9 {
 				return true, nil, fmt.Errorf("invalid heapster path %q", proxyAction.GetPath())
 			}
 
-			podNames := strings.Split(pathParts[7], ",")
-			podPresent := make([]bool, len(tc.metric.levels))
-			for _, name := range podNames {
-				if len(name) <= len(podNamePrefix)+1 {
-					return true, nil, fmt.Errorf("unknown pod %q", name)
+			assemblyNames := strings.Split(pathParts[7], ",")
+			assemblyPresent := make([]bool, len(tc.metric.levels))
+			for _, name := range assemblyNames {
+				if len(name) <= len(assemblyNamePrefix)+1 {
+					return true, nil, fmt.Errorf("unknown assembly %q", name)
 				}
-				num, err := strconv.Atoi(name[len(podNamePrefix)+1:])
+				num, err := strconv.Atoi(name[len(assemblyNamePrefix)+1:])
 				if err != nil {
-					return true, nil, fmt.Errorf("unknown pod %q", name)
+					return true, nil, fmt.Errorf("unknown assembly %q", name)
 				}
-				podPresent[num] = true
+				assemblyPresent[num] = true
 			}
 
 			timestamp := tc.timestamp
 			metrics := heapster.MetricResultList{}
 			for i, level := range tc.metric.levels {
-				if !podPresent[i] {
+				if !assemblyPresent[i] {
 					continue
 				}
 
@@ -175,11 +175,11 @@ func (tc *legacyReplicaCalcTestCase) runTest(t *testing.T) {
 
 	replicaCalc := &ReplicaCalculator{
 		metricsClient: metricsClient,
-		podsGetter:    testClient.Core(),
+		assemblysGetter:    testClient.Core(),
 	}
 
 	selector, err := metav1.LabelSelectorAsSelector(&metav1.LabelSelector{
-		MatchLabels: map[string]string{"name": podNamePrefix},
+		MatchLabels: map[string]string{"name": assemblyNamePrefix},
 	})
 	if err != nil {
 		require.Nil(t, err, "something went horribly wrong...")
@@ -217,12 +217,12 @@ func (tc *legacyReplicaCalcTestCase) runTest(t *testing.T) {
 func LegacyTestReplicaCalcDisjointResourcesMetrics(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas: 1,
-		expectedError:   fmt.Errorf("no metrics returned matched known pods"),
+		expectedError:   fmt.Errorf("no metrics returned matched known assemblys"),
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0")},
 			levels:   []int64{100},
-			podNames: []string{"an-older-pod-name"},
+			assemblyNames: []string{"an-older-assembly-name"},
 
 			targetUtilization: 100,
 		},
@@ -241,7 +241,7 @@ func LegacyTestReplicaCalcScaleUp(t *testing.T) {
 
 			targetUtilization:   30,
 			expectedUtilization: 50,
-			expectedValue:       numContainersPerPod * 500,
+			expectedValue:       numContainersPerAssembly * 500,
 		},
 	}
 	tc.runTest(t)
@@ -251,7 +251,7 @@ func LegacyTestReplicaCalcScaleUpUnreadyLessScale(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  3,
 		expectedReplicas: 4,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
@@ -259,7 +259,7 @@ func LegacyTestReplicaCalcScaleUpUnreadyLessScale(t *testing.T) {
 
 			targetUtilization:   30,
 			expectedUtilization: 60,
-			expectedValue:       numContainersPerPod * 600,
+			expectedValue:       numContainersPerAssembly * 600,
 		},
 	}
 	tc.runTest(t)
@@ -269,7 +269,7 @@ func LegacyTestReplicaCalcScaleUpUnreadyNoScale(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  3,
 		expectedReplicas: 3,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
@@ -277,7 +277,7 @@ func LegacyTestReplicaCalcScaleUpUnreadyNoScale(t *testing.T) {
 
 			targetUtilization:   30,
 			expectedUtilization: 40,
-			expectedValue:       numContainersPerPod * 400,
+			expectedValue:       numContainersPerAssembly * 400,
 		},
 	}
 	tc.runTest(t)
@@ -301,7 +301,7 @@ func LegacyTestReplicaCalcScaleUpCMUnreadyLessScale(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  3,
 		expectedReplicas: 4,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse},
 		metric: &metricInfo{
 			name:                "qps",
 			levels:              []int64{50000, 10000, 30000},
@@ -316,7 +316,7 @@ func LegacyTestReplicaCalcScaleUpCMUnreadyNoScaleWouldScaleDown(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  3,
 		expectedReplicas: 3,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionFalse},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionFalse},
 		metric: &metricInfo{
 			name:                "qps",
 			levels:              []int64{50000, 15000, 30000},
@@ -338,7 +338,7 @@ func LegacyTestReplicaCalcScaleDown(t *testing.T) {
 
 			targetUtilization:   50,
 			expectedUtilization: 28,
-			expectedValue:       numContainersPerPod * 280,
+			expectedValue:       numContainersPerAssembly * 280,
 		},
 	}
 	tc.runTest(t)
@@ -358,11 +358,11 @@ func LegacyTestReplicaCalcScaleDownCM(t *testing.T) {
 	tc.runTest(t)
 }
 
-func LegacyTestReplicaCalcScaleDownIgnoresUnreadyPods(t *testing.T) {
+func LegacyTestReplicaCalcScaleDownIgnoresUnreadyAssemblys(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  5,
 		expectedReplicas: 2,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionTrue, v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
@@ -370,7 +370,7 @@ func LegacyTestReplicaCalcScaleDownIgnoresUnreadyPods(t *testing.T) {
 
 			targetUtilization:   50,
 			expectedUtilization: 30,
-			expectedValue:       numContainersPerPod * 300,
+			expectedValue:       numContainersPerAssembly * 300,
 		},
 	}
 	tc.runTest(t)
@@ -387,7 +387,7 @@ func LegacyTestReplicaCalcTolerance(t *testing.T) {
 
 			targetUtilization:   100,
 			expectedUtilization: 102,
-			expectedValue:       numContainersPerPod * 1020,
+			expectedValue:       numContainersPerAssembly * 1020,
 		},
 	}
 	tc.runTest(t)
@@ -417,7 +417,7 @@ func LegacyTestReplicaCalcSuperfluousMetrics(t *testing.T) {
 			levels:              []int64{4000, 9500, 3000, 7000, 3200, 2000},
 			targetUtilization:   100,
 			expectedUtilization: 587,
-			expectedValue:       numContainersPerPod * 5875,
+			expectedValue:       numContainersPerAssembly * 5875,
 		},
 	}
 	tc.runTest(t)
@@ -434,7 +434,7 @@ func LegacyTestReplicaCalcMissingMetrics(t *testing.T) {
 
 			targetUtilization:   100,
 			expectedUtilization: 24,
-			expectedValue:       495, // numContainersPerPod * 247, for sufficiently large values of 247
+			expectedValue:       495, // numContainersPerAssembly * 247, for sufficiently large values of 247
 		},
 	}
 	tc.runTest(t)
@@ -481,7 +481,7 @@ func LegacyTestReplicaCalcMissingMetricsNoChangeEq(t *testing.T) {
 
 			targetUtilization:   100,
 			expectedUtilization: 100,
-			expectedValue:       numContainersPerPod * 1000,
+			expectedValue:       numContainersPerAssembly * 1000,
 		},
 	}
 	tc.runTest(t)
@@ -498,7 +498,7 @@ func LegacyTestReplicaCalcMissingMetricsNoChangeGt(t *testing.T) {
 
 			targetUtilization:   100,
 			expectedUtilization: 190,
-			expectedValue:       numContainersPerPod * 1900,
+			expectedValue:       numContainersPerAssembly * 1900,
 		},
 	}
 	tc.runTest(t)
@@ -515,7 +515,7 @@ func LegacyTestReplicaCalcMissingMetricsNoChangeLt(t *testing.T) {
 
 			targetUtilization:   100,
 			expectedUtilization: 60,
-			expectedValue:       numContainersPerPod * 600,
+			expectedValue:       numContainersPerAssembly * 600,
 		},
 	}
 	tc.runTest(t)
@@ -525,7 +525,7 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyNoChange(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  3,
 		expectedReplicas: 3,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
@@ -533,7 +533,7 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyNoChange(t *testing.T) {
 
 			targetUtilization:   50,
 			expectedUtilization: 45,
-			expectedValue:       numContainersPerPod * 450,
+			expectedValue:       numContainersPerAssembly * 450,
 		},
 	}
 	tc.runTest(t)
@@ -543,7 +543,7 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyScaleUp(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  3,
 		expectedReplicas: 4,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue},
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
@@ -551,7 +551,7 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyScaleUp(t *testing.T) {
 
 			targetUtilization:   50,
 			expectedUtilization: 200,
-			expectedValue:       numContainersPerPod * 2000,
+			expectedValue:       numContainersPerAssembly * 2000,
 		},
 	}
 	tc.runTest(t)
@@ -561,7 +561,7 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyScaleDown(t *testing.T) {
 	tc := legacyReplicaCalcTestCase{
 		currentReplicas:  4,
 		expectedReplicas: 3,
-		podReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue, v1.ConditionTrue},
+		assemblyReadiness:     []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionTrue, v1.ConditionTrue},
 		resource: &resourceInfo{
 			name:     v1.ResourceCPU,
 			requests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
@@ -569,7 +569,7 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyScaleDown(t *testing.T) {
 
 			targetUtilization:   50,
 			expectedUtilization: 10,
-			expectedValue:       numContainersPerPod * 100,
+			expectedValue:       numContainersPerAssembly * 100,
 		},
 	}
 	tc.runTest(t)
@@ -577,61 +577,61 @@ func LegacyTestReplicaCalcMissingMetricsUnreadyScaleDown(t *testing.T) {
 
 // TestComputedToleranceAlgImplementation is a regression test which
 // back-calculates a minimal percentage for downscaling based on a small percentage
-// increase in pod utilization which is calibrated against the tolerance value.
+// increase in assembly utilization which is calibrated against the tolerance value.
 func LegacyTestReplicaCalcComputedToleranceAlgImplementation(t *testing.T) {
 
-	startPods := int32(10)
-	// 150 mCPU per pod.
-	totalUsedCPUOfAllPods := int64(startPods * 150)
-	// Each pod starts out asking for 2X what is really needed.
+	startAssemblys := int32(10)
+	// 150 mCPU per assembly.
+	totalUsedCPUOfAllAssemblys := int64(startAssemblys * 150)
+	// Each assembly starts out asking for 2X what is really needed.
 	// This means we will have a 50% ratio of used/requested
-	totalRequestedCPUOfAllPods := int32(2 * totalUsedCPUOfAllPods)
-	requestedToUsed := float64(totalRequestedCPUOfAllPods / int32(totalUsedCPUOfAllPods))
-	// Spread the amount we ask over 10 pods.  We can add some jitter later in reportedLevels.
-	perPodRequested := totalRequestedCPUOfAllPods / startPods
+	totalRequestedCPUOfAllAssemblys := int32(2 * totalUsedCPUOfAllAssemblys)
+	requestedToUsed := float64(totalRequestedCPUOfAllAssemblys / int32(totalUsedCPUOfAllAssemblys))
+	// Spread the amount we ask over 10 assemblys.  We can add some jitter later in reportedLevels.
+	perAssemblyRequested := totalRequestedCPUOfAllAssemblys / startAssemblys
 
 	// Force a minimal scaling event by satisfying  (tolerance < 1 - resourcesUsedRatio).
 	target := math.Abs(1/(requestedToUsed*(1-tolerance))) + .01
 	finalCpuPercentTarget := int32(target * 100)
-	resourcesUsedRatio := float64(totalUsedCPUOfAllPods) / float64(float64(totalRequestedCPUOfAllPods)*target)
+	resourcesUsedRatio := float64(totalUsedCPUOfAllAssemblys) / float64(float64(totalRequestedCPUOfAllAssemblys)*target)
 
 	// i.e. .60 * 20 -> scaled down expectation.
-	finalPods := int32(math.Ceil(resourcesUsedRatio * float64(startPods)))
+	finalAssemblys := int32(math.Ceil(resourcesUsedRatio * float64(startAssemblys)))
 
 	// To breach tolerance we will create a utilization ratio difference of tolerance to usageRatioToleranceValue)
 	tc := legacyReplicaCalcTestCase{
-		currentReplicas:  startPods,
-		expectedReplicas: finalPods,
+		currentReplicas:  startAssemblys,
+		expectedReplicas: finalAssemblys,
 		resource: &resourceInfo{
 			name: v1.ResourceCPU,
 			levels: []int64{
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
-				totalUsedCPUOfAllPods / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
+				totalUsedCPUOfAllAssemblys / 10,
 			},
 			requests: []resource.Quantity{
-				resource.MustParse(fmt.Sprint(perPodRequested+100) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested-100) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested+10) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested-10) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested+2) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested-2) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested+1) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested-1) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested) + "m"),
-				resource.MustParse(fmt.Sprint(perPodRequested) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested+100) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested-100) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested+10) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested-10) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested+2) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested-2) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested+1) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested-1) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested) + "m"),
+				resource.MustParse(fmt.Sprint(perAssemblyRequested) + "m"),
 			},
 
 			targetUtilization:   finalCpuPercentTarget,
-			expectedUtilization: int32(totalUsedCPUOfAllPods*100) / totalRequestedCPUOfAllPods,
-			expectedValue:       numContainersPerPod * totalUsedCPUOfAllPods / 10,
+			expectedUtilization: int32(totalUsedCPUOfAllAssemblys*100) / totalRequestedCPUOfAllAssemblys,
+			expectedValue:       numContainersPerAssembly * totalUsedCPUOfAllAssemblys / 10,
 		},
 	}
 
@@ -642,8 +642,8 @@ func LegacyTestReplicaCalcComputedToleranceAlgImplementation(t *testing.T) {
 	target = math.Abs(1/(requestedToUsed*(1-tolerance))) + .004
 	finalCpuPercentTarget = int32(target * 100)
 	tc.resource.targetUtilization = finalCpuPercentTarget
-	tc.currentReplicas = startPods
-	tc.expectedReplicas = startPods
+	tc.currentReplicas = startAssemblys
+	tc.expectedReplicas = startAssemblys
 	tc.runTest(t)
 }
 */

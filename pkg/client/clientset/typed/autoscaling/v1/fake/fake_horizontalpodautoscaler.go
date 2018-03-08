@@ -62,7 +62,7 @@ func (c *FakeHorizontalScalers) Delete(name string, options *v1.DeleteOptions) e
 func (c *FakeHorizontalScalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	action := testing.NewDeleteCollectionAction(horizontalscalersResource, c.ns, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v2.HorizontalScalerList{})
+	_, err := c.Fake.Invokes(action, &v2.HorizontalScalingList{})
 	return err
 }
 
@@ -76,9 +76,9 @@ func (c *FakeHorizontalScalers) Get(name string, options v1.GetOptions) (result 
 	return obj.(*v2.HorizontalScaler), err
 }
 
-func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
+func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
 	/*obj, err := c.Fake.
-		Invokes(testing.NewListAction(horizontalscalersResource, horizontalscalersKind, c.ns, opts), &v2.HorizontalScalerList{})
+		Invokes(testing.NewListAction(horizontalscalersResource, horizontalscalersKind, c.ns, opts), &v2.HorizontalScalingList{})
 
 	if obj == nil {
 		return nil, err
@@ -88,8 +88,8 @@ func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.Horizontal
 	if label == nil {
 		label = labels.Everything()
 	}*/
-	list := &v2.HorizontalScalerList{}
-	/*for _, item := range obj.(*v2.HorizontalScalerList).Items {
+	list := &v2.HorizontalScalingList{}
+	/*for _, item := range obj.(*v2.HorizontalScalingList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}

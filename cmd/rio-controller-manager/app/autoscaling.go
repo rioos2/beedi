@@ -14,7 +14,6 @@ import (
 func startHorizontalScalerController(ctx ControllerContext) (bool, error) {
 	haaClient := ctx.Client
 	go horizontalscaler.NewHorizontalScalerController(
-		//ctx.ClientBuilder.ClientGoClientOrDie("horizontalscaler").Core(),
 		ctx.Client.Core(),
 		haaClient.Autoscalingv1(),
 		ctx.InformerFactory.Autoscaling().V1().HorizontalScalers(),
