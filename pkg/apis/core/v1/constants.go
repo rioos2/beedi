@@ -24,9 +24,10 @@ const (
 	USER_SECRET                = "RIOOS_SH_AGENT_SECRET"
 	SYNC_JOB_ANNOTATIONS       = "rioos_sh_syncjob"
 	RioosServiceNode           = "rioos_sh_scheduled_node"
-	RioosAssemblyFactory       = "rioos_assemblyfactory_id"
-	RioosApplicationMetrics    = "rioos_sh_containers"
-	RioosMachineMetrics        = "rioos_sh_machines"
+	RioosAssemblyCPUMetrics    = "container_cpu_user_seconds_total"
+	RioosApplicationJob        = "rioos_sh_containers"
+	RioosMachineJob            = "rioos_sh_machines"
+
 	//AssemblyFailure some standard reasons
 	NetworkFull        = "selected subnet full"
 	CloningFailed      = "failed while pull source image"
