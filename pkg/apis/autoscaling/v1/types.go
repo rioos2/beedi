@@ -6,6 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 // CrossVersionObjectReference contains enough information to let you identify the referred resource.
@@ -44,9 +45,9 @@ type HorizontalScalerSpec struct {
 	// +optional
 	Metrics []MetricSpec `json:"metrics,omitempty"`
 
-	ScaleUpWaitTime int `json:"scale_up_wait_time"`
+	ScaleUpWaitTime string `json:"scale_up_wait_time"`
 
-	ScaleDownWaitTime int `json:"ScaleDownWaitTime"`
+	ScaleDownWaitTime string `json:"scale_down_wait_time"`
 }
 
 // VerticalScalerSpec describes the desired functionality of the VerticalScaler.
@@ -98,9 +99,8 @@ type MetricSpec struct {
 }
 
 type MetricTimeSpec struct {
-	ScaleUpBy string `json: "scale_up_by,omitempty"`
-
-	ScaleDownBy string `json: "scale_down_by,omitempty"`
+	ScaleUpBy string `json:"scale_up_by,omitempty"`
+	ScaleDownBy string `json:"scale_down_by,omitempty"`
 }
 
 // ObjectMetricSource indicates how to scale on a metric describing a
@@ -137,9 +137,9 @@ type ResourceMetricSource struct {
 	MetricTimeSpec MetricTimeSpec `json:"metric_time_spec,omitempty"`
 
 	// TargetAverageValue *resource.Quantity `json:"max_target_value,omitempty" protobuf:"bytes,3,opt,name=targetAverageValue"`
-	TargetAverageValue int64 `json:"TargetAverageValue"`
-
-	TargetAverageUtilization int32 `json:"TargetAverageUtilization"`
+	// TargetAverageValue int64 `json:"TargetAverageValue"`
+	//
+	// TargetAverageUtilization int32 `json:"TargetAverageUtilization"`
 }
 
 // HorizontalScalerStatus describes the current status of a horizontal assembly autoscaler.
@@ -151,7 +151,7 @@ type HorizontalScalerStatus struct {
 	// LastScaleTime string `json:"lastScaleTime,omitempty"`
 
 	// LastScaleTime string `json:"last_scale_time"`
-	LastScaleTime *metav1.Time `json:"last_scale_time"`
+	LastScaleTime string `json:"last_scale_time"`
 
 	// currentReplicas is current number of replicas of assemblys managed by this autoscaler,
 	// as last seen by the autoscaler.
@@ -407,7 +407,7 @@ const (
 )
 
 // HorizontalScaler is a list of horizontal assembly autoscaler objects.
-type HorizontalScalerList struct {
+type HorizontalScalingList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 	// metadata is the standard list metadata.
 	// +optional
@@ -428,27 +428,18 @@ type VerticalScalerList struct {
 	Items []VerticalScaler `json:"items"`
 }
 
-type AssemblysmetricList struct {
+type ScalingMetricList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 
 	metav1.ObjectMeta `json:"object_meta"`
 
 	// Metrics []Metrics `json:"metrics"`
-	Title    string `json:"title"`
-	FromDate string `json:"from_date"`
-	ToDate   string `json:"to_date"`
 	Items    []Item `json:"items"`
 }
 
 type AssemblyMetricsInfo map[string]int64
 
+// func (a *AssemblyMetricsInfo) GetObjectKind() schema.ObjectKind { return AssemblyMetricsInfo }
 type Item struct {
-	ID     string  `json:"Id"`
-	Name   string  `json:"name"`
-	Values []Value `json:"values"`
-}
-
-type Value struct {
-	Date  string `json:"date"`
-	Value int64  `json:"value"`
+	Metrics map[string]string `json:"metrics"`
 }

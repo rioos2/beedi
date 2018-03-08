@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"time"
+	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -14,7 +15,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	// scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
@@ -33,17 +34,24 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 func (c *ReplicaCalculator) GetRawResources(currentResourse int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
 	// metrics, timestamp, err := c.metricsClient.GetResourceMetric(resource, namespace, selector)
 	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
+	metricss := make(map[string]int64, 0)
 
+	for _, scalingList := range metrics.Items {
+		for assembly, metric := range scalingList.Metrics {
+			met_val, _ := strconv.ParseInt(metric, 10, 64)
+			metricss[assembly] = met_val
+		}
+	}
 	if err != nil {
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
 
-	replicaCount, utilization, err = c.calcPlainMetricResources(metrics, currentResourse, targetUtilization, asmfid)
+	replicaCount, utilization, err = c.calcPlainMetricResources(metricss, currentResourse, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err
 }
 
 // calcPlainMetricReplicas calculates the desired replicas for plain (i.e. non-utilization percentage) metrics.
-func (c *ReplicaCalculator) calcPlainMetricResources(metrics scalingv1.AssemblyMetricsInfo, currentResourse int32, targetUtilization int64, asmfid string) (replicaCount int32, utilization int64, err error) {
+func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]int64, currentResourse int32, targetUtilization int64, asmfid string) (replicaCount int32, utilization int64, err error) {
 
 	assemblyList, err := c.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
 

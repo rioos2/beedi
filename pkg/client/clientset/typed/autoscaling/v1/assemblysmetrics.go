@@ -4,13 +4,12 @@ package v1
 
 import (
 	// "fmt"
-	// scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	// types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type AssemblysmetricsGetter interface {
@@ -18,8 +17,8 @@ type AssemblysmetricsGetter interface {
 }
 
 type AssemblysmetricInterface interface {
-	// List(id string) (*v2.AssemblysmetricList, error)
-	List(id string) (v2.AssemblyMetricsInfo, error)
+	List(id string) (*v2.ScalingMetricList, error)
+	// List(id string) (*v2.AssemblyMetricsInfo, error)
 	AssemblysmetricExpansion
 }
 
@@ -34,22 +33,16 @@ func newAssemblysmetrics(c *Autoscalingv1Client) *assemblysmetrics {
 	}
 }
 
-func (c *assemblysmetrics) List(id string) (result v2.AssemblyMetricsInfo, err error) {
-	// 	result = &v2.AssemblysmetricList{}
-	// 	err = c.client.Get().
-	// 		Resource("horizontalscaling").
-	// 		SubResource("metrics").
-	// 		Name(id).
-	// 		// VersionedParams(&opts, scheme.ParameterCodec).
-	// 		Do().
-	// 		Into(result)
-	// 	return
-	return fakeResult(), nil
-}
-
-func fakeResult() v2.AssemblyMetricsInfo {
-
-	return v2.AssemblyMetricsInfo{
-		"assembly001": 90, "assembly002": 90, "assembly003": 50,
-	}
+func (c *assemblysmetrics) List(id string) (result *v2.ScalingMetricList, err error) {
+	result = &v2.ScalingMetricList{}
+	opts := metav1.ListOptions{}
+	opts.LabelSelector = "job=rioos_sh_containers"
+	err = c.client.Get().
+		Resource("horizontalscaling").
+		VersionedParams(&opts, scheme.ParameterCodec).
+		Name(id).
+		SubResource("metrics").
+		Do().
+		Into(result)
+	return
 }

@@ -27,7 +27,7 @@ type HorizontalScalerInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error)
-	List(opts v1.ListOptions) (*v2.HorizontalScalerList, error)
+	List(opts v1.ListOptions) (*v2.HorizontalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error)
 	HorizontalScalerExpansion
@@ -197,8 +197,8 @@ func fakeResult() *v2.HorizontalScaler {
 }*/
 
 // List takes label and field selectors, and returns the list of HorizontalScalers that match those selectors.
-func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
-	result = &v2.HorizontalScalerList{}
+func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
+	result = &v2.HorizontalScalingList{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
@@ -209,13 +209,13 @@ func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScal
 }
 
 /*
-func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
+func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
 	return fakeListResult(), nil
 }
 
-func fakeListResult() *v2.HorizontalScalerList {
+func fakeListResult() *v2.HorizontalScalingList {
 	minReplicas := int32(1)
-	return &v2.HorizontalScalerList{
+	return &v2.HorizontalScalingList{
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "HorizontalScaler",
 			APIVersion: "v1",

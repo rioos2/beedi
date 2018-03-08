@@ -161,6 +161,13 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
 
+	var factory_id string
+	for _, owner := range hs.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == "AssemblyFactory" {
+			factory_id = owner.UID
+		}
+	}
+
 	for i, metricSpec := range metricSpecs {
 
 		var replicaCountProposal int32
@@ -173,10 +180,10 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 		case autoscalingv2.ResourceMetricSourceType:
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseInt(metricSpec.Resource.MaxTargetValue, 10, 64)
-				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, hs.Spec.ScaleTargetRef)
+				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, factory_id)
 				if err != nil {
 					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
-					return 0, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
+					return 0, "", nil, time.Time{}, fmt.Errorf("Failed to get %s utilization: %v", metricSpec.Resource.Name, err)
 				}
 				//TODO proper status update and take look at set conditions
 				metricNameProposal = fmt.Sprintf("%s resource", metricSpec.Resource.Name)
@@ -358,13 +365,16 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 		return false
 	}
 
+	LastScaleTime, _ := time.Parse(time.RFC3339, hs.Status.LastScaleTime)
+	ScaleDownWaitTime, _ := strconv.Atoi(hs.Spec.ScaleDownWaitTime)
+	ScaleUpWaitTime, _ := strconv.Atoi(hs.Spec.ScaleUpWaitTime)
 	// Going down only if the usageRatio dropped significantly below the target.
-	if desiredReplicas < currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleDownWaitTime)*time.Minute).Before(timestamp) {
+	if desiredReplicas < currentReplicas && LastScaleTime.Add(time.Duration(ScaleDownWaitTime)*time.Minute).Before(timestamp) {
 		return true
 	}
 
 	// Going up only if the usage ratio increased significantly above the target.
-	if desiredReplicas > currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleUpWaitTime)*time.Minute).Before(timestamp) {
+	if desiredReplicas > currentReplicas && LastScaleTime.Add(time.Duration(ScaleUpWaitTime)*time.Minute).Before(timestamp) {
 		return true
 	}
 

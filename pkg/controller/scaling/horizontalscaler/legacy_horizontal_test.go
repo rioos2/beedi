@@ -135,7 +135,7 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := &autoscalingv2.HorizontalScalerList{
+		obj := &autoscalingv2.HorizontalScalingList{
 			Items: []autoscalingv2.HorizontalScaler{
 				{
 					ObjectMeta: metav1.ObjectMeta{

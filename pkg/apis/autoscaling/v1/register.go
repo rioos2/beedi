@@ -31,10 +31,10 @@ var (
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&HorizontalScaler{},
-		&HorizontalScalerList{},
+		&HorizontalScalingList{},
 		&VerticalScaler{},
 		&VerticalScalerList{},
-		&AssemblysmetricList{},
+		&ScalingMetricList{},
 	)
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)
 	return nil

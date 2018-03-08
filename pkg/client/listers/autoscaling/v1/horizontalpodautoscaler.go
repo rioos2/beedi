@@ -46,22 +46,22 @@ func (s *horizontalLister) Get(name string) (*v2.HorizontalScaler, error) {
 	return obj.(*v2.HorizontalScaler), nil
 }
 
-// HorizontalScalerLister helps list HorizontalScalers.
-type HorizontalScalerLister interface {
+// HorizontalScalingLister helps list HorizontalScalers.
+type HorizontalScalingLister interface {
 	// List lists all HorizontalScalers in the indexer.
 	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
 	// HorizontalScalers returns an object that can list and get HorizontalScalers.
 	HorizontalScalers(namespace string) HorizontalScalerNamespaceLister
-	HorizontalScalerListerExpansion
+	HorizontalScalingListerExpansion
 }
 
-// horizontalScalerLister implements the HorizontalScalerLister interface.
+// horizontalScalerLister implements the HorizontalScalingLister interface.
 type horizontalScalerLister struct {
 	indexer cache.Indexer
 }
 
-// NewHorizontalScalerLister returns a new HorizontalScalerLister.
-func NewHorizontalScalerLister(indexer cache.Indexer) HorizontalScalerLister {
+// NewHorizontalScalingLister returns a new HorizontalScalingLister.
+func NewHorizontalScalingLister(indexer cache.Indexer) HorizontalScalingLister {
 	return &horizontalScalerLister{indexer: indexer}
 }
 

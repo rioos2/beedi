@@ -2,7 +2,7 @@
 
 package podautoscaler
 
-/*import (
+import (
 	"encoding/json"
 	"fmt"
 	// "math"
@@ -11,30 +11,28 @@ package podautoscaler
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	// "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	// informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	// "gitlab.com/rioos/beedi/pkg/controller"
-	// "gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v2"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	// core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	// metricsfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/fake"
-	// cmfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics/fake"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	metricsfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/fake"
+	cmfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics/fake"
   //
-	// cmapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
-	// metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
+	cmapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
+	metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
   //
-	// "github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/assert"
   //
 	// _ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
 	// _ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
@@ -107,8 +105,8 @@ type testCase struct {
 
 	// override the test clients
 	testClient        *fake.Clientset
-	// testMetricsClient *metricsfake.Clientset
-	// testCMClient      *cmfake.FakeCustomMetricsClient
+	testMetricsClient *metricsfake.Clientset
+	testCMClient      *cmfake.FakeCustomMetricsClient
 }
 
 // Needs to be called under a lock.
@@ -165,24 +163,20 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := &autoscalingv2.HorizontalScalerList{
-			Items: []autoscalingv2.HorizontalPodAutoscaler{
+		obj := &autoscalingv1.HorizontalScalingList{
+			Items: []autoscalingv1.HorizontalScaler{
 				{
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      hpaName,
 						Namespace: namespace,
 						SelfLink:  "experimental/v1/namespaces/" + namespace + "/horizontalscalers/" + hpaName,
 					},
-					Spec: autoscalingv2.HorizontalScalerSpec{
-						ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{
-							Kind:       tc.resource.kind,
-							Name:       tc.resource.name,
-							APIVersion: tc.resource.api_version,
-						},
+					Spec: autoscalingv1.HorizontalScalerSpec{
+						ScaleTargetRef: tc.resource.name,
 						MinReplicas: &tc.minReplicas,
 						MaxReplicas: tc.maxReplicas,
 					},
-					Status: autoscalingv2.HorizontalPodAutoscalerStatus{
+					Status: autoscalingv1.HorizontalScalerStatus{
 						CurrentReplicas: tc.initialReplicas,
 						DesiredReplicas: tc.initialReplicas,
 						LastScaleTime:   tc.lastScaleTime,
@@ -192,12 +186,12 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		}
 
 		if tc.CPUTarget > 0 {
-			obj.Items[0].Spec.Metrics = []autoscalingv2.MetricSpec{
+			obj.Items[0].Spec.Metrics = []autoscalingv1.MetricSpec{
 				{
-					Type: autoscalingv2.ResourceMetricSourceType,
-					Resource: &autoscalingv2.ResourceMetricSource{
+					Type: autoscalingv1.ResourceMetricSourceType,
+					Resource: &autoscalingv1.ResourceMetricSource{
 						Name: v1.ResourceCPU,
-						TargetAverageUtilization: &tc.CPUTarget,
+						TargetAverageUtilization: tc.CPUTarget,
 					},
 				},
 			}
@@ -208,10 +202,10 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 
 		if len(obj.Items[0].Spec.Metrics) == 0 {
 			// manually add in the defaulting logic
-			obj.Items[0].Spec.Metrics = []autoscalingv2.MetricSpec{
+			obj.Items[0].Spec.Metrics = []autoscalingv1.MetricSpec{
 				{
-					Type: autoscalingv2.ResourceMetricSourceType,
-					Resource: &autoscalingv2.ResourceMetricSource{
+					Type: autoscalingv1.ResourceMetricSourceType,
+					Resource: &autoscalingv1.ResourceMetricSource{
 						Name: v1.ResourceCPU,
 					},
 				},
@@ -219,12 +213,12 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		}
 
 		// and... convert to autoscaling v1 to return the right type
-		objv1, err := UnsafeConvertToVersionVia(obj, autoscalingv1.SchemeGroupVersion)
-		if err != nil {
-			return true, nil, err
-		}
+		// objv1, err := UnsafeConvertToVersionVia(obj, autoscalingv1.SchemeGroupVersion)
+		// if err != nil {
+		// 	return true, nil, err
+		// }
 
-		return true, objv1, nil
+		return true, nil, nil
 	})
 
 	fakeClient.AddReactor("get", "replicationcontrollers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
@@ -369,16 +363,16 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalPodAutoscaler)
+		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalScaler)
 		assert.Equal(t, namespace, obj.Namespace, "the HPA namespace should be as expected")
 		assert.Equal(t, hpaName, obj.Name, "the HPA name should be as expected")
 		assert.Equal(t, tc.desiredReplicas, obj.Status.DesiredReplicas, "the desired replica count reported in the object status should be as expected")
 		if tc.verifyCPUCurrent {
-			assert.NotNil(t, obj.Status.CurrentCPUUtilizationPercentage, "the reported CPU utilization percentage should be non-nil")
-			assert.Equal(t, tc.CPUCurrent, *obj.Status.CurrentCPUUtilizationPercentage, "the report CPU utilization percentage should be as expected")
+			assert.NotNil(t, obj.Status.CurrentReplicas, "the reported CPU utilization percentage should be non-nil")
+			assert.Equal(t, tc.CPUCurrent, obj.Status.CurrentReplicas, "the report CPU utilization percentage should be as expected")
 		}
 		var actualConditions []autoscalingv1.HorizontalScalerCondition
-		if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations[autoscaling.HorizontalPodAutoscalerConditionsAnnotation]), &actualConditions); err != nil {
+		if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations["rio.io/scaling"]), &actualConditions); err != nil {
 			return true, nil, err
 		}
 		// TODO: it's ok not to sort these becaues statusOk
@@ -474,10 +468,10 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			name := getForAction.GetName()
 			mapper := api.Registry.RESTMapper()
 			metrics := &cmapi.MetricValueList{}
-			var matchedTarget *autoscalingv2.MetricSpec
+			var matchedTarget *autoscalingv1.MetricSpec
 			for i, target := range tc.metricsTarget {
-				if target.Type == autoscalingv2.ObjectMetricSourceType && name == target.Object.Target.Name {
-					gk := schema.FromAPIVersionAndKind(target.Object.Target.APIVersion, target.Object.Target.Kind).GroupKind()
+				if target.Type == autoscalingv1.ObjectMetricSourceType {
+					gk := schema.FromAPIVersionAndKind("v1", "Assembly").GroupKind()
 					mapping, err := mapper.RESTMapping(gk)
 					if err != nil {
 						t.Logf("unable to get mapping for %s: %v", gk.String(), err)
@@ -496,8 +490,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			metrics.Items = []cmapi.MetricValue{
 				{
 					DescribedObject: clientv1.ObjectReference{
-						Kind:       matchedTarget.Object.Target.Kind,
-						APIVersion: matchedTarget.Object.Target.APIVersion,
+						Kind:       "Assembly",
+						APIVersion: "v1",
 						Name:       name,
 					},
 					Timestamp:  metav1.Time{Time: time.Now()},
@@ -524,7 +518,7 @@ func (tc *testCase) verifyResults(t *testing.T) {
 	}
 }
 
-func (tc *testCase) setupController(t *testing.T) (*HorizontalController, informers.SharedInformerFactory) {
+func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, informers.SharedInformerFactory) {
 	testClient, testMetricsClient, testCMClient := tc.prepareTestClient(t)
 	if tc.testClient != nil {
 		testClient = tc.testClient
@@ -565,29 +559,26 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalController, inform
 
 	replicaCalc := &ReplicaCalculator{
 		metricsClient: metricsClient,
-		podsGetter:    testClient.Core(),
+		assemblysGetter:    testClient.Core(),
 	}
 
 	informerFactory := informers.NewSharedInformerFactory(testClient, controller.NoResyncPeriodFunc())
 	defaultUpscaleForbiddenWindow := 3 * time.Minute
 	defaultDownscaleForbiddenWindow := 5 * time.Minute
 
-	hpaController := NewHorizontalController(
-		eventClient.Core(),
-		testClient.Extensions(),
-		testClient.Autoscaling(),
-		replicaCalc,
+	hpaController := NewHorizontalScalerController(
+		testClient.Core().Events(""),
+		testClient.Extensions().Autoscalingv1(),
 		informerFactory.Autoscaling().V1().HorizontalScalers(),
 		controller.NoResyncPeriodFunc(),
-		defaultUpscaleForbiddenWindow,
-		defaultDownscaleForbiddenWindow,
+		testClient,
 	)
-	hpaController.hpaListerSynced = alwaysReady
+	hpaController.hsListerSynced = alwaysReady
 
 	return hpaController, informerFactory
 }
 
-func (tc *testCase) runTestWithController(t *testing.T, hpaController *HorizontalController, informerFactory informers.SharedInformerFactory) {
+func (tc *testCase) runTestWithController(t *testing.T, hpaController *HorizontalScalerController, informerFactory informers.SharedInformerFactory) {
 	stop := make(chan struct{})
 	defer close(stop)
 	informerFactory.Start(stop)
@@ -625,6 +616,7 @@ func TestScaleUp(t *testing.T) {
 	}
 	tc.runTest(t)
 }
+
 
 // func TestScaleUpUnreadyLessScale(t *testing.T) {
 // 	tc := testCase{
@@ -1619,7 +1611,7 @@ func TestScaleUp(t *testing.T) {
 // 				tc.statusUpdated = true
 // 				tc.processed <- "test-hpa"
 // 			}()
-// 			return true, &autoscalingv1.HorizontalScalerList{
+// 			return true, &autoscalingv1.HorizontalScalingList{
 // 				Items: []autoscalingv1.HorizontalPodAutoscaler{*savedHPA},
 // 			}, nil
 // 		}
@@ -1657,4 +1649,3 @@ func TestScaleUp(t *testing.T) {
 // 	// actually run the test
 // 	tc.runTestWithController(t, controller, informerFactory)
 // }
-*/

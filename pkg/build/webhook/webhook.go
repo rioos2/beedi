@@ -13,7 +13,7 @@ import (
 	kerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
-	buildapi "gitlab.com/rioos/beedi/pkg/build/apis/build"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 )
 
 const (
