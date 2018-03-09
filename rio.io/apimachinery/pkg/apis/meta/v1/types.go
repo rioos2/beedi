@@ -302,6 +302,11 @@ type ListOptions struct {
 	// Defaults to everything.
 	// +optional
 	LabelSelector string `json:"labelSelector,omitempty"`
+
+	JobSelector string `json:"job,omitempty"`
+
+	SourceSelector string `json:"source,omitempty"`
+
 	// A selector to restrict the list of returned objects by their fields.
 	// Defaults to everything.
 	// +optional

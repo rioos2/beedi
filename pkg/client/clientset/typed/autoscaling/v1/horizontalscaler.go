@@ -27,6 +27,7 @@ type HorizontalScalerInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error)
+	ScaleGet(name string) (*v2.HorizontalScaler, error)
 	List(opts v1.ListOptions) (*v2.HorizontalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error)
@@ -115,10 +116,20 @@ func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.
 		Namespace(c.ns).
 		Resource("horizontalscaling").
 		Name(name).
-		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
 		Into(result)
 
+	return
+}
+
+func (c *horizontalScalers) ScaleGet(id string) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
+	err = c.client.Get().
+		Resource("horizontalscaling").
+		SubResource("scale").
+		Name(id).
+		Do().
+		Into(result)
 	return
 }
 

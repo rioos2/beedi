@@ -173,13 +173,13 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 		var replicaCountProposal int32
 		var timestampProposal time.Time
 		var metricNameProposal string
-		var currentUtilization int64
+		var currentUtilization float64
 		glog.Infof("%#v", currentUtilization)
 		switch metricSpec.Type {
 
 		case autoscalingv2.ResourceMetricSourceType:
 			if metricSpec.Resource != nil {
-				MaxTargetValue, _ := strconv.ParseInt(metricSpec.Resource.MaxTargetValue, 10, 64)
+				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
 				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, factory_id)
 				if err != nil {
 					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
@@ -225,20 +225,21 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 
 func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscalingv2.HorizontalScaler) error {
 
+	// Informer cache doesn't get updated data
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
-	hsv1Raw, err := api.Scheme.DeepCopy(hsv1Shared)
-	if err != nil {
-		a.eventRecorder.Event(hsv1Shared, v1.EventTypeWarning, "FailedConvertHS", err.Error())
-		return fmt.Errorf("failed to deep-copy the HS: %v", err)
-	}
-
-	hsv1 := hsv1Raw.(*autoscalingv2.HorizontalScaler)
-	if err != nil {
-		a.eventRecorder.Event(hsv1, v1.EventTypeWarning, "FailedConvertHS", err.Error())
-		return fmt.Errorf("failed to convert the given HS to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
-	}
-	hs := hsv1Raw.(*autoscalingv2.HorizontalScaler)
-
+	// hsv1Raw, err := api.Scheme.DeepCopy(hsv1Shared)
+	// if err != nil {
+	// 	a.eventRecorder.Event(hsv1Shared, v1.EventTypeWarning, "FailedConvertHS", err.Error())
+	// 	return fmt.Errorf("failed to deep-copy the HS: %v", err)
+	// }
+	//
+	// hsv1 := hsv1Raw.(*autoscalingv2.HorizontalScaler)
+	// if err != nil {
+	// 	a.eventRecorder.Event(hsv1, v1.EventTypeWarning, "FailedConvertHS", err.Error())
+	// 	return fmt.Errorf("failed to convert the given HS to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
+	// }
+	// hs := hsv1Raw.(*autoscalingv2.HorizontalScaler)
+	hs := hsv1Shared
 	//Here decide wheather hs going to scale or not.
 	if hs.ScaleType == string(autoscalingv2.ScaleTypeManualHS) {
 		glog.Infof("Replicas is in manual mode")
@@ -338,8 +339,8 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		rescale = a.shouldScale(hs, currentReplicas, desiredReplicas, timestamp)
 	}
 	if rescale {
-		hs.Status.CurrentReplicas = desiredReplicas
-		a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
+		// hs.Status.CurrentReplicas = desiredReplicas
+		_, err = a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
 		if err != nil {
 			a.eventRecorder.Eventf(hs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
 			setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)
@@ -450,15 +451,18 @@ func (a *HorizontalScalerController) updateStatusIfNeeded(oldStatus *autoscaling
 }
 
 func (a *HorizontalScalerController) updateStatus(hs *autoscalingv2.HorizontalScaler) error {
+	currentTime := time.Now()
+	hs.Status.LastScaleTime = currentTime.Format(time.RFC3339)
 	_, err := a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
 	if err != nil {
 		a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
-		return fmt.Errorf("failed to update status for %s: %v", hs.Name, err)
+		return fmt.Errorf("Failed to update status for %s: %v", hs.Id, err)
 	}
-	glog.V(2).Infof("Successfully updated status for %s", hs.Name)
+	_, _ =  a.hsNamespacer.HorizontalScalers().ScaleGet(hs.Id)
+	glog.V(2).Infof("Successfully updated status for %s", hs.Id)
 	return nil
 }
 
 func setCondition(hs *autoscalingv2.HorizontalScaler, conditionType autoscalingv2.HorizontalScalerConditionType, status v1.ConditionStatus, reason, message string, args ...interface{}) {
-	//hs.Status.Conditions = setConditionInList(hs.Status.Conditions, conditionType, status, reason, message, args...)
+	// hs.Status.Conditions = setConditionInList(hs.Status.Conditions, conditionType, status, reason, message, args...)
 }

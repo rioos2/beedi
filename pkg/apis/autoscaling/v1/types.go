@@ -324,7 +324,7 @@ type HorizontalScaler struct {
 
 	// status is the current information about the autoscaler.
 	// +optional
-	Status HorizontalScalerStatus `json:"status,omitempty"`
+	Status HorizontalScalerStatus `json:"status"`
 }
 
 type VerticalScaler struct {
