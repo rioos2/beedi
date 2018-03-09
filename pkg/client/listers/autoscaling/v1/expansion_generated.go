@@ -4,9 +4,9 @@
 
 package v1
 
-// HorizontalScalerListerExpansion allows custom methods to be added to
-// HorizontalScalerLister.
-type HorizontalScalerListerExpansion interface{}
+// HorizontalScalingListerExpansion allows custom methods to be added to
+// HorizontalScalingLister.
+type HorizontalScalingListerExpansion interface{}
 
 // HorizontalScalerNamespaceListerExpansion allows custom methods to be added to
 // HorizontalScalerNamespaceLister.

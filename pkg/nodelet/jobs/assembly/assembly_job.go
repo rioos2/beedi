@@ -315,8 +315,10 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	switch {
 	case strings.Contains(pr, "container"):
 		err = aj.deployAssemblyContainer(assembly)
+		assembly.Status.Phase = corev1.AssemblyRunning
 	case strings.Contains(pr, "machine"):
 		err = aj.deployAssemblyMachine(assembly)
+		assembly.Status.Phase = corev1.AssemblyBooting
 	case strings.Contains(pr, "blockchain"):
 		err = fmt.Errorf("not yet implemented")
 	default:
@@ -327,7 +329,6 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
 	} else {
-		assembly.Status.Phase = corev1.AssemblyBooting
 		assembly.Status.Reason = "assembly created successfully"
 	}
 
