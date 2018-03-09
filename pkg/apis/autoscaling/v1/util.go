@@ -5,7 +5,6 @@ package v1
 import (
 	"fmt"
 	"strconv"
-	"github.com/golang/glog"
 )
 
 func GetMetricsData(metrics *ScalingMetricList) map[string]float64 {
@@ -19,8 +18,5 @@ func GetMetricsData(metrics *ScalingMetricList) map[string]float64 {
 			metricss[assembly] = met_val
 		}
 	}
-	glog.V(4).Info("****** util ******")
-	glog.V(4).Info(metricss)
-	glog.V(4).Info("****** util ******")
 	return metricss
 }
