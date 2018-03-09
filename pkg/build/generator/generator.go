@@ -66,7 +66,7 @@ type GeneratorClient interface {
 	GetBuildConfig(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error)
 	UpdateBuildConfig(buildConfig *buildapi.BuildConfig) error
 	GetBuild(name string, options *metav1.GetOptions) (*buildapi.Build, error)
-	CreateBuild(build *buildapi.Build) error
+	CreateBuild(build *buildapi.Build) (*buildapi.Build, error)
 	UpdateBuild(build *buildapi.Build) error
 	GetImageReference(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error)
 	GetImageMark(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error)
@@ -97,9 +97,9 @@ func (c Client) GetBuild(name string, options *metav1.GetOptions) (*buildapi.Bui
 }
 
 // CreateBuild creates a new build
-func (c Client) CreateBuild(build *buildapi.Build) error {
-	_, err := c.Builds.Builds().Create(build)
-	return err
+func (c Client) CreateBuild(build *buildapi.Build) (*buildapi.Build, error) {
+	newBuild, err := c.Builds.Builds().Create(build)
+	return newBuild, err
 }
 
 // UpdateBuild updates a build
@@ -307,11 +307,9 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 	// LastTriggeredImageID changed
 	buildjson, err := json.Marshal(bc)
 
-	fmt.Printf("***********buildjson***********   %s", string(buildjson))
-
 	if err := g.Client.UpdateBuildConfig(bc); err != nil {
 		glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created : %v", bc.Namespace, bc.Name, err)
-		// return nil, err
+		return nil, err
 	}
 
 	// Ideally we would create the build *before* updating the BC to ensure
@@ -479,14 +477,11 @@ func (g *BuildGenerator) createBuild(build *buildapi.Build) (*buildapi.Build, er
 		build.Spec.Revision.Git = &buildapi.GitSourceRevision{}
 	}
 
-	buildjson, errr := json.Marshal(build)
-	fmt.Printf("**********POST *build json***********   %s  %s", string(buildjson), errr)
-
-	err := g.Client.CreateBuild(build)
+	newBuild, err := g.Client.CreateBuild(build)
 	if err != nil {
 		return nil, err
 	}
-	return g.Client.GetBuild(build.Id, &metav1.GetOptions{})
+	return newBuild, nil
 }
 
 // generateBuildFromConfig generates a build definition based on the current imageid
@@ -547,17 +542,8 @@ func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revis
 			},
 		},
 	}
-	dgps := int64(10)
-	completionDeadlineSeconds := int64(100)
-	build.ObjectMeta.DeletionGracePeriodSeconds = &dgps
-	build.ObjectMeta.Finalizers = []string{}
 	build.ObjectMeta.ClusterName = bcCopy.ClusterName
 	build.ObjectMeta.OwnerReferences = append(build.ObjectMeta.OwnerReferences, bcCopy.GetOwnerReferences()...)
-	build.Metadata = map[string]string{}
-	build.Spec.Strategy.DockerStrategy = &buildapi.DockerBuildStrategy{}
-	build.Status.StartTimestamp = metav1.Now()
-	build.Status.CompletionTimestamp = metav1.Now()
-	build.Spec.CompletionDeadlineSeconds = &completionDeadlineSeconds
 
 	setBuildSource(binary, build)
 	setBuildAnnotationAndLabel(bcCopy, build)
@@ -565,13 +551,12 @@ func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revis
 	var builderSecrets []corev1.Secret
 	var err error
 	// TODO: MVIJ get secrets from specific user secret
-	// serviceAccount = "scheduler-shared-informers" // "927385506050908160"
+	// serviceAccount = "scheduler-shared-informers"
 	// bcCopy.Namespace = "rioos_system"
 	// if builderSecrets, err = g.FetchServiceAccountSecrets(bcCopy.Namespace, serviceAccount); err != nil {
-	// 	fmt.Printf("\n *******************  builderSecrets  err %v", err)
 	// 	return nil, err
 	// }
-	// fmt.Printf("\n *******************  builderSecrets len %v", len(builderSecrets))
+
 	setBuildPushSecret(g.resolveImageSecret(builderSecrets, build.Spec.Output.To, bcCopy.Namespace), &build.Spec.Output)
 
 	// Resolve image source if present
@@ -609,7 +594,6 @@ func (g *BuildGenerator) setBuildSourceImage(builderSecrets []corev1.Secret, bcC
 			// otherwise use the imageid from the imagesource trigger.
 			if refImageChangeTrigger == nil {
 				sourceImageSpec, err = g.resolveImageReferenceReference(sourceImage.From, bcCopy.Namespace)
-				fmt.Printf("*******setBuild SourceImage******* sourceImage %#v  err : %v  %v ", sourceImage, err, sourceImageSpec)
 				if err != nil {
 					return err
 				}
@@ -631,6 +615,7 @@ func (g *BuildGenerator) setBuildSourceImage(builderSecrets []corev1.Secret, bcC
 func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecrets []corev1.Secret, bcCopy *buildapi.BuildConfig, strategy *buildapi.BuildStrategy) error {
 	var err error
 	var image string
+	var emptyFrom corev1.ObjectReference
 
 	if strategyImageChangeTrigger := getStrategyImageChangeTrigger(bcCopy); strategyImageChangeTrigger != nil {
 		image = strategyImageChangeTrigger.LastTriggeredImageID
@@ -639,14 +624,15 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 	// reference to a valid image so we can run the build.  Builds do not consume ImageReference references,
 	// only image specs.
 	switch {
-	case strategy.SourceStrategy != nil:
+	case strategy.SourceStrategy != nil && strategy.SourceStrategy.From != nil &&
+		*strategy.SourceStrategy.From != emptyFrom:
 		if image == "" {
-			image, err = g.resolveImageReferenceReference(strategy.SourceStrategy.From, bcCopy.Namespace)
+			image, err = g.resolveImageReferenceReference(*strategy.SourceStrategy.From, bcCopy.Namespace)
 			if err != nil {
 				return err
 			}
 		}
-		strategy.SourceStrategy.From = corev1.ObjectReference{
+		strategy.SourceStrategy.From = &corev1.ObjectReference{
 			Kind: "DockerImage",
 			Name: image,
 		}
@@ -666,7 +652,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 			// 2) builder and runtime images use different secrets => use builder image secret
 			// 3) builder doesn't need a secret but runtime image requires it => use runtime image secret
 			// The case when both of the images don't use secret (equals to nil) is covered by the first variant.
-			pullSecret := g.resolveImageSecret(builderSecrets, &strategy.SourceStrategy.From, bcCopy.Namespace)
+			pullSecret := g.resolveImageSecret(builderSecrets, strategy.SourceStrategy.From, bcCopy.Namespace)
 			if pullSecret == nil {
 				pullSecret = g.resolveImageSecret(builderSecrets, strategy.SourceStrategy.RuntimeImage, bcCopy.Namespace)
 			}
@@ -716,8 +702,6 @@ func (g *BuildGenerator) resolveImageReferenceReference(from corev1.ObjectRefere
 	} else {
 		namespace = defaultNamespace
 	}
-	// TODO: MVIJ added for testing failure have to remove
-	// from.Kind = "DockerImage"
 
 	glog.V(4).Infof("Resolving ImageReferenceReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
 	switch from.Kind {

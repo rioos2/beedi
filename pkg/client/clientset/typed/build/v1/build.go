@@ -59,7 +59,7 @@ func (c *builds) Update(build *api.Build) (result *api.Build, err error) {
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("builds").
-		Name(build.Name).
+		Name(build.Id).
 		Body(build).
 		Do().
 		Into(result)
@@ -72,7 +72,7 @@ func (c *builds) UpdateStatus(build *api.Build) (result *api.Build, err error) {
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("builds").
-		Name(build.Name).
+		Name(build.Id).
 		SubResource("status").
 		Body(build).
 		Do().

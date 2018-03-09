@@ -85,6 +85,8 @@ const (
 	// BuildCancelledEventMessage is the message associated with the event registered when build is cancelled.
 	BuildCancelledEventMessage = "Build %s/%s has been cancelled"
 
+	BuildTemproryDir = "/var/lib/rioos/temp"
+
 	DefaultBuilder = "docker"
 )
 
@@ -634,6 +636,8 @@ type SourceControlUser struct {
 
 // BuildStrategy contains the details of how to perform a build.
 type BuildStrategy struct {
+	Type BuildStrategyType `json:"build_type"`
+
 	// DockerStrategy holds the parameters to the Docker build strategy.
 	DockerStrategy *DockerBuildStrategy `json:"docker_strategy"`
 
@@ -768,7 +772,7 @@ type DockerBuildStrategy struct {
 type SourceBuildStrategy struct {
 	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
-	From corev1.ObjectReference `json:"from"`
+	From *corev1.ObjectReference `json:"from"`
 
 	// PullSecret is the name of a Secret that would be used for setting up
 	// the authentication for pulling the Docker images from the private Docker

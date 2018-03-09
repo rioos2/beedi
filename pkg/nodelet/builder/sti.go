@@ -271,7 +271,7 @@ func (s *S2IBuilder) Build() error {
 		return err
 	}
 
-	glog.V(4).Infof("Starting S2I build from %s/%s BuildConfig ...", s.build.Namespace, s.build.Name)
+	glog.V(4).Infof("Starting S2I build builder %v /%s BuildConfig ...", builder, s.build.Name)
 	startTime := metav1.Now()
 	result, err := builder.Build(config)
 

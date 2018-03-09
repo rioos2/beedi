@@ -324,6 +324,8 @@ type ListOptions struct {
 	// Timeout for the list/watch call.
 	// +optional
 	TimeoutSeconds *int64 `json:"timeoutSeconds,omitempty"`
+
+	NodeId string `json:"node_id,omitempty"`
 }
 
 // ExportOptions is the query options to the standard REST get call.

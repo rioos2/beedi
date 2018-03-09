@@ -270,7 +270,7 @@ func (c *Cacher) startCaching(stopChannel <-chan struct{}) {
 	// need to retry it on errors under lock.
 	// Also note that startCaching is called in a loop, so there's no need
 	// to have another loop here.
-	if err := c.reflector.ListAndWatch(stopChannel); err != nil {
+	if err := c.reflector.ListAndWatch(stopChannel, metav1.ListOptions{}); err != nil {
 		glog.Errorf("unexpected ListAndWatch error: %v", err)
 	}
 }

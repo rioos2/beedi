@@ -108,7 +108,7 @@ func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderC
 	masterVersion := os.Getenv(builderutil.OriginVersion)
 	thisVersion := version.Get().String()
 	if len(masterVersion) != 0 && masterVersion != thisVersion {
-		glog.V(3).Infof("warning: OpenShift server version %q differs from this image %q\n", masterVersion, thisVersion)
+		glog.V(3).Infof("warning: RIOOS server version %q differs from this image %q\n", masterVersion, thisVersion)
 	} else {
 		glog.V(4).Infof("Master version %q, Builder version %q", masterVersion, thisVersion)
 	}
@@ -244,19 +244,18 @@ func (c *builderConfig) extractImageContent() error {
 	return bld.ExtractImageContent(ctx, c.dockerClient, buildDir, c.build)
 }
 
-func (c *Builder) Build(b *buildapiv1.Build) error {
+func (c *Builder) Build(newbuild *buildapiv1.Build) error {
 	var br builder
-	if b == nil {
+	if newbuild == nil {
 		return fmt.Errorf("connot process with build data nil")
 	}
-	c.config.build = b
-	// have to get from build
-	builderType := buildapiv1.DockerBuildStrategyType
+	c.config.build = newbuild
+	builderType := newbuild.GetBuildStrategyType()
 	switch builderType {
 	case buildapiv1.DockerBuildStrategyType:
 		br = dockerBuilder{}
 	case buildapiv1.SourceBuildStrategyType:
-		br = dockerBuilder{}
+		br = s2iBuilder{}
 	case buildapiv1.CustomBuildStrategyType:
 		br = dockerBuilder{}
 	default:
@@ -272,7 +271,6 @@ func (c *builderConfig) execute(b builder) error {
 		return fmt.Errorf("failed to retrieve cgroup limits: %v", err)
 	}
 	glog.V(4).Infof("Running build with cgroup limits: %#v", *cgLimits)
-
 	if err := b.Build(c.dockerClient, c.dockerEndpoint, c.buildsClient, c.build, cgLimits); err != nil {
 		return fmt.Errorf("build error: %v", err)
 	}

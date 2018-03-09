@@ -98,9 +98,9 @@ func Run(s *options.SchedulerServer) error {
 	informerFactorynode.WaitForCacheSync(stop)
 	// controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
 	run := func(_ <-chan struct{}) {
-		sched.RunAssembly()
-		sched.RunService()
-		sched.RunBuild()
+		go sched.RunAssembly()
+		go sched.RunService()
+		go sched.RunBuild()
 		select {}
 	}
 

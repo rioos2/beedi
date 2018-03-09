@@ -16,6 +16,8 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
+	scm "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm"
+	s2igit "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm/git"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
 	s2ifs "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
 
@@ -57,7 +59,7 @@ func NewDockerBuilder(dockerClient DockerClient, buildsClient buildclientv1.Buil
 
 // Build executes a Docker build
 func (d *DockerBuilder) Build() error {
-
+	glog.V(4).Infof("Starting Docker build from build config %s ...", d.build.Name)
 	var err error
 	ctx := timing.NewContext(context.Background())
 	defer func() {
@@ -75,13 +77,46 @@ func (d *DockerBuilder) Build() error {
 	// this is where the git-fetch container put the code during the clone operation
 	buildDir := d.inputDir
 
-	glog.V(4).Infof("Starting Docker build from build config %s ...", d.build.Name)
 	// if there is no output target, set one up so the docker build logic
 	// (which requires a tag) will still work, but we won't push it at the end.
 	if d.build.Spec.Output.To == nil || len(d.build.Spec.Output.To.Name) == 0 {
 		d.build.Status.OutputDockerImageReference = d.build.Name
 	} else {
+		pushTag = d.build.Spec.Output.To.Name
 		push = true
+	}
+
+	if d.build.Spec.Source.Git != nil {
+		gitURL, err := s2igit.Parse(d.build.Spec.Source.Git.URI)
+		if err != nil {
+			glog.V(4).Infof("Docker build source wrong url %s ...: %v", d.build.Spec.Source.Git.URI, err)
+		}
+		workingDir := filepath.Join(buildapiv1.BuildTemproryDir, d.build.Name)
+		config := &s2iapi.Config{
+			WorkingDir: workingDir,
+			Source:     gitURL,
+		}
+
+		buildDir = filepath.Join(workingDir, s2iapi.Source)
+		defer func() {
+			glog.V(4).Infof("removing source directory  %s ...", buildDir)
+			os.RemoveAll(workingDir)
+		}()
+
+		gitdownloader, err := scm.DownloaderForSource(s2ifs.NewFileSystem(), &s2igit.URL{Type: s2igit.URLTypeURL}, true)
+		if err != nil {
+			glog.V(4).Infof("Docker build source wrong url %s ...: %v", d.build.Spec.Source.Git.URI, err)
+			return err
+		}
+
+		sourceInfo, err := gitdownloader.Download(config)
+		if err != nil {
+			glog.V(4).Infof("Git download failed url %s ...: %v", d.build.Spec.Source.Git.URI, err)
+			return err
+		}
+
+		glog.V(4).Infof("Git download successful url %s to %s", sourceInfo.Location, buildDir)
+
 	}
 
 	buildTag := randomBuildTag(d.build.Namespace, d.build.Name)
@@ -140,10 +175,10 @@ func (d *DockerBuilder) Build() error {
 	}
 
 	cname := containerName("docker", d.build.Name, d.build.Namespace, "post-commit")
-
 	err = execPostCommitHook(ctx, d.dockerClient, d.build.Spec.PostCommit, buildTag, cname)
 
 	if err != nil {
+		glog.V(4).Infof("Docker build %s failed to run post-commit : %v ", d.build.Name, err)
 		d.build.Status.Phase = buildapiv1.BuildPhaseFailed
 		d.build.Status.Reason = buildapiv1.StatusReasonPostCommitHookFailed
 		d.build.Status.Message = builderutil.StatusMessagePostCommitHookFailed
@@ -153,6 +188,7 @@ func (d *DockerBuilder) Build() error {
 
 	if push {
 		if err := tagImage(d.dockerClient, buildTag, pushTag); err != nil {
+			glog.V(4).Infof("Docker build %s failed to create tag %s : %v ", d.build.Name, pushTag, err)
 			return err
 		}
 	}
@@ -170,13 +206,14 @@ func (d *DockerBuilder) Build() error {
 		if authPresent {
 			glog.V(4).Infof("Authenticating Docker push with user %q", pushAuthConfig.Username)
 		}
-		glog.V(0).Infof("\nPushing image %s ...", pushTag)
+		glog.V(0).Infof("\nPushing image %s ... ", pushTag)
 		startTime = metav1.Now()
 		digest, err := pushImage(d.dockerClient, pushTag, pushAuthConfig)
 
 		timing.RecordNewStep(ctx, buildapiv1.StagePushImage, buildapiv1.StepPushDockerImage, startTime, metav1.Now())
 
 		if err != nil {
+			glog.V(4).Infof("Failed to pushing image %s ... ", pushTag, err)
 			d.build.Status.Phase = buildapiv1.BuildPhaseFailed
 			d.build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
 			d.build.Status.Message = builderutil.StatusMessagePushImageToRegistryFailed
@@ -365,6 +402,7 @@ func getDockerfilePath(dir string, build *buildapiv1.Build) string {
 	}
 	return dockerfilePath
 }
+
 func parseDockerfile(dockerfilePath string) (*parser.Node, error) {
 	f, err := os.Open(dockerfilePath)
 	if err != nil {
