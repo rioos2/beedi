@@ -458,7 +458,11 @@ func (a *HorizontalScalerController) updateStatus(hs *autoscalingv2.HorizontalSc
 		a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
 		return fmt.Errorf("Failed to update status for %s: %v", hs.Id, err)
 	}
-	_, _ =  a.hsNamespacer.HorizontalScalers().ScaleGet(hs.Id)
+	_, err =  a.hsNamespacer.HorizontalScalers().ScaleGet(hs.Id)
+	if err != nil {
+		a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
+		return fmt.Errorf("Failed to scale assembly for %s: %v", hs.Id, err)
+	}
 	glog.V(2).Infof("Successfully updated status for %s", hs.Id)
 	return nil
 }
