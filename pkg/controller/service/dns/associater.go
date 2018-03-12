@@ -22,22 +22,17 @@ type associater struct {
 }
 
 //Used to claim a EndpointsFlattener.
-func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	var factory_id string
-	for _, owner := range claim_handler.service.ObjectMeta.GetOwnerReferences() {
-		if owner.Kind == "AssemblyFactory" {
-			factory_id = owner.UID
-		}
-	}
+func NewAssociaterClaim(claim_handler *claimHandler) (DNSClaimr, error) {
+	factory_id := claim_handler.service.ParentId()
 	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(factory_id, nv1.NetworkAllTypes)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 
 	return &associater{
 		ch:      claim_handler,
 		subsets: repacks,
-	}
+	}, nil
 }
 
 //Create Dns Record in Dns Provider(powerdns).
