@@ -30,7 +30,7 @@ type BuildConfigInterface interface {
 	Update(config *buildapi.BuildConfig) (*buildapi.BuildConfig, error)
 	Delete(name string) error
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
-
+	UpdateStatus(build *buildapi.BuildConfig) (result *buildapi.BuildConfig, err error)
 	Instantiate(request *buildapi.BuildRequest) (result *buildapi.Build, err error)
 	InstantiateBinary(request *buildapi.BinaryBuildRequestOptions, r io.Reader) (result *buildapi.Build, err error)
 
@@ -55,7 +55,7 @@ func (c *buildConfigs) List(opts meta_v1.ListOptions) (result *buildapi.BuildCon
 	result = &buildapi.BuildConfigList{}
 	err = c.r.Get().
 		Namespace(c.ns).
-		Resource("buildConfigs").
+		Resource("buildconfigs").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -89,20 +89,34 @@ func (c *buildConfigs) WebHookURL(name string, trigger *buildapi.BuildTriggerPol
 // Create creates a new buildconfig. Returns the server's representation of the buildconfig and error if one occurs.
 func (c *buildConfigs) Create(build *buildapi.BuildConfig) (result *buildapi.BuildConfig, err error) {
 	result = &buildapi.BuildConfig{}
-	err = c.r.Post().Namespace(c.ns).Resource("buildConfigs").Body(build).Do().Into(result)
+	err = c.r.Post().Namespace(c.ns).Resource("buildconfigs").Body(build).Do().Into(result)
 	return
 }
 
 // Update updates the buildconfig on server. Returns the server's representation of the buildconfig and error if one occurs.
 func (c *buildConfigs) Update(build *buildapi.BuildConfig) (result *buildapi.BuildConfig, err error) {
 	result = &buildapi.BuildConfig{}
-	err = c.r.Put().Namespace(c.ns).Resource("buildConfigs").Name(build.Name).Body(build).Do().Into(result)
+	err = c.r.Put().Namespace(c.ns).Resource("buildconfigs").Name(build.Id).Body(build).Do().Into(result)
+	return
+}
+
+// Update updates the buildconfig on server. Returns the server's representation of the buildconfig and error if one occurs.
+func (c *buildConfigs) UpdateStatus(build *buildapi.BuildConfig) (result *buildapi.BuildConfig, err error) {
+	result = &buildapi.BuildConfig{}
+	err = c.r.Put().
+		Namespace(c.ns).
+		Resource("buildconfigs").
+		Name(build.Id).
+		SubResource("status").
+		Body(build).
+		Do().
+		Into(result)
 	return
 }
 
 // Delete deletes a BuildConfig, returns error if one occurs.
 func (c *buildConfigs) Delete(name string) error {
-	return c.r.Delete().Namespace(c.ns).Resource("buildConfigs").Name(name).Do().Error()
+	return c.r.Delete().Namespace(c.ns).Resource("buildconfigs").Name(name).Do().Error()
 }
 
 // Watch returns a watch.Interface that watches the requested buildConfigs.
@@ -110,7 +124,7 @@ func (c *buildConfigs) Watch(opts meta_v1.ListOptions) (watch.Interface, error) 
 	return c.r.Get().
 		Prefix("watch").
 		Namespace(c.ns).
-		Resource("buildConfigs").
+		Resource("buildconfigs").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
@@ -118,7 +132,7 @@ func (c *buildConfigs) Watch(opts meta_v1.ListOptions) (watch.Interface, error) 
 // Instantiate instantiates a new build from build config returning new object or an error
 func (c *buildConfigs) Instantiate(request *buildapi.BuildRequest) (result *buildapi.Build, err error) {
 	result = &buildapi.Build{}
-	err = c.r.Post().Namespace(c.ns).Resource("buildConfigs").Name(request.Name).SubResource("instantiate").Body(request).Do().Into(result)
+	err = c.r.Post().Namespace(c.ns).Resource("buildconfigs").Name(request.Name).SubResource("instantiate").Body(request).Do().Into(result)
 	return
 }
 
@@ -128,7 +142,7 @@ func (c *buildConfigs) InstantiateBinary(request *buildapi.BinaryBuildRequestOpt
 	result = &buildapi.Build{}
 	err = c.r.Post().
 		Namespace(c.ns).
-		Resource("buildConfigs").
+		Resource("buildconfigs").
 		Name(request.Name).
 		SubResource("instantiatebinary").
 		VersionedParams(request, scheme.ParameterCodec).

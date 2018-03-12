@@ -108,10 +108,10 @@ func (u *buildUpdate) apply(build *buildapi.Build) {
 		build.Status.Message = *u.message
 	}
 	if u.startTime != nil {
-		build.Status.StartTimestamp = u.startTime
+		build.Status.StartTimestamp = *u.startTime
 	}
 	if u.completionTime != nil {
-		build.Status.CompletionTimestamp = u.completionTime
+		build.Status.CompletionTimestamp = *u.completionTime
 	}
 	if u.duration != nil {
 		build.Status.Duration = *u.duration

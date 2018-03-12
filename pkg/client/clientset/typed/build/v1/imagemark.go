@@ -40,7 +40,7 @@ func (c *imageStreamTags) Get(name string, options v1.GetOptions) (result *image
 	result = &image.ImageMark{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("imagestreamtags").
+		Resource("imagemarks").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -53,7 +53,7 @@ func (c *imageStreamTags) Create(imageStreamTag *image.ImageMark) (result *image
 	result = &image.ImageMark{}
 	err = c.client.Post().
 		Namespace(c.ns).
-		Resource("imagestreamtags").
+		Resource("imagemarks").
 		Body(imageStreamTag).
 		Do().
 		Into(result)
@@ -65,7 +65,7 @@ func (c *imageStreamTags) Update(imageStreamTag *image.ImageMark) (result *image
 	result = &image.ImageMark{}
 	err = c.client.Put().
 		Namespace(c.ns).
-		Resource("imagestreamtags").
+		Resource("imagemarks").
 		Name(imageStreamTag.Name).
 		Body(imageStreamTag).
 		Do().
@@ -77,7 +77,7 @@ func (c *imageStreamTags) Update(imageStreamTag *image.ImageMark) (result *image
 func (c *imageStreamTags) Delete(name string, options *v1.DeleteOptions) error {
 	return c.client.Delete().
 		Namespace(c.ns).
-		Resource("imagestreamtags").
+		Resource("imagemarks").
 		Name(name).
 		Body(options).
 		Do().

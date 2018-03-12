@@ -28,8 +28,13 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	}
 }
 
+<<<<<<< HEAD
 func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization float64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization float64, timestamp time.Time, err error) {
 	metricss := make(map[string]float64, 0)
+=======
+func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
+	metricss := make(map[string]int64, 0)
+>>>>>>> origin/master
 	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
 	if err != nil {
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)

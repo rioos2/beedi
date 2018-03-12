@@ -49,7 +49,7 @@ func (c *imageStreams) Get(name string, options v1.GetOptions) (result *image.Im
 	result = &image.ImageReference{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -62,7 +62,7 @@ func (c *imageStreams) List(opts v1.ListOptions) (result *image.ImageReferenceLi
 	result = &image.ImageReferenceList{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -74,7 +74,7 @@ func (c *imageStreams) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
@@ -84,7 +84,7 @@ func (c *imageStreams) Create(imageStream *image.ImageReference) (result *image.
 	result = &image.ImageReference{}
 	err = c.client.Post().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		Body(imageStream).
 		Do().
 		Into(result)
@@ -96,7 +96,7 @@ func (c *imageStreams) Update(imageStream *image.ImageReference) (result *image.
 	result = &image.ImageReference{}
 	err = c.client.Put().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		Name(imageStream.Name).
 		Body(imageStream).
 		Do().
@@ -111,7 +111,7 @@ func (c *imageStreams) UpdateStatus(imageStream *image.ImageReference) (result *
 	result = &image.ImageReference{}
 	err = c.client.Put().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		Name(imageStream.Name).
 		SubResource("status").
 		Body(imageStream).
@@ -124,7 +124,7 @@ func (c *imageStreams) UpdateStatus(imageStream *image.ImageReference) (result *
 func (c *imageStreams) Delete(name string, options *v1.DeleteOptions) error {
 	return c.client.Delete().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		Name(name).
 		Body(options).
 		Do().
@@ -135,7 +135,7 @@ func (c *imageStreams) Delete(name string, options *v1.DeleteOptions) error {
 func (c *imageStreams) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	return c.client.Delete().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
 		Body(options).
 		Do().
@@ -147,7 +147,7 @@ func (c *imageStreams) Patch(name string, pt types.PatchType, data []byte, subre
 	result = &image.ImageReference{}
 	err = c.client.Patch(pt).
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		SubResource(subresources...).
 		Name(name).
 		Body(data).
@@ -161,7 +161,7 @@ func (c *imageStreams) Secrets(imageStreamName string, opts v1.ListOptions) (res
 	result = &core.SecretList{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("imagestreams").
+		Resource("imagereferences").
 		Name(imageStreamName).
 		SubResource("secrets").
 		VersionedParams(&opts, scheme.ParameterCodec).

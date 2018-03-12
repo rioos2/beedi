@@ -44,8 +44,8 @@ var glog = utilglog.ToFile(os.Stderr, 2)
 const (
 	// containerNamePrefix prefixes the name of containers launched by a build.
 	// We cannot reuse the prefix "k8s" because we don't want the containers to
-	// be managed by a kubelet.
-	containerNamePrefix = "openshift"
+	// be managed by a nodelet.
+	containerNamePrefix = "rioos"
 )
 
 // KeyValue can be used to build ordered lists of key-value pairs.
@@ -97,7 +97,14 @@ func buildInfo(build *buildapiv1.Build, sourceInfo *git.SourceInfo) []KeyValue {
 // that the built image can be referred to unambiguously even in the face of
 // concurrent builds with the same name in the same namespace.
 func randomBuildTag(namespace, name string) string {
-	repo := fmt.Sprintf("docker.io/%s/%s", namespace, name)
+	var repo string
+	// TODO: MVIJ use private registery instead of default if it available
+	if len(namespace) > 0 {
+		repo = fmt.Sprintf("docker.io/%s/%s", namespace, name)
+	} else {
+		repo = fmt.Sprintf("docker.io/%s", name)
+	}
+
 	randomTag := fmt.Sprintf("%08x", rand.Uint32())
 	maxRepoLen := reference.NameTotalLengthMax - len(randomTag) - 1
 	if len(repo) > maxRepoLen {
@@ -114,7 +121,6 @@ func containerName(strategyName, buildName, namespace, containerPurpose string) 
 		containerNamePrefix,
 		strategyName,
 		buildName,
-		namespace,
 		containerPurpose,
 		uid)
 }
@@ -222,7 +228,7 @@ func HandleBuildStatusUpdate(build *buildapiv1.Build, client buildclientv1.Build
 	wait.ExponentialBackoff(updateBackoff, func() (bool, error) {
 		// before updating, make sure we are using the latest version of the build
 		if latestBuild == nil {
-			latestBuild, err = client.Get(build.Name)
+			latestBuild, err = client.Get(build.Id)
 			if err != nil {
 				return false, nil
 			}

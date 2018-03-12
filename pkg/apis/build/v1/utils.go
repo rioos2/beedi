@@ -33,6 +33,18 @@ func StrategyType(strategy BuildStrategy) string {
 	return ""
 }
 
+func (b *Build) GetBuildStrategyType() BuildStrategyType {
+	switch {
+	case b.Spec.Strategy.DockerStrategy != nil && b.Spec.Strategy.DockerStrategy.From != nil:
+		return DockerBuildStrategyType
+	case b.Spec.Strategy.CustomStrategy != nil:
+		return CustomBuildStrategyType
+	case b.Spec.Strategy.SourceStrategy != nil && b.Spec.Strategy.SourceStrategy.From != nil:
+		return SourceBuildStrategyType
+	}
+	return BuildStrategyType("Unknown")
+}
+
 func SourceType(source BuildSource) string {
 	var sourceType string
 	if source.Git != nil {

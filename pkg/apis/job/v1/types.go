@@ -51,6 +51,7 @@ var SupportedGroups []JobGroupType = []JobGroupType{AssemblyJob, ServiceJob, Bac
 type ActionType string
 
 const (
+	// deploy new vm/continer action
 	ActionDeploy ActionType = "deploy"
 	// deletes the running vm/continer and updates status
 	ActionDelete ActionType = "delete"
