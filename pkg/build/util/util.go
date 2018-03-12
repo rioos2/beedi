@@ -53,7 +53,7 @@ func GetBuildName(pod metav1.Object) string {
 func GetInputReference(strategy buildapi.BuildStrategy) *corev1.ObjectReference {
 	switch {
 	case strategy.SourceStrategy != nil:
-		return &strategy.SourceStrategy.From
+		return strategy.SourceStrategy.From
 	case strategy.DockerStrategy != nil:
 		return strategy.DockerStrategy.From
 	case strategy.CustomStrategy != nil:

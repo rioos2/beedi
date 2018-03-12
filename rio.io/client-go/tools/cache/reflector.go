@@ -183,10 +183,10 @@ func extractStackCreator() (string, int, bool) {
 
 // Run starts a watch and handles watch events. Will restart the watch if it is closed.
 // Run starts a goroutine and returns immediately.
-func (r *Reflector) Run() {
+func (r *Reflector) Run(options metav1.ListOptions) {
 	glog.V(3).Infof("Starting reflector %v (%s) from %s", r.expectedType, r.resyncPeriod, r.name)
 	go wait.Until(func() {
-		if err := r.ListAndWatch(wait.NeverStop); err != nil {
+		if err := r.ListAndWatch(wait.NeverStop, options); err != nil {
 			glog.V(4).Infof("==> Error: ListAndWatch %v %s", r.expectedType, r.name)
 			utilruntime.HandleError(err)
 		}
@@ -198,7 +198,7 @@ func (r *Reflector) Run() {
 func (r *Reflector) RunUntil(stopCh <-chan struct{}) {
 	glog.V(3).Infof("Starting reflector %v (%s) from %s", r.expectedType, r.resyncPeriod, r.name)
 	go wait.Until(func() {
-		if err := r.ListAndWatch(stopCh); err != nil {
+		if err := r.ListAndWatch(stopCh, metav1.ListOptions{ResourceVersion: "0"}); err != nil {
 			utilruntime.HandleError(err)
 		}
 	}, r.period, stopCh)
@@ -233,7 +233,7 @@ func (r *Reflector) resyncChan() (<-chan time.Time, func() bool) {
 // ListAndWatch first lists all items and get the resource version at the moment of call,
 // and then use the resource version to watch.
 // It returns error if ListAndWatch didn't even try to initialize watch.
-func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
+func (r *Reflector) ListAndWatch(stopCh <-chan struct{}, options metav1.ListOptions) error {
 	glog.V(3).Infof("Listing and watching %s from %v", r.name, r.expectedType)
 
 	var resourceVersion string
@@ -244,7 +244,7 @@ func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
 	// Explicitly set "0" as resource version - it's fine for the List()
 	// to be served from cache and potentially be delayed relative to
 	// etcd contents. Reflector framework will catch up via Watch() eventually.
-	options := metav1.ListOptions{ResourceVersion: "0"}
+	// options := metav1.ListOptions{ResourceVersion: "0"}
 	list, err := r.listerWatcher.List(options)
 	glog.V(4).Infof("==> ListAndWatch list is %s %v ", r.name, list)
 

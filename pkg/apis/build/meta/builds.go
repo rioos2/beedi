@@ -93,7 +93,7 @@ func (m *buildSpecMutator) Mutate(fn ImageReferenceMutateFunc) field.ErrorList {
 			}
 		}
 		if s := m.spec.Strategy.SourceStrategy; s != nil {
-			if err := fn(&s.From); err != nil {
+			if err := fn(s.From); err != nil {
 				errs = append(errs, fieldErrorOrInternal(err, m.path.Child("strategy", "sourceStrategy", "from", "name")))
 			}
 		}

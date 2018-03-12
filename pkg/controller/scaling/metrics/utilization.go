@@ -3,7 +3,7 @@
 package metrics
 
 import (
-	// scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+// scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 )
 
 func GetMetricUtilizationRatio(metrics map[string]int64, targetUtilization int64) (utilizationRatio float64, currentUtilization int64) {

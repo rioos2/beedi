@@ -123,6 +123,7 @@ func NewConfigFactory(
 		assemblyLister:                      schedulerCache,
 		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
 		serviceQueue:                        cache.NewFIFO(cache.MetaNamespaceKeyFunc),
+		buildQueue:                          cache.NewFIFO(cache.MetaNamespaceKeyFunc),
 		pVLister:                            pvInformer.Lister(),
 		pVCLister:                           pvcInformer.Lister(),
 		serviceLister:                       serviceInformer.Lister(),
@@ -662,6 +663,12 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		NextService: func() *v1.Service {
 			return f.getNextService()
 		},
+		WaitForCacheSyncBuild: func() bool {
+			return cache.WaitForCacheSync(f.StopEverything, f.scheduledBuildsHasSynced)
+		},
+		NextBuild: func() *buildapi.Build {
+			return f.getNextBuild()
+		},
 		Error:          f.MakeDefaultErrorFunc(assemblyBackoff, f.assemblyQueue),
 		StopEverything: f.StopEverything,
 		ApiClient:      f.GetClient(),
@@ -755,6 +762,21 @@ func (f *ConfigFactory) getNextService() *v1.Service {
 // ** RioOS ** have to decide service can proceed or not. that may based on status
 func (f *ConfigFactory) ResponsibleForService(service *v1.Service) bool {
 	return service != nil // f.schedulerName == service.Spec.SchedulerName
+}
+
+func (f *ConfigFactory) getNextBuild() *buildapi.Build {
+	for {
+		build := cache.Pop(f.buildQueue).(*buildapi.Build)
+		if f.ResponsibleForBuild(build) {
+			glog.V(4).Infof("About to try and schedule build %v", build.Name)
+			return build
+		}
+	}
+}
+
+// ** RioOS ** have to decide service can proceed or not. that may based on status
+func (f *ConfigFactory) ResponsibleForBuild(build *buildapi.Build) bool {
+	return build != nil // f.schedulerName == service.Spec.SchedulerName
 }
 
 func getNodeConditionPredicate() corelisters.NodeConditionPredicate {

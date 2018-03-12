@@ -3,7 +3,7 @@
 package v1
 
 import (
-  "strconv"
+	"strconv"
 )
 
 func GetMetricsData(metrics *ScalingMetricList) map[string]int64 {

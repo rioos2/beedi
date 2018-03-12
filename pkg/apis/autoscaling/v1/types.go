@@ -99,7 +99,7 @@ type MetricSpec struct {
 }
 
 type MetricTimeSpec struct {
-	ScaleUpBy string `json:"scale_up_by,omitempty"`
+	ScaleUpBy   string `json:"scale_up_by,omitempty"`
 	ScaleDownBy string `json:"scale_down_by,omitempty"`
 }
 
@@ -135,7 +135,6 @@ type ResourceMetricSource struct {
 	MaxTargetValue string `json:"max_target_value"`
 
 	MetricTimeSpec MetricTimeSpec `json:"metric_time_spec,omitempty"`
-
 }
 
 // HorizontalScalerStatus describes the current status of a horizontal assembly autoscaler.
@@ -430,7 +429,7 @@ type ScalingMetricList struct {
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty"`
 	// Metrics []Metrics `json:"metrics"`
-	Items    []Item `json:"items"`
+	Items []Item `json:"items"`
 }
 
 type AssemblyMetricsInfo map[string]int64

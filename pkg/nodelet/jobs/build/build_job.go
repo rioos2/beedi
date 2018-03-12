@@ -142,14 +142,13 @@ func (bj *BuildJob) SetJob(jobs nodetypes.JobUpdate) {
 }
 
 func (bj *BuildJob) handleNewBuild(id string) error {
-	instance_id := ""
 	build, err := bj.getBuild(id)
 	if err != nil {
 		return err
 	}
 
 	cond := &buildv1.BuildCondition{
-		// Type:      					buildv1.BuildPhaseComplete,
+		Type:               buildv1.BuildImageReady,
 		Message:            "Build initializing",
 		Status:             buildv1.ConditionFalse,
 		LastTransitionTime: metav1.Now().String(),
@@ -167,28 +166,25 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 		err = provisioner.Build(build)
 		if err != nil {
 			build.Status.Phase = buildv1.BuildPhaseFailed
-			build.Status.Reason = buildv1.StatusReasonDockerBuildFailed
+			cond.Status = buildv1.ConditionTrue
+			cond.Message = err.Error()
+			glog.V(4).Infof("docker image build (%s) failed : %v", build.Name, err)
+
 		} else {
 			build.Status.Phase = buildv1.BuildPhaseComplete
 			cond.Status = buildv1.ConditionTrue
+			glog.V(4).Infof("Build %v image created Successfully ", build.Name)
 		}
-		glog.V(4).Infof("container image created Successfully %v", build.Name)
-		return fmt.Errorf("not yet implemented")
 	case "blockchain":
 		return fmt.Errorf("not yet implemented")
 	default:
 		return fmt.Errorf("unknown builder type %s", defaultBuilder)
 	}
-	if instance_id != "" {
-		if err := bj.updateBuild(build); err != nil {
-			glog.V(4).Infof("failed to update build %s internalID %v : %v", build.Name, instance_id, err)
-		}
-	}
 
 	if err := bj.updateBuildStatus(build, cond); err != nil {
 		glog.V(4).Infof("failed to update build %s status %v : %v", build.Name, build.Status.Phase, err)
 	}
-	return nil
+	return err
 }
 
 func (bj *BuildJob) handleDeleteBuild(id string) error {
@@ -196,17 +192,43 @@ func (bj *BuildJob) handleDeleteBuild(id string) error {
 }
 
 func (bj *BuildJob) serve(job *v1.Job) {
+	var err error
 	action := job.Spec.Action
 	ref := job.Ref()
+
 	switch action {
-	case v1.ActionDeploy, v1.ActionDelete:
-		fn := bj.actionHandlers[action]
-		if err := fn(ref); err != nil {
+	case v1.ActionCreate, v1.ActionDelete:
+		fn, ok := bj.actionHandlers[action]
+		if !ok {
+			glog.V(4).Infof("action not initialized : %v", action)
+			return
+		}
+		if err = fn(ref); err != nil {
 			glog.V(4).Infof("error on process build(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}
 	default:
-		glog.V(4).Infof("unsupported on process build(%v) job (%v) action (%v)", ref, job.Id, action)
+		err = fmt.Errorf("unsupported action (%v)", action)
 	}
+
+	if err != nil {
+		job.Status.Phase = v1.JobFailed
+		job.Status.Reason = err.Error()
+		glog.V(4).Infof("error on process build(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+	} else {
+		job.Status.Phase = v1.JobDone
+	}
+
+	if err := bj.updateJobStatus(job); err != nil {
+		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+	}
+}
+
+func (aj *BuildJob) updateJobStatus(job *v1.Job) error {
+	_, err := aj.aranClient.JobV1().Jobs().UpdateStatus(job)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (bj *BuildJob) getBuild(id string) (*buildv1.Build, error) {

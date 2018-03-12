@@ -160,29 +160,35 @@ func NewFromConfigurator(c Configurator, modifiers ...func(c *Config)) (*Schedul
 
 // Run begins watching and scheduling. It waits for cache to be synced, then starts a goroutine and returns immediately.
 func (sched *Scheduler) RunAssembly() {
+	glog.V(4).Infof("Starting scheduler assembly worker")
+
 	if !sched.config.WaitForCacheSyncAssembly() {
 		return
 	}
 
 	go wait.Until(sched.scheduleAssembly, 0, sched.config.StopEverything)
+	glog.V(4).Infof("Starting scheduler assembly worker OK")
 
 }
 
 func (sched *Scheduler) RunService() {
+	glog.V(4).Infof("Starting scheduler service worker")
 	if !sched.config.WaitForCacheSyncService() {
 		return
 	}
 
 	go wait.Until(sched.scheduleService, 0, sched.config.StopEverything)
-
+	glog.V(4).Infof("Starting scheduler service worker OK")
 }
 
 func (sched *Scheduler) RunBuild() {
+	glog.V(4).Infof("Starting scheduler build worker")
 	if !sched.config.WaitForCacheSyncBuild() {
 		return
 	}
-
+	glog.V(4).Infof("Start scheduler build worker ")
 	go wait.Until(sched.scheduleBuild, 0, sched.config.StopEverything)
+	glog.V(4).Infof("Start scheduler build worker OK")
 
 }
 
@@ -374,10 +380,6 @@ func (sched *Scheduler) scheduleService() {
 		return
 	}
 	glog.V(3).Infof("Attempting to schedule service: %v/%v", service.Namespace, service.Name)
-	// if service.IsStorageReady() {
-	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", service.Name)
-	// 	return
-	// }
 
 	// Synchronously attempt to find a fit for the service.
 	start := time.Now()
@@ -432,6 +434,7 @@ func (sched *Scheduler) scheduleService() {
 // scheduleBuild does the entire scheduling workflow for a single build.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleBuild() {
 	build := sched.config.NextBuild()
+	glog.V(3).Infof("Sheduler new build to schedule : %v/%v", build.Namespace, build.Name)
 	if build.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(build, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting build: %v/%v", build.Namespace, build.Name)
 		glog.V(3).Infof("Skip schedule deleting build: %v/%v", build.Namespace, build.Name)
@@ -469,14 +472,23 @@ func (sched *Scheduler) scheduleBuild() {
 	// 	return
 	// }
 	bindingStart := time.Now()
+	if build.Metadata == nil {
+		build.Metadata = map[string]string{}
+	}
 	build.Metadata[buildapi.RioosBuildNode] = suggestedHost
 
 	_, err = sched.config.ApiClient.BuildV1().Builds().Update(build)
 	if err != nil {
 		glog.V(1).Infof("Failed to update build suggested Host : %v/%v", build.Name, suggestedHost)
 	}
-
-	if err := sched.createJob(build.NewBuildJob(jobv1.ActionDeploy)); err != nil {
+	newjob := build.NewBuildJob(jobv1.ActionCreate)
+	asmjon, err := json.Marshal(newjob)
+	if err != nil {
+		glog.V(4).Infof("build job  json create err %s", err.Error())
+	} else {
+		glog.V(4).Infof("build job full create OK  %s", string(asmjon))
+	}
+	if err := sched.createJob(newjob); err != nil {
 		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
 		return
 	}

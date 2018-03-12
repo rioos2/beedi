@@ -15,7 +15,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
-	//"encoding/json"
 	"fmt"
 	"io"
 	"io/ioutil"

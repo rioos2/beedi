@@ -11,29 +11,29 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	metricsfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/fake"
 	cmfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics/fake"
-  //
+	//
 	cmapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
 	metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
-  //
+	//
 	"github.com/stretchr/testify/assert"
-  //
+	//
 	// _ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
 	// _ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
 )
@@ -68,9 +68,9 @@ func statusOkWithOverrides(overrides ...autoscalingv1.HorizontalScalerCondition)
 func alwaysReady() bool { return true }
 
 type fakeResource struct {
-	name       string
+	name        string
 	api_version string
-	kind       string
+	kind        string
 }
 
 type testCase struct {
@@ -81,19 +81,19 @@ type testCase struct {
 	desiredReplicas int32
 
 	// CPU target utilization as a percentage of the requested resources.
-	CPUTarget            int32
-	CPUCurrent           int32
-	verifyCPUCurrent     bool
-	reportedLevels       []uint64
-	reportedCPURequests  []resource.Quantity
+	CPUTarget                 int32
+	CPUCurrent                int32
+	verifyCPUCurrent          bool
+	reportedLevels            []uint64
+	reportedCPURequests       []resource.Quantity
 	reportedAssemblyReadiness []v1.ConditionStatus
-	scaleUpdated         bool
-	statusUpdated        bool
-	eventCreated         bool
-	verifyEvents         bool
-	useMetricsApi        bool
-	metricsTarget        []autoscalingv1.MetricSpec
-	expectedConditions   []autoscalingv1.HorizontalScalerCondition
+	scaleUpdated              bool
+	statusUpdated             bool
+	eventCreated              bool
+	verifyEvents              bool
+	useMetricsApi             bool
+	metricsTarget             []autoscalingv1.MetricSpec
+	expectedConditions        []autoscalingv1.HorizontalScalerCondition
 	// Channel with names of HPA objects which we have reconciled.
 	processed chan string
 
@@ -151,9 +151,9 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 	// tests for "v1" replicationcontrollers when HPA adds support for cross-group scale.
 	if tc.resource == nil {
 		tc.resource = &fakeResource{
-			name:       "test-rc",
+			name:        "test-rc",
 			api_version: "extensions/v1beta1",
-			kind:       "replicationcontrollers",
+			kind:        "replicationcontrollers",
 		}
 	}
 	tc.Unlock()
@@ -173,8 +173,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 					},
 					Spec: autoscalingv1.HorizontalScalerSpec{
 						ScaleTargetRef: tc.resource.name,
-						MinReplicas: &tc.minReplicas,
-						MaxReplicas: tc.maxReplicas,
+						MinReplicas:    &tc.minReplicas,
+						MaxReplicas:    tc.maxReplicas,
 					},
 					Status: autoscalingv1.HorizontalScalerStatus{
 						CurrentReplicas: tc.initialReplicas,
@@ -558,8 +558,8 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 	})
 
 	replicaCalc := &ReplicaCalculator{
-		metricsClient: metricsClient,
-		assemblysGetter:    testClient.Core(),
+		metricsClient:   metricsClient,
+		assemblysGetter: testClient.Core(),
 	}
 
 	informerFactory := informers.NewSharedInformerFactory(testClient, controller.NoResyncPeriodFunc())
@@ -616,7 +616,6 @@ func TestScaleUp(t *testing.T) {
 	}
 	tc.runTest(t)
 }
-
 
 // func TestScaleUpUnreadyLessScale(t *testing.T) {
 // 	tc := testCase{

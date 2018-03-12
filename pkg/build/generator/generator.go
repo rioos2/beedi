@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -38,6 +39,8 @@ type GeneratorFatalError struct {
 	Reason string
 }
 
+var emptyTime metav1.Time
+
 // Error returns the error string for this fatal error
 func (e *GeneratorFatalError) Error() string {
 	return fmt.Sprintf("fatal error generating Build from BuildConfig: %s", e.Reason)
@@ -63,7 +66,7 @@ type GeneratorClient interface {
 	GetBuildConfig(name string, options *metav1.GetOptions) (*buildapi.BuildConfig, error)
 	UpdateBuildConfig(buildConfig *buildapi.BuildConfig) error
 	GetBuild(name string, options *metav1.GetOptions) (*buildapi.Build, error)
-	CreateBuild(build *buildapi.Build) error
+	CreateBuild(build *buildapi.Build) (*buildapi.Build, error)
 	UpdateBuild(build *buildapi.Build) error
 	GetImageReference(name string, options *metav1.GetOptions) (*imageapi.ImageReference, error)
 	GetImageMark(name string, options *metav1.GetOptions) (*imageapi.ImageMark, error)
@@ -94,9 +97,9 @@ func (c Client) GetBuild(name string, options *metav1.GetOptions) (*buildapi.Bui
 }
 
 // CreateBuild creates a new build
-func (c Client) CreateBuild(build *buildapi.Build) error {
-	_, err := c.Builds.Builds().Create(build)
-	return err
+func (c Client) CreateBuild(build *buildapi.Build) (*buildapi.Build, error) {
+	newBuild, err := c.Builds.Builds().Create(build)
+	return newBuild, err
 }
 
 // UpdateBuild updates a build
@@ -246,7 +249,7 @@ func updateBuildArgs(oldArgs *[]corev1.EnvVar, newArgs []corev1.EnvVar) []corev1
 // Instantiate returns a new Build object based on a BuildRequest object
 func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.Build, error) {
 	glog.V(4).Infof("Generating Build from %s", describeBuildRequest(request))
-	bc, err := g.Client.GetBuildConfig(request.Name, &metav1.GetOptions{})
+	bc, err := g.Client.GetBuildConfig(request.UID, &metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -280,7 +283,8 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 	// newBuild.Labels = policy.MergeMaps(request.Labels, newBuild.Labels)
 
 	// Copy build trigger information and build arguments to the build object.
-	newBuild.Spec.TriggeredBy = request.TriggeredBy
+	//TODO: MVIJ set dummy for null fields
+	g.updateTriggeredBy(newBuild, request.TriggeredBy)
 
 	if len(request.Env) > 0 {
 		updateBuildEnv(&newBuild.Spec.Strategy, request.Env)
@@ -301,8 +305,10 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 
 	// need to update the BuildConfig because LastVersion and possibly
 	// LastTriggeredImageID changed
+	buildjson, err := json.Marshal(bc)
+
 	if err := g.Client.UpdateBuildConfig(bc); err != nil {
-		glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created", bc.Namespace, bc.Name)
+		glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created : %v", bc.Namespace, bc.Name, err)
 		return nil, err
 	}
 
@@ -312,6 +318,35 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 	// allows for a race condition in which two builds get kicked off.  Doing
 	// it in this order ensures that we catch the race while updating the BC.
 	return g.createBuild(newBuild)
+}
+
+// Update empty field to avoid api server null errors
+func (g *BuildGenerator) updateTriggeredBy(build *buildapi.Build, triggerCauses []buildapi.BuildTriggerCause) {
+	if build.Spec.TriggeredBy == nil {
+		build.Spec.TriggeredBy = make([]buildapi.BuildTriggerCause, 0)
+	}
+
+	if len(triggerCauses) > 0 {
+		for _, cause := range triggerCauses {
+			if cause.ImageChangeBuild == nil {
+				cause.ImageChangeBuild = &buildapi.ImageChangeCause{ImageID: ""}
+			}
+			if cause.WebhookCauses == nil {
+				cause.WebhookCauses = []*buildapi.CommonWebHookCause{}
+			}
+			if len(cause.WebhookCauses) <= 0 {
+				cause.WebhookCauses = append(cause.WebhookCauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}})
+			}
+			build.Spec.TriggeredBy = append(build.Spec.TriggeredBy, cause)
+		}
+	} else {
+		var hookcauses buildapi.CommonWebhookCauses
+		build.Spec.TriggeredBy = append(build.Spec.TriggeredBy, buildapi.BuildTriggerCause{
+			Message:          "Build configuration change",
+			WebhookCauses:    append(hookcauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}}),
+			ImageChangeBuild: &buildapi.ImageChangeCause{ImageID: "", FromRef: &corev1.ObjectReference{Name: ""}},
+		})
+	}
 }
 
 // checkBuildConfigLastVersion will return an error if the BuildConfig's LastVersion doesn't match the passed in lastVersion
@@ -392,7 +427,7 @@ func (g *BuildGenerator) Clone(request *buildapi.BuildRequest) (*buildapi.Build,
 	glog.V(4).Infof("Build %s/%s has been generated from Build %s/%s", newBuild.Namespace, newBuild.ObjectMeta.Name, build.Namespace, build.ObjectMeta.Name)
 
 	// Copy build trigger information to the build object.
-	newBuild.Spec.TriggeredBy = request.TriggeredBy
+	g.updateTriggeredBy(newBuild, request.TriggeredBy)
 
 	if len(request.Env) > 0 {
 		updateBuildEnv(&newBuild.Spec.Strategy, request.Env)
@@ -412,7 +447,7 @@ func (g *BuildGenerator) Clone(request *buildapi.BuildRequest) (*buildapi.Build,
 	// need to update the BuildConfig because LastVersion changed
 	if buildConfig != nil {
 		if err := g.Client.UpdateBuildConfig(buildConfig); err != nil {
-			glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created", buildConfig.Namespace, buildConfig.Name)
+			glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created ERROR[%v])", buildConfig.Namespace, buildConfig.Name, err)
 			return nil, err
 		}
 	}
@@ -427,11 +462,26 @@ func (g *BuildGenerator) createBuild(build *buildapi.Build) (*buildapi.Build, er
 	// }
 	ctx := genericapirequest.NewDefaultContext()
 	riorest.FillObjectMetaSystemFields(ctx, &build.ObjectMeta)
-	err := g.Client.CreateBuild(build)
+	if build.Spec.Source.Binary == nil {
+		build.Spec.Source.Binary = &buildapi.BinaryBuildSource{}
+	}
+
+	if build.Spec.Source.Secrets == nil {
+		build.Spec.Source.Secrets = []buildapi.SecretBuildSource{}
+	}
+
+	if build.Spec.Revision == nil {
+		build.Spec.Revision = &buildapi.SourceRevision{}
+	}
+	if build.Spec.Revision.Git == nil {
+		build.Spec.Revision.Git = &buildapi.GitSourceRevision{}
+	}
+
+	newBuild, err := g.Client.CreateBuild(build)
 	if err != nil {
 		return nil, err
 	}
-	return g.Client.GetBuild(build.Name, &metav1.GetOptions{})
+	return newBuild, nil
 }
 
 // generateBuildFromConfig generates a build definition based on the current imageid
@@ -440,7 +490,7 @@ func (g *BuildGenerator) createBuild(build *buildapi.Build) (*buildapi.Build, er
 // the current build strategy with a binary artifact for this specific build.
 // Takes a BuildConfig to base the build on, and an optional SourceRevision to build.
 func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revision *buildapi.SourceRevision, binary *buildapi.BinaryBuildSource) (*buildapi.Build, error) {
-
+	block := false
 	// Need to copy the buildConfig here so that it doesn't share pointers with
 	// the build object which could be (will be) modified later.
 	buildName := getNextBuildName(bc)
@@ -462,41 +512,58 @@ func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revis
 			},
 		},
 		ObjectMeta: metav1.ObjectMeta{
-			Name:   buildName,
-			Labels: bcCopy.Labels,
+			Name:    buildName,
+			Labels:  bcCopy.Labels,
+			Account: bcCopy.Account,
 			OwnerReferences: []metav1.OwnerReference{
 				{
-					APIVersion: "v1",          // BuildConfig.APIVersion is not populated
-					Kind:       "BuildConfig", // BuildConfig.Kind is not populated
-					Name:       bcCopy.Name,
-					UID:        bcCopy.UID,
+					APIVersion:         "v1",          // BuildConfig.APIVersion is not populated
+					Kind:               "BuildConfig", // BuildConfig.Kind is not populated
+					Name:               bcCopy.Name,
+					UID:                bcCopy.Id,
+					BlockOwnerDeletion: &block,
 				},
 			},
 		},
 		Status: buildapi.BuildStatus{
 			Phase: buildapi.BuildPhaseNew,
 			Config: &corev1.ObjectReference{
-				Kind:      "BuildConfig",
+				Kind:      bcCopy.APIVersion,
 				Name:      bcCopy.Name,
 				Namespace: bcCopy.Namespace,
 			},
+			Output: buildapi.BuildStatusOutput{
+				To: &buildapi.BuildStatusOutputTo{},
+			},
+			Conditions: []buildapi.BuildCondition{
+				{
+					Type: buildapi.BuildInitializing,
+				},
+			},
 		},
 	}
+	build.ObjectMeta.ClusterName = bcCopy.ClusterName
+	build.ObjectMeta.OwnerReferences = append(build.ObjectMeta.OwnerReferences, bcCopy.GetOwnerReferences()...)
 
 	setBuildSource(binary, build)
 	setBuildAnnotationAndLabel(bcCopy, build)
 
 	var builderSecrets []corev1.Secret
 	var err error
-	if builderSecrets, err = g.FetchServiceAccountSecrets(bcCopy.Namespace, serviceAccount); err != nil {
-		return nil, err
-	}
+	// TODO: MVIJ get secrets from specific user secret
+	// serviceAccount = "scheduler-shared-informers"
+	// bcCopy.Namespace = "rioos_system"
+	// if builderSecrets, err = g.FetchServiceAccountSecrets(bcCopy.Namespace, serviceAccount); err != nil {
+	// 	return nil, err
+	// }
+
 	setBuildPushSecret(g.resolveImageSecret(builderSecrets, build.Spec.Output.To, bcCopy.Namespace), &build.Spec.Output)
 
 	// Resolve image source if present
 	if err = g.setBuildSourceImage(builderSecrets, bcCopy, &build.Spec.Source); err != nil {
 		return nil, err
 	}
+
 	if err = g.setBaseImageAndPullSecretForBuildStrategy(builderSecrets, bcCopy, &build.Spec.Strategy); err != nil {
 		return nil, err
 	}
@@ -548,6 +615,7 @@ func (g *BuildGenerator) setBuildSourceImage(builderSecrets []corev1.Secret, bcC
 func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecrets []corev1.Secret, bcCopy *buildapi.BuildConfig, strategy *buildapi.BuildStrategy) error {
 	var err error
 	var image string
+	var emptyFrom corev1.ObjectReference
 
 	if strategyImageChangeTrigger := getStrategyImageChangeTrigger(bcCopy); strategyImageChangeTrigger != nil {
 		image = strategyImageChangeTrigger.LastTriggeredImageID
@@ -556,14 +624,15 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 	// reference to a valid image so we can run the build.  Builds do not consume ImageReference references,
 	// only image specs.
 	switch {
-	case strategy.SourceStrategy != nil:
+	case strategy.SourceStrategy != nil && strategy.SourceStrategy.From != nil &&
+		*strategy.SourceStrategy.From != emptyFrom:
 		if image == "" {
-			image, err = g.resolveImageReferenceReference(strategy.SourceStrategy.From, bcCopy.Namespace)
+			image, err = g.resolveImageReferenceReference(*strategy.SourceStrategy.From, bcCopy.Namespace)
 			if err != nil {
 				return err
 			}
 		}
-		strategy.SourceStrategy.From = corev1.ObjectReference{
+		strategy.SourceStrategy.From = &corev1.ObjectReference{
 			Kind: "DockerImage",
 			Name: image,
 		}
@@ -583,7 +652,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 			// 2) builder and runtime images use different secrets => use builder image secret
 			// 3) builder doesn't need a secret but runtime image requires it => use runtime image secret
 			// The case when both of the images don't use secret (equals to nil) is covered by the first variant.
-			pullSecret := g.resolveImageSecret(builderSecrets, &strategy.SourceStrategy.From, bcCopy.Namespace)
+			pullSecret := g.resolveImageSecret(builderSecrets, strategy.SourceStrategy.From, bcCopy.Namespace)
 			if pullSecret == nil {
 				pullSecret = g.resolveImageSecret(builderSecrets, strategy.SourceStrategy.RuntimeImage, bcCopy.Namespace)
 			}
@@ -730,6 +799,12 @@ func (g *BuildGenerator) resolveImageSecret(secrets []corev1.Secret, imageRef *c
 		glog.V(2).Infof("Unable to resolve the image name for %s/%s: %v", buildNamespace, imageRef, err)
 		return nil
 	}
+	// TODO: MVIJ resolve pull push key for docker images
+	if len(secrets) > 0 {
+		secretName := secrets[0].Name
+		return &secretName
+	}
+
 	for _, secret := range secrets {
 		keyring, err := credentialprovider.MakeDockerKeyring([]corev1.Secret{secret}, &emptyKeyring)
 		if err != nil {

@@ -134,8 +134,8 @@ func (s *S2IBuilder) Build() error {
 	}
 	injections := s2iapi.VolumeList{}
 	for _, s := range s.build.Spec.Source.Secrets {
-		glog.V(3).Infof("Injecting secret %q into a build into %q", s.Secret.Name, filepath.Clean(s.DestinationDir))
-		secretSourcePath := filepath.Join(strategy.SecretBuildSourceBaseMountPath, s.Secret.Name)
+		glog.V(3).Infof("Injecting secret %q into a build into %q", s.Secret, filepath.Clean(s.DestinationDir))
+		secretSourcePath := filepath.Join(strategy.SecretBuildSourceBaseMountPath, s.Secret)
 		injections = append(injections, s2iapi.VolumeSpec{
 			Source:      secretSourcePath,
 			Destination: s.DestinationDir,
@@ -271,7 +271,7 @@ func (s *S2IBuilder) Build() error {
 		return err
 	}
 
-	glog.V(4).Infof("Starting S2I build from %s/%s BuildConfig ...", s.build.Namespace, s.build.Name)
+	glog.V(4).Infof("Starting S2I build builder %v /%s BuildConfig ...", builder, s.build.Name)
 	startTime := metav1.Now()
 	result, err := builder.Build(config)
 

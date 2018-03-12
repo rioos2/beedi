@@ -58,7 +58,7 @@ func TestCloseWatchChannelOnError(t *testing.T) {
 			return &v1.PodList{ListMeta: metav1.ListMeta{ResourceVersion: "1"}}, nil
 		},
 	}
-	go r.ListAndWatch(wait.NeverStop)
+	go r.ListAndWatch(wait.NeverStop, metav1.ListOptions{ResourceVersion: "0"})
 	fw.Error(pod)
 	select {
 	case _, ok := <-fw.ResultChan():
@@ -234,7 +234,7 @@ func TestReflectorListAndWatch(t *testing.T) {
 	}
 	s := NewFIFO(MetaNamespaceKeyFunc)
 	r := NewReflector(lw, &v1.Pod{}, s, 0)
-	go r.ListAndWatch(wait.NeverStop)
+	go r.ListAndWatch(wait.NeverStop, metav1.ListOptions{ResourceVersion: "0"})
 
 	ids := []string{"foo", "bar", "baz", "qux", "zoo"}
 	var fw *watch.FakeWatcher
@@ -351,7 +351,7 @@ func TestReflectorListAndWatchWithErrors(t *testing.T) {
 			},
 		}
 		r := NewReflector(lw, &v1.Pod{}, s, 0)
-		r.ListAndWatch(wait.NeverStop)
+		r.ListAndWatch(wait.NeverStop, metav1.ListOptions{ResourceVersion: "0"})
 	}
 }
 
@@ -380,7 +380,7 @@ func TestReflectorResync(t *testing.T) {
 	}
 	resyncPeriod := 1 * time.Millisecond
 	r := NewReflector(lw, &v1.Pod{}, s, resyncPeriod)
-	if err := r.ListAndWatch(stopCh); err != nil {
+	if err := r.ListAndWatch(stopCh, metav1.ListOptions{ResourceVersion: "0"}); err != nil {
 		// error from Resync is not propaged up to here.
 		t.Errorf("expected error %v", err)
 	}
