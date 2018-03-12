@@ -105,18 +105,30 @@ func (ep EndpointClaimer) updateService(assembly *corev1.Assembly) error {
 }
 
 func (ep EndpointClaimer) updateData(service []corev1.Service) error {
-	Current := &corev1.ServiceCondition{
+	var done bool
+	dnsStatus := &corev1.ServiceCondition{
 		ConditionType: corev1.ServiceDnsInitializing,
 		Status:        corev1.ConditionTrue,
 		Reason:        "ServiceDnsInitializing",
 		Message:       "Dns is Initializing",
 	}
 
+	loadbalancerStatus := &corev1.ServiceCondition{
+		ConditionType: corev1.ServiceLBInitializing,
+		Status:        corev1.ConditionTrue,
+		Reason:        "ServiceLBInitializing",
+		Message:       "LoadBalancer is Initializing",
+	}
+
 	for _, s := range service {
-		done := ser.UpdateServiceCondition(&s.Status, Current)
+		if s.Spec.Type == "ExternalName" {
+			done = ser.UpdateServiceCondition(&s.Status, dnsStatus)
+		} else {
+			done = ser.UpdateServiceCondition(&s.Status, loadbalancerStatus)
+		}
 		if done {
 			s.ObjectMeta.Initializers = nil
-			s.Status.Phase = corev1.ServiceInitialized
+			s.Status.Phase = corev1.ServiceInitializing
 			_, err := ep.apiclient.CoreV1().Services().Update(&s)
 			if err != nil {
 				return fmt.Errorf("Service not updated, err:%v", err)
