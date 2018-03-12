@@ -6,11 +6,11 @@ import (
 // scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 )
 
-func GetMetricUtilizationRatio(metrics map[string]int64, targetUtilization int64) (utilizationRatio float64, currentUtilization int64) {
-	metricsTotal := int64(0)
+func GetMetricUtilizationRatio(metrics map[string]float64, targetUtilization float64) (utilizationRatio float64, currentUtilization float64) {
+	metricsTotal := float64(0)
 	for _, metricValue := range metrics {
 		metricsTotal += metricValue
 	}
-	currentUtilization = metricsTotal / int64(len(metrics))
-	return float64(currentUtilization) / float64(targetUtilization), currentUtilization
+	currentUtilization = metricsTotal / float64(len(metrics))
+	return currentUtilization / targetUtilization , currentUtilization
 }

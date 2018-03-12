@@ -3,15 +3,18 @@
 package v1
 
 import (
+	"fmt"
 	"strconv"
 )
 
-func GetMetricsData(metrics *ScalingMetricList) map[string]int64 {
-	metricss := make(map[string]int64, 0)
-
+func GetMetricsData(metrics *ScalingMetricList) map[string]float64 {
+	metricss := make(map[string]float64, 0)
 	for _, scalingList := range metrics.Items {
 		for assembly, metric := range scalingList.Metrics {
-			met_val, _ := strconv.ParseInt(metric, 10, 64)
+			met_val, err := strconv.ParseFloat(metric, 64)
+      if err != nil {
+        fmt.Errorf("Error getting metrics value %s", err)
+      }
 			metricss[assembly] = met_val
 		}
 	}

@@ -166,7 +166,7 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 		var resourceCountProposal int32
 		var timestampProposal time.Time
 		var metricNameProposal string
-		var currentUtilization int64
+		var currentUtilization float64
 		var currentResource int32
 		glog.Infof("%#v", currentUtilization)
 		switch metricSpec.Type {
@@ -181,7 +181,7 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 				currentResource = 0
 			}
 			if metricSpec.Resource != nil {
-				MaxTargetValue, _ := strconv.ParseInt(metricSpec.Resource.MaxTargetValue, 10, 64)
+				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
 				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, vs.Spec.ScaleTargetRef)
 				if err != nil {
 					a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
