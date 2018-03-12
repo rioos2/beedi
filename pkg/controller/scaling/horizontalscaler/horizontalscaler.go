@@ -225,7 +225,7 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 
 func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscalingv2.HorizontalScaler) error {
 
-	// TO-DO: Rio/OS Temporary fix : https://gitlab.com/rioos/beedi/issues/64 Informer cache doesn't get updated data
+	// TODO: Rio/OS Temporary fix : https://gitlab.com/rioos/beedi/issues/64 Informer cache doesn't get updated data
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
 	// hsv1Raw, err := api.Scheme.DeepCopy(hsv1Shared)
 	// if err != nil {
