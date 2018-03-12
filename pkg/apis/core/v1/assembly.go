@@ -222,6 +222,15 @@ func (a *Assembly) ParentId() string {
 	return ""
 }
 
+func (s *Service) ParentId() string {
+	for _, owner := range s.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == "AssemblyFactory" {
+			return owner.UID
+		}
+	}
+	return ""
+}
+
 func (a *Assembly) Resources() map[string]string {
 	af := a.getFactory()
 	if af != nil {

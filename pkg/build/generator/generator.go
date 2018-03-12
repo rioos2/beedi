@@ -305,7 +305,7 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 
 	// need to update the BuildConfig because LastVersion and possibly
 	// LastTriggeredImageID changed
-	buildjson, err := json.Marshal(bc)
+	_, err = json.Marshal(bc)
 
 	if err := g.Client.UpdateBuildConfig(bc); err != nil {
 		glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created : %v", bc.Namespace, bc.Name, err)
