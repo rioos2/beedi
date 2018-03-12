@@ -24,13 +24,13 @@ func GenerateOutputImageLabels(info *git.SourceInfo, config *api.Config) map[str
 // GenerateLabelsFromConfig generate the labels based on build s2i Config
 func GenerateLabelsFromConfig(labels map[string]string, config *api.Config, namespace string) map[string]string {
 	if len(config.Description) > 0 {
-		labels[api.KubernetesNamespace+"description"] = config.Description
+		labels[api.RioOSNamespace+"description"] = config.Description
 	}
 
 	if len(config.DisplayName) > 0 {
-		labels[api.KubernetesNamespace+"display-name"] = config.DisplayName
+		labels[api.RioOSNamespace+"display-name"] = config.DisplayName
 	} else {
-		labels[api.KubernetesNamespace+"display-name"] = config.Tag
+		labels[api.RioOSNamespace+"display-name"] = config.Tag
 	}
 
 	addBuildLabel(labels, "image", config.BuilderImage, namespace)

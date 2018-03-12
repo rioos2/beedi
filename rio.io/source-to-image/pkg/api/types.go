@@ -17,8 +17,8 @@ var glog = utilglog.StderrLog
 
 // Image label namespace constants
 const (
-	DefaultNamespace    = "io.openshift.s2i."
-	KubernetesNamespace = "io.k8s."
+	DefaultNamespace = "sh.rioos.s2i."
+	RioOSNamespace   = "rioos.sh."
 )
 
 // invalidFilenameCharacters contains a list of character we consider malicious
@@ -304,14 +304,14 @@ type AuthConfig struct {
 }
 
 // ContainerConfig is the abstraction of the docker client provider (formerly go-dockerclient, now either
-// engine-api or kube docker client) container.Config type that is leveraged by s2i or origin
+// engine-api or rioos docker client) container.Config type that is leveraged by s2i or origin
 type ContainerConfig struct {
 	Labels map[string]string
 	Env    []string
 }
 
 // Image is the abstraction of the docker client provider (formerly go-dockerclient, now either
-// engine-api or kube docker client) Image type that is leveraged by s2i or origin
+// engine-api or rioos docker client) Image type that is leveraged by s2i or origin
 type Image struct {
 	ID string
 	*ContainerConfig

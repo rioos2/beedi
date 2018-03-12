@@ -88,7 +88,7 @@ func runCompletionZsh(out io.Writer, root *cobra.Command) error {
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-__kubectl_bash_source() {
+__riooscli_bash_source() {
 	alias shopt=':'
 	alias _expand=_bash_expand
 	alias _complete=_bash_comp
@@ -98,7 +98,7 @@ __kubectl_bash_source() {
 	source "$@"
 }
 
-__kubectl_type() {
+__riooscli_type() {
 	# -t is not supported by zsh
 	if [ "$1" == "-t" ]; then
 		shift
@@ -107,7 +107,7 @@ __kubectl_type() {
 		# "compopt +-o nospace" is used in the code to toggle trailing
 		# spaces. We don't support that, but leave trailing spaces on
 		# all the time
-		if [ "$1" = "__kubectl_compopt" ]; then
+		if [ "$1" = "__riooscli_compopt" ]; then
 			echo builtin
 			return 0
 		fi
@@ -115,7 +115,7 @@ __kubectl_type() {
 	type "$@"
 }
 
-__kubectl_compgen() {
+__riooscli_compgen() {
 	local completions w
 	completions=( $(compgen "$@") ) || return $?
 
@@ -134,11 +134,11 @@ __kubectl_compgen() {
 	done
 }
 
-__kubectl_compopt() {
+__riooscli_compopt() {
 	true # don't do anything. Not supported by bashcompinit in zsh
 }
 
-__kubectl_declare() {
+__riooscli_declare() {
 	if [ "$1" == "-F" ]; then
 		whence -w "$@"
 	else
@@ -146,7 +146,7 @@ __kubectl_declare() {
 	fi
 }
 
-__kubectl_ltrim_colon_completions()
+__riooscli_ltrim_colon_completions()
 {
 	if [[ "$1" == *:* && "$COMP_WORDBREAKS" == *:* ]]; then
 		# Remove colon-word prefix from COMPREPLY items
@@ -158,14 +158,14 @@ __kubectl_ltrim_colon_completions()
 	fi
 }
 
-__kubectl_get_comp_words_by_ref() {
+__riooscli_get_comp_words_by_ref() {
 	cur="${COMP_WORDS[COMP_CWORD]}"
 	prev="${COMP_WORDS[${COMP_CWORD}-1]}"
 	words=("${COMP_WORDS[@]}")
 	cword=("${COMP_CWORD[@]}")
 }
 
-__kubectl_filedir() {
+__riooscli_filedir() {
 	local RET OLD_IFS w qw
 
 	__debug "_filedir $@ cur=$cur"
@@ -192,7 +192,7 @@ __kubectl_filedir() {
 			continue
 		fi
 		if eval "[[ \"\${w}\" = *.$1 || -d \"\${w}\" ]]"; then
-			qw="$(__kubectl_quote "${w}")"
+			qw="$(__riooscli_quote "${w}")"
 			if [ -d "${w}" ]; then
 				COMPREPLY+=("${qw}/")
 			else
@@ -202,7 +202,7 @@ __kubectl_filedir() {
 	done
 }
 
-__kubectl_quote() {
+__riooscli_quote() {
     if [[ $1 == \'* || $1 == \"* ]]; then
         # Leave out first character
         printf %q "${1:1}"
@@ -221,19 +221,19 @@ if sed --help 2>&1 | grep -q GNU; then
 	RWORD='\>'
 fi
 
-__kubectl_convert_bash_to_zsh() {
+__riooscli_convert_bash_to_zsh() {
 	sed \
 	-e 's/declare -F/whence -w/' \
 	-e 's/local \([a-zA-Z0-9_]*\)=/local \1; \1=/' \
 	-e 's/flags+=("\(--.*\)=")/flags+=("\1"); two_word_flags+=("\1")/' \
 	-e 's/must_have_one_flag+=("\(--.*\)=")/must_have_one_flag+=("\1")/' \
-	-e "s/${LWORD}_filedir${RWORD}/__kubectl_filedir/g" \
-	-e "s/${LWORD}_get_comp_words_by_ref${RWORD}/__kubectl_get_comp_words_by_ref/g" \
-	-e "s/${LWORD}__ltrim_colon_completions${RWORD}/__kubectl_ltrim_colon_completions/g" \
-	-e "s/${LWORD}compgen${RWORD}/__kubectl_compgen/g" \
-	-e "s/${LWORD}compopt${RWORD}/__kubectl_compopt/g" \
-	-e "s/${LWORD}declare${RWORD}/__kubectl_declare/g" \
-	-e "s/\\\$(type${RWORD}/\$(__kubectl_type/g" \
+	-e "s/${LWORD}_filedir${RWORD}/__riooscli_filedir/g" \
+	-e "s/${LWORD}_get_comp_words_by_ref${RWORD}/__riooscli_get_comp_words_by_ref/g" \
+	-e "s/${LWORD}__ltrim_colon_completions${RWORD}/__riooscli_ltrim_colon_completions/g" \
+	-e "s/${LWORD}compgen${RWORD}/__riooscli_compgen/g" \
+	-e "s/${LWORD}compopt${RWORD}/__riooscli_compopt/g" \
+	-e "s/${LWORD}declare${RWORD}/__riooscli_declare/g" \
+	-e "s/\\\$(type${RWORD}/\$(__riooscli_type/g" \
 	<<'BASH_COMPLETION_EOF'
 `
 	out.Write([]byte(zshInitialization))
@@ -246,7 +246,7 @@ __kubectl_convert_bash_to_zsh() {
 BASH_COMPLETION_EOF
 }
 
-__kubectl_bash_source <(__kubectl_convert_bash_to_zsh)
+__riooscli_bash_source <(__riooscli_convert_bash_to_zsh)
 `
 	out.Write([]byte(zshTail))
 	return nil

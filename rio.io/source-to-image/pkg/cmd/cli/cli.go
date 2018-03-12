@@ -22,7 +22,7 @@ var glog = utilglog.StderrLog
 
 // NewCmdCLI implements the S2I command line functionality.
 func NewCmdCLI() *cobra.Command {
-	// Applying partial glog flag initialization workaround from: https://github.com/kubernetes/kubernetes/issues/17162
+	// Applying partial glog flag initialization workaround from: https://github.com/rioos/beedi/issues/17162
 	// Without this fake command line parse, glog will compain its flags have not been interpreted
 	flag.CommandLine.Parse([]string{})
 

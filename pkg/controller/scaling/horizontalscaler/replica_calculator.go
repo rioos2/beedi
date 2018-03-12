@@ -17,7 +17,6 @@ import (
 )
 
 type ReplicaCalculator struct {
-	metricsClient   metricsclient.MetricsClient
 	assemblysGetter v1coreclient.AssemblysGetter
 	rioClient       clientset.Interface
 }

@@ -6,11 +6,11 @@ import (
 
 const (
 	// Assemble is the name of the script responsible for the build process of the resulting image.
-	Assemble = "assemble"
+	Assemble = "build.sh"
 	// AssembleRuntime is the name of the script responsible for the preparation process of the resulting image.
 	AssembleRuntime = "assemble-runtime"
 	// Run is the name of the script responsible for running the final application.
-	Run = "run"
+	Run = "run.sh"
 	// SaveArtifacts is the name of the script responsible for storing dependencies etc. between builds.
 	SaveArtifacts = "save-artifacts"
 	// Usage is the name of the script responsible for printing the builder image's short info.

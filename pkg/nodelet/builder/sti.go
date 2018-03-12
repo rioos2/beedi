@@ -176,7 +176,7 @@ func (s *S2IBuilder) Build() error {
 	config := &s2iapi.Config{
 		// Save some processing time by not cleaning up (the container will go away anyway)
 		PreserveWorkingDir: true,
-		WorkingDir:         "/tmp",
+		WorkingDir:         filepath.Join(buildapiv1.BuildTemproryDir, s.build.Name),
 		DockerConfig:       &s2iapi.DockerConfig{Endpoint: s.dockerSocket},
 		DockerCfgPath:      os.Getenv(dockercfg.PullAuthType),
 		LabelNamespace:     builderutil.DefaultDockerLabelNamespace,

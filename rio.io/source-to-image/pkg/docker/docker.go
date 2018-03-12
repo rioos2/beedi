@@ -93,11 +93,11 @@ var (
 
 // containerNamePrefix prefixes the name of containers launched by S2I. We
 // cannot reuse the prefix "k8s" because we don't want the containers to be
-// managed by a kubelet.
+// managed by a nodelet.
 const containerNamePrefix = "s2i"
 
 // containerName creates names for Docker containers launched by S2I. It is
-// meant to resemble Kubernetes' pkg/kubelet/dockertools.BuildDockerName.
+// meant to resemble Kubernetes' pkg/nodelet/dockertools.BuildDockerName.
 func containerName(image string) string {
 	uid := fmt.Sprintf("%08x", rand.Uint32())
 	// Replace invalid characters for container name with underscores.
