@@ -9,7 +9,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
-type InitClaimFunc func(c *claimHandler) DNSClaimr
+type InitClaimFunc func(c *claimHandler) (DNSClaimr, error)
 
 type DNSClaimr interface {
 	ExecClaim() (bool, error)
@@ -42,7 +42,10 @@ func NewClaimAttacher(clientset clientset.Interface, provider, endpoint, apikey 
 
 func (c *claimHandler) Attach() error {
 	for _, runclaim := range newClaimInitializers() {
-		cl := runclaim(c)
+		cl, err := runclaim(c)
+		if err != nil {
+			return err
+		}
 
 		ok, err := cl.ExecClaim()
 		if err != nil {
@@ -99,10 +102,10 @@ func newClaimInitializers() map[string]InitClaimFunc {
 }
 
 // To call associaterclaim
-func loadClaimForAssociater(c *claimHandler) DNSClaimr {
+func loadClaimForAssociater(c *claimHandler) (DNSClaimr, error) {
 	dnsClaimer, err := NewAssociaterClaim(c)
 	if err != nil {
-		fmt.Errorf("Failed to get endpoint records %s", err)
+		return nil, fmt.Errorf("Failed to get endpoint records %s", err)
 	}
-	return dnsClaimer
+	return dnsClaimer, nil
 }

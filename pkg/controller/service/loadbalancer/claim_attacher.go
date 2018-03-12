@@ -11,7 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 )
 
-type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
+type InitClaimFunc func(c *claimHandler) (LoadbalancerClaimr, error)
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (*ClaimResult, error)
@@ -44,7 +44,11 @@ func NewClaimAttacher(clientset clientset.Interface, provider string, service *c
 
 func (c *claimHandler) Attach() error {
 	for _, runclaim := range newClaimInitializers() {
-		cl := runclaim(c)
+		cl, err := runclaim(c)
+		if err != nil {
+			return err
+		}
+
 		result, err := cl.ExecClaim()
 		if err != nil {
 			return err
@@ -85,14 +89,14 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return lbclaims
 }
 
-func loadClaimForFrontEnd(c *claimHandler) LoadbalancerClaimr {
-	return NewFrontEnd(c)
+func loadClaimForFrontEnd(c *claimHandler) (LoadbalancerClaimr, error) {
+	return NewFrontEnd(c), nil
 }
 
-func loadClaimForBackEnd(c *claimHandler) LoadbalancerClaimr {
+func loadClaimForBackEnd(c *claimHandler) (LoadbalancerClaimr, error) {
 	backend, err := NewBackEnd(c)
 	if err != nil {
-		fmt.Errorf("Failed to get endpoint records %s", err)
+		return nil, fmt.Errorf("Failed to get endpoint records %s", err)
 	}
-	return backend
+	return backend, nil
 }
