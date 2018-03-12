@@ -100,5 +100,9 @@ func newClaimInitializers() map[string]InitClaimFunc {
 
 // To call associaterclaim
 func loadClaimForAssociater(c *claimHandler) DNSClaimr {
-	return NewAssociaterClaim(c)
+	dnsClaimer, err := NewAssociaterClaim(c)
+	if err != nil {
+		fmt.Errorf("Failed to get endpoint records %s", err)
+	}
+	return dnsClaimer
 }

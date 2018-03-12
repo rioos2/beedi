@@ -90,5 +90,9 @@ func loadClaimForFrontEnd(c *claimHandler) LoadbalancerClaimr {
 }
 
 func loadClaimForBackEnd(c *claimHandler) LoadbalancerClaimr {
-	return NewBackEnd(c)
+	backend, err := NewBackEnd(c)
+	if err != nil {
+		fmt.Errorf("Failed to get endpoint records %s", err)
+	}
+	return backend
 }
