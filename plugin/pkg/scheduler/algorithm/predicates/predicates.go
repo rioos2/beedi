@@ -937,7 +937,6 @@ func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.Assemb
 		assemblyLister:        assemblyLister,
 		assemblyFactoryLister: assemblyFactoryLister,
 	}
-	fmt.Printf(" assembly lister val %#v", assemblyLister)
 	return checker.InterAssemblyAffinityMatches
 }
 
@@ -949,7 +948,6 @@ func (c *AssemblyAffinityChecker) InterAssemblyAffinityMatches(assemblyfactory *
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	fmt.Printf("****** assemblyfactory val %#v *******", c.assemblyFactoryLister)
 	if !c.satisfiesExistingAssemblysAntiAffinity(assemblyfactory, meta, node) {
 		return false, []algorithm.PredicateFailureReason{ErrAssemblyAffinityNotMatch}, nil
 	}
