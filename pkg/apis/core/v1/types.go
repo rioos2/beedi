@@ -3730,6 +3730,7 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
+	ServicePending      ServicePhase = "Pending"
 	ServiceInitializing ServicePhase = "ServiceInitializing"
 	ServiceScheduled    ServicePhase = "ServiceScheduled"
 	ServiceFailed       ServicePhase = "Failed"

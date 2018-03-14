@@ -4,10 +4,7 @@ package predicates
 
 import (
 	"fmt"
-	// "math/rand"
-	// "strconv"
 	"sync"
-	// "time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -15,7 +12,6 @@ import (
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
-	// utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -941,6 +937,7 @@ func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.Assemb
 		assemblyLister:        assemblyLister,
 		assemblyFactoryLister: assemblyFactoryLister,
 	}
+	fmt.Printf(" assembly lister val %#v", assemblyLister)
 	return checker.InterAssemblyAffinityMatches
 }
 
@@ -952,6 +949,7 @@ func (c *AssemblyAffinityChecker) InterAssemblyAffinityMatches(assemblyfactory *
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
+	fmt.Printf("****** assemblyfactory val %#v *******", c.assemblyFactoryLister)
 	if !c.satisfiesExistingAssemblysAntiAffinity(assemblyfactory, meta, node) {
 		return false, []algorithm.PredicateFailureReason{ErrAssemblyAffinityNotMatch}, nil
 	}

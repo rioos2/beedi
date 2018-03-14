@@ -370,12 +370,16 @@ func (sched *Scheduler) updateAssembly(assembly *v1.Assembly) error {
 // scheduleOne does the entire scheduling workflow for a single service.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleService() {
 	service := sched.config.NextService()
+	if service.Metadata == nil {
+		service.Metadata = make(map[string]string, 0)
+	}
 	if service.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(service, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		glog.V(3).Infof("Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		return
 	}
-	if service.Status.Phase != v1.ServiceInitializing {
+
+	if service.Status.Phase != v1.ServicePending {
 		glog.V(3).Infof("Skip schedule service: %v/%v because of state  %v", service.Namespace, service.Name, service.Status.Phase)
 		return
 	}
@@ -383,7 +387,7 @@ func (sched *Scheduler) scheduleService() {
 
 	// Synchronously attempt to find a fit for the service.
 	start := time.Now()
-	factory_id := service.Spec.Selector["assembly_factory_id"]
+	factory_id := service.ParentId()
 	assemblyfactory, err := sched.config.ApiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
 	if err != nil {
 		glog.V(4).Infof("Error getting assembly factory from service %s ", service.Name)
@@ -403,7 +407,7 @@ func (sched *Scheduler) scheduleService() {
 	// 	return
 	// }
 	bindingStart := time.Now()
-	service.Spec.Selector[v1.RioosServiceNode] = suggestedHost
+	service.Metadata[v1.RioosServiceNode] = suggestedHost
 
 	_, err = sched.config.ApiClient.Core().Services().Update(service)
 	if err != nil {
@@ -420,7 +424,7 @@ func (sched *Scheduler) scheduleService() {
 	service.Status.Message = fmt.Sprintf("service successfully binded to [%s] host", suggestedHost)
 	_, err = sched.config.ApiClient.Core().Services().UpdateStatus(service)
 	if err != nil {
-		glog.V(1).Infof("Failed to update service stauts update : %v/%v", service.Name, service.Status.Phase)
+		glog.V(1).Infof("Failed to update service stauts : %v/%v", service.Name, service.Status.Phase)
 	}
 
 	if err := sched.config.SchedulerCache.FinishServiceBinding(service); err != nil {

@@ -72,6 +72,7 @@ func Run(s *options.SchedulerServer) error {
 		versionedClient,
 		informerFactorynode.Core().V1().Nodes(),
 		assemblyInformer,
+		dummyinformerFactory.Core().V1().AssemblyFactorys(),
 		dummyinformerFactory.Core().V1().PersistentVolumes(),
 		dummyinformerFactory.Core().V1().PersistentVolumeClaims(),
 		dummyinformerFactory.Core().V1().ReplicationControllers(),

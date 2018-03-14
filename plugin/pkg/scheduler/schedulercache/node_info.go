@@ -693,7 +693,7 @@ func (n *NodeInfo) RemoveNode(node *v1.Node) error {
 	n.memoryPressureCondition = v1.ConditionUnknown
 	n.diskPressureCondition = v1.ConditionUnknown
 	n.generation++
-	return nil
+	return fmt.Errorf("Node information has beed removed %s", n)
 }
 
 // getAssemblyKey returns the string key of a assembly.
