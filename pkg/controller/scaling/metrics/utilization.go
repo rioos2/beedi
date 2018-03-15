@@ -12,5 +12,5 @@ func GetMetricUtilizationRatio(metrics map[string]float64, targetUtilization flo
 		metricsTotal += metricValue
 	}
 	currentUtilization = metricsTotal / float64(len(metrics))
-	return currentUtilization / targetUtilization , currentUtilization
+	return currentUtilization / targetUtilization, currentUtilization
 }
