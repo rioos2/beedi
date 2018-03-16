@@ -12,9 +12,9 @@ func GetMetricsData(metrics *ScalingMetricList) map[string]float64 {
 	for _, scalingList := range metrics.Items {
 		for assembly, metric := range scalingList.Metrics {
 			met_val, err := strconv.ParseFloat(metric, 64)
-      if err != nil {
-        fmt.Errorf("Error getting metrics value %s", err)
-      }
+			if err != nil {
+				fmt.Errorf("Error getting metrics value %s", err)
+			}
 			metricss[assembly] = met_val
 		}
 	}

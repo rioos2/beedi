@@ -85,12 +85,12 @@ func (j *jwtTokenGenerator) GenerateToken(userAccount v1.Account, secret v1.Secr
 	claims[IssuerClaim] = Issuer
 
 	// Username
-	claims[SubjectClaim] = apiserverserviceaccount.MakeUsername(userAccount.Name, secret.Name)
+	claims[SubjectClaim] = apiserverserviceaccount.MakeUserAccountname("", userAccount.Email)
 
 	// Persist enough structured info for the authenticator to be able to look up the service account and secret
 	//claims[OriginClaim] = userAccount.Namespace
-	claims[UserAccountNameClaim] = userAccount.Name
-	claims[UserAccountUIDClaim] = userAccount.UID
+	claims[UserAccountNameClaim] = userAccount.Email
+	claims[UserAccountUIDClaim] = userAccount.ApiKey
 	claims[SecretNameClaim] = secret.Name
 	claims[SecretUIDClaim] = secret.Id
 

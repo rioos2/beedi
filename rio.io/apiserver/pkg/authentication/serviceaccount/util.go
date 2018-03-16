@@ -26,6 +26,8 @@ import (
 const (
 	ServiceAccountUsernamePrefix    = "system:serviceaccount:"
 	ServiceAccountUsernameSeparator = ":"
+	UserAccountUsernamePrefix       = "system:useraccount:"
+	UserAccountUsernameSeparator    = ":"
 	ServiceAccountGroupPrefix       = "system:serviceaccounts:"
 	AllServiceAccountsGroup         = "system:serviceaccounts"
 )
@@ -34,6 +36,12 @@ const (
 // The resulting username can be passed to SplitUsername to extract the original namespace and ServiceAccount name.
 func MakeUsername(namespace, name string) string {
 	return ServiceAccountUsernamePrefix + namespace + ServiceAccountUsernameSeparator + name
+}
+
+// MakeUsername generates a username from the given namespace and UserAccount name.
+// The resulting username can be passed to SplitUsername to extract the original namespace and UserAccount name.
+func MakeUserAccountname(namespace, name string) string {
+	return UserAccountUsernamePrefix + namespace + UserAccountUsernameSeparator + name
 }
 
 var invalidUsernameErr = fmt.Errorf("Username must be in the form %s", MakeUsername("namespace", "name"))
