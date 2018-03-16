@@ -9,7 +9,6 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-	// sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
@@ -156,26 +155,32 @@ func toMap(networks []rioruntime.Network) map[string]string {
 func (m *machine) ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig {
 	domainUUID := string(uuid.NewUUID())
 	domainname := "nodelet-" + domainUUID[:5] + "-" + service.Name
-	// mem := assembly.Memory()
-	// parsedMem := resource.MustParse(mem)
-	// memoryLimit := parsedMem.Value()
+	mem := service.Memory()
+	stg := service.Storage()
+	memBytes, _ := bytefmt.ParseBytes(mem)
+	memKBytes := bytefmt.BinarySINumber(memBytes, bytefmt.KiB)
+	stgBytes, err := bytefmt.ParseBytes(stg)
+	if err != nil {
+		fmt.Printf("unparsable storage size format : %s", stg)
+	}
+	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
 	return &rioruntime.MachineConfig{
 		Object: rioruntime.Object{
-			Id: service.Id,
-			// MemoryLimitInBytes: memoryLimit,
-			CpuShares:   service.CpuShares(),
-			CpuPeriod:   int64(0),
-			CpuQuota:    int64(0),
-			Name:        service.Name,
-			Namespace:   service.Namespace,
-			DomainUUID:  domainUUID,
-			DomainName:  domainname,
-			Attempt:     1,
-			Labels:      service.Labels,
-			Annotations: service.Annotations,
-			Image:       service.ImageName(),
+			Id:                  service.Id,
+			MemoryLimitInKBytes: int64(memKBytes),
+			CpuShares:           int64(service.CpuShares()),
+			CpuPeriod:           int64(1),
+			CpuQuota:            int64(1),
+			Name:                service.Name,
+			Namespace:           service.Namespace,
+			DomainUUID:          domainUUID,
+			DomainName:          domainname,
+			Attempt:             1,
+			Labels:              service.Labels,
+			Annotations:         service.Annotations,
+			Image:               service.ImageName(),
 		},
-		PrimaryDiskSize: assemblyfactory.Storage(),
+		PrimaryDiskSize: parsedStorage,
 	}
 }
 

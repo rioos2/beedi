@@ -3683,8 +3683,6 @@ const (
 	LoadBalancerBackendId string = "loadbalancerBackendId"
 
 	RioOsAssemblyFactoryId string = "rioos_assembly_factory_id"
-
-	RioOSServiceInstanceId string = "rioos_service_internal_id"
 )
 
 // Service External Traffic Policy Type string
@@ -3736,7 +3734,7 @@ const (
 	ServiceFailed       ServicePhase = "Failed"
 	ServiceInitialized  ServicePhase = "initialized"
 	ServiceDnsCreated   ServicePhase = "dnscreated"
-	ServiceSucceeded    ServicePhase = "Succeeded"
+	ServiceRunning      ServicePhase = "Running"
 )
 
 type ServiceConditionType string
@@ -3781,8 +3779,6 @@ type LoadBalancerIngress struct {
 
 // ServiceSpec describes the attributes that a user creates on a service.
 type ServiceSpec struct {
-	Selector map[string]string `json:"selector" protobuf:"bytes,2,rep,name=selector"`
-
 	Type ServiceType `json:"service_type" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
 
 	LoadBalancerIP string `json:"loadbalancer_ip" protobuf:"bytes,8,opt,name=loadBalancerIP"`

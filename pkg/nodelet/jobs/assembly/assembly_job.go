@@ -55,14 +55,6 @@ type handlerFunc func(assembly *corev1.Assembly) error
 // AssemblyJob is responsible for actually launch a VM/container
 type AssemblyJob struct {
 	aranClient clientset.Interface
-	// // A store of pods, populated by the shared informer passed to NewAssemblyController
-	// assemblyLister corelisters.AssemblyLister
-	//
-	// // assemblyInformer coreinformers.AssemblyInformer
-	//
-	// // podListerSynced returns true if the pod store has been synced at least once.
-	// // Added as a member to the struct to allow injection for testing.
-	// assemblyListerSynced cache.InformerSynced
 
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner
 
@@ -109,7 +101,7 @@ func NewAssemblyJob(
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	glog.V(4).Infof("initializing  assembly job controller")
+	glog.V(4).Infof("Initializing  assembly job controller")
 
 	aj := &AssemblyJob{
 		queue:            assemblyJob,
@@ -178,7 +170,7 @@ func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (riorunt
 	if runtime, found := aj.runtimes[virt]; found {
 		return runtime, nil
 	}
-	return nil, fmt.Errorf("could not find %v virtualization server or not registers ", virt)
+	return nil, fmt.Errorf("Could not find %v virtualization server or not registers ", virt)
 }
 
 func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
@@ -189,7 +181,7 @@ func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
 	if machine, ok := runtime.(rioruntime.Machines); ok {
 		return machine, nil
 	}
-	return nil, fmt.Errorf("could not convert to machine runtime")
+	return nil, fmt.Errorf("Could not convert to machine runtime")
 }
 
 func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
@@ -204,13 +196,13 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	ref := job.Ref()
 	assembly, err := aj.getAssembly(ref)
 	if err != nil {
-		glog.V(4).Infof("failed to get assembly (%s) from api server : %v", ref, err)
+		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", ref, err)
 		return
 	}
 
 	job.Status.Phase = v1.JobInitializing
 	if err := aj.updateJobStatus(job); err != nil {
-		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
 	}
 
 	switch action {
@@ -236,7 +228,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	}
 
 	if err := aj.updateJobStatus(job); err != nil {
-		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
 	}
 }
 
@@ -255,7 +247,7 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	clonedAsm, err := converter.CloneUpdateAssembly(assembly)
 	if err != nil {
-		glog.Infof("unable to clone image for update")
+		glog.Infof("Unable to clone image for update")
 	}
 	asmjon, err := json.Marshal(clonedAsm)
 	if err != nil {
@@ -265,7 +257,7 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	}
 	glog.V(4).Infof("[AssemblyJob] assembly update metadata   : %v", clonedAsm.Metadata)
 	resp, err := v.aranClient.CoreV1().Assemblys().Update(clonedAsm)
-	glog.V(4).Infof("update response assembly  (%#v)", resp)
+	glog.V(4).Infof("Update response assembly  (%#v)", resp)
 	return err
 }
 
@@ -292,8 +284,8 @@ func (aj *AssemblyJob) getUserAccount(account string) (*corev1.Account, error) {
 
 func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 	if act, ok := aj.processQueue[id]; ok && act == action {
-		fmt.Printf("cannot process assembly action before time interval")
-		return fmt.Errorf("cannot process assembly action before time interval")
+		fmt.Printf("Cannot process assembly action before time interval")
+		return fmt.Errorf("Cannot process assembly action before time interval")
 	}
 	aj.processQueue[id] = action
 	aj.startActionTimer(id)
@@ -320,9 +312,9 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		err = aj.deployAssemblyMachine(assembly)
 		assembly.Status.Phase = corev1.AssemblyBooting
 	case strings.Contains(pr, "blockchain"):
-		err = fmt.Errorf("not yet implemented")
+		err = fmt.Errorf("Not yet implemented")
 	default:
-		err = fmt.Errorf("unknown provision type (%s)", pr)
+		err = fmt.Errorf("Unknown provision type (%s)", pr)
 	}
 
 	if err != nil {
@@ -349,7 +341,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 	switch {
 	case strings.Contains(pr, "container"):
 		//Need to update
-		return fmt.Errorf("does not implemented")
+		return fmt.Errorf("Not yet implemented")
 	case strings.Contains(pr, "machine"):
 		netLabels := make([]rioruntime.Network, 0)
 		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
@@ -358,7 +350,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		}
 		return provisioner.DeleteMachine(config)
 	default:
-		return fmt.Errorf("unknown provision type (%s)", pr)
+		return fmt.Errorf("Unknown provision type (%s)", pr)
 	}
 
 	return nil
@@ -368,13 +360,13 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
-		return fmt.Errorf("not yet implemented")
+		return fmt.Errorf("Not yet implemented")
 	case strings.Contains(pr, "machine"):
 		return aj.machineResize(assembly)
 	case strings.Contains(pr, "blockchain"):
-		return fmt.Errorf("not yet implemented")
+		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type (%s)", pr)
+		return fmt.Errorf("Unknown provision type (%s)", pr)
 	}
 	return nil
 }
@@ -391,22 +383,22 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "machine"):
 		err = aj.machineRemove(assembly, false)
 	case strings.Contains(pr, "blockchain"):
-		err = fmt.Errorf("not yet implemented")
+		err = fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type (%s)", pr)
+		return fmt.Errorf("Unknown provision type (%s)", pr)
 	}
 
 	if err != nil {
 		assembly.Status.Phase = corev1.AssemblyFailed
-		assembly.Status.Message = "failed to delete machine"
+		assembly.Status.Message = "Failed to delete machine"
 		assembly.Status.Reason = err.Error()
 	} else {
 		assembly.Status.Phase = corev1.AssemblyDestroyed
-		assembly.Status.Message = "delete machine succeeded"
+		assembly.Status.Message = "Delete machine succeeded"
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
+		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
 	}
 	return nil // aj.removeAssemblyAPI(assembly.Id)
 }
@@ -419,9 +411,9 @@ func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.Acti
 	case strings.Contains(pr, "machine"):
 		return aj.machineLifeCycle(assembly, action)
 	case strings.Contains(pr, "blockchain"):
-		return fmt.Errorf("not yet implemented")
+		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type (%s)", pr)
+		return fmt.Errorf("Unknown provision type (%s)", pr)
 	}
 	return nil
 }

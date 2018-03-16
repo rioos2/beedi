@@ -23,7 +23,7 @@ func (asm *Assembly) Cpu() string {
 	if af != nil {
 		return af.CPU()
 	}
-	return "1"
+	return "0"
 }
 
 // Returns the Memory limit if specified.
@@ -32,7 +32,7 @@ func (asm *Assembly) Memory() string {
 	if af != nil {
 		return af.Memory()
 	}
-	return "1 GiB"
+	return "0 GiB"
 }
 
 func (asm *Assembly) CpuShares() int {
@@ -62,7 +62,7 @@ func (asm *Assembly) Storage() string {
 	if af != nil {
 		return af.Storage()
 	}
-	return "5 GiB"
+	return "0 GiB"
 }
 
 func (asm *Assembly) GetImageName() string {
@@ -300,7 +300,7 @@ func (a *Assembly) ContainerV1() *Container {
 	ports := []ContainerPort{}
 	for _, port := range a.Ports() {
 		cport, _ := strconv.Atoi(port.ContainerPort)
-		hport, _ := strconv.Atoi(port.HostPort)
+		hport := port.HostPort
 		c := ContainerPort{
 			ContainerPort: int32(cport),
 			HostPort:      int32(hport),

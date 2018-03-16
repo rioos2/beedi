@@ -41,7 +41,7 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
 		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend && condition.Status == clientv1.ConditionTrue:
-			id := b.ch.service.Spec.Selector[clientv1.LoadBalancerBackendId]
+			id := b.ch.service.Metadata[clientv1.LoadBalancerBackendId]
 
 			serverList := rioos.ServerList{}
 			for _, subset := range b.subsets {

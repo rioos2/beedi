@@ -88,7 +88,9 @@ type ContainerConfig struct {
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
 	Volumes Volumes
-
+	// PrimaryDiskSize in string. Default: 5 (not specified)
+	PrimaryDiskSize string
+	
 	AssemblyFactory *v1.AssemblyFactory
 	// bridge_name is key of the Map and Value is Network informations for
 	NetworkMap []Network

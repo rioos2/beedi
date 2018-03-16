@@ -4,13 +4,11 @@ package schedulercache
 
 import (
 	"fmt"
-	// "sync"
 	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 func (cache *schedulerCache) ListService(selector labels.Selector) ([]*v1.Service, error) {
@@ -83,7 +81,7 @@ func (cache *schedulerCache) ForgetService(service *v1.Service) error {
 	defer cache.mu.Unlock()
 
 	currState, ok := cache.serviceStates[key]
-	if ok && currState.service.Spec.Selector[v1.NodeID] != service.Spec.Selector[v1.NodeID] {
+	if ok && currState.service.Metadata[v1.NodeID] != service.Metadata[v1.NodeID] {
 		return fmt.Errorf("service %v state was assumed on a different node", key)
 	}
 
@@ -104,10 +102,10 @@ func (cache *schedulerCache) ForgetService(service *v1.Service) error {
 
 // Assumes that lock is already acquired.
 func (cache *schedulerCache) addService(service *v1.Service) {
-	n, ok := cache.nodes[service.Spec.Selector[v1.NodeID]]
+	n, ok := cache.nodes[service.Metadata[v1.NodeID]]
 	if !ok {
 		n = NewNodeInfo()
-		cache.nodes[service.Spec.Selector[v1.NodeID]] = n
+		cache.nodes[service.Metadata[v1.NodeID]] = n
 	}
 	n.addService(service)
 }
@@ -123,12 +121,12 @@ func (cache *schedulerCache) updateService(oldService, newService *v1.Service) e
 
 // Assumes that lock is already acquired.
 func (cache *schedulerCache) removeService(service *v1.Service) error {
-	n := cache.nodes[service.Spec.Selector[v1.NodeID]]
+	n := cache.nodes[service.Metadata[v1.NodeID]]
 	if err := n.removeService(service); err != nil {
 		return err
 	}
 	if len(n.services) == 0 && n.node == nil {
-		delete(cache.nodes, service.Spec.Selector[v1.NodeID])
+		delete(cache.nodes, service.Metadata[v1.NodeID])
 	}
 	return nil
 }
@@ -145,7 +143,7 @@ func (cache *schedulerCache) AddService(service *v1.Service) error {
 	currState, ok := cache.serviceStates[key]
 	switch {
 	case ok && cache.assumedServices[key]:
-		if currState.service.Spec.Selector[v1.NodeID] != service.Spec.Selector[v1.NodeID] {
+		if currState.service.Metadata[v1.NodeID] != service.Metadata[v1.NodeID] {
 			// The service was added to a different node than it was assumed to.
 			glog.Warningf("Service %v assumed to a different node than added to.", key)
 			// Clean this up.
@@ -181,7 +179,7 @@ func (cache *schedulerCache) UpdateService(oldService, newService *v1.Service) e
 	// An assumed service won't have Update/Remove event. It needs to have Add event
 	// before Update event, in which case the state would change from Assumed to Added.
 	case ok && !cache.assumedServices[key]:
-		if currState.service.Spec.Selector[v1.NodeID] != newService.Spec.Selector[v1.NodeID] {
+		if currState.service.Metadata[v1.NodeID] != newService.Metadata[v1.NodeID] {
 			glog.Errorf("Service %v updated on a different node than previously added to.", key)
 			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
 		}
@@ -208,7 +206,7 @@ func (cache *schedulerCache) RemoveService(service *v1.Service) error {
 	// An assumed service won't have Delete/Remove event. It needs to have Add event
 	// before Remove event, in which case the state would change from Assumed to Added.
 	case ok && !cache.assumedServices[key]:
-		if currState.service.Spec.Selector[v1.NodeID] != service.Spec.Selector[v1.NodeID] {
+		if currState.service.Metadata[v1.NodeID] != service.Metadata[v1.NodeID] {
 			glog.Errorf("Service %v removed from a different node than previously added to.", key)
 			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
 		}

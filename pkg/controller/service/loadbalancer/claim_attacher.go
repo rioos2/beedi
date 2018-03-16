@@ -65,7 +65,7 @@ func (c *claimHandler) setStatus(out *ClaimResult, conditions serviceutil.Servic
 	oldCondition := &conditions.ToUpdate
 
 	if len(out.result) > 0 {
-		c.service.Spec.Selector[corev1.LoadBalancerBackendId] = out.result
+		c.service.Metadata[corev1.LoadBalancerBackendId] = out.result
 	}
 
 	done := len(out.result) > 0 && serviceutil.UpdateServiceCondition(&c.service.Status, oldCondition) && serviceutil.UpdateServiceCondition(&c.service.Status, newCondition)
