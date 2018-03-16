@@ -16,8 +16,6 @@ import (
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.
 func NewSourceApiserver(c clientset.Interface, nodeID string, updates chan<- interface{}) {
-	// TODO: fieldSelector doesn't form expected query (node_id=<nodeID>)
-	// fields.OneTermEqualSelector(api.JobHostField, nodeID)
 	lw := jobListWatchFromClient(c.Core().RESTClient(), "jobs", metav1.NamespaceAll, nil)
 	newSourceApiserverFromLW(lw, nodeID, updates)
 }
@@ -55,6 +53,6 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, nodeID string, updates cha
 		}
 		updates <- nodetypes.JobUpdate{Jobs: jobs, Op: v1.UnknownJobs, Source: nodetypes.ApiserverSource}
 	}
-	// options :=
+
 	cache.NewReflector(lw, &v1.Job{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run(metav1.ListOptions{NodeId: nodeID})
 }

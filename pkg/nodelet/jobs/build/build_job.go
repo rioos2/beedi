@@ -218,9 +218,9 @@ func (bj *BuildJob) serve(job *v1.Job) {
 		job.Status.Phase = v1.JobDone
 	}
 
-	if err := bj.updateJobStatus(job); err != nil {
-		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
-	}
+	// if err := bj.updateJobStatus(job); err != nil {
+	glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+	// }
 }
 
 func (aj *BuildJob) updateJobStatus(job *v1.Job) error {

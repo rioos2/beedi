@@ -182,7 +182,7 @@ func New(client dockerpkg.Client, config *api.Config, fs fs.FileSystem, override
 // to determine whether a build succeeded or not.
 func (builder *STI) Build(config *api.Config) (*api.Result, error) {
 	builder.result = &api.Result{}
-
+	var err error
 	if len(builder.config.CallbackURL) > 0 {
 		defer func() {
 			builder.result.Messages = builder.callbackInvoker.ExecuteCallback(
@@ -196,7 +196,7 @@ func (builder *STI) Build(config *api.Config) (*api.Result, error) {
 	defer builder.garbage.Cleanup(config)
 
 	glog.V(1).Infof("Preparing to build %s", config.Tag)
-	if err := builder.preparer.Prepare(config); err != nil {
+	if err = builder.preparer.Prepare(config); err != nil {
 		return builder.result, err
 	}
 

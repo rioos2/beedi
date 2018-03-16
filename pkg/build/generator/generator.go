@@ -1,7 +1,6 @@
 package generator
 
 import (
-	"encoding/json"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -305,7 +304,6 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 
 	// need to update the BuildConfig because LastVersion and possibly
 	// LastTriggeredImageID changed
-	_, err = json.Marshal(bc)
 
 	if err := g.Client.UpdateBuildConfig(bc); err != nil {
 		glog.V(4).Infof("Failed to update BuildConfig %s/%s so no Build will be created : %v", bc.Namespace, bc.Name, err)
@@ -317,7 +315,12 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 	// create the corresponding build, however doing things in that order
 	// allows for a race condition in which two builds get kicked off.  Doing
 	// it in this order ensures that we catch the race while updating the BC.
-	return g.createBuild(newBuild)
+	build, err := g.createBuild(newBuild)
+	if err != nil {
+		glog.V(4).Infof("Failed to create Build from BuildConfig %s/%s  : %v", bc.Namespace, bc.Name, err)
+		return nil, err
+	}
+	return build, err
 }
 
 // Update empty field to avoid api server null errors
@@ -392,6 +395,7 @@ func (g *BuildGenerator) updateImageTriggers(bc *buildapi.BuildConfig, from, tri
 		}
 		image, err := g.resolveImageReferenceReference(*triggerImageRef, bc.Namespace)
 		if err != nil {
+			glog.V(2).Infof("Failed to resolve ImageReference name for buildconfig (%s/%s)", bc.Namespace, bc.Name)
 			// If the trigger is for the strategy from ref, return an error
 			if trigger.ImageChange.From == nil {
 				return err
@@ -544,6 +548,8 @@ func (g *BuildGenerator) generateBuildFromConfig(bc *buildapi.BuildConfig, revis
 	}
 	build.ObjectMeta.ClusterName = bcCopy.ClusterName
 	build.ObjectMeta.OwnerReferences = append(build.ObjectMeta.OwnerReferences, bcCopy.GetOwnerReferences()...)
+	build.Status.StartTimestamp = metav1.Now()
+	build.Status.CompletionTimestamp = metav1.Now()
 
 	setBuildSource(binary, build)
 	setBuildAnnotationAndLabel(bcCopy, build)
@@ -595,6 +601,7 @@ func (g *BuildGenerator) setBuildSourceImage(builderSecrets []corev1.Secret, bcC
 			if refImageChangeTrigger == nil {
 				sourceImageSpec, err = g.resolveImageReferenceReference(sourceImage.From, bcCopy.Namespace)
 				if err != nil {
+					glog.V(2).Infof("Failed to resolve ImageReference name for buildconfig (%s/%s)", bcCopy.Namespace, bcCopy.Name)
 					return err
 				}
 			} else {
@@ -629,6 +636,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 		if image == "" {
 			image, err = g.resolveImageReferenceReference(*strategy.SourceStrategy.From, bcCopy.Namespace)
 			if err != nil {
+				glog.V(2).Infof("Failed to resolve ImageReference name for buildconfig (%s/%s)", bcCopy.Namespace, bcCopy.Name)
 				return err
 			}
 		}
@@ -636,9 +644,10 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 			Kind: "DockerImage",
 			Name: image,
 		}
-		if strategy.SourceStrategy.RuntimeImage != nil {
+		if strategy.SourceStrategy.RuntimeImage != nil && strategy.SourceStrategy.RuntimeImage.Kind != "" {
 			runtimeImageName, err := g.resolveImageReferenceReference(*strategy.SourceStrategy.RuntimeImage, bcCopy.Namespace)
 			if err != nil {
+				glog.V(2).Infof("Failed to resolve ImageReference name for buildconfig (%s/%s)", bcCopy.Namespace, bcCopy.Name)
 				return err
 			}
 			strategy.SourceStrategy.RuntimeImage = &corev1.ObjectReference{
@@ -664,6 +673,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 		if image == "" {
 			image, err = g.resolveImageReferenceReference(*strategy.DockerStrategy.From, bcCopy.Namespace)
 			if err != nil {
+				glog.V(2).Infof("Failed to resolve ImageReference name for buildconfig (%s/%s)", bcCopy.Namespace, bcCopy.Name)
 				return err
 			}
 		}
@@ -678,6 +688,7 @@ func (g *BuildGenerator) setBaseImageAndPullSecretForBuildStrategy(builderSecret
 		if image == "" {
 			image, err = g.resolveImageReferenceReference(strategy.CustomStrategy.From, bcCopy.Namespace)
 			if err != nil {
+				glog.V(2).Infof("Failed to resolve ImageReference name for buildconfig (%s/%s)", bcCopy.Namespace, bcCopy.Name)
 				return err
 			}
 		}
@@ -762,7 +773,7 @@ func (g *BuildGenerator) resolveImageReferenceDockerRepository(from corev1.Objec
 		namespace = from.Namespace
 	}
 
-	glog.V(4).Infof("Resolving ImageReferenceReference %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
+	glog.V(4).Infof("Resolving ImageReference Docker repository %s of Kind %s in namespace %s", from.Name, from.Kind, namespace)
 	switch from.Kind {
 	case "ImageMark":
 		name := strings.Split(from.Name, ":")[0]
