@@ -100,6 +100,7 @@ func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfacto
 	if err != nil {
 			fmt.Printf("unparsable storage size format : %s", stg)
 	}
+	domainName := strings.Replace(service.Name, ".", "-", -1)
 	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
 	return &rioruntime.ContainerConfig{
 		Object: rioruntime.Object{
@@ -108,7 +109,7 @@ func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfacto
 			CpuShares:           int64(service.CpuShares()),
 			CpuPeriod:           int64(1),
 			CpuQuota:            int64(1),
-			Name:                service.Name,
+			Name:                domainName,
 			Namespace:           service.Namespace,
 			Attempt:             1,
 			Labels:              service.Labels,

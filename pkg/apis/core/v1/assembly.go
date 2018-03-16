@@ -23,7 +23,7 @@ func (asm *Assembly) Cpu() string {
 	if af != nil {
 		return af.CPU()
 	}
-	return "1"
+	return "0"
 }
 
 // Returns the Memory limit if specified.
@@ -32,7 +32,7 @@ func (asm *Assembly) Memory() string {
 	if af != nil {
 		return af.Memory()
 	}
-	return "1 GiB"
+	return "0 GiB"
 }
 
 func (asm *Assembly) CpuShares() int {
@@ -62,7 +62,7 @@ func (asm *Assembly) Storage() string {
 	if af != nil {
 		return af.Storage()
 	}
-	return "5 GiB"
+	return "0 GiB"
 }
 
 func (asm *Assembly) GetImageName() string {

@@ -1011,7 +1011,6 @@ func (i *serviceInformer) Lister() corelisters.ServiceLister {
 // NewServiceInformer creates a shared index informer that returns only non-terminal services.
 func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.ServiceInformer {
 	// we don't need any selector
-	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.ServiceRunning) + ",status.phase!=" + string(v1.ServiceFailed))
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "services", metav1.NamespaceAll, nil)
 	return &serviceInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
