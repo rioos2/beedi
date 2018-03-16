@@ -4,10 +4,7 @@ package predicates
 
 import (
 	"fmt"
-	// "math/rand"
-	// "strconv"
 	"sync"
-	// "time"
 
 	"github.com/golang/glog"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"

@@ -57,6 +57,8 @@ type ConfigFactory struct {
 	scheduledAssemblyLister corelisters.AssemblyLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
 	assemblyLister algorithm.AssemblyLister
+	// a means to list all assemblyFactorys
+	assemblyFactoryLister corelisters.AssemblyFactoryLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
 	buildLister algorithm.BuildLister
 	// a means to list all known scheduled assemblys.
@@ -107,6 +109,7 @@ func NewConfigFactory(
 	client clientset.Interface,
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
+	assemblyFactoryInformer coreinformers.AssemblyFactoryInformer,
 	buildInformer buildinformers.BuildInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
@@ -121,6 +124,7 @@ func NewConfigFactory(
 	c := &ConfigFactory{
 		client:                              client,
 		assemblyLister:                      schedulerCache,
+		assemblyFactoryLister:               assemblyFactoryInformer.Lister(),
 		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
 		serviceQueue:                        cache.NewFIFO(cache.MetaNamespaceKeyFunc),
 		buildQueue:                          cache.NewFIFO(cache.MetaNamespaceKeyFunc),
@@ -720,11 +724,12 @@ func (f *ConfigFactory) GetPredicates(predicateKeys sets.String) (map[string]alg
 
 func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
-		AssemblyLister:   f.assemblyLister,
-		ServiceLister:    f.serviceLister,
-		BuildLister:      f.buildLister,
-		ControllerLister: f.controllerLister,
-		ReplicaSetLister: f.replicaSetLister,
+		AssemblyLister:        f.assemblyLister,
+		AssemblyFactoryLister: f.assemblyFactoryLister,
+		ServiceLister:         f.serviceLister,
+		BuildLister:           f.buildLister,
+		ControllerLister:      f.controllerLister,
+		ReplicaSetLister:      f.replicaSetLister,
 		// All fit predicates only need to consider schedulable nodes.
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},

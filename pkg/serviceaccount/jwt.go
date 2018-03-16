@@ -23,14 +23,14 @@ import (
 )
 
 const (
-	Issuer = "rioos/serviceaccount"
+	Issuer = "rioos_sh/serviceaccount"
 
 	SubjectClaim            = "sub"
 	IssuerClaim             = "iss"
-	ServiceAccountNameClaim = "rioos.sh/serviceaccount/service-account.name"
-	ServiceAccountUIDClaim  = "rioos.sh/serviceaccount/service-account.uid"
-	SecretNameClaim         = "rioos.sh/serviceaccount/secret.name"
-	OriginClaim             = "rioos.sh/serviceaccount/origin"
+	ServiceAccountNameClaim = "rioos_sh/serviceaccount/service-account.name"
+	ServiceAccountUIDClaim  = "rioos_sh/serviceaccount/service-account.uid"
+	SecretNameClaim         = "rioos_sh/serviceaccount/secret.name"
+	OriginClaim             = "rioos_sh/serviceaccount/origin"
 )
 
 // ServiceAccountTokenGetter defines functions to retrieve a named service account and secret
