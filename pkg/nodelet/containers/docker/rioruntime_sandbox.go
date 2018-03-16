@@ -74,8 +74,7 @@ func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.Cont
 
 	// if !rioruntime.IsHostNetworkAssembly(assembly) {
 	// TODO: Add domain support in new runtime interface
-	domainName := strings.Replace(config.Name, ".", "-", -1)
-	hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(domainName, config.DomainName)
+	hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(config.Name, config.DomainName)
 	if err != nil {
 		return nil, err
 	}
