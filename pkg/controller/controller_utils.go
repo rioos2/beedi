@@ -1061,7 +1061,7 @@ func Service() *clientv1.Service {
 			Annotations: map[string]string{"rioos.sh/service": ""},
 			Labels:      map[string]string{"group": "service", "key2": "value2"},
 		},
-		Metadata:       map[string]string{},
+		Metadata: map[string]string{},
 		Spec: clientv1.ServiceSpec{
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
