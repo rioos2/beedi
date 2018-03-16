@@ -18,24 +18,45 @@ func (sc *Service) RemoveOldCondition(serCond ServiceConditionType) {
 	sc.Status.Conditions = copyCond
 }
 
-func (sc *Service) CpuShares() int64 {
-	cpu := sc.Spec.Selector["rioos_sh/loadbalancer.cpu"]
-	if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
-		return i
+func (sc *Service) CpuShares() int {
+	cpuu := sc.Metadata[RioosLBContainerCPU]
+	if cpu, err := strconv.Atoi(cpuu); err == nil {
+		return cpu
 	}
-	return int64(0)
+	return 0
+}
+
+// Returns the Memory limit if specified.
+func (sc *Service) Memory() string {
+	memory := sc.Metadata[RioosLBContainerMemory]
+	if memory != "" {
+		return memory
+	}
+	return "1 GiB"
+}
+
+func (sc *Service) Storage() string {
+	disk := sc.Metadata[RioosLBContainerDisk]
+	if disk != "" {
+		return disk
+	}
+	return "3 GiB"
 }
 
 func (sc *Service) ProvisionerType() string {
-	return sc.Spec.Selector["rioos_sh/loadbalancer.imagein"]
+	category := sc.Metadata[RioosLBImageCategory]
+	if category != "" {
+		return category
+	}
+	return "container"
 }
 
 func (sc *Service) ImageName() string {
-	return sc.Spec.Selector["rioos_sh/loadbalancer.imagename"]
+	return sc.Metadata[RioosLBImageName]
 }
 
 func (sc *Service) NodeName() string {
-	return sc.Spec.Selector[RioosServiceNode]
+	return sc.Metadata[RioosServiceNode]
 }
 
 func (s *Service) NewObject() metav1.ObjectMeta {

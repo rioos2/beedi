@@ -7,14 +7,12 @@ import (
 	"net"
 	"net/url"
 	"sort"
-
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // createAssemblySandbox creates a assembly sandbox and returns (assemblySandBoxID, message, error).

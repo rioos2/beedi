@@ -3,7 +3,7 @@
 package converters
 
 import (
-	// "fmt"
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
@@ -92,22 +92,30 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 }
 
 func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig {
-	// mem := assembly.Memory()
-	// parsedMem := resource.MustParse(mem)
-	// memoryLimit := parsedMem.Value()
+	mem := service.Memory()
+	stg := service.Storage()
+	memBytes, _ := bytefmt.ParseBytes(mem)
+	memKBytes := bytefmt.BinarySINumber(memBytes, bytefmt.KiB)
+	stgBytes, err := bytefmt.ParseBytes(stg)
+	if err != nil {
+			fmt.Printf("unparsable storage size format : %s", stg)
+	}
+	domainName := strings.Replace(service.Name, ".", "-", -1)
+	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
 	return &rioruntime.ContainerConfig{
 		Object: rioruntime.Object{
-			Id: service.Id,
-			// MemoryLimitInBytes: memoryLimit,
-			CpuShares:   service.CpuShares(),
-			CpuPeriod:   int64(0),
-			CpuQuota:    int64(0),
-			Name:        service.Name,
-			Namespace:   service.Namespace,
-			Attempt:     1,
-			Labels:      service.Labels,
-			Annotations: service.Annotations,
+			Id:                  service.Id,
+			MemoryLimitInKBytes: int64(memKBytes),
+			CpuShares:           int64(service.CpuShares()),
+			CpuPeriod:           int64(1),
+			CpuQuota:            int64(1),
+			Name:                domainName,
+			Namespace:           service.Namespace,
+			Attempt:             1,
+			Labels:              service.Labels,
+			Annotations:         service.Annotations,
 		},
+		PrimaryDiskSize: parsedStorage,
 		AssemblyFactory: assemblyfactory,
 		ImageSpec: &rioruntime.ImageSpec{
 			Image: service.ImageName(),

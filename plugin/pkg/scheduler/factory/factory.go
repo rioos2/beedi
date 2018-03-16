@@ -917,7 +917,7 @@ func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration)
 
 // unassignedNonTerminatedService selects services that are unassigned and non-terminal.
 func unassignedNonTerminatedService(service *v1.Service) bool {
-	if len(service.Spec.Selector[v1.NodeID]) != 0 {
+	if len(service.Metadata[v1.NodeID]) != 0 {
 		return false
 	}
 	if service.Status.Phase == v1.ServiceScheduled || service.Status.Phase == v1.ServiceFailed {
@@ -928,7 +928,7 @@ func unassignedNonTerminatedService(service *v1.Service) bool {
 
 // assignedNonTerminatedService selects services that are assigned and non-terminal (scheduled and running).
 func assignedNonTerminatedService(service *v1.Service) bool {
-	if len(service.Spec.Selector[v1.NodeID]) == 0 {
+	if len(service.Metadata[v1.NodeID]) == 0 {
 		return false
 	}
 	if service.Status.Phase == v1.ServiceScheduled || service.Status.Phase == v1.ServiceFailed {
@@ -951,7 +951,7 @@ func (l assignedServiceLister) List(selector labels.Selector) ([]*v1.Service, er
 	}
 	filtered := make([]*v1.Service, 0, len(list))
 	for _, service := range list {
-		if len(service.Spec.Selector[v1.NodeID]) > 0 {
+		if len(service.Metadata[v1.NodeID]) > 0 {
 			filtered = append(filtered, service)
 		}
 	}
@@ -977,7 +977,7 @@ func (l assignedServiceNamespaceLister) List(selector labels.Selector) (ret []*v
 	}
 	filtered := make([]*v1.Service, 0, len(list))
 	for _, service := range list {
-		if len(service.Spec.Selector[v1.NodeID]) > 0 {
+		if len(service.Metadata[v1.NodeID]) > 0 {
 			filtered = append(filtered, service)
 		}
 	}
@@ -990,7 +990,7 @@ func (l assignedServiceNamespaceLister) Get(name string) (*v1.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(service.Spec.Selector[v1.NodeID]) > 0 {
+	if len(service.Metadata[v1.NodeID]) > 0 {
 		return service, nil
 	}
 	return nil, errors.NewNotFound(schema.GroupResource{Resource: "services"}, name)
@@ -1011,7 +1011,6 @@ func (i *serviceInformer) Lister() corelisters.ServiceLister {
 // NewServiceInformer creates a shared index informer that returns only non-terminal services.
 func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.ServiceInformer {
 	// we don't need any selector
-	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.ServiceSucceeded) + ",status.phase!=" + string(v1.ServiceFailed))
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "services", metav1.NamespaceAll, nil)
 	return &serviceInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),

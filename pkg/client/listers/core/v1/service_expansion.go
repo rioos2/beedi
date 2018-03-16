@@ -29,11 +29,11 @@ func (s *serviceLister) GetPodServices(pod *v1.Pod) ([]*v1.Service, error) {
 	var services []*v1.Service
 	for i := range allServices {
 		service := allServices[i]
-		if service.Spec.Selector == nil {
+		if service.Metadata == nil {
 			// services with nil selectors match nothing, not everything.
 			continue
 		}
-		selector := labels.Set(service.Spec.Selector).AsSelectorPreValidated()
+		selector := labels.Set(service.Metadata).AsSelectorPreValidated()
 		if selector.Matches(labels.Set(pod.Labels)) {
 			services = append(services, service)
 		}

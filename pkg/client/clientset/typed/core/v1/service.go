@@ -136,10 +136,10 @@ func fakeResultGet() *v1.Service {
 			CreatedAt:   "",
 			ClusterName: "",
 		},
+		Metadata: map[string]string{
+			"rioos_assembly_factory_id": "1010101",
+		},
 		Spec: v1.ServiceSpec{
-			Selector: map[string]string{
-				"rioos_assembly_factory_id": "1010101",
-			},
 			Type:           v1.ServiceTypeLoadBalancer,
 			LoadBalancerIP: "",
 			Names:          map[string]string{},
@@ -190,10 +190,10 @@ func fakeResult() *v1.ServiceList {
 				ClusterName: "",
 			},
 			Id: "837333970164162560",
+			Metadata: map[string]string{
+				"rioos_assembly_factory_id": "1010101",
+			},
 			Spec: v1.ServiceSpec{
-				Selector: map[string]string{
-					"rioos_assembly_factory_id": "1010101",
-				},
 				Type:           v1.ServiceTypeLoadBalancer,
 				LoadBalancerIP: "",
 				Names:          map[string]string{},
