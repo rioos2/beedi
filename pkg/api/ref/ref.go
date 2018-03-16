@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
@@ -61,20 +62,7 @@ func GetReference(scheme *runtime.Scheme, obj runtime.Object) (*api.ObjectRefere
 	// if the object referenced is actually persisted, we can also get version from meta
 	version := gvk.GroupVersion().String()
 	if len(version) == 0 {
-		selfLink := listMeta.GetSelfLink()
-		if len(selfLink) == 0 {
-			return nil, ErrNoSelfLink
-		}
-		selfLinkUrl, err := url.Parse(selfLink)
-		if err != nil {
-			return nil, err
-		}
-		// example paths: /<prefix>/<version>/*
-		parts := strings.Split(selfLinkUrl.Path, "/")
-		if len(parts) < 3 {
-			return nil, fmt.Errorf("unexpected self link format: '%v'; got version '%v'", selfLink, version)
-		}
-		version = parts[2]
+		version = v1.DefaultAPIVersion
 	}
 
 	// only has list metadata

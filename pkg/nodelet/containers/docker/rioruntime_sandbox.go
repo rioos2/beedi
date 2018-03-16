@@ -7,7 +7,7 @@ import (
 	"net"
 	"net/url"
 	"sort"
-
+	"strings"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
@@ -74,7 +74,8 @@ func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.Cont
 
 	// if !rioruntime.IsHostNetworkAssembly(assembly) {
 	// TODO: Add domain support in new runtime interface
-	hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(config.Name, config.DomainName)
+	domainName := strings.Replace(config.Name, ".", "-", -1)
+	hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(domainName, config.DomainName)
 	if err != nil {
 		return nil, err
 	}

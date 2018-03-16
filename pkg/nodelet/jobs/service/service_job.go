@@ -17,7 +17,6 @@ import (
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -62,14 +61,14 @@ func NewServiceJob(
 	aranClient clientset.Interface,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
-	glog.V(4).Infof("initializing  service job controller")
+	glog.V(4).Infof("Initializing  service job controller")
 	sj := &ServiceJob{
 		queue:      serviceJob,
 		aranClient: aranClient,
 		runtimes:   runtimes,
 	}
 	sj.actionHandlers = map[v1.ActionType]handlerFunc{
-		v1.ActionCreate: sj.handleDeploy,
+		v1.ActionDeploy: sj.handleDeploy,
 		v1.ActionDelete: sj.handleDelete,
 	}
 	return sj
@@ -109,7 +108,7 @@ func (sj *ServiceJob) FindPluginByType(virt rioruntime.Virtualization) (riorunti
 	if runtime, found := sj.runtimes[virt]; found {
 		return runtime, nil
 	}
-	return nil, fmt.Errorf("could not find %v virtualization server or not registers ", virt)
+	return nil, fmt.Errorf("Could not find %v virtualization server or not registers ", virt)
 }
 
 func (sj *ServiceJob) ProvisionableMachine() (rioruntime.Machines, error) {
@@ -128,14 +127,14 @@ func (sj *ServiceJob) ProvisionableContainer() (rioruntime.Containers, error) {
 	if err != nil {
 		return nil, err
 	}
-	if machine, ok := runtime.(rioruntime.Containers); ok {
-		return machine, nil
+	if container, ok := runtime.(rioruntime.Containers); ok {
+		return container, nil
 	}
-	return nil, fmt.Errorf("could not convert to container runtime")
+	return nil, fmt.Errorf("Could not convert to container runtime")
 }
 
 func (sj *ServiceJob) SetJob(jobs nodetypes.JobUpdate) {
-	glog.V(4).Infof("service job controller received %d jobs", len(jobs.Jobs))
+	glog.V(4).Infof("Service job controller received %d jobs", len(jobs.Jobs))
 	serviceJob <- jobs
 }
 
@@ -154,8 +153,8 @@ func (sj *ServiceJob) handleDeploy(id string) error {
 		LastTransitionTime: metav1.Now().String(),
 		LastProbeTime:      metav1.Now().String(),
 	}
-
-	assemblyfactory, err := sj.getAssemblyFactory(service.Spec.Selector[corev1.RioOsAssemblyFactoryId])
+	factory_id := service.ParentId()
+	assemblyfactory, err := sj.getAssemblyFactory(factory_id)
 	if err != nil {
 		return err
 	}
@@ -178,11 +177,11 @@ func (sj *ServiceJob) handleDeploy(id string) error {
 			service.Status.Phase = corev1.ServiceFailed
 			service.Status.Reason = err.Error()
 		} else {
-			service.Spec.Selector[corev1.RioOSServiceInstanceId] = cid.ID
+			service.Metadata[corev1.RioosServiceInstanceId] = cid.ID
 			instance_id = cid.ID
-			service.Status.Phase = corev1.ServiceSucceeded
+			service.Status.Phase = corev1.ServiceRunning
 			cond.Status = corev1.ConditionTrue
-			service.Status.Reason = "Service created successfully"
+			service.Status.Reason = "Service processed successfully"
 		}
 		glog.V(4).Infof("container created Successfully %v", cid)
 	case "virtualmachine":
@@ -199,22 +198,22 @@ func (sj *ServiceJob) handleDeploy(id string) error {
 			cond.Reason = err.Error()
 			service.Status.Reason = err.Error()
 		} else {
-			service.Spec.Selector[corev1.RioOSServiceInstanceId] = vmid
+			service.Metadata[corev1.RioosServiceInstanceId] = vmid
 			instance_id = vmid
-			service.Status.Phase = corev1.ServiceSucceeded
+			service.Status.Phase = corev1.ServiceRunning
 			cond.Status = corev1.ConditionTrue
 			service.Status.Reason = "Service created successfully"
 		}
 		glog.V(4).Infof("machine created Successfully %s", vmid)
 
 	case "blockchain":
-		return fmt.Errorf("not yet implemented")
+		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type %s", pr)
+		return fmt.Errorf("Unknown provision type %s", pr)
 	}
 	if instance_id != "" {
 		if err := sj.updateService(service); err != nil {
-			glog.V(4).Infof("failed to update service %s internalID %v : %v", service.Name, instance_id, err)
+			glog.V(4).Infof("Failed to update service %s internalID %v : %v", service.Name, instance_id, err)
 		}
 	}
 
@@ -230,15 +229,28 @@ func (sj *ServiceJob) handleDelete(id string) error {
 
 func (sj *ServiceJob) serve(job *v1.Job) {
 	action := job.Spec.Action
+	var err error
 	ref := job.Ref()
 	switch action {
 	case v1.ActionDeploy, v1.ActionDelete:
 		fn := sj.actionHandlers[action]
-		if err := fn(ref); err != nil {
-			glog.V(4).Infof("error on process service(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+		if err = fn(ref); err != nil {
+			glog.V(4).Infof("Error on process service(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}
 	default:
-		glog.V(4).Infof("unsupported on process service(%v) job (%v) action (%v)", ref, job.Id, action)
+		glog.V(4).Infof("Unsupported on process service(%v) job (%v) action (%v)", ref, job.Id, action)
+	}
+
+	if err != nil {
+		job.Status.Phase = v1.JobFailed
+		job.Status.Reason = err.Error()
+		glog.V(4).Infof("Error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+	} else {
+		job.Status.Phase = v1.JobDone
+	}
+
+	if err := sj.updateJobStatus(job); err != nil {
+		glog.V(4).Infof("Failed to update job (%s) from informer chache : %v", job.Id, err)
 	}
 }
 
@@ -248,6 +260,14 @@ func (sj *ServiceJob) getService(id string) (*corev1.Service, error) {
 
 func (sj *ServiceJob) getAssemblyFactory(id string) (*corev1.AssemblyFactory, error) {
 	return sj.aranClient.CoreV1().AssemblyFactorys().Get(id, metav1.GetOptions{})
+}
+
+func (sj *ServiceJob) updateJobStatus(job *v1.Job) error {
+	_, err := sj.aranClient.JobV1().Jobs().UpdateStatus(job)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (sj *ServiceJob) updateService(service *corev1.Service) error {
