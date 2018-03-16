@@ -125,14 +125,11 @@ func (s *S2IBuilder) Build() error {
 		push = true
 	}
 	pushTag := s.build.Status.OutputDockerImageReference
-	glog.V(4).Infof("Source build ********************* 0 %s ... ", pushTag)
 
 	sourceInfo, err := readSourceInfo()
 	if err != nil {
 		return fmt.Errorf("error reading git source info: %v", err)
 	}
-
-	glog.V(4).Infof("Source build ********************* 1 %s ...", s.build.Name)
 
 	var s2iSourceInfo *s2igit.SourceInfo
 	if sourceInfo != nil {
@@ -153,7 +150,6 @@ func (s *S2IBuilder) Build() error {
 	if err != nil {
 		return err
 	}
-	glog.V(4).Infof("Source build ********************* 2 %s ...", s.build.Name)
 
 	if scriptDownloadProxyConfig != nil {
 		glog.V(0).Infof("Using HTTP proxy %v and HTTPS proxy %v for script download",
@@ -183,14 +179,11 @@ func (s *S2IBuilder) Build() error {
 			contextDir = ""
 		}
 	}
-	glog.V(4).Infof("Source build ********************* 3 %s ...", s.build.Name)
 
 	networkMode, resolvConfHostPath, err := getContainerNetworkConfig()
 	if err != nil {
 		return err
 	}
-
-	glog.V(4).Infof("Source build ********************* 4 %s ...", s.build.Name)
 
 	config := &s2iapi.Config{
 		// Save some processing time by not cleaning up (the container will go away anyway)
@@ -231,7 +224,6 @@ func (s *S2IBuilder) Build() error {
 		}
 		config.BuildVolumes = []string{fmt.Sprintf("%s:/etc/resolv.conf", resolvConfHostPath)}
 	}
-	glog.V(4).Infof("Source build ********************* 5 %s ...", s.build.Name)
 
 	if s.build.Spec.Strategy.SourceStrategy.ForcePull {
 		glog.V(4).Infof("With force pull true, setting policies to %s", s2iapi.PullAlways)
@@ -250,7 +242,6 @@ func (s *S2IBuilder) Build() error {
 			return err
 		}
 	}
-	glog.V(4).Infof("Source build ********************* 6 %s ...", s.build.Name)
 
 	dropCaps := os.Getenv(builderutil.DropCapabilities)
 	glog.V(4).Infof("The value of %s is [%s]", builderutil.DropCapabilities, dropCaps)
@@ -273,13 +264,11 @@ func (s *S2IBuilder) Build() error {
 		}
 		return errors.New(buffer.String())
 	}
-	glog.V(4).Infof("Source build ********************* 7 %s ...", s.build.Name)
 
 	client, err := docker.NewEngineAPIClient(config.DockerConfig)
 	if err != nil {
 		return err
 	}
-	glog.V(4).Infof("Source build ********************* 8 %s ...", s.build.Name)
 
 	if glog.Is(4) {
 		redactedConfig := SafeForLoggingS2IConfig(config)
@@ -295,7 +284,6 @@ func (s *S2IBuilder) Build() error {
 		HandleBuildStatusUpdate(s.build, s.client, nil)
 		return err
 	}
-	glog.V(4).Infof("Source build ********************* 9 %s ...", s.build.Name)
 
 	glog.V(4).Infof("Starting S2I build builder %v /%s BuildConfig ...", builder, s.build.Name)
 	startTime := metav1.Now()
@@ -317,7 +305,6 @@ func (s *S2IBuilder) Build() error {
 		HandleBuildStatusUpdate(s.build, s.client, nil)
 		return err
 	}
-	glog.V(4).Infof("Source build ********************* 10 %s ...", s.build.Name)
 
 	cName := containerName("s2i", s.build.Name, s.build.Namespace, "post-commit")
 	err = execPostCommitHook(ctx, s.dockerClient, s.build.Spec.PostCommit, buildTag, cName)
@@ -330,23 +317,18 @@ func (s *S2IBuilder) Build() error {
 		return err
 	}
 
-	glog.V(4).Infof("Source build ********************* 11 %s ...", s.build.Name)
-
 	if push {
 		if err = tagImage(s.dockerClient, buildTag, pushTag); err != nil {
 			return err
 		}
 	}
 
-	glog.V(4).Infof("Source build ********************* 12 %s ...", s.build.Name)
-
 	if err = removeImage(s.dockerClient, buildTag); err != nil {
 		glog.V(0).Infof("warning: Failed to remove temporary build tag %v: %v", buildTag, err)
 	}
-	glog.V(4).Infof("Source build ********************* 13 %s ...push %v", s.build.Name, push)
 
 	if push {
-		glog.V(4).Infof("Source build ********************* 13a %s ...", s.build.Name)
+		glog.V(0).Infof("\nPushing image %s ...", pushTag)
 
 		// Get the Docker push authentication
 		pushAuthConfig, authPresent := dockercfg.NewHelper().GetDockerAuth(
@@ -358,15 +340,11 @@ func (s *S2IBuilder) Build() error {
 		} else {
 			glog.V(3).Infof("No push secret provided")
 		}
-		glog.V(4).Infof("Source build ********************* 13b %s ...", s.build.Name)
 
-		glog.V(0).Infof("\nPushing image %s ...", pushTag)
 		startTime = metav1.Now()
 		digest, err := pushImage(s.dockerClient, pushTag, pushAuthConfig)
 
 		timing.RecordNewStep(ctx, buildapiv1.StagePushImage, buildapiv1.StepPushImage, startTime, metav1.Now())
-		glog.V(4).Infof("Source build ********************* 13c %s ... %v", s.build.Name, err)
-
 		if err != nil {
 			s.build.Status.Phase = buildapiv1.BuildPhaseFailed
 			s.build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
@@ -374,7 +352,6 @@ func (s *S2IBuilder) Build() error {
 			HandleBuildStatusUpdate(s.build, s.client, nil)
 			return reportPushFailure(err, authPresent, pushAuthConfig)
 		}
-		glog.V(4).Infof("Source build ********************* 13d %s ... %v", s.build.Name)
 
 		if len(digest) > 0 {
 			s.build.Status.Output.To = &buildapiv1.BuildStatusOutputTo{
@@ -384,7 +361,6 @@ func (s *S2IBuilder) Build() error {
 		}
 		glog.V(0).Infof("Push successful")
 	}
-	glog.V(4).Infof("Source build ********************* 14 %s ... %v", s.build.Name)
 
 	return nil
 }
