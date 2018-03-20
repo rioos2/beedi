@@ -111,7 +111,7 @@ type Port struct {
 	HostPort int32 `json:"host_port,omitempty" protobuf:"varint,2,opt,name=hostPort"`
 	// Number of port to expose on the pod's IP address.
 	// This must be a valid port number, 0 < x < 65536.
-	ContainerPort string `json:"container_port" protobuf:"varint,3,opt,name=containerPort"`
+	ContainerPort int32 `json:"container_port" protobuf:"varint,3,opt,name=containerPort"`
 	// Protocol for port. Must be UDP or TCP.
 	// Defaults to "TCP".
 	// +optional

@@ -130,7 +130,7 @@ func Run(s *options.NodeletServer) error {
 
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 
-	// ns.informerFactory.Start(done)
+	ns.informerFactory.Start(done)
 
 	if s.HealthzPort > 0 {
 		healthz.DefaultHealthz()
