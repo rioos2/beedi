@@ -10,6 +10,7 @@ import (
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
@@ -23,7 +24,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset"
 )
 
 // predicatePrecomputations: Helper types/variables...

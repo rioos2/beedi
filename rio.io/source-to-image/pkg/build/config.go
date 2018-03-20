@@ -32,8 +32,8 @@ func GenerateConfigFromLabels(config *api.Config, metadata *docker.PullResult) e
 		config.ScriptsURL = labels["io.s2i.scripts-url"]
 	}
 
-	config.Description = labels[api.KubernetesNamespace+"description"]
-	config.DisplayName = labels[api.KubernetesNamespace+"display-name"]
+	config.Description = labels[api.RioOSNamespace+"description"]
+	config.DisplayName = labels[api.RioOSNamespace+"display-name"]
 
 	if builder, ok := labels[api.DefaultNamespace+"build.image"]; ok {
 		config.BuilderImage = builder

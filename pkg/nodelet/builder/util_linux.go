@@ -3,14 +3,10 @@
 package builder
 
 import (
-	"errors"
 	"fmt"
 	"os"
-	"strconv"
 
 	"github.com/opencontainers/runc/libcontainer/cgroups"
-	crioclient "gitlab.com/rioos/beedi/rio.io/rioos-incubator/cri-o/client"
-	"gitlab.com/rioos/beedi/rio.io/rioos-incubator/cri-o/pkg/annotations"
 	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
 )
 
@@ -30,22 +26,6 @@ func getContainerNetworkConfig() (string, string, error) {
 		if containerType != "crio" {
 			return s2iapi.DockerNetworkModeContainerPrefix + id, "", nil
 		}
-
-		crioClient, err := crioclient.New("/var/run/crio/crio.sock")
-		if err != nil {
-			return "", "", err
-		}
-		info, err := crioClient.ContainerInfo(id)
-		if err != nil {
-			return "", "", err
-		}
-		pid := strconv.Itoa(info.Pid)
-		resolvConfHostPath := info.CrioAnnotations[annotations.ResolvPath]
-		if len(resolvConfHostPath) == 0 {
-			return "", "", errors.New("/etc/resolv.conf hostpath is empty")
-		}
-
-		return fmt.Sprintf("netns:/proc/%s/ns/net", pid), resolvConfHostPath, nil
 	}
 	return "", "", nil
 }

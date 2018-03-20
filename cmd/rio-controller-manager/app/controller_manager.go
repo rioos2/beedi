@@ -306,7 +306,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers["assembly"] = startAssemblyController
 	controllers["service"] = startServiceController
 	controllers["buildconfig"] = startBuildConfigController
-	//controllers["build"] = startBuildController
+	// controllers["build"] = startBuildController
 	controllers["horizontalscaler"] = startHorizontalScalerController
 	///controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController

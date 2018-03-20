@@ -6,11 +6,11 @@ import (
 
 const (
 	// Assemble is the name of the script responsible for the build process of the resulting image.
-	Assemble = "assemble"
+	Assemble = "build.sh"
 	// AssembleRuntime is the name of the script responsible for the preparation process of the resulting image.
 	AssembleRuntime = "assemble-runtime"
 	// Run is the name of the script responsible for running the final application.
-	Run = "run"
+	Run = "run.sh"
 	// SaveArtifacts is the name of the script responsible for storing dependencies etc. between builds.
 	SaveArtifacts = "save-artifacts"
 	// Usage is the name of the script responsible for printing the builder image's short info.
@@ -28,7 +28,7 @@ const (
 	// DefaultScripts is the location of scripts downloaded from default location (io.openshift.s2i.scripts-url label).
 	DefaultScripts = "downloads" + string(os.PathSeparator) + "defaultScripts"
 	// SourceScripts is the location of scripts downloaded with application sources.
-	SourceScripts = "upload" + string(os.PathSeparator) + "src" + string(os.PathSeparator) + ".s2i" + string(os.PathSeparator) + "bin"
+	SourceScripts = "upload" + string(os.PathSeparator) + "src" + string(os.PathSeparator) + ".fwb" + string(os.PathSeparator) + "bin"
 	// UploadScripts is the location of scripts that will be uploaded to the image during STI build.
 	UploadScripts = "upload" + string(os.PathSeparator) + "scripts"
 	// Source is the location of application sources.

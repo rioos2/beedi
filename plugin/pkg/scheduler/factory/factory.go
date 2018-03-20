@@ -766,7 +766,7 @@ func (f *ConfigFactory) getNextService() *v1.Service {
 
 // ** RioOS ** have to decide service can proceed or not. that may based on status
 func (f *ConfigFactory) ResponsibleForService(service *v1.Service) bool {
-	return service != nil // f.schedulerName == service.Spec.SchedulerName
+	return service != nil && service.Spec.Type != v1.ServiceTypeExternalName
 }
 
 func (f *ConfigFactory) getNextBuild() *buildapi.Build {
@@ -907,8 +907,6 @@ func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
 
 // NewAssemblyInformer creates a shared index informer that returns only non-terminal assemblys.
 func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
-	// we don't need any selector
-	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblyTerminating) + ",status.phase!=" + string(v1.AssemblyFailed))
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, nil)
 	return &assemblyInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
@@ -1010,7 +1008,6 @@ func (i *serviceInformer) Lister() corelisters.ServiceLister {
 
 // NewServiceInformer creates a shared index informer that returns only non-terminal services.
 func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.ServiceInformer {
-	// we don't need any selector
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "services", metav1.NamespaceAll, nil)
 	return &serviceInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
@@ -1079,8 +1076,6 @@ func (i *buildInformer) Lister() buildlisters.BuildLister {
 
 // NewBuildInformer creates a shared index informer that returns only non-terminal builds.
 func NewBuildInformer(client clientset.Interface, resyncPeriod time.Duration) buildinformers.BuildInformer {
-	// we don't need any selector
-	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(buildapi.BuildTerminating) + ",status.phase!=" + string(buildapi.BuildPhaseFailed))
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "builds", metav1.NamespaceAll, nil)
 	return &buildInformer{
 		informer: cache.NewSharedIndexInformer(lw, &buildapi.Build{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),

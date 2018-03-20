@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"strings"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )

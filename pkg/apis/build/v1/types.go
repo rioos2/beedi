@@ -104,8 +104,8 @@ type Build struct {
 	metav1.TypeMeta   `json:"type_meta"`
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Id       string            `json:"id"`
-	Metadata map[string]string `json:"metadata"`
+	Id       string            `json:"id,omitempty"`
+	Metadata map[string]string `json:"metadata,omitempty"`
 	// Spec is all the inputs used to execute the build.
 	Spec BuildSpec `json:"spec"`
 
@@ -128,40 +128,40 @@ type CommonSpec struct {
 	// ServiceAccount is the name of the ServiceAccount to use to run the assembly
 	// created by this build.
 	// The assembly will be allowed to use secrets referenced by the ServiceAccount.
-	ServiceAccount string `json:"service_account"`
+	ServiceAccount string `json:"service_account,omitempty"`
 
 	// Source describes the SCM in use.
-	Source BuildSource `json:"source"`
+	Source BuildSource `json:"source,omitempty"`
 
 	// Revision is the information from the source for a specific repo
 	// snapshot.
 	// This is optional.
-	Revision *SourceRevision `json:"revision"`
+	Revision *SourceRevision `json:"revision,omitempty"`
 
 	// Strategy defines how to perform a build.
-	Strategy BuildStrategy `json:"strategy"`
+	Strategy BuildStrategy `json:"strategy,omitempty"`
 
 	// Output describes the Docker image the Strategy should produce.
-	Output BuildOutput `json:"output"`
+	Output BuildOutput `json:"output,omitempty"`
 
 	// Resources computes resource requirements to execute the build.
-	Resources corev1.ResourceRequirements `json:"resources"`
+	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
 
 	// PostCommit is a build hook executed after the build output image is
 	// committed, before it is pushed to a registry.
-	PostCommit BuildPostCommitSpec `json:"post_commit"`
+	PostCommit BuildPostCommitSpec `json:"post_commit,omitempty"`
 
 	// CompletionDeadlineSeconds is an optional duration in seconds, counted from
 	// the time when a build assembly gets scheduled in the system, that the build may
 	// be active on a node before the system actively tries to terminate the
 	// build; value must be positive integer.
-	CompletionDeadlineSeconds *int64 `json:"completion_deadline_seconds"`
+	CompletionDeadlineSeconds *int64 `json:"completion_deadline_seconds,omitempty"`
 
 	// NodeSelector is a selector which must be true for the build assembly to fit on a node
 	// If nil, it can be overridden by default build nodeselector values for the cluster.
 	// If set to an empty map or a map with any values, default build nodeselector values
 	// are ignored.
-	NodeSelector map[string]string `json:"node_selector"`
+	NodeSelector map[string]string `json:"node_selector,omitempty"`
 }
 
 const (
@@ -187,11 +187,11 @@ type BuildTriggerCause struct {
 
 	// genericWebHook represents data for a generic webhook that fired a
 	// specific build.
-	WebhookCauses []*CommonWebHookCause `json:"webhook_causes"`
+	WebhookCauses []*CommonWebHookCause `json:"webhook_causes,omitempty"`
 
 	// ImageChangeBuild stores information about an imagechange event that
 	// triggered a new build.
-	ImageChangeBuild *ImageChangeCause `json:"image_build_cause"`
+	ImageChangeBuild *ImageChangeCause `json:"image_build_cause,omitempty"`
 }
 
 // GenericWebHookCause holds information about a generic WebHook that
@@ -247,7 +247,7 @@ type ImageChangeCause struct {
 
 	// FromRef contains detailed information about an image that triggered a
 	// build
-	FromRef *corev1.ObjectReference `json:"from"`
+	FromRef *corev1.ObjectReference `json:"from,omitempty"`
 }
 
 type BuildConditionType string
@@ -294,13 +294,13 @@ type BuildStatus struct {
 	// StartTimestamp is a timestamp representing the server time when this Build started
 	// running in a Assembly.
 	// It is represented in RFC3339 form and is in UTC.
-	StartTimestamp metav1.Time `json:"start_timestamp"`
+	StartTimestamp metav1.Time `json:"start_timestamp,omitempty"`
 
 	// CompletionTimestamp is a timestamp representing the server time when this Build was
 	// finished, whether that build failed or succeeded.  It reflects the time at which
 	// the Assembly running the Build terminated.
 	// It is represented in RFC3339 form and is in UTC.
-	CompletionTimestamp metav1.Time `json:"completion_timestamp"`
+	CompletionTimestamp metav1.Time `json:"completion_timestamp,omitempty"`
 
 	// Duration contains time.Duration object describing build time.
 	Duration time.Duration `json:"duration_original"`
@@ -490,7 +490,7 @@ type BuildSource struct {
 	// Source and Docker builds, if binary.asFile is set the build will receive a directory with
 	// a single file. contextDir may be used when an archive is provided. Custom builds will
 	// receive this binary as input on STDIN.
-	Binary *BinaryBuildSource `json:"binary"`
+	Binary *BinaryBuildSource `json:"binary,omitempty"`
 
 	// Dockerfile is the raw contents of a Dockerfile which should be built. When this option is
 	// specified, the FROM may be modified based on your strategy base image and additional ENV
@@ -498,18 +498,18 @@ type BuildSource struct {
 	// of your Dockerfile stanzas. The Dockerfile source type may be used with other options like
 	// git - in those cases the Git repo will have any innate Dockerfile replaced in the context
 	// dir.
-	Dockerfile *string `json:"docker_file"`
+	Dockerfile *string `json:"docker_file,omitempty"`
 
 	// Git contains optional information about git build source
-	Git *GitBuildSource `json:"git"`
+	Git *GitBuildSource `json:"git,omitempty"`
 
 	// Images describes a set of images to be used to provide source for the build
-	Images []ImageSource `json:"images"`
+	Images []ImageSource `json:"images,omitempty"`
 
 	// ContextDir specifies the sub-directory where the source code for the application exists.
 	// This allows to have buildable sources in directory other than root of
 	// repository.
-	ContextDir string `json:"context_dir"`
+	ContextDir string `json:"context_dir,omitempty"`
 
 	// SourceSecret is the name of a Secret that would be used for setting
 	// up the authentication for cloning private repository.
@@ -518,25 +518,25 @@ type BuildSource struct {
 	// the base64 encoded credentials. Supported auth methods are: ssh-privatekey.
 	// TODO: This needs to move under the GitBuildSource struct since it's only
 	// used for git authentication
-	SourceSecret string `json:"source_secret"` // *corev1.LocalObjectReference
+	SourceSecret string `json:"source_secret,omitempty"` // *corev1.LocalObjectReference
 
 	// Secrets represents a list of secrets and their destinations that will
 	// be used only for the build.
-	Secrets []SecretBuildSource `json:"secrets"`
+	Secrets []SecretBuildSource `json:"secrets,omitempty"`
 }
 
 // ImageSource describes an image that is used as source for the build
 type ImageSource struct {
 	// From is a reference to an ImageMark, ImageReferenceImage, or DockerImage to
 	// copy source from.
-	From corev1.ObjectReference `json:"from"`
+	From corev1.ObjectReference `json:"from,omitempty"`
 
 	// Paths is a list of source and destination paths to copy from the image.
-	Paths []ImageSourcePath `json:"paths"`
+	Paths []ImageSourcePath `json:"paths,omitempty"`
 
 	// PullSecret is a reference to a secret to be used to pull the image from a registry
 	// If the image is pulled from the OpenShift registry, this field does not need to be set.
-	PullSecret *string `json:"pull_secret"` // *corev1.LocalObjectReference
+	PullSecret *string `json:"pull_secret,omitempty"` // *corev1.LocalObjectReference
 }
 
 // ImageSourcePath describes a path to be copied from a source image and its destination within the build directory.
@@ -732,31 +732,31 @@ type DockerBuildStrategy struct {
 	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
 	// the resulting image will be used in the FROM line of the Dockerfile for this build.
-	From *corev1.ObjectReference `json:"from"`
+	From *corev1.ObjectReference `json:"from,omitempty"`
 
 	// PullSecret is the name of a Secret that would be used for setting up
 	// the authentication for pulling the Docker images from the private Docker
 	// registries
-	PullSecret *string `json:"pull_secret"`
+	PullSecret *string `json:"pull_secret,omitempty"`
 
 	// NoCache if set to true indicates that the docker build must be executed with the
 	// --no-cache=true flag
-	NoCache bool `json:"no_cache"`
+	NoCache bool `json:"no_cache,omitempty"`
 
 	// Env contains additional environment variables you want to pass into a builder container.
 	// ValueFrom is not supported.
-	Env []corev1.EnvVar `json:"env"`
+	Env []corev1.EnvVar `json:"env,omitempty"`
 
 	// Args contains any build arguments that are to be passed to Docker.  See
 	// https://docs.docker.com/engine/reference/builder/#/arg for more details
-	BuildArgs []corev1.EnvVar `json:"build_args"`
+	BuildArgs []corev1.EnvVar `json:"build_args,omitempty"`
 
 	// ForcePull describes if the builder should pull the images from registry prior to building.
-	ForcePull bool `json:"force_pull"`
+	ForcePull bool `json:"force_pull,omitempty"`
 
 	// DockerfilePath is the path of the Dockerfile that will be used to build the Docker image,
 	// relative to the root of the context (contextDir).
-	DockerfilePath string `json:"docker_filepath"`
+	DockerfilePath string `json:"docker_filepath,omitempty"`
 
 	// ImageOptimizationPolicy describes what optimizations the system can use when building images
 	// to reduce the final size or time spent building the image. The default policy is 'None' which
@@ -765,39 +765,39 @@ type DockerBuildStrategy struct {
 	// image step, and will fail if the Dockerfile cannot provide compatibility with the 'None'
 	// policy. An additional experimental policy 'SkipLayerCacheAndWarn' is the same as
 	// 'SkipLayerCache' but simply warns if compatibility cannot be preserved.
-	ImageOptimizationPolicy *ImageOptimizationPolicy `json:"image_optimization_policy"`
+	ImageOptimizationPolicy *ImageOptimizationPolicy `json:"image_optimization_policy,omitempty"`
 }
 
 // SourceBuildStrategy defines input parameters specific to an Source build.
 type SourceBuildStrategy struct {
 	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
-	From *corev1.ObjectReference `json:"from"`
+	From *corev1.ObjectReference `json:"from,omitempty"`
 
 	// PullSecret is the name of a Secret that would be used for setting up
 	// the authentication for pulling the Docker images from the private Docker
 	// registries
-	PullSecret *string `json:"pull_secret"`
+	PullSecret *string `json:"pull_secret,omitempty"`
 
 	// Env contains additional environment variables you want to pass into a builder container.
 	// ValueFrom is not supported.
-	Env []corev1.EnvVar `json:"env"`
+	Env []corev1.EnvVar `json:"env,omitempty"`
 
 	// Scripts is the location of Source scripts
-	Scripts string `json:"scripts"`
+	Scripts string `json:"scripts,omitempty"`
 
 	// Incremental flag forces the Source build to do incremental builds if true.
-	Incremental *bool `json:"incremetal"`
+	Incremental *bool `json:"incremetal,omitempty"`
 
 	// ForcePull describes if the builder should pull the images from registry prior to building.
-	ForcePull bool `json:"force_pull"`
+	ForcePull bool `json:"force_pull,omitempty"`
 
 	// RuntimeImage is an optional image that is used to run an application
 	// without unneeded dependencies installed. The building of the application
 	// is still done in the builder image but, post build, you can copy the
 	// needed artifacts in the runtime image for use.
 	// This field and the feature it enables are in tech preview.
-	RuntimeImage *corev1.ObjectReference `json:"runtime_image"`
+	RuntimeImage *corev1.ObjectReference `json:"runtime_image,omitempty"`
 
 	// RuntimeArtifacts specifies a list of source/destination pairs that will be
 	// copied from the builder to a runtime image. sourcePath can be a file or
@@ -918,16 +918,16 @@ type BuildOutput struct {
 	// This value will be used to look up a Docker image repository to push to.
 	// In the case of an ImageMark, the ImageMark will be looked for in the namespace of
 	// the build unless Namespace is specified.
-	To *corev1.ObjectReference `json:"to"`
+	To *corev1.ObjectReference `json:"to,omitempty"`
 
 	// PushSecret is the name of a Secret that would be used for setting
 	// up the authentication for executing the Docker push to authentication
 	// enabled Docker Registry (or Docker Hub).
-	PushSecret *string `json:"push_secret"`
+	PushSecret *string `json:"push_secret,omitempty"`
 
 	// ImageLabels define a list of labels that are applied to the resulting image. If there
 	// are multiple labels with the same name then the last one in the list is used.
-	ImageLabels []ImageLabel
+	ImageLabels []ImageLabel `json:"image_labels,omitempty"`
 }
 
 // ImageLabel represents a label applied to the resulting image.

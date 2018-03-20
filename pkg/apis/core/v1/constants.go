@@ -29,12 +29,12 @@ const (
 	RioosMachineJob            = "rioos_sh_machines"
 
 	// Labels used for Loadbalance container
-	RioosLBImageName = "rioos_sh_loadbalancer_imagename"
-	RioosLBImageCategory = "rioos_sh_loadbalancer_imagein"
-	RioosLBContainerCPU = "rioos_sh_loadbalancer_cpu"
+	RioosLBImageName       = "rioos_sh_loadbalancer_imagename"
+	RioosLBImageCategory   = "rioos_sh_loadbalancer_imagein"
+	RioosLBContainerCPU    = "rioos_sh_loadbalancer_cpu"
 	RioosLBContainerMemory = "rioos_sh_loadbalancer_memory"
-	RioosLBContainerDisk = "rioos_sh_loadbalancer_disk"
-	RioosServiceInstanceId  = "rioos_sh_service_instance_id"
+	RioosLBContainerDisk   = "rioos_sh_loadbalancer_disk"
+	RioosServiceInstanceId = "rioos_sh_service_instance_id"
 
 	DefaultAPIVersion = "v1"
 	//AssemblyFailure some standard reasons

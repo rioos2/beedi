@@ -98,7 +98,7 @@ func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfacto
 	memKBytes := bytefmt.BinarySINumber(memBytes, bytefmt.KiB)
 	stgBytes, err := bytefmt.ParseBytes(stg)
 	if err != nil {
-			fmt.Printf("unparsable storage size format : %s", stg)
+		fmt.Printf("unparsable storage size format : %s", stg)
 	}
 	domainName := strings.Replace(service.Name, ".", "-", -1)
 	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)

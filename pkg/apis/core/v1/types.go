@@ -717,7 +717,7 @@ const (
 
 	AssemblyReboot AssemblyPhase = "Rebooting"
 
-	AssemblyForceStop AssemblyPhase = "Forcestop"
+	AssemblyForceStop AssemblyPhase = "ForceStop"
 
 	AssemblyTerminating AssemblyPhase = "Terminating"
 

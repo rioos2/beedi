@@ -113,13 +113,11 @@ func (s *SourceScriptHandler) Get(script string) *api.InstallResult {
 	location := filepath.Join(s.DestinationDir, api.SourceScripts, script)
 	if s.fs.Exists(location) {
 		return &api.InstallResult{Script: script, URL: location}
-	}
-	// TODO: The '.sti/bin' path inside the source code directory is deprecated
-	// and this should (and will) be removed soon.
-	location = filepath.FromSlash(strings.Replace(filepath.ToSlash(location), "s2i/bin", "sti/bin", 1))
-	if s.fs.Exists(location) {
-		glog.Info("DEPRECATED: Use .s2i/bin instead of .sti/bin")
-		return &api.InstallResult{Script: script, URL: location}
+	} else {
+		location := filepath.Join(s.DestinationDir, api.Source, script)
+		if s.fs.Exists(location) {
+			return &api.InstallResult{Script: script, URL: location}
+		}
 	}
 	return nil
 }
@@ -229,6 +227,44 @@ func (m *DefaultScriptSourceManager) InstallRequired(scripts []string, dstDir st
 // InstallOptional downloads and installs a set of scripts into dstDir, the result is a
 // map of scripts with detailed information about each of the scripts install process
 func (m *DefaultScriptSourceManager) InstallOptional(scripts []string, dstDir string) []api.InstallResult {
+	result := []api.InstallResult{}
+	for _, script := range scripts {
+		installed := false
+		failedSources := []string{}
+		for _, e := range m.sources {
+			detected := false
+			h := e.(ScriptHandler)
+			h.SetDestinationDir(dstDir)
+			if r := h.Get(script); r != nil {
+				if err := h.Install(r); err != nil {
+					failedSources = append(failedSources, h.String())
+					glog.Errorf("script %q found by the %s, but failed to install: %v", script, h, err)
+				} else {
+					r.FailedSources = failedSources
+					result = append(result, *r)
+					installed = true
+					detected = true
+					glog.V(4).Infof("Using %q installed from %q", script, r.URL)
+				}
+			}
+			if detected {
+				break
+			}
+		}
+		if !installed {
+			result = append(result, api.InstallResult{
+				FailedSources: failedSources,
+				Script:        script,
+				Error:         fmt.Errorf("script %q not installed", script),
+			})
+		}
+	}
+	return result
+}
+
+// InstallOptional downloads and installs a set of scripts into dstDir, the result is a
+// map of scripts with detailed information about each of the scripts install process
+func (m *DefaultScriptSourceManager) InstallDefautScripts(scripts []string, dstDir string) []api.InstallResult {
 	result := []api.InstallResult{}
 	for _, script := range scripts {
 		installed := false

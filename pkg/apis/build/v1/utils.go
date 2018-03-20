@@ -4,6 +4,7 @@ package v1
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
@@ -14,6 +15,8 @@ const (
 	BuildAssemblySuffix = "build"
 )
 
+var emptyFrom corev1.ObjectReference
+
 // GetBuildAssemblyName returns name of the build assembly.
 func GetBuildAssemblyName(build *Build) string {
 	return apihelpers.GetAssemblyName(build.Name, BuildAssemblySuffix)
@@ -21,11 +24,11 @@ func GetBuildAssemblyName(build *Build) string {
 
 func StrategyType(strategy BuildStrategy) string {
 	switch {
-	case strategy.DockerStrategy != nil:
+	case strategy.IsDockerBuild():
 		return "Docker"
 	case strategy.CustomStrategy != nil:
 		return "Custom"
-	case strategy.SourceStrategy != nil:
+	case strategy.IsSourceBuild():
 		return "Source"
 	case strategy.JenkinsPipelineStrategy != nil:
 		return "JenkinsPipeline"
@@ -35,14 +38,42 @@ func StrategyType(strategy BuildStrategy) string {
 
 func (b *Build) GetBuildStrategyType() BuildStrategyType {
 	switch {
-	case b.Spec.Strategy.DockerStrategy != nil && b.Spec.Strategy.DockerStrategy.From != nil:
+	case b.Spec.Strategy.IsDockerBuild():
 		return DockerBuildStrategyType
 	case b.Spec.Strategy.CustomStrategy != nil:
 		return CustomBuildStrategyType
-	case b.Spec.Strategy.SourceStrategy != nil && b.Spec.Strategy.SourceStrategy.From != nil:
+	case b.Spec.Strategy.IsSourceBuild():
 		return SourceBuildStrategyType
 	}
 	return BuildStrategyType("Unknown")
+}
+
+func (b BuildStrategy) IsSourceBuild() bool {
+	if b.SourceStrategy == nil {
+		return true
+	}
+	return !b.SourceStrategy.IsEmpty()
+}
+
+func (b *BuildStrategy) IsDockerBuild() bool {
+	if b.DockerStrategy == nil {
+		return true
+	}
+	return !b.DockerStrategy.IsEmpty()
+}
+
+func (ds *DockerBuildStrategy) IsEmpty() bool {
+	if ds.From == nil {
+		return true
+	}
+	return *ds.From == emptyFrom
+}
+
+func (ds *SourceBuildStrategy) IsEmpty() bool {
+	if ds.From == nil {
+		return true
+	}
+	return *ds.From == emptyFrom
 }
 
 func SourceType(source BuildSource) string {

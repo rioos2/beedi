@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,6 +101,7 @@ func newS2IBuilder(dockerClient DockerClient, dockerSocket string, buildsClient 
 // Build executes S2I build based on configured builder, S2I builder factory
 // and S2I config validator
 func (s *S2IBuilder) Build() error {
+	glog.V(4).Infof("Source build initializing %s ...", s.build.Name)
 
 	var err error
 	ctx := timing.NewContext(context.Background())
@@ -120,6 +120,7 @@ func (s *S2IBuilder) Build() error {
 	if s.build.Spec.Output.To == nil || len(s.build.Spec.Output.To.Name) == 0 {
 		s.build.Status.OutputDockerImageReference = s.build.Name
 	} else {
+		s.build.Status.OutputDockerImageReference = s.build.Spec.Output.To.Name
 		push = true
 	}
 	pushTag := s.build.Status.OutputDockerImageReference
@@ -128,6 +129,7 @@ func (s *S2IBuilder) Build() error {
 	if err != nil {
 		return fmt.Errorf("error reading git source info: %v", err)
 	}
+
 	var s2iSourceInfo *s2igit.SourceInfo
 	if sourceInfo != nil {
 		s2iSourceInfo = toS2ISourceInfo(sourceInfo)
@@ -147,6 +149,7 @@ func (s *S2IBuilder) Build() error {
 	if err != nil {
 		return err
 	}
+
 	if scriptDownloadProxyConfig != nil {
 		glog.V(0).Infof("Using HTTP proxy %v and HTTPS proxy %v for script download",
 			buildutil.SafeForLoggingURL(scriptDownloadProxyConfig.HTTPProxy),
@@ -159,7 +162,17 @@ func (s *S2IBuilder) Build() error {
 		incremental = *s.build.Spec.Strategy.SourceStrategy.Incremental
 	}
 
-	srcDir := buildutil.InputContentPath
+	var gitURL *s2igit.URL
+	if s.build.Spec.Source.Git != nil {
+		gitURL, err = s2igit.Parse(s.build.Spec.Source.Git.URI)
+		if err != nil {
+			glog.V(4).Infof("Source build source wrong url %v ...: %v", gitURL, err)
+			return err
+		}
+	} else {
+		return fmt.Errorf("Source build can not process with source public git url")
+	}
+
 	contextDir := ""
 	if len(s.build.Spec.Source.ContextDir) != 0 {
 		contextDir = filepath.Clean(s.build.Spec.Source.ContextDir)
@@ -175,8 +188,8 @@ func (s *S2IBuilder) Build() error {
 
 	config := &s2iapi.Config{
 		// Save some processing time by not cleaning up (the container will go away anyway)
-		PreserveWorkingDir: true,
-		WorkingDir:         "/tmp",
+		PreserveWorkingDir: false,
+		WorkingDir:         filepath.Join(buildapiv1.BuildTemproryDir, s.build.Name),
 		DockerConfig:       &s2iapi.DockerConfig{Endpoint: s.dockerSocket},
 		DockerCfgPath:      os.Getenv(dockercfg.PullAuthType),
 		LabelNamespace:     builderutil.DefaultDockerLabelNamespace,
@@ -191,7 +204,7 @@ func (s *S2IBuilder) Build() error {
 		Labels:            s2iBuildLabels(s.build, sourceInfo),
 		DockerNetworkMode: s2iapi.DockerNetworkMode(networkMode),
 
-		Source:     &s2igit.URL{URL: url.URL{Path: srcDir}, Type: s2igit.URLTypeLocal},
+		Source:     gitURL,
 		ContextDir: contextDir,
 		SourceInfo: s2iSourceInfo,
 		ForceCopy:  true,
@@ -230,6 +243,7 @@ func (s *S2IBuilder) Build() error {
 			return err
 		}
 	}
+
 	dropCaps := os.Getenv(builderutil.DropCapabilities)
 	glog.V(4).Infof("The value of %s is [%s]", builderutil.DropCapabilities, dropCaps)
 	if len(dropCaps) > 0 {
@@ -256,6 +270,7 @@ func (s *S2IBuilder) Build() error {
 	if err != nil {
 		return err
 	}
+
 	if glog.Is(4) {
 		redactedConfig := SafeForLoggingS2IConfig(config)
 		glog.V(4).Infof("Creating a new S2I builder with config: %#v\n", describe.Config(client, redactedConfig))
@@ -314,6 +329,8 @@ func (s *S2IBuilder) Build() error {
 	}
 
 	if push {
+		glog.V(0).Infof("\nPushing image %s ...", pushTag)
+
 		// Get the Docker push authentication
 		pushAuthConfig, authPresent := dockercfg.NewHelper().GetDockerAuth(
 			pushTag,
@@ -324,12 +341,11 @@ func (s *S2IBuilder) Build() error {
 		} else {
 			glog.V(3).Infof("No push secret provided")
 		}
-		glog.V(0).Infof("\nPushing image %s ...", pushTag)
+
 		startTime = metav1.Now()
 		digest, err := pushImage(s.dockerClient, pushTag, pushAuthConfig)
 
 		timing.RecordNewStep(ctx, buildapiv1.StagePushImage, buildapiv1.StepPushImage, startTime, metav1.Now())
-
 		if err != nil {
 			s.build.Status.Phase = buildapiv1.BuildPhaseFailed
 			s.build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
@@ -346,6 +362,7 @@ func (s *S2IBuilder) Build() error {
 		}
 		glog.V(0).Infof("Push successful")
 	}
+
 	return nil
 }
 

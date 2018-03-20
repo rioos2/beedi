@@ -105,7 +105,7 @@ type ObjectMeta struct {
 	// Cannot be updated.
 	// More info: http://rioos.sh/docs/user-guide/namespaces
 	// +optional
-	Namespace string `json:"origin"`
+	Namespace string `json:"origin,omitempty"`
 
 	Account string `json:"account"`
 
@@ -181,20 +181,20 @@ type ObjectMeta struct {
 	// May only be shortened.
 	// Read-only.
 	// +optional
-	DeletionGracePeriodSeconds *int64 `json:"deletion_grace_period_seconds"`
+	DeletionGracePeriodSeconds *int64 `json:"deletion_grace_period_seconds,omitempty"`
 	// Map of string keys and values that can be used to organize and categorize
 	// (scope and select) objects. May match selectors of replication controllers
 	// and services.
 	// More info: http://rioos.sh/docs/user-guide/labels
 	// +optional
-	Labels map[string]string `json:"labels"`
+	Labels map[string]string `json:"labels,omitempty"`
 
 	// Annotations is an unstructured key value map stored with a resource that may be
 	// set by external tools to store and retrieve arbitrary metadata. They are not
 	// queryable and should be preserved when modifying objects.
 	// More info: http://rioos.sh/docs/user-guide/annotations
 	// +optional
-	Annotations map[string]string `json:"annotations"`
+	Annotations map[string]string `json:"annotations,omitempty"`
 
 	// List of objects depended by this object. If ALL objects in the list have
 	// been deleted, this object will be garbage collected. If this object is managed by a controller,
@@ -203,7 +203,7 @@ type ObjectMeta struct {
 	// +optional
 	// +patchMergeKey=uid
 	// +patchStrategy=merge
-	OwnerReferences []OwnerReference `json:"owner_references"`
+	OwnerReferences []OwnerReference `json:"owner_references,omitempty"`
 
 	// An initializer is a controller which enforces some system invariant at object creation time.
 	// This field is a list of initializers that have not yet acted on this object. If nil or empty,
@@ -222,7 +222,7 @@ type ObjectMeta struct {
 	// in this list can only be removed.
 	// +optional
 	// +patchStrategy=merge
-	Finalizers []string `json:"finalizers"`
+	Finalizers []string `json:"finalizers,omitempty"`
 
 	// The name of the cluster which the object belongs to.
 	// This is used to distinguish resources with same name and namespace in different clusters.
@@ -230,7 +230,7 @@ type ObjectMeta struct {
 	// +optional
 	ClusterName string `json:"cluster_name"`
 
-	CreatedAt string `json:"created_at"`
+	CreatedAt string `json:"created_at,omitempty"`
 }
 
 // Initializers tracks the progress of initialization.
