@@ -299,11 +299,9 @@ func (a *Assembly) ContainerV1() *Container {
 	}
 	ports := []ContainerPort{}
 	for _, port := range a.Ports() {
-		cport, _ := strconv.Atoi(port.ContainerPort)
-		hport := port.HostPort
 		c := ContainerPort{
-			ContainerPort: int32(cport),
-			HostPort:      int32(hport),
+			ContainerPort: port.ContainerPort,
+			HostPort:      port.HostPort,
 			HostIP:        port.HostIP,
 			Protocol:      port.Protocol,
 		}
