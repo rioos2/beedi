@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	// "net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -162,16 +161,18 @@ func (s *S2IBuilder) Build() error {
 	if s.build.Spec.Strategy.SourceStrategy.Incremental != nil {
 		incremental = *s.build.Spec.Strategy.SourceStrategy.Incremental
 	}
-	// var srcDir string
+
 	var gitURL *s2igit.URL
 	if s.build.Spec.Source.Git != nil {
 		gitURL, err = s2igit.Parse(s.build.Spec.Source.Git.URI)
 		if err != nil {
 			glog.V(4).Infof("Source build source wrong url %v ...: %v", gitURL, err)
+			return err
 		}
-		// srcDir = s.build.Spec.Source.Git.URI
+	} else {
+		return fmt.Errorf("Source build can not process with source public git url")
 	}
-	// srcDir := buildutil.InputContentPath
+
 	contextDir := ""
 	if len(s.build.Spec.Source.ContextDir) != 0 {
 		contextDir = filepath.Clean(s.build.Spec.Source.ContextDir)
@@ -203,7 +204,7 @@ func (s *S2IBuilder) Build() error {
 		Labels:            s2iBuildLabels(s.build, sourceInfo),
 		DockerNetworkMode: s2iapi.DockerNetworkMode(networkMode),
 
-		Source:     gitURL, // &s2igit.URL{URL: url.URL{Path: srcDir}, Type: s2igit.URLTypeLocal},
+		Source:     gitURL,
 		ContextDir: contextDir,
 		SourceInfo: s2iSourceInfo,
 		ForceCopy:  true,
