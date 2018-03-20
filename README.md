@@ -32,7 +32,7 @@ Read the design documentation for information about the certificate keys.
 A controller manager that interfaces with the api-server
 
 ```
-./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --rio-api-content-type=application/json --service-account-private-key-file=/home/rajesh/code/conf/config/service-account.key --use-service-account-credentials --rioconfig=/home/rajesh/code/conf/config/nodelet.rioconfig -v=4
+./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --rio-api-content-type=application/json --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/nodelet.rioconfig -v=4
 ```
 
 **scheduler**
@@ -40,7 +40,7 @@ A controller manager that interfaces with the api-server
 A scheduler that schedule the request in the node.
 
 ```
-_outputs/rioos-scheduler --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --leader-elect=false --service-account-private-key-file=/home/rajesh/code/conf/config/service-account.key --use-service-account-credentials --rioconfig=/home/rajesh/code/conf/config/scheduler.rioconfig -v=4
+_outputs/rioos-scheduler --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --leader-elect=false --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/scheduler.rioconfig -v=4
 
 ```
 
@@ -49,7 +49,7 @@ _outputs/rioos-scheduler --api-server=https://localhost:7443 --watch-server=http
 The run in each of the nodes
 
 ```
-./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --rio-api-content-type=application/json --service-account-private-key-file=/home/rajesh/code/conf/config/service-account.key --use-service-account-credentials --rioconfig=/home/rajesh/code/conf/config/nodelet.rioconfig -v=4
+./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --rio-api-content-type=application/json --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/nodelet.rioconfig -v=4
 
 ```
 
@@ -58,7 +58,7 @@ The run in each of the nodes
 The run in storage server
 
 ```
-./_outputs/rioos-storlet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --service-account-private-key-file=/home/rajesh/code/conf/config/service-account.key --use-service-account-credentials --rioconfig=/home/rajesh/code/conf/config/storelet.rioconfig -v=4
+./_outputs/rioos-storlet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/storelet.rioconfig -v=4
 
 ```
 
