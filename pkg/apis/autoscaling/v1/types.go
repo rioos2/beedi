@@ -309,8 +309,6 @@ type HorizontalScaler struct {
 
 	Id string `json:"id,omitempty"`
 
-	Name string `json:"name,omitempty"`
-
 	ScaleType string `json:"scale_type,omitempty"`
 
 	State string `json:"state,omitempty"`
@@ -429,12 +427,12 @@ type ScalingMetricList struct {
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty"`
 	// Metrics []Metrics `json:"metrics"`
-	Items []Item `json:"items"`
+	Items []ScalingMetric `json:"items"`
 }
 
 type AssemblyMetricsInfo map[string]int64
 
 // func (a *AssemblyMetricsInfo) GetObjectKind() schema.ObjectKind { return AssemblyMetricsInfo }
-type Item struct {
+type ScalingMetric struct {
 	Metrics map[string]string `json:"metrics"`
 }

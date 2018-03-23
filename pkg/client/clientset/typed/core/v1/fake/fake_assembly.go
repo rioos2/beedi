@@ -72,72 +72,23 @@ func (c *FakeAssemblys) Get(name string, options meta_v1.GetOptions) (result *v1
 }
 
 func (c *FakeAssemblys) List(opts meta_v1.ListOptions) (result *v1.AssemblyList, err error) {
-	// obj, err := c.Fake.
-	// 	Invokes(testing.NewRootListAction(assemblysResource, assemblysKind, opts), &v1.AssemblyList{})
-	// if obj == nil {
-	// 	return nil, err
-	// }
-	//
-	// label, _, _ := testing.ExtractFromListOptions(opts)
-	// if label == nil {
-	// 	label = labels.Everything()
-	// }
-	// list := &v1.AssemblyList{}
-	// for _, item := range obj.(*v1.AssemblyList).Items {
-	// 	if label.Matches(labels.Set(item.Labels)) {
-	// 		list.Items = append(list.Items, item)
-	// 	}
-	// }
-
-	list := &v1.AssemblyList{
-		Items: []v1.Assembly{
-			{
-				ObjectMeta: meta_v1.ObjectMeta{
-					OwnerReferences: []meta_v1.OwnerReference{
-						{
-							Kind: "AssemblyFactory",
-							UID:  "12345",
-						},
-					},
-				},
-				Id: "assembly001",
-				Status: &v1.AssemblyStatus{
-					Phase: v1.AssemblyRunning,
-				},
-				Spec: &v1.AssemblySpec{},
-			},
-			{
-				ObjectMeta: meta_v1.ObjectMeta{
-					OwnerReferences: []meta_v1.OwnerReference{
-						{
-							Kind: "AssemblyFactory",
-							UID:  "12345",
-						},
-					},
-				},
-				Id: "assembly002",
-				Status: &v1.AssemblyStatus{
-					Phase: v1.AssemblyRunning,
-				},
-				Spec: &v1.AssemblySpec{},
-			},
-			{
-				ObjectMeta: meta_v1.ObjectMeta{
-					OwnerReferences: []meta_v1.OwnerReference{
-						{
-							Kind: "AssemblyFactory",
-							UID:  "12345",
-						},
-					},
-				},
-				Id: "assembly003",
-				Status: &v1.AssemblyStatus{
-					Phase: v1.AssemblyRunning,
-				},
-				Spec: &v1.AssemblySpec{},
-			},
-		},
+	obj, err := c.Fake.
+		Invokes(testing.NewRootListAction(assemblysResource, assemblysKind, opts), &v1.AssemblyList{})
+	if obj == nil {
+		return nil, err
 	}
+
+	label, _, _ := testing.ExtractFromListOptions(opts)
+	if label == nil {
+		label = labels.Everything()
+	}
+	list := &v1.AssemblyList{}
+	for _, item := range obj.(*v1.AssemblyList).Items {
+		if label.Matches(labels.Set(item.Labels)) {
+			list.Items = append(list.Items, item)
+		}
+	}
+
 	return list, nil
 }
 

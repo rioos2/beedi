@@ -201,7 +201,6 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 			// setCondition(hs, autoscalingv2.ScalingActive, v1.ConditionFalse, "InvalidMetricSourceType", "the HPA was unable to compute the replica count: %s", errMsg)
 			return 0, "", nil, time.Time{}, fmt.Errorf(errMsg)
 		}
-
 		//TODO decide scale up or down by using relicas count
 		if replicas == 0 || replicaCountProposal > replicas {
 			timestamp = timestampProposal
@@ -279,7 +278,6 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	fmt.Printf(rescaleReason)
 
 	rescale := true
-
 	if currentReplicas > hs.Spec.MaxReplicas {
 		rescaleReason = "Current number of replicas above MaxReplicas"
 		desiredReplicas = hs.Spec.MaxReplicas
@@ -340,6 +338,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	}
 	if rescale {
 		// hs.Status.CurrentReplicas = desiredReplicas
+		a.setStatus(hs, currentReplicas, desiredReplicas, rescale)
 		_, err = a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
 		if err != nil {
 			a.eventRecorder.Eventf(hs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
