@@ -3,13 +3,13 @@
 package v1
 
 import (
-	// "fmt"
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	//	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -27,7 +27,7 @@ type HorizontalScalerInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error)
-	ScaleGet(name string) (*v2.HorizontalScaler, error)
+	ScaleGet(name string) (*corev1.AssemblyFactory, error)
 	List(opts v1.ListOptions) (*v2.HorizontalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error)
@@ -122,8 +122,8 @@ func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.
 	return
 }
 
-func (c *horizontalScalers) ScaleGet(id string) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
+	result = &corev1.AssemblyFactory{}
 	err = c.client.Get().
 		Resource("horizontalscaling").
 		SubResource("scale").

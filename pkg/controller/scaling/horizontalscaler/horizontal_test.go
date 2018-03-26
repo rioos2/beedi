@@ -3,34 +3,30 @@
 package horizontalscaler
 
 import (
-	"encoding/json"
+	// "encoding/json"
 	"fmt"
-	// "math"
 	"sync"
 	"testing"
-	"time"
-
-	"gitlab.com/rioos/beedi/pkg/api"
+ "strconv"
+ "time"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
+	// "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	metricsfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/fake"
-	cmfake "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics/fake"
 	//
-	cmapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
-	metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	//
 	"github.com/stretchr/testify/assert"
 	//
@@ -48,9 +44,9 @@ var statusOk = []autoscalingv1.HorizontalScalerCondition{
 func statusOkWithOverrides(overrides ...autoscalingv1.HorizontalScalerCondition) []autoscalingv1.HorizontalScalerCondition {
 	resv2 := make([]autoscalingv1.HorizontalScalerCondition, len(statusOk))
 	copy(resv2, statusOk)
-	for _, override := range overrides {
-		// resv2 = setConditionInList(resv2, override.Type, override.Status, override.Reason, override.Message)
-	}
+	// for _, override := range overrides {
+	// 	// resv2 = setConditionInList(resv2, override.Type, override.Status, override.Reason, override.Message)
+	// }
 
 	// copy to a v1 slice
 	resv1 := make([]autoscalingv1.HorizontalScalerCondition, len(resv2))
@@ -84,7 +80,7 @@ type testCase struct {
 	CPUTarget                 int32
 	CPUCurrent                int32
 	verifyCPUCurrent          bool
-	reportedLevels            []uint64
+	reportedLevels            map[string]string
 	reportedCPURequests       []resource.Quantity
 	reportedAssemblyReadiness []v1.ConditionStatus
 	scaleUpdated              bool
@@ -101,12 +97,12 @@ type testCase struct {
 	resource *fakeResource
 
 	// Last scale time
-	lastScaleTime *metav1.Time
+	lastScaleTime string
 
 	// override the test clients
 	testClient        *fake.Clientset
-	testMetricsClient *metricsfake.Clientset
-	testCMClient      *cmfake.FakeCustomMetricsClient
+	// testMetricsClient *metricsfake.Clientset
+	// testCMClient      *cmfake.FakeCustomMetricsClient
 }
 
 // Needs to be called under a lock.
@@ -116,7 +112,8 @@ func (tc *testCase) computeCPUCurrent() {
 	}
 	reported := 0
 	for _, r := range tc.reportedLevels {
-		reported += int(r)
+		rep, _ := strconv.Atoi(r)
+		reported += rep
 	}
 	requested := 0
 	for _, req := range tc.reportedCPURequests {
@@ -130,19 +127,19 @@ func init() {
 	scaleUpLimitFactor = 8
 }
 
-func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfake.Clientset, *cmfake.FakeCustomMetricsClient) {
+func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metricsfake.Clientset, */  /**cmfake.FakeCustomMetricsClient*/) {
 	namespace := "test-namespace"
 	hpaName := "test-hpa"
 	assemblyNamePrefix := "test-assembly"
 	// TODO: also test with TargetSelector
-	selector := map[string]string{"name": assemblyNamePrefix}
+	// selector := map[string]string{"name": assemblyNamePrefix}
 
 	tc.Lock()
 
 	tc.scaleUpdated = false
 	tc.statusUpdated = false
 	tc.eventCreated = false
-	tc.processed = make(chan string, 100)
+	tc.processed = make(chan string, 1)
 	if tc.CPUCurrent == 0 {
 		tc.computeCPUCurrent()
 	}
@@ -159,145 +156,26 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 	tc.Unlock()
 
 	fakeClient := &fake.Clientset{}
-	fakeClient.AddReactor("list", "horizontalscalers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		obj := &autoscalingv1.HorizontalScalingList{
-			Items: []autoscalingv1.HorizontalScaler{
-				{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      hpaName,
-						Namespace: namespace,
-						SelfLink:  "experimental/v1/namespaces/" + namespace + "/horizontalscalers/" + hpaName,
-					},
-					Spec: autoscalingv1.HorizontalScalerSpec{
-						ScaleTargetRef: tc.resource.name,
-						MinReplicas:    &tc.minReplicas,
-						MaxReplicas:    tc.maxReplicas,
-					},
-					Status: autoscalingv1.HorizontalScalerStatus{
-						CurrentReplicas: tc.initialReplicas,
-						DesiredReplicas: tc.initialReplicas,
-						LastScaleTime:   tc.lastScaleTime,
-					},
-				},
-			},
-		}
-
-		if tc.CPUTarget > 0 {
-			obj.Items[0].Spec.Metrics = []autoscalingv1.MetricSpec{
-				{
-					Type: autoscalingv1.ResourceMetricSourceType,
-					Resource: &autoscalingv1.ResourceMetricSource{
-						Name: v1.ResourceCPU,
-						TargetAverageUtilization: tc.CPUTarget,
-					},
-				},
-			}
-		}
-		if len(tc.metricsTarget) > 0 {
-			obj.Items[0].Spec.Metrics = append(obj.Items[0].Spec.Metrics, tc.metricsTarget...)
-		}
-
-		if len(obj.Items[0].Spec.Metrics) == 0 {
-			// manually add in the defaulting logic
-			obj.Items[0].Spec.Metrics = []autoscalingv1.MetricSpec{
-				{
-					Type: autoscalingv1.ResourceMetricSourceType,
-					Resource: &autoscalingv1.ResourceMetricSource{
-						Name: v1.ResourceCPU,
-					},
-				},
-			}
-		}
-
-		// and... convert to autoscaling v1 to return the right type
-		// objv1, err := UnsafeConvertToVersionVia(obj, autoscalingv1.SchemeGroupVersion)
-		// if err != nil {
-		// 	return true, nil, err
-		// }
-
-		return true, nil, nil
-	})
-
-	fakeClient.AddReactor("get", "replicationcontrollers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		obj := &extensions.Scale{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      tc.resource.name,
-				Namespace: namespace,
-			},
-			Spec: extensions.ScaleSpec{
-				Replicas: tc.initialReplicas,
-			},
-			Status: extensions.ScaleStatus{
-				Replicas: tc.initialReplicas,
-				Selector: selector,
-			},
-		}
-		return true, obj, nil
-	})
-
-	fakeClient.AddReactor("get", "deployments", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		obj := &extensions.Scale{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      tc.resource.name,
-				Namespace: namespace,
-			},
-			Spec: extensions.ScaleSpec{
-				Replicas: tc.initialReplicas,
-			},
-			Status: extensions.ScaleStatus{
-				Replicas: tc.initialReplicas,
-				Selector: selector,
-			},
-		}
-		return true, obj, nil
-	})
-
-	fakeClient.AddReactor("get", "replicasets", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		obj := &extensions.Scale{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      tc.resource.name,
-				Namespace: namespace,
-			},
-			Spec: extensions.ScaleSpec{
-				Replicas: tc.initialReplicas,
-			},
-			Status: extensions.ScaleStatus{
-				Replicas: tc.initialReplicas,
-				Selector: selector,
-			},
-		}
-		return true, obj, nil
-	})
-
 	fakeClient.AddReactor("list", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
 		obj := &v1.AssemblyList{}
-		for i := 0; i < len(tc.reportedCPURequests); i++ {
+		i:=0
+		for k,_ := range tc.reportedLevels {
 			assemblyReadiness := v1.ConditionTrue
 			if tc.reportedAssemblyReadiness != nil {
 				assemblyReadiness = tc.reportedAssemblyReadiness[i]
 			}
 			assemblyName := fmt.Sprintf("%s-%d", assemblyNamePrefix, i)
 			assembly := v1.Assembly{
-				Status: v1.AssemblyStatus{
+
+				Id: string(k),
+				Status: &v1.AssemblyStatus{
 					Phase: v1.AssemblyRunning,
 					Conditions: []v1.AssemblyCondition{
 						{
-							Type:   v1.AssemblyReady,
+							ConditionType:   v1.AssemblyReady,
 							Status: assemblyReadiness,
 						},
 					},
@@ -308,58 +186,29 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 					Labels: map[string]string{
 						"name": assemblyNamePrefix,
 					},
-				},
-				Spec: v1.AssemblySpec{
-					Containers: []v1.Container{
+					OwnerReferences: []metav1.OwnerReference{
 						{
-							Resources: v1.ResourceRequirements{
-								Requests: v1.ResourceList{
-									v1.ResourceCPU: tc.reportedCPURequests[i],
-								},
-							},
+							Kind:       "AssemblyFactory",
+							Name:       "testAssembly-fac",
+							UID:        "asf1001",
+							APIVersion: string("v1"),
 						},
+					},
+				},
+				Spec: &v1.AssemblySpec{
+					AssemblyFactory: &v1.AssemblyFactory{
+						Resources: map[string]string{"cpu":"1","storage_type":"hdd","compute_type":"cpu","private_ipv4":"true","storage":"3GiB","memory":"3GiB",},
 					},
 				},
 			}
 			obj.Items = append(obj.Items, assembly)
+			i++
 		}
 		return true, obj, nil
 	})
 
-	fakeClient.AddReactor("update", "replicationcontrollers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
 
-		obj := action.(core.UpdateAction).GetObject().(*extensions.Scale)
-		replicas := action.(core.UpdateAction).GetObject().(*extensions.Scale).Spec.Replicas
-		assert.Equal(t, tc.desiredReplicas, replicas, "the replica count of the RC should be as expected")
-		tc.scaleUpdated = true
-		return true, obj, nil
-	})
-
-	fakeClient.AddReactor("update", "deployments", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		obj := action.(core.UpdateAction).GetObject().(*extensions.Scale)
-		replicas := action.(core.UpdateAction).GetObject().(*extensions.Scale).Spec.Replicas
-		assert.Equal(t, tc.desiredReplicas, replicas, "the replica count of the deployment should be as expected")
-		tc.scaleUpdated = true
-		return true, obj, nil
-	})
-
-	fakeClient.AddReactor("update", "replicasets", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		obj := action.(core.UpdateAction).GetObject().(*extensions.Scale)
-		replicas := action.(core.UpdateAction).GetObject().(*extensions.Scale).Spec.Replicas
-		assert.Equal(t, tc.desiredReplicas, replicas, "the replica count of the replicaset should be as expected")
-		tc.scaleUpdated = true
-		return true, obj, nil
-	})
-
-	fakeClient.AddReactor("update", "horizontalscalers", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	fakeClient.AddReactor("update", "horizontalscaling", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
@@ -367,14 +216,16 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		assert.Equal(t, namespace, obj.Namespace, "the HPA namespace should be as expected")
 		assert.Equal(t, hpaName, obj.Name, "the HPA name should be as expected")
 		assert.Equal(t, tc.desiredReplicas, obj.Status.DesiredReplicas, "the desired replica count reported in the object status should be as expected")
-		if tc.verifyCPUCurrent {
+
+
+		/*if tc.verifyCPUCurrent {
 			assert.NotNil(t, obj.Status.CurrentReplicas, "the reported CPU utilization percentage should be non-nil")
 			assert.Equal(t, tc.CPUCurrent, obj.Status.CurrentReplicas, "the report CPU utilization percentage should be as expected")
-		}
-		var actualConditions []autoscalingv1.HorizontalScalerCondition
-		if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations["rio.io/scaling"]), &actualConditions); err != nil {
-			return true, nil, err
-		}
+		}*/
+		/*var actualConditions []autoscalingv1.HorizontalScalerCondition
+		// if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations["rio.io/scaling"]), &actualConditions); err != nil {
+		// 	return true, nil, err
+		// }
 		// TODO: it's ok not to sort these becaues statusOk
 		// contains all the conditions, so we'll never be appending.
 		// Default to statusOk when missing any specific conditions
@@ -387,152 +238,111 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			actualConditions[i].LastTransitionTime = metav1.Time{}
 		}
 		assert.Equal(t, tc.expectedConditions, actualConditions, "the status conditions should have been as expected")
-		tc.statusUpdated = true
-		// Every time we reconcile HPA object we are updating status.
+		*/tc.statusUpdated = true
+		// // Every time we reconcile HPA object we are updating status.
 		tc.processed <- obj.Name
 		return true, obj, nil
 	})
 
+	fakeClient.AddReactor("get", "horizontalscaling", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		obj := &v1.AssemblyFactory{}
+		actions := fakeClient.Actions()
+		if actions[0].GetSubresource() == "scale" {
+			tc.scaleUpdated = true
+		}
+		return true, obj, nil
+	})
+
+
 	fakeWatch := watch.NewFake()
 	fakeClient.AddWatchReactor("*", core.DefaultWatchReactor(fakeWatch, nil))
 
-	fakeMetricsClient := &metricsfake.Clientset{}
-	fakeMetricsClient.AddReactor("list", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	fakeClient.AddReactor("list", "horizontalscaling", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
-		metrics := &metricsapi.AssemblyMetricsList{}
-		for i, cpu := range tc.reportedLevels {
-			// NB: the list reactor actually does label selector filtering for us,
-			// so we have to make sure our results match the label selector
-			assemblyMetric := metricsapi.AssemblyMetrics{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      fmt.Sprintf("%s-%d", assemblyNamePrefix, i),
-					Namespace: namespace,
-					Labels:    selector,
-				},
-				Timestamp: metav1.Time{Time: time.Now()},
-				Containers: []metricsapi.ContainerMetrics{
-					{
-						Name: "container",
-						Usage: clientv1.ResourceList{
-							clientv1.ResourceCPU: *resource.NewMilliQuantity(
-								int64(cpu),
-								resource.DecimalSI),
-							clientv1.ResourceMemory: *resource.NewQuantity(
-								int64(1024*1024),
-								resource.BinarySI),
-						},
-					},
-				},
-			}
+		metrics := &v2.ScalingMetricList{}
+			assemblyMetric := v2.ScalingMetric{Metrics: tc.reportedLevels}
 			metrics.Items = append(metrics.Items, assemblyMetric)
-		}
 
 		return true, metrics, nil
 	})
 
-	fakeCMClient := &cmfake.FakeCustomMetricsClient{}
-	fakeCMClient.AddReactor("get", "*", func(action core.Action) (handled bool, ret runtime.Object, err error) {
-		tc.Lock()
-		defer tc.Unlock()
-
-		getForAction, wasGetFor := action.(cmfake.GetForAction)
-		if !wasGetFor {
-			return true, nil, fmt.Errorf("expected a get-for action, got %v instead", action)
-		}
-
-		if getForAction.GetName() == "*" {
-			metrics := &cmapi.MetricValueList{}
-
-			// multiple objects
-			assert.Equal(t, "assemblys", getForAction.GetResource().Resource, "the type of object that we requested multiple metrics for should have been assemblys")
-			assert.Equal(t, "qps", getForAction.GetMetricName(), "the metric name requested should have been qps, as specified in the metric spec")
-
-			for i, level := range tc.reportedLevels {
-				assemblyMetric := cmapi.MetricValue{
-					DescribedObject: clientv1.ObjectReference{
-						Kind:      "Assembly",
-						Name:      fmt.Sprintf("%s-%d", assemblyNamePrefix, i),
-						Namespace: namespace,
-					},
-					Timestamp:  metav1.Time{Time: time.Now()},
-					MetricName: "qps",
-					Value:      *resource.NewMilliQuantity(int64(level), resource.DecimalSI),
-				}
-				metrics.Items = append(metrics.Items, assemblyMetric)
-			}
-
-			return true, metrics, nil
-		} else {
-			name := getForAction.GetName()
-			mapper := api.Registry.RESTMapper()
-			metrics := &cmapi.MetricValueList{}
-			var matchedTarget *autoscalingv1.MetricSpec
-			for i, target := range tc.metricsTarget {
-				if target.Type == autoscalingv1.ObjectMetricSourceType {
-					gk := schema.FromAPIVersionAndKind("v1", "Assembly").GroupKind()
-					mapping, err := mapper.RESTMapping(gk)
-					if err != nil {
-						t.Logf("unable to get mapping for %s: %v", gk.String(), err)
-						continue
-					}
-					groupResource := schema.GroupResource{Group: mapping.GroupVersionKind.Group, Resource: mapping.Resource}
-
-					if getForAction.GetResource().Resource == groupResource.String() {
-						matchedTarget = &tc.metricsTarget[i]
-					}
-				}
-			}
-			assert.NotNil(t, matchedTarget, "this request should have matched one of the metric specs")
-			assert.Equal(t, "qps", getForAction.GetMetricName(), "the metric name requested should have been qps, as specified in the metric spec")
-
-			metrics.Items = []cmapi.MetricValue{
-				{
-					DescribedObject: clientv1.ObjectReference{
-						Kind:       "Assembly",
-						APIVersion: "v1",
-						Name:       name,
-					},
-					Timestamp:  metav1.Time{Time: time.Now()},
-					MetricName: "qps",
-					Value:      *resource.NewMilliQuantity(int64(tc.reportedLevels[0]), resource.DecimalSI),
-				},
-			}
-
-			return true, metrics, nil
-		}
-	})
-
-	return fakeClient, fakeMetricsClient, fakeCMClient
+	return fakeClient
 }
 
 func (tc *testCase) verifyResults(t *testing.T) {
 	tc.Lock()
 	defer tc.Unlock()
-
 	assert.Equal(t, tc.initialReplicas != tc.desiredReplicas, tc.scaleUpdated, "the scale should only be updated if we expected a change in replicas")
-	assert.True(t, tc.statusUpdated, "the status should have been updated")
+	// assert.True(t, tc.statusUpdated, "the status should have been updated")
 	if tc.verifyEvents {
 		assert.Equal(t, tc.initialReplicas != tc.desiredReplicas, tc.eventCreated, "an event should have been created only if we expected a change in replicas")
+	}
+	t.Fatal("verify events")
+}
+func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.HorizontalScalingList){
+	namespace := "test-namespace"
+	hpaName := "test-hpa"
+	return &autoscalingv1.HorizontalScalingList{
+		Items: []autoscalingv1.HorizontalScaler{
+			{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      hpaName,
+					Namespace: namespace,
+					SelfLink:  "experimental/v1/namespaces/" + namespace + "/horizontalscalers/" + hpaName,
+					OwnerReferences: []metav1.OwnerReference{
+						{
+							Kind:       "AssemblyFactory",
+							Name:       "testAssembly-fac",
+							UID:        "asf1001",
+							APIVersion: string("v1"),
+						},
+					},
+				},
+					TypeMeta: metav1.TypeMeta{
+						APIVersion: "v1",
+						Kind: "HorizontalScaling",
+					},
+				Id: string("hs1234"),
+				Spec: autoscalingv1.HorizontalScalerSpec{
+					ScaleTargetRef: tc.resource.name,
+					MinReplicas:    &tc.minReplicas,
+					MaxReplicas:    tc.maxReplicas,
+					Metrics: []autoscalingv1.MetricSpec{
+						{
+							Type:   "Resource",
+							Object: &autoscalingv1.ObjectMetricSource{},
+							Resource: &autoscalingv1.ResourceMetricSource{
+								Name:           "cpu",
+								MinTargetValue: "40",
+								MaxTargetValue: "80",
+								MetricTimeSpec: autoscalingv1.MetricTimeSpec{
+									ScaleUpBy:         "5",
+									ScaleDownBy:       "5",
+								},
+							},
+						},
+				},
+			},
+				Status: autoscalingv1.HorizontalScalerStatus{
+					CurrentReplicas: tc.initialReplicas,
+					DesiredReplicas: tc.initialReplicas,
+					LastScaleTime:   tc.lastScaleTime,
+				},
+			},
+	},
 	}
 }
 
 func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, informers.SharedInformerFactory) {
-	testClient, testMetricsClient, testCMClient := tc.prepareTestClient(t)
+	testClient := tc.prepareTestClient(t)
+
 	if tc.testClient != nil {
 		testClient = tc.testClient
+	}else if testClient!= nil{
+		tc.testClient =testClient
 	}
-	if tc.testMetricsClient != nil {
-		testMetricsClient = tc.testMetricsClient
-	}
-	if tc.testCMClient != nil {
-		testCMClient = tc.testCMClient
-	}
-	metricsClient := metrics.NewRESTMetricsClient(
-		testMetricsClient.MetricsV1alpha1(),
-		testCMClient,
-	)
 
 	eventClient := &clientfake.Clientset{}
 	eventClient.AddReactor("create", "events", func(action core.Action) (handled bool, ret runtime.Object, err error) {
@@ -541,6 +351,7 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 
 		obj := action.(core.CreateAction).GetObject().(*clientv1.Event)
 		if tc.verifyEvents {
+			lev, _ := strconv.ParseInt(tc.reportedLevels["asm11"], 10, 64)
 			switch obj.Reason {
 			case "SuccessfulRescale":
 				assert.Equal(t, fmt.Sprintf("New size: %d; reason: cpu resource utilization (percentage of request) above target", tc.desiredReplicas), obj.Message)
@@ -548,7 +359,7 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 				assert.Equal(t, fmt.Sprintf(
 					"Computed the desired num of replicas: %d (avgCPUutil: %d, current replicas: %d)",
 					tc.desiredReplicas,
-					(int64(tc.reportedLevels[0])*100)/tc.reportedCPURequests[0].MilliValue(), tc.initialReplicas), obj.Message)
+					(lev*100)/tc.reportedCPURequests[0].MilliValue(), tc.initialReplicas), obj.Message)
 			default:
 				assert.False(t, true, fmt.Sprintf("Unexpected event: %s / %s", obj.Reason, obj.Message))
 			}
@@ -557,18 +368,11 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 		return true, obj, nil
 	})
 
-	replicaCalc := &ReplicaCalculator{
-		metricsClient:   metricsClient,
-		assemblysGetter: testClient.Core(),
-	}
-
 	informerFactory := informers.NewSharedInformerFactory(testClient, controller.NoResyncPeriodFunc())
-	defaultUpscaleForbiddenWindow := 3 * time.Minute
-	defaultDownscaleForbiddenWindow := 5 * time.Minute
 
 	hpaController := NewHorizontalScalerController(
-		testClient.Core().Events(""),
-		testClient.Extensions().Autoscalingv1(),
+		testClient.Core(),
+		testClient.Autoscalingv1(),
 		informerFactory.Autoscaling().V1().HorizontalScalers(),
 		controller.NoResyncPeriodFunc(),
 		testClient,
@@ -581,8 +385,12 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 func (tc *testCase) runTestWithController(t *testing.T, hpaController *HorizontalScalerController, informerFactory informers.SharedInformerFactory) {
 	stop := make(chan struct{})
 	defer close(stop)
-	informerFactory.Start(stop)
-	go hpaController.Run(stop)
+
+		metric:= tc.getScaleData(t)
+		err :=hpaController.reconcileAutoscaler(&metric.Items[0])
+
+	/*informerFactory.Start(stop)//
+	go hpaController.Run(stop)//*/
 
 	tc.Lock()
 	if tc.verifyEvents {
@@ -592,8 +400,9 @@ func (tc *testCase) runTestWithController(t *testing.T, hpaController *Horizonta
 	} else {
 		tc.Unlock()
 	}
-	// Wait for HPA to be processed.
+	 // Wait for HPA to be processed.
 	<-tc.processed
+
 	tc.verifyResults(t)
 }
 
@@ -603,14 +412,15 @@ func (tc *testCase) runTest(t *testing.T) {
 }
 
 func TestScaleUp(t *testing.T) {
-	tc := testCase{
+	tc := &testCase{
 		minReplicas:         2,
 		maxReplicas:         6,
 		initialReplicas:     3,
-		desiredReplicas:     5,
+		desiredReplicas:     6,
 		CPUTarget:           30,
 		verifyCPUCurrent:    true,
-		reportedLevels:      []uint64{300, 500, 700},
+		verifyEvents:					true,
+		reportedLevels:      map[string]string{"asm11":"300", "ams12":"500", "asm13":"700",},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 		useMetricsApi:       true,
 	}
