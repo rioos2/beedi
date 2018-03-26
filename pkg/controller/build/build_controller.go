@@ -1,15 +1,17 @@
+// Copyright (c) 2018 Rio Advancement Inc.
+
 package build
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/build/meta"
-	// "gitlab.com/rioos/beedi/pkg/build/apis/build/validation"
+	"gitlab.com/rioos/beedi/rio.io/repository"
 
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
 	v1lister "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -18,7 +20,6 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	buildlister "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
 	imagelister "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
-	// buildgenerator "gitlab.com/rioos/beedi/pkg/build/generator"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/build/common"
@@ -746,11 +747,83 @@ func (bc *BuildController) handleActiveBuild(build *buildapi.Build, assembly *co
 // handleCompletedBuild will only be called on builds that are already in a terminal phase.  It is used to setup the
 // completion timestamp and failure logsnippet as needed.
 func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly *corev1.Assembly) (*buildUpdate, error) {
-
 	update := &buildUpdate{}
 	setBuildCompletionData(build, assembly, update)
-
+	bcId := build.OwnerID("BuildConfig")
+	bcg, err := bc.GetBuildConfig(bcId)
+	if err != nil {
+		glog.V(4).Infof("Failed to get buildconfig %s : %v", build.Name, err)
+		return nil, err
+	}
+	if bcg.IsEnabledWebHook() {
+		if err := bc.TriggerHook(build, bcg); err != nil {
+			glog.V(4).Infof("Failed to create webhook %v", err)
+			return nil, err
+		}
+	}
 	return update, nil
+}
+
+func (bc *BuildController) TriggerHook(build *buildapi.Build, bcg *buildapi.BuildConfig) error {
+	hookType := bcg.GetWebHookType()
+	trigger := bcg.WebHookTrigger(hookType)
+	if trigger == nil {
+		return fmt.Errorf("Unsupported hook type %v  ", hookType)
+	}
+	secret, err := bc.aranClient.CoreV1().Secrets("").Get(trigger.Secret, metav1.GetOptions{})
+	if err != nil {
+		glog.V(4).Infof("Failed to get secret %s for repository type %v", trigger.Secret, err)
+		return err
+	}
+
+	account, err := bc.aranClient.CoreV1().Accounts().Get(build.GetAccount(), metav1.GetOptions{})
+	if err != nil {
+		glog.V(4).Infof("Failed to get account %s for repository type %v  ", build.GetAccount(), err)
+		return err
+	}
+
+	gUrl := bcg.GitURL()
+	u, err := url.Parse(gUrl)
+	if err != nil {
+		glog.V(4).Infof("Failed to create hook with upsupported git url  %v %v", gUrl, err)
+		return err
+	}
+
+	repo := repository.Repo{
+		Type: string(hookType),
+		URL:  fmt.Sprintf("%s://%s", u.Scheme, u.Host),
+		Hook: &repository.Hook{
+			Enabled:     true,
+			Token:       secret.Data[corev1.RepositoryToken],
+			UserName:    secret.Data[corev1.RepositoryUserName],
+			CartonId:    bcg.Id,
+			BoxId:       bcg.OwnerID("AssemblyFactory"),
+			RioAPIToken: account.Token,
+		},
+	}
+
+	repoMgr := repository.Manager(hookType)
+	_, err = repoMgr.CreateHook(repo)
+	if err != nil {
+		glog.V(4).Infof("Failed to create hook %v error ", gUrl)
+		return err
+	}
+	return nil
+}
+func (bc *BuildController) GetBuildConfig(id string) (*buildapi.BuildConfig, error) {
+	return bc.aranClient.BuildV1().BuildConfigs().Get(id)
+}
+
+func (bc *BuildController) UpdateImageReference(imgref *buildapi.ImageReference, mapMarks map[string]string) error {
+	// if imgref.Spec.Tags == nil {
+	// 	imgref.Spec.Tags = make(map[string]buildapi.ImageMark, 0)
+	// }
+
+	imgref.TypeMeta = buildapi.TypeMeta(imgref)
+	imgref.Spec.MapMarks = mapMarks
+
+	_, err := bc.aranClient.BuildV1().ImageReferences("").Update(imgref)
+	return err
 }
 
 // updateBuild is the single place where any update to a build is done in the build controller.

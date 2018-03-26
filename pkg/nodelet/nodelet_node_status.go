@@ -14,14 +14,13 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
-	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/features"
@@ -229,12 +228,6 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	nodeTaints := make([]v1.Taint, 0)
 	if len(kl.nodeletConfiguration.RegisterWithTaints) > 0 {
 		taints := make([]v1.Taint, len(kl.nodeletConfiguration.RegisterWithTaints))
-		/*MEGAM*/
-		/*for i := range kl.nodeletConfiguration.RegisterWithTaints {
-			if err := k8s_api_v1.Convert_api_Taint_To_v1_Taint(&kl.nodeletConfiguration.RegisterWithTaints[i], &taints[i], nil); err != nil {
-				return nil, err
-			}
-		}*/
 		nodeTaints = append(nodeTaints, taints...)
 	}
 	if kl.externalCloudProvider {
@@ -717,10 +710,9 @@ func (kl *Nodelet) setNodeReadyCondition(node *v1.Node) {
 			LastHeartbeatTime: currentTime,
 		}
 	} else {
-		// RioOS TODO: "fix container network runtime issue"
 		newNodeReadyCondition = v1.NodeCondition{
 			Type:              v1.NodeReady,
-			Status:            v1.ConditionTrue,
+			Status:            v1.ConditionFalse,
 			Reason:            "NodeletNotReady",
 			Message:           strings.Join(rs, ","),
 			LastHeartbeatTime: currentTime,

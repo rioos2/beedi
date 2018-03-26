@@ -187,7 +187,7 @@ type BuildTriggerCause struct {
 
 	// genericWebHook represents data for a generic webhook that fired a
 	// specific build.
-	WebhookCauses []*CommonWebHookCause `json:"webhook_causes,omitempty"`
+	WebhookCause *CommonWebHookCause `json:"webhook_causes,omitempty"`
 
 	// ImageChangeBuild stores information about an imagechange event that
 	// triggered a new build.
@@ -1075,23 +1075,10 @@ type BuildTriggerPolicy struct {
 	// Type is the type of build trigger
 	Type BuildTriggerType `json:"trigger_type"`
 
-	WebHookTriggers []*WebHookTrigger `json:"webhooks"`
-
-	// // GitHubWebHook contains the parameters for a GitHub webhook type of trigger
-	// GitHubWebHook *WebHookTrigger
-	//
-	// // GenericWebHook contains the parameters for a Generic webhook type of trigger
-	// GenericWebHook *WebHookTrigger
+	WebHookTrigger *WebHookTrigger `json:"webhook"`
 
 	// ImageChange contains parameters for an ImageChange type of trigger
 	ImageChange *ImageChangeTrigger `json:"image_change"`
-
-	// // GitLabWebHook contains the parameters for a GitLab webhook type of trigger
-	// GitLabWebHook *WebHookTrigger
-	//
-	// // BitbucketWebHook contains the parameters for a Bitbucket webhook type of
-	// // trigger
-	// BitbucketWebHook *WebHookTrigger
 }
 
 // BuildTriggerType refers to a specific BuildTriggerPolicy implementation.
@@ -1105,18 +1092,17 @@ var KnownTriggerTypes = sets.NewString(
 	string(ConfigChangeBuildTriggerType),
 	string(GitLabWebHookBuildTriggerType),
 	string(BitbucketWebHookBuildTriggerType),
+	string(GogsWebHookBuildTriggerType),
 )
 
 const (
 	// GitHubWebHookBuildTriggerType represents a trigger that launches builds on
 	// GitHub webhook invocations
-	GitHubWebHookBuildTriggerType           BuildTriggerType = "GitHub"
-	GitHubWebHookBuildTriggerTypeDeprecated BuildTriggerType = "github"
+	GitHubWebHookBuildTriggerType BuildTriggerType = "GitHub"
 
 	// GenericWebHookBuildTriggerType represents a trigger that launches builds on
 	// generic webhook invocations
-	GenericWebHookBuildTriggerType           BuildTriggerType = "Generic"
-	GenericWebHookBuildTriggerTypeDeprecated BuildTriggerType = "generic"
+	GenericWebHookBuildTriggerType BuildTriggerType = "Generic"
 
 	// GitLabWebHookBuildTriggerType represents a trigger that launches builds on
 	// GitLab webhook invocations
@@ -1128,12 +1114,16 @@ const (
 
 	// ImageChangeBuildTriggerType represents a trigger that launches builds on
 	// availability of a new version of an image
-	ImageChangeBuildTriggerType           BuildTriggerType = "ImageChange"
-	ImageChangeBuildTriggerTypeDeprecated BuildTriggerType = "imageChange"
+	ImageChangeBuildTriggerType BuildTriggerType = "ImageChange"
 
 	// ConfigChangeBuildTriggerType will trigger a build on an initial build config creation
 	// WARNING: In the future the behavior will change to trigger a build on any config change
 	ConfigChangeBuildTriggerType BuildTriggerType = "ConfigChange"
+
+	// GoGits (Gogs)
+	// GogsWebHookBuildTriggerType represents a trigger that launches builds on
+	// Gogs webhook invocations
+	GogsWebHookBuildTriggerType BuildTriggerType = "Gogs"
 )
 
 // BuildList is a collection of Builds.

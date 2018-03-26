@@ -25,10 +25,9 @@ import (
 	fuzz "github.com/google/gofuzz"
 	"github.com/stretchr/testify/assert"
 
-	k8sv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riostats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -54,7 +53,7 @@ var (
 )
 
 func TestBuildSummary(t *testing.T) {
-	node := k8sv1.Node{}
+	node := corev1.Node{}
 	node.Name = "FooNode"
 	nodeConfig := cm.NodeConfig{
 		RuntimeCgroupsName: "/docker-daemon",
@@ -109,14 +108,14 @@ func TestBuildSummary(t *testing.T) {
 		"/nodelet":       summaryTestContainerInfo(seedNodelet, "", "", ""),
 		"/system":        summaryTestContainerInfo(seedMisc, "", "", ""),
 		// Pod0 - Namespace0
-		"/pod0-i":  summaryTestContainerInfo(seedPod0Infra, pName0, namespace0, leaky.AssemblyInfraContainerName),
+		"/pod0-i":  summaryTestContainerInfo(seedPod0Infra, pName0, namespace0, corev1.AssemblyInfraContainerName),
 		"/pod0-c0": summaryTestContainerInfo(seedPod0Container0, pName0, namespace0, cName00),
 		"/pod0-c1": summaryTestContainerInfo(seedPod0Container1, pName0, namespace0, cName01),
 		// Pod1 - Namespace0
-		"/pod1-i":  summaryTestContainerInfo(seedPod1Infra, pName1, namespace0, leaky.AssemblyInfraContainerName),
+		"/pod1-i":  summaryTestContainerInfo(seedPod1Infra, pName1, namespace0, corev1.AssemblyInfraContainerName),
 		"/pod1-c0": summaryTestContainerInfo(seedPod1Container, pName1, namespace0, cName10),
 		// Pod2 - Namespace2
-		"/pod2-i":  summaryTestContainerInfo(seedPod2Infra, pName2, namespace2, leaky.AssemblyInfraContainerName),
+		"/pod2-i":  summaryTestContainerInfo(seedPod2Infra, pName2, namespace2, corev1.AssemblyInfraContainerName),
 		"/pod2-c0": summaryTestContainerInfo(seedPod2Container, pName2, namespace2, cName20),
 	}
 

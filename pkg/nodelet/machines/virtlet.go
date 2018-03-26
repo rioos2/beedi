@@ -10,18 +10,18 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/action"
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
-	// converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 const (
@@ -41,6 +41,7 @@ type VirtletManager struct {
 	contextStoragePath string
 	internalDNS        string
 	volumePluginMgr    vol.VolumePluginMgr
+	eventRecorder      record.EventRecorder
 }
 
 var _ rioruntime.RuntimeMachine = &VirtletManager{}
@@ -53,6 +54,11 @@ func NewMachineVirtletMananger(
 	volumePlugins []vol.VolumePlugin,
 	internalDns string,
 ) (rioruntime.Provisioner, error) {
+
+	eventBroadcaster := record.NewBroadcaster()
+	eventBroadcaster.StartLogging(glog.Infof)
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
+	eventRecorder := eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "assembly-job"})
 
 	server, err := libvirtmanager.NewLibvirt(libvirtUri, poolName, downloadProtocol, hostIP, rawDevices, contextDir, aranClient)
 	if err != nil {
@@ -68,10 +74,11 @@ func NewMachineVirtletMananger(
 	}
 
 	virt := &VirtletManager{
-		aranClient:  aranClient,
-		contextDir:  contextDir,
-		internalDNS: internalDns,
-		runtimes:    map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
+		aranClient:    aranClient,
+		contextDir:    contextDir,
+		internalDNS:   internalDns,
+		runtimes:      map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
+		eventRecorder: eventRecorder,
 	}
 
 	if err := virt.volumePluginMgr.InitPlugins(volumePlugins, virt); err != nil {
@@ -160,6 +167,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 		Volumes:     volumes,
 		AssemblyId:  config.Id,
 		VMsize:      config.PrimaryDiskSize,
+		Recorder:    v.eventRecorder,
 	}
 
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
@@ -221,6 +229,7 @@ func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
 			StoragePool: stgPool,
 			Provisioner: plugin,
 			RemoveImage: volume.Target,
+			Recorder:    v.eventRecorder,
 		}
 
 		glog.V(4).Infof("--- remove volume from storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
@@ -565,13 +574,13 @@ func (v *VirtletManager) Type() string {
 }
 
 func (v *VirtletManager) Version() (rioruntime.Version, error) {
-	return nil, nil
+	return nil, fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) APIVersion() (rioruntime.Version, error) {
-	return nil, nil
+	return nil, fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) Status() (*rioruntime.RuntimeStatus, error) {
-	return nil, nil
+	return nil, fmt.Errorf("not yet implemented")
 }

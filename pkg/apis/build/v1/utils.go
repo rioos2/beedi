@@ -3,11 +3,13 @@
 package v1
 
 import (
+	docker "github.com/fsouza/go-dockerclient"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
+	"reflect"
 )
 
 const (
@@ -16,6 +18,21 @@ const (
 )
 
 var emptyFrom corev1.ObjectReference
+
+func getKind(myvar interface{}) string {
+	if t := reflect.TypeOf(myvar); t.Kind() == reflect.Ptr {
+		return t.Elem().Name()
+	} else {
+		return t.Name()
+	}
+}
+
+func TypeMeta(object interface{}) metav1.TypeMeta {
+	return metav1.TypeMeta{
+		Kind:       getKind(object),
+		APIVersion: "v1",
+	}
+}
 
 // GetBuildAssemblyName returns name of the build assembly.
 func GetBuildAssemblyName(build *Build) string {
@@ -34,6 +51,11 @@ func StrategyType(strategy BuildStrategy) string {
 		return "JenkinsPipeline"
 	}
 	return ""
+}
+
+func (bc *BuildConfig) IsEnabledWebHook() bool {
+
+	return false
 }
 
 func (b *Build) GetBuildStrategyType() BuildStrategyType {
@@ -106,6 +128,55 @@ func LabelValue(name string) string {
 	return name[:validation.DNS1123LabelMaxLength]
 }
 
+func (b *BuildConfig) GetWebHookType() BuildTriggerType {
+	for _, policy := range b.Spec.Triggers {
+		switch {
+		case policy.GitLabWebHook() != nil:
+			return GitLabWebHookBuildTriggerType
+		case policy.GitHubWebHook() != nil:
+			return GitHubWebHookBuildTriggerType
+		case policy.GogsWebHook() != nil:
+			return GogsWebHookBuildTriggerType
+		}
+	}
+	return BuildTriggerType("Unknown")
+}
+
+func (bc *BuildConfig) WebHookTrigger(typ BuildTriggerType) *WebHookTrigger {
+	for _, policy := range bc.Spec.Triggers {
+		trg := policy.webHookTrigger(typ)
+		if trg != nil {
+			return trg
+		}
+	}
+	return nil
+}
+
+func (a *BuildConfig) OwnerID(kind string) string {
+	for _, owner := range a.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == kind {
+			return owner.UID
+		}
+	}
+	return ""
+}
+
+func (a *Build) OwnerID(kind string) string {
+	for _, owner := range a.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == kind {
+			return owner.UID
+		}
+	}
+	return ""
+}
+
+func (bc *BuildConfig) GitURL() string {
+	if bc.Spec.Source.Git != nil {
+		return bc.Spec.Source.Git.URI
+	}
+	return ""
+}
+
 func (t *BuildTriggerPolicy) GenericWebHook() *WebHookTrigger {
 	return t.webHookTrigger(GenericWebHookBuildTriggerType)
 }
@@ -118,15 +189,17 @@ func (t *BuildTriggerPolicy) GitLabWebHook() *WebHookTrigger {
 	return t.webHookTrigger(GitLabWebHookBuildTriggerType)
 }
 
+func (t *BuildTriggerPolicy) GogsWebHook() *WebHookTrigger {
+	return t.webHookTrigger(GogsWebHookBuildTriggerType)
+}
+
 func (t *BuildTriggerPolicy) BitbucketWebHook() *WebHookTrigger {
 	return t.webHookTrigger(BitbucketWebHookBuildTriggerType)
 }
 
 func (t *BuildTriggerPolicy) webHookTrigger(typ BuildTriggerType) *WebHookTrigger {
-	for _, trigger := range t.WebHookTriggers {
-		if trigger != nil && trigger.Type == typ {
-			return trigger
-		}
+	if t.WebHookTrigger != nil && t.WebHookTrigger.Type == typ {
+		return t.WebHookTrigger
 	}
 	return nil
 }
@@ -148,10 +221,8 @@ func (t *BuildTriggerCause) BitbucketWebHookCause() *CommonWebHookCause {
 }
 
 func (t *BuildTriggerCause) webHookCauses(typ BuildTriggerType) *CommonWebHookCause {
-	for _, trigger := range t.WebhookCauses {
-		if trigger != nil && trigger.Type == typ {
-			return trigger
-		}
+	if t.WebhookCause != nil && t.WebhookCause.Type == typ {
+		return t.WebhookCause
 	}
 	return nil
 }
@@ -169,6 +240,37 @@ func (sc *Build) AssemblyFactoryID() string {
 	return ""
 }
 
+func (b *Build) StrategyFrom() *corev1.ObjectReference {
+	switch b.GetBuildStrategyType() {
+	case DockerBuildStrategyType:
+		return b.Spec.Strategy.DockerStrategy.From
+	case CustomBuildStrategyType:
+		return &b.Spec.Strategy.CustomStrategy.From
+	case SourceBuildStrategyType:
+		return b.Spec.Strategy.SourceStrategy.From
+	}
+	return nil
+}
+
+func (b *Build) TagReference() *TagReference {
+	_, tagName := docker.ParseRepositoryTag(b.Spec.Output.To.Name)
+	from := b.StrategyFrom()
+	tg := &TagReference{
+		Name:            tagName,
+		ReferencePolicy: SourceTagReferencePolicy,
+	}
+	if from != nil {
+		tg.From = &corev1.ObjectReference{
+			Name:            from.Name,
+			Kind:            from.Kind,
+			APIVersion:      from.APIVersion,
+			ResourceVersion: from.ResourceVersion,
+			UID:             from.UID,
+		}
+	}
+	return tg
+}
+
 func (b *Build) NewObject() metav1.ObjectMeta {
 	del := int64(2)
 	block := true
@@ -176,7 +278,6 @@ func (b *Build) NewObject() metav1.ObjectMeta {
 		Namespace:   b.Namespace,
 		Account:     b.Account,
 		ClusterName: b.ClusterName,
-		Name:        b.Name,
 		Annotations: map[string]string{"rioos_sh/build": b.Name},
 		Labels:      map[string]string{"rioos_sh/group": "custom_application"},
 		DeletionGracePeriodSeconds: &del,
@@ -188,6 +289,30 @@ func (b *Build) NewObject() metav1.ObjectMeta {
 			Kind:               b.Kind,
 			UID:                b.Id,
 			Name:               b.Name,
+			BlockOwnerDeletion: &block,
+		},
+	})
+	return *obj
+}
+
+func (bc *BuildConfig) NewObject() metav1.ObjectMeta {
+	del := int64(2)
+	block := true
+	obj := &metav1.ObjectMeta{
+		Namespace:   bc.Namespace,
+		Account:     bc.Account,
+		ClusterName: bc.ClusterName,
+		Annotations: map[string]string{"rioos_sh/buildconfig": bc.Name},
+		Labels:      map[string]string{},
+		DeletionGracePeriodSeconds: &del,
+	}
+	obj.Finalizers = []string{}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion:         bc.APIVersion,
+			Kind:               getKind(bc),
+			UID:                bc.Id,
+			Name:               bc.Name,
 			BlockOwnerDeletion: &block,
 		},
 	})
@@ -218,4 +343,16 @@ func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
 			},
 		},
 	}
+}
+
+func (im *ImageMark) TagName() string {
+	if im.Tag != nil {
+		return im.Tag.Name
+	}
+	return ""
+}
+
+func (im *ImageMark) IsTagEmpty() bool {
+	// TODO: deep equal
+	return false
 }

@@ -1497,20 +1497,55 @@ func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 	return val.(time.Time)
 }
 
+func (nl *Nodelet) GetMachineRuntime() (rioruntime.Machines, error) {
+	runtime, err := nl.FindRuntimeByType(rioruntime.MACHINE)
+	if err != nil {
+		return nil, err
+	}
+	if machines, ok := runtime.(rioruntime.Machines); ok {
+		return machines, nil
+	}
+	return nil, fmt.Errorf("could not convert to machine runtime")
+}
+
+func (nl *Nodelet) GetContainerRuntime() (rioruntime.Containers, error) {
+	runtime, err := nl.FindRuntimeByType(rioruntime.CONTAINER)
+	if err != nil {
+		return nil, err
+	}
+	if container, ok := runtime.(rioruntime.Containers); ok {
+		return container, nil
+	}
+	return nil, fmt.Errorf("could not convert to container runtime")
+}
+
+func (nl *Nodelet) FindRuntimeByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
+	if runtime, found := nl.runtimes[virt]; found {
+		return runtime, nil
+	}
+	return nil, fmt.Errorf("Could not find %v virtualization server or not registers ", virt)
+}
+
 // updateRuntimeUp calls the container runtime status callback, initializing
 // the runtime dependent modules when the container runtime first comes up,
 // and returns an error if the status check fails.  If the status check is OK,
 // update the container runtime uptime in the nodelet runtimeState.
 func (kl *Nodelet) updateRuntimeUp() {
-	//s := &rioruntime.RuntimeStatus{}
-	// s, err := kl.runtimes[rioruntime.CONTAINER].Status()
-	// if err != nil {
-	// 	glog.Errorf("Container runtime sanity check failed: %v", err)
-	// 	return
-	// }
+	// TODO: MVIJ: write new network check method for both container/vm using kl.runtimes
+	// kl.runtimeState.setNetworkState(nil)
+	cn, err := kl.GetContainerRuntime()
+	if err != nil {
+		glog.Errorf("Container runtime get failed: %v", err)
+		return
+	}
+	s, err := cn.Status()
+	if err != nil {
+		glog.Errorf("Container runtime sanity check failed: %v", err)
+		return
+	}
 	// rkt uses the legacy, non-CRI integration. Don't check the runtime
 	// conditions for it.
-	/*if kl.nodeletConfiguration.ContainerRuntime != nodetypes.RktContainerRuntime {
+	if kl.nodeletConfiguration.ContainerRuntime != nodetypes.RktContainerRuntime {
 		if s == nil {
 			glog.Errorf("Container runtime status is nil")
 			return
@@ -1536,7 +1571,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 			glog.Errorf("Container runtime not ready: %v", runtimeReady)
 			return
 		}
-	}*/
+	}
 	kl.oneTimeInitializer.Do(kl.initializeRuntimeDependentModules)
 	kl.runtimeState.setRuntimeSync(kl.clock.Now())
 }

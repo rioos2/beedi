@@ -451,44 +451,89 @@ func getStreamingConfig(streamIdleTimeout time.Duration, tlsOp *server.TLSOption
 }
 
 func (c *CEngineManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
-	return "", fmt.Errorf("not yet implemented")
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return "", err
+	}
+
+	return provisioner.PullImage(image, pullSecrets)
 }
 
 // GetImageRef gets the reference (digest or ID) of the image which has already been in
 // the local storage. It returns ("", nil) if the image isn't in the local storage.
 func (c *CEngineManager) GetImageRef(image rioruntime.ImageSpec) (string, error) {
-	return "", fmt.Errorf("not yet implemented")
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return "", err
+	}
+
+	return provisioner.GetImageRef(image)
 }
 
 // Gets all images currently on the machine.
 func (c *CEngineManager) ListImages() ([]rioruntime.Image, error) {
-	return nil, fmt.Errorf("not yet implemented")
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+
+	return provisioner.ListImages()
 }
 
 // Removes the specified image.
 func (c *CEngineManager) RemoveImage(image rioruntime.ImageSpec) error {
-	return fmt.Errorf("not yet implemented")
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return err
+	}
+
+	return provisioner.RemoveImage(image)
 }
 
 // Returns Image statistics.
 func (c *CEngineManager) ImageStats() (*rioruntime.ImageStats, error) {
-	return nil, fmt.Errorf("not yet implemented")
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+
+	return provisioner.ImageStats()
 }
 
 func (c *CEngineManager) Type() string {
-	return ""
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return ""
+	}
+
+	return provisioner.Type()
 }
 
 func (c *CEngineManager) Version() (rioruntime.Version, error) {
-	return nil, nil
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+
+	return provisioner.Version()
 }
 
 func (c *CEngineManager) APIVersion() (rioruntime.Version, error) {
-	return nil, nil
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+
+	return provisioner.APIVersion()
 }
 
 func (c *CEngineManager) Status() (*rioruntime.RuntimeStatus, error) {
-	return nil, nil
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+	status, err := provisioner.Status()
+	return status, err
 }
 
 func (c *CEngineManager) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourcesReady bool, evictNonDeletedAssemblys bool) error {
