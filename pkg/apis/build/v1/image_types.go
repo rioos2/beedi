@@ -1,3 +1,5 @@
+/*
+ */
 package v1
 
 import (
@@ -84,37 +86,25 @@ const (
 
 // Image is an immutable representation of a Docker image and metadata at a point in time.
 type Image struct {
-	metav1.TypeMeta
-	metav1.ObjectMeta
+	metav1.TypeMeta `json:"typemeta"`
+	Name            string `json:"name"`
+
+	Size int64 `json:"size,omitempty"`
+
+	VirtualSize int64 `json:"virtual_size,omitempty"`
 
 	// The string that can be used to pull this image.
-	DockerImageReference string
-	// Metadata about this image
-	DockerImageMetadata DockerImage
-	// This attribute conveys the version of docker metadata the JSON should be stored in, which if empty defaults to "1.0"
-	DockerImageMetadataVersion string
-	// The raw JSON of the manifest
-	DockerImageManifest string
+	DockerImageReference string `json:"docker_image_reference,omitempty"`
 	// DockerImageLayers represents the layers in the image. May not be set if the image does not define that data.
-	DockerImageLayers []ImageLayer
-	// Signatures holds all signatures of the image.
-	Signatures []ImageSignature
-	// DockerImageSignatures provides the signatures as opaque blobs. This is a part of manifest schema v1.
-	DockerImageSignatures [][]byte
-	// DockerImageManifestMediaType specifies the mediaType of manifest. This is a part of manifest schema v2.
-	DockerImageManifestMediaType string
-	// DockerImageConfig is a JSON blob that the runtime uses to set up the container. This is a part of manifest schema v2.
-	DockerImageConfig string
+	DockerImageLayers *ImageLayer `json:"docker_image_layers,omitempty"`
 }
 
 // ImageLayer represents a single layer of the image. Some images may have multiple layers. Some may have none.
 type ImageLayer struct {
-	// Name of the layer as defined by the underlying store.
-	Name string
-	// LayerSize of the layer as defined by the underlying store.
-	LayerSize int64
-	// MediaType of the referenced object.
-	MediaType string
+	// type of the layer as defined by the underlying store.
+	Type string `json:"layer_type,omitempty"`
+	// DockerImage layers.
+	Layers []string `json:"layers,omitempty"`
 }
 
 const (
@@ -235,25 +225,23 @@ type ImageReferenceList struct {
 // when images are tagged in a stream, and an optional reference to a Docker image
 // repository on a registry.
 type ImageReference struct {
-	metav1.TypeMeta
-	metav1.ObjectMeta
+	metav1.TypeMeta   `json:"type_meta"`
+	metav1.ObjectMeta `json:"object_metas"`
 
 	// Spec describes the desired state of this stream
-	Spec ImageReferenceSpec
+	Spec ImageReferenceSpec `json:"spec"`
 	// Status describes the current state of this stream
-	Status ImageReferenceStatus
+	Status ImageReferenceStatus `json:"status"`
 }
 
 // ImageReferenceSpec represents options for ImageReferences.
 type ImageReferenceSpec struct {
 	// lookupPolicy controls how other resources reference images within this namespace.
-	LookupPolicy bool // ImageLookupPolicy
-	// Optional, if specified this stream is backed by a Docker repository on this server
-	// Deprecated: This field is deprecated as of v3.7 and will be removed in a future release.
-	// Specify the source for the tags to be imported in each tag via the spec.tags.from reference instead.
-	DockerImageRepository string
+	LookupPolicy bool `json:"lookup_policy,omitempty"` // ImageLookupPolicy
 	// Tags map arbitrary string values to specific image locators
-	Tags map[string]TagReference
+	MapMarks map[string]string `json:"map_marks,omitempty"`
+
+	Tags map[string]ImageMark `json:"tags,omitempty"`
 }
 
 // ImageLookupPolicy describes how an image stream can be used to override the image references
@@ -271,15 +259,15 @@ type ImageLookupPolicy struct {
 // an ImageMark, ImageReferenceImage, or DockerImage this tag should track.
 type TagReference struct {
 	// Name of the tag
-	Name string
+	Name string `json:"name,omitempty"`
 	// Optional; if specified, annotations that are applied to images retrieved via ImageMarks.
-	Annotations map[string]string
+	Annotations map[string]string `json:"annotations,omitempty"`
 	// Optional; if specified, a reference to another image that this tag should point to. Valid values
 	// are ImageMark, ImageReferenceImage, and DockerImage.
-	From *kapi.ObjectReference
+	From *kapi.ObjectReference `json:"from,omitempty"`
 	// Reference states if the tag will be imported. Default value is false, which means the tag will
 	// be imported.
-	Reference bool
+	Reference bool `json:"reference,omitempty"`
 	// Generation is a counter that tracks mutations to the spec tag (user intent). When a tag reference
 	// is changed the generation is set to match the current stream generation (which is incremented every
 	// time spec is changed). Other processes in the system like the image importer observe that the
@@ -287,18 +275,26 @@ type TagReference struct {
 	// to import the newest remote tag. To trigger a new import, clients may set this value to zero which
 	// will reset the generation to the latest stream generation. Legacy clients will send this value as
 	// nil which will be merged with the current tag generation.
-	Generation *int64
+	Generation *int64 `json:"generation,omitempty"`
 	// ImportPolicy is information that controls how images may be imported by the server.
-	ImportPolicy TagImportPolicy
+	ImportPolicy TagImportPolicy `json:"import_policy,omitempty"`
 	// ReferencePolicy defines how other components should consume the image.
-	ReferencePolicy TagReferencePolicy
+	// Type determines how the image pull spec should be transformed when the image stream tag is used in
+	// deployment config triggers or new builds. The default value is `Source`, indicating the original
+	// location of the image should be used (if imported). The user may also specify `Local`, indicating
+	// that the pull spec should point to the integrated Docker registry and leverage the registry's
+	// ability to proxy the pull to an upstream registry. `Local` allows the credentials used to pull this
+	// image to be managed from the image stream's namespace, so others on the platform can access a remote
+	// image but have no access to the remote secret. It also allows the image layers to be mirrored into
+	// the local registry which the images can still be pulled even if the upstream registry is unavailable.
+	ReferencePolicy TagReferencePolicyType `json:"reference_policy,omitempty"`
 }
 
 type TagImportPolicy struct {
 	// Insecure is true if the server may bypass certificate verification or connect directly over HTTP during image import.
-	Insecure bool
+	Insecure bool `json:"insecure,omitempty"`
 	// Scheduled indicates to the server that this tag should be periodically checked to ensure it is up to date, and imported
-	Scheduled bool
+	Scheduled bool `json:"scheduled,omitempty"`
 }
 
 // TagReferencePolicyType describes how pull-specs for images in an image stream tag are generated when
@@ -319,14 +315,6 @@ const (
 // image change triggers in deployment configs or builds are resolved. This allows the image stream
 // author to control how images are accessed.
 type TagReferencePolicy struct {
-	// Type determines how the image pull spec should be transformed when the image stream tag is used in
-	// deployment config triggers or new builds. The default value is `Source`, indicating the original
-	// location of the image should be used (if imported). The user may also specify `Local`, indicating
-	// that the pull spec should point to the integrated Docker registry and leverage the registry's
-	// ability to proxy the pull to an upstream registry. `Local` allows the credentials used to pull this
-	// image to be managed from the image stream's namespace, so others on the platform can access a remote
-	// image but have no access to the remote secret. It also allows the image layers to be mirrored into
-	// the local registry which the images can still be pulled even if the upstream registry is unavailable.
 	Type TagReferencePolicyType
 }
 
@@ -334,33 +322,33 @@ type TagReferencePolicy struct {
 type ImageReferenceStatus struct {
 	// DockerImageRepository represents the effective location this stream may be accessed at. May be empty until the server
 	// determines where the repository is located
-	DockerImageRepository string
+	DockerImageRepository string `json:"docker_image_repository,omitempty"`
 	// PublicDockerImageRepository represents the public location from where the image can
 	// be pulled outside the cluster. This field may be empty if the administrator
 	// has not exposed the integrated registry externally.
-	PublicDockerImageRepository string
+	PublicDockerImageRepository string `json:"public_docker_image_repository,omitempty"`
 	// A historical record of images associated with each tag. The first entry in the TagEvent array is
 	// the currently tagged image.
-	Tags map[string]TagEventList
+	Tags map[string]TagEventList `json:"conditions,omitempty"`
 }
 
 // TagEventList contains a historical record of images associated with a tag.
 type TagEventList struct {
-	Items []TagEvent
+	Items []TagEvent `json:"items,omitempty"`
 	// Conditions is an array of conditions that apply to the tag event list.
-	Conditions []TagEventCondition
+	Conditions []TagEventCondition `json:"conditions,omitempty"`
 }
 
 // TagEvent is used by ImageRepositoryStatus to keep a historical record of images associated with a tag.
 type TagEvent struct {
 	// When the TagEvent was created
-	Created metav1.Time
+	Created metav1.Time `json:"created,omitempty"`
 	// The string that can be used to pull this image
-	DockerImageReference string
+	DockerImageReference string `json:"docker_image_reference,omitempty"`
 	// The image
-	Image string
+	Image string `json:"image,omitempty"`
 	// Generation is the spec tag generation that resulted in this tag being updated
-	Generation int64
+	Generation int64 `json:"generation,omitempty"`
 }
 
 type TagEventConditionType string
@@ -374,20 +362,20 @@ const (
 // TagEventCondition contains condition information for a tag event.
 type TagEventCondition struct {
 	// Type of tag event condition, currently only ImportSuccess
-	Type TagEventConditionType
+	Type TagEventConditionType `json:"tag_type,omitempty"`
 	// Status of the condition, one of True, False, Unknown.
-	Status kapi.ConditionStatus
+	Status kapi.ConditionStatus `json:"status,omitempty"`
 	// LastTransitionTIme is the time the condition transitioned from one status to another.
-	LastTransitionTime metav1.Time
+	LastTransitionTime metav1.Time `json:"last_transition_time,omitempty"`
 	// Reason is a brief machine readable explanation for the condition's last transition.
-	Reason string
+	Reason string `json:"reason,omitempty"`
 	// Message is a human readable description of the details about last transition, complementing reason.
-	Message string
+	Message string `json:"message,omitempty"`
 	// Generation is the spec tag generation that this status corresponds to. If this value is
 	// older than the spec tag generation, the user has requested this status tag be updated.
 	// This value is set to zero for older versions of streams, which means that no generation
 	// was recorded.
-	Generation int64
+	Generation int64 `json:"generation,omitempty"`
 }
 
 // +genclient

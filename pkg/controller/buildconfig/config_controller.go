@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	docker "github.com/fsouza/go-dockerclient"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
@@ -223,7 +224,39 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 		}
 		return instantiateErr
 	}
+
+	// TODO: Check there is no ImageReference for this build
+	// If yes create new refereces other wise update old referece with new tags.
+	// bc.UpdateImageReference(imageRef , mapMarks)
+	// TODO: MVIJ get all ImageMarks for this build new API
+	err := c.CreateImageReference(bc)
+	if err != nil {
+		glog.V(4).Infof("Failed to create ImageReference for build %s %v", bc.Name, err)
+		return err
+	}
 	return nil
+}
+
+func (bc *BuildConfigController) CreateImageReference(bconfig *buildapi.BuildConfig) error {
+	obj := bconfig.NewObject()
+	obj.Name = bconfig.Name
+	repo, _ := docker.ParseRepositoryTag(bconfig.Spec.Output.To.Name)
+	imgref := &buildapi.ImageReference{
+		ObjectMeta: obj,
+		Spec: buildapi.ImageReferenceSpec{
+			// LookupPolicy bool
+			MapMarks: map[string]string{},
+		},
+		Status: buildapi.ImageReferenceStatus{
+			DockerImageRepository:       repo,
+			PublicDockerImageRepository: "",
+			Tags: map[string]buildapi.TagEventList{},
+		},
+	}
+	imgref.TypeMeta = buildapi.TypeMeta(imgref)
+
+	_, err := bc.apiclient.BuildV1().ImageReferences("").Create(imgref)
+	return err
 }
 
 func (bc *BuildConfigController) handleError(err error, key interface{}, bconfig *buildapi.BuildConfig) {

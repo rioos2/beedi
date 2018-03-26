@@ -42,4 +42,8 @@ const (
 	CloningFailed      = "failed while pull source image"
 	StorageUnavailable = "selected storage full"
 	FailureReschedule  = "rescheduling asssembly cause of failure"
+
+	AssemblyInfraContainerName = "ASSEMBLY"
+	RepositoryToken            = "rioos_git_repository_token"
+	RepositoryUserName         = "rioos_git_repository_username"
 )

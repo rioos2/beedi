@@ -29,6 +29,7 @@ const (
 	InstanceCreated         = "InstanceCreated"
 	InstanceFailed          = "InstanceFailed"
 	PullingImage            = "PullingImage"
+	SourceImageCloning      = "CloningImage"
 	PulledImage             = "PulledImage"
 	FailedToPullImage       = "Failed"
 	FailedToInspectImage    = "InspectFailed"

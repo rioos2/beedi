@@ -5,12 +5,15 @@ package actions
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 const (
@@ -103,11 +106,28 @@ func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 func (r *runtimeParams) cloneVolume() (string, error) {
 	var err error
 	var destination string
+	var cloneOk bool
+	cloneEventInterval := time.Duration(20 * time.Second)
+	stopChan := make(chan struct{})
 	if err = r.connector.IsExist(r.cloneImage); err != nil {
 		return destination, riovolume.ErrImageNotFound
 	}
+	assembly := &corev1.Assembly{
+		TypeMeta:   metav1.TypeMeta{Kind: "Assembly", APIVersion: "v1"},
+		ObjectMeta: metav1.ObjectMeta{Name: r.assemblyName},
+		Id:         r.assemblyId,
+	}
+	go wait.Until(func() {
+		fmt.Printf("[VM:initializing] Trying to clone source image  %q\n", r.cloneImage)
+		r.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.SourceImageCloning, "Source image %s cloning for instance %s wait until %v ", r.cloneImage, r.assemblyId, cloneEventInterval)
+		if cloneOk {
+			close(stopChan)
+		}
+	}, cloneEventInterval, stopChan)
+
 	diskCount := strconv.Itoa(len(*r.volumes))
 	destination, err = r.connector.Clone(r.cloneImage, r.assemblyId, diskCount)
+	cloneOk = true
 	if err == nil {
 		glog.V(4).Infof("image clone success")
 		return destination, nil

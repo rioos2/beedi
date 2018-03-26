@@ -92,7 +92,7 @@ func (s *runtimeState) runtimeErrors() []string {
 		ret = append(ret, s.initError.Error())
 	}
 
-	// ** RioOS ** have to check purpose of this runtime sync duration
+	// Check periodic (30s) update for runtime status of dockerservice/libvirt service
 	if !s.lastBaseRuntimeSync.Add(s.baseRuntimeSyncThreshold).After(time.Now()) {
 		ret = append(ret, "container runtime is down")
 	}
