@@ -171,6 +171,14 @@ func NewUpdateSubresourceAction(resource schema.GroupVersionResource, subresourc
 
 	return action
 }
+func NewGetSubresourceAction(resource schema.GroupVersionResource, subresource string, id string) GetActionImpl {
+	action := GetActionImpl{}
+	action.Verb = "get"
+	action.Resource = resource
+	action.Subresource = subresource
+	action.Name = id
+	return action
+}
 
 func NewRootDeleteAction(resource schema.GroupVersionResource, name string) DeleteActionImpl {
 	action := DeleteActionImpl{}

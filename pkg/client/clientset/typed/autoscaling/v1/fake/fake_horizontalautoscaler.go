@@ -5,11 +5,12 @@ package fake
 import (
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+		labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	corev1  "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // FakeHorizontalScalers implements HorizontalScalerInterface
@@ -18,7 +19,7 @@ type FakeHorizontalScalers struct {
 	ns   string
 }
 
-var horizontalscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalscalers"}
+var horizontalscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalscaling"}
 
 var horizontalscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalScaler"}
 
@@ -49,6 +50,7 @@ func (c *FakeHorizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScal
 	if obj == nil {
 		return nil, err
 	}
+
 	return obj.(*v2.HorizontalScaler), err
 }
 
@@ -77,7 +79,7 @@ func (c *FakeHorizontalScalers) Get(name string, options v1.GetOptions) (result 
 }
 
 func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
-	/*obj, err := c.Fake.
+	obj, err := c.Fake.
 		Invokes(testing.NewListAction(horizontalscalersResource, horizontalscalersKind, c.ns, opts), &v2.HorizontalScalingList{})
 
 	if obj == nil {
@@ -87,13 +89,13 @@ func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.Horizontal
 	label, _, _ := testing.ExtractFromListOptions(opts)
 	if label == nil {
 		label = labels.Everything()
-	}*/
+	}
 	list := &v2.HorizontalScalingList{}
-	/*for _, item := range obj.(*v2.HorizontalScalingList).Items {
+	for _, item := range obj.(*v2.HorizontalScalingList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
-	}*/
+	}
 	return list, err
 }
 
@@ -101,6 +103,18 @@ func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.Horizontal
 func (c *FakeHorizontalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(horizontalscalersResource, c.ns, opts))
+
+}
+func (c *FakeHorizontalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
+obj, err := c.Fake.
+	Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, id), &corev1.AssemblyFactory{})
+
+// 	obj, err := c.Fake.
+// 		Invokes(testing.NewGetSubresourceAction(horizontalscalersResource, "scale", id), &corev1.AssemblyFactory{})
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*corev1.AssemblyFactory), err
 
 }
 
