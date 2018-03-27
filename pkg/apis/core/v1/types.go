@@ -924,6 +924,10 @@ type VolumeSource struct {
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// +optional
 	NFS *NFSVolumeSource `json:"nfs,omitempty" protobuf:"bytes,7,opt,name=nfs"`
+	// NEdge represents an NeEdge mount on the host that shares a pod's lifetime
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#NEdge
+	// +optional
+	NEdge *NEdgeVolumeSource `json:"nedge,omitempty" protobuf:"bytes,7,opt,name=nfs"`
 	// OpenIO represents .....
 	// +optional
 	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,7,opt,name=nfs"`
@@ -1678,6 +1682,31 @@ type SecretProjection struct {
 	// Specify whether the Secret or its key must be defined
 	// +optional
 	Optional *bool `json:"optional,omitempty" protobuf:"varint,4,opt,name=optional"`
+}
+
+// Represents an NEdge mount that lasts the lifetime of a pod.
+// NEdge volumes do not support ownership management or SELinux relabeling.
+type NEdgeVolumeSource struct {
+	// Server is the hostname or IP address of the NFS server.
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#NEdge
+	Server string `json:"server" protobuf:"bytes,1,opt,name=server"`
+
+	TanentName string `json:"tenant" protobuf:"bytes,2,opt,name=tenant"`
+
+	ClusterName string `json:"cluster" protobuf:"bytes,3,opt,name=cluster"`
+	// Path that is exported by the NFS server.
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
+	Path string `json:"path" protobuf:"bytes,4,opt,name=path"`
+
+	S3 bool `json:"s3" protobuf:"bytes,5,opt,name=s3"`
+
+	ISCSI bool `json:"iscsi" protobuf:"bytes,6,opt,name=iscsi"`
+	// ReadOnly here will force
+	// the NFS export to be mounted with read-only permissions.
+	// Defaults to false.
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
+	// +optional
+	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,7,opt,name=readOnly"`
 }
 
 // Represents an NFS mount that lasts the lifetime of a pod.

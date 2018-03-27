@@ -76,6 +76,16 @@ func (c *FakeBuildConfigs) Get(name string) (result *v1.BuildConfig, err error) 
 	return obj.(*v1.BuildConfig), err
 }
 
+func (c *FakeBuildConfigs) GetByAssemblyFactory(name string) (result *v1.BuildConfig, err error) {
+	obj, err := c.Fake.
+		Invokes(core.NewRootGetAction(buildconfigsResource, name), &v1.BuildConfig{})
+
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*v1.BuildConfig), err
+}
+
 func (c *FakeBuildConfigs) List(opts metav1.ListOptions) (result *v1.BuildConfigList, err error) {
 	obj, err := c.Fake.
 		Invokes(core.NewRootListAction(buildconfigsResource, buildconfigsKind, opts), &v1.BuildConfigList{})

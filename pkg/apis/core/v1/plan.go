@@ -228,6 +228,10 @@ func (pf *PlanFactory) isBlockChain() bool {
 	return strings.Contains(string(pf.Category), "blockchain")
 }
 
+func (pf *PlanFactory) isTemplate() bool {
+	return strings.Contains(string(pf.Category), "template")
+}
+
 func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {
 	if pf.Status == nil {
 		return

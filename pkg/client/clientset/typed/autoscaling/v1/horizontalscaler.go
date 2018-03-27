@@ -4,12 +4,12 @@ package v1
 
 import (
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	//	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 

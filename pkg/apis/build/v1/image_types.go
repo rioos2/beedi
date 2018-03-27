@@ -7,33 +7,23 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
-
-// ImageList is a list of Image objects.
-type ImageList struct {
-	metav1.TypeMeta
-	metav1.ListMeta
-
-	Items []Image
-}
-
 const (
 	// ManagedByRioOSAnnotation indicates that an image is managed by RioOS's registry.
-	ManagedByRioOSAnnotation = "rioos.sh/image.managed"
+	ManagedByRioOSAnnotation = "rioos_sh/image.managed"
 
 	// DockerImageRepositoryCheckAnnotation indicates that RioOS has
 	// attempted to import tag and image information from an external Docker
 	// image repository.
-	DockerImageRepositoryCheckAnnotation = "rioos.sh/image.dockerRepositoryCheck"
+	DockerImageRepositoryCheckAnnotation = "rioos_sh/image.dockerRepositoryCheck"
 
 	// InsecureRepositoryAnnotation may be set true on an image stream to allow insecure access to pull content.
-	InsecureRepositoryAnnotation = "rioos.sh/image.insecureRepository"
+	InsecureRepositoryAnnotation = "rioos_sh/image.insecureRepository"
 
 	// ExcludeImageSecretAnnotation indicates that a secret should not be returned by imagestream/secrets.
-	ExcludeImageSecretAnnotation = "rioos.sh/image.excludeSecret"
+	ExcludeImageSecretAnnotation = "rioos_sh/image.excludeSecret"
 
 	// DockerImageLayersOrderAnnotation describes layers order in the docker image.
-	DockerImageLayersOrderAnnotation = "image.rioos.sh/dockerLayersOrder"
+	DockerImageLayersOrderAnnotation = "image_rioos_sh/dockerLayersOrder"
 
 	// DockerImageLayersOrderAscending indicates that image layers are sorted in
 	// the order of their addition (from oldest to latest)
@@ -46,38 +36,38 @@ const (
 	// ImporterPreferArchAnnotation represents an architecture that should be
 	// selected if an image uses a manifest list and it should be
 	// downconverted.
-	ImporterPreferArchAnnotation = "importer.image.rioos.sh/prefer-arch"
+	ImporterPreferArchAnnotation = "importer.image.rioos_sh/prefer-arch"
 
 	// ImporterPreferOSAnnotation represents an operation system that should
 	// be selected if an image uses a manifest list and it should be
 	// downconverted.
-	ImporterPreferOSAnnotation = "importer.image.rioos.sh/prefer-os"
+	ImporterPreferOSAnnotation = "importer.image.rioos_sh/prefer-os"
 
 	// ImageManifestBlobStoredAnnotation indicates that manifest and config blobs of image are stored in on
 	// storage of integrated Docker registry.
-	ImageManifestBlobStoredAnnotation = "image.rioos.sh/manifestBlobStored"
+	ImageManifestBlobStoredAnnotation = "image.rioos_sh/manifestBlobStored"
 
 	// DefaultImageTag is used when an image tag is needed and the configuration does not specify a tag to use.
 	DefaultImageTag = "latest"
 
 	// ResourceImageReferences represents a number of image streams in a project.
-	ResourceImageReferences kapi.ResourceName = "rioos.sh/imagestreams"
+	ResourceImageReferences kapi.ResourceName = "rioos_sh/imagestreams"
 
 	// ResourceImageReferenceImages represents a number of unique references to images in all image stream
 	// statuses of a project.
-	ResourceImageReferenceImages kapi.ResourceName = "rioos.sh/images"
+	ResourceImageReferenceImages kapi.ResourceName = "rioos_sh/images"
 
 	// ResourceImageMarks represents a number of unique references to images in all image stream specs
 	// of a project.
-	ResourceImageMarks kapi.ResourceName = "rioos.sh/image-tags"
+	ResourceImageMarks kapi.ResourceName = "rioos_sh/image-tags"
 
 	// Limit that applies to images. Used with a max["storage"] LimitRangeItem to set
 	// the maximum size of an image.
-	LimitTypeImage kapi.LimitType = "rioos.sh/Image"
+	LimitTypeImage kapi.LimitType = "rioos_sh/Image"
 
 	// Limit that applies to image streams. Used with a max[resource] LimitRangeItem to set the maximum number
-	// of resource. Where the resource is one of "rioos.sh/images" and "rioos.sh/image-tags".
-	LimitTypeImageReference kapi.LimitType = "rioos.sh/ImageReference"
+	// of resource. Where the resource is one of "rioos_sh/images" and "rioos_sh/image-tags".
+	LimitTypeImageReference kapi.LimitType = "rioos_sh/ImageReference"
 )
 
 // +genclient
@@ -405,28 +395,28 @@ type ImageReferenceMapping struct {
 
 // ImageMark has a .Name in the format <stream name>:<tag>.
 type ImageMark struct {
-	metav1.TypeMeta
-	metav1.ObjectMeta
+	metav1.TypeMeta   `json:"type_meta"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Tag is the spec tag associated with this image stream tag, and it may be null
 	// if only pushes have occurred to this image stream.
-	Tag *TagReference
+	Tag *TagReference `json:"tag"`
 
 	// Generation is the current generation of the tagged image - if tag is provided
 	// and this value is not equal to the tag generation, a user has requested an
 	// import that has not completed, or Conditions will be filled out indicating any
 	// error.
-	Generation int64
+	Generation int64 `json:"generation,omitempty"`
 
 	// Conditions is an array of conditions that apply to the image stream tag.
-	Conditions []TagEventCondition
+	Conditions []TagEventCondition `json:"conditions,omitempty"`
 
 	// LookupPolicy indicates whether this tag will handle image references in this
 	// namespace.
-	LookupPolicy ImageLookupPolicy
+	LookupPolicy bool `json:"lookup_policy,omitempty"`
 
 	// The Image associated with the ImageReference and tag.
-	Image Image
+	Image Image `json:"image"`
 }
 
 // +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
@@ -436,7 +426,7 @@ type ImageMarkList struct {
 	metav1.TypeMeta
 	metav1.ListMeta
 
-	Items []ImageMark
+	Items []ImageMark `json:"items"`
 }
 
 // +genclient

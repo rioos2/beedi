@@ -194,27 +194,6 @@ type BuildTriggerCause struct {
 	ImageChangeBuild *ImageChangeCause `json:"image_build_cause,omitempty"`
 }
 
-// GenericWebHookCause holds information about a generic WebHook that
-// triggered a build.
-type GenericWebHookCause struct {
-	// Revision is an optional field that stores the git source revision
-	// information of the generic webhook trigger when it is available.
-	Revision *SourceRevision
-
-	// Secret is the obfuscated webhook secret that triggered a build.
-	Secret string
-}
-
-// GitHubWebHookCause has information about a GitHub webhook that triggered a
-// build.
-type GitHubWebHookCause struct {
-	// Revision is the git source revision information of the trigger.
-	Revision *SourceRevision
-
-	// Secret is the obfuscated webhook secret that triggered a build.
-	Secret string
-}
-
 // CommonWebHookCause factors out the identical format of these webhook
 // causes into struct so we can share it in the specific causes;  it is too late for
 // GitHub and Generic but we can leverage this pattern with GitLab and Bitbucket.
@@ -225,18 +204,6 @@ type CommonWebHookCause struct {
 
 	// Secret is the obfuscated webhook secret that triggered a build.
 	Secret string `json:"secret"`
-}
-
-// GitLabWebHookCause has information about a GitLab webhook that triggered a
-// build.
-type GitLabWebHookCause struct {
-	CommonWebHookCause
-}
-
-// BitbucketWebHookCause has information about a Bitbucket webhook that triggered a
-// build.
-type BitbucketWebHookCause struct {
-	CommonWebHookCause
 }
 
 // ImageChangeCause contains information about the image that triggered a

@@ -5,10 +5,10 @@ package horizontalscaler
 import (
 	// "encoding/json"
 	"fmt"
+	"strconv"
 	"sync"
 	"testing"
- "strconv"
- "time"
+	"time"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -100,7 +100,7 @@ type testCase struct {
 	lastScaleTime string
 
 	// override the test clients
-	testClient        *fake.Clientset
+	testClient *fake.Clientset
 	// testMetricsClient *metricsfake.Clientset
 	// testCMClient      *cmfake.FakeCustomMetricsClient
 }
@@ -127,7 +127,7 @@ func init() {
 	scaleUpLimitFactor = 8
 }
 
-func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metricsfake.Clientset, */  /**cmfake.FakeCustomMetricsClient*/) {
+func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset /*, *metricsfake.Clientset, */ /**cmfake.FakeCustomMetricsClient*/ {
 	namespace := "test-namespace"
 	hpaName := "test-hpa"
 	assemblyNamePrefix := "test-assembly"
@@ -161,8 +161,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		defer tc.Unlock()
 
 		obj := &v1.AssemblyList{}
-		i:=0
-		for k,_ := range tc.reportedLevels {
+		i := 0
+		for k, _ := range tc.reportedLevels {
 			assemblyReadiness := v1.ConditionTrue
 			if tc.reportedAssemblyReadiness != nil {
 				assemblyReadiness = tc.reportedAssemblyReadiness[i]
@@ -175,8 +175,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 					Phase: v1.AssemblyRunning,
 					Conditions: []v1.AssemblyCondition{
 						{
-							ConditionType:   v1.AssemblyReady,
-							Status: assemblyReadiness,
+							ConditionType: v1.AssemblyReady,
+							Status:        assemblyReadiness,
 						},
 					},
 				},
@@ -197,7 +197,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 				},
 				Spec: &v1.AssemblySpec{
 					AssemblyFactory: &v1.AssemblyFactory{
-						Resources: map[string]string{"cpu":"1","storage_type":"hdd","compute_type":"cpu","private_ipv4":"true","storage":"3GiB","memory":"3GiB",},
+						Resources: map[string]string{"cpu": "1", "storage_type": "hdd", "compute_type": "cpu", "private_ipv4": "true", "storage": "3GiB", "memory": "3GiB"},
 					},
 				},
 			}
@@ -207,7 +207,6 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		return true, obj, nil
 	})
 
-
 	fakeClient.AddReactor("update", "horizontalscaling", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
@@ -216,7 +215,6 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		assert.Equal(t, namespace, obj.Namespace, "the HPA namespace should be as expected")
 		assert.Equal(t, hpaName, obj.Name, "the HPA name should be as expected")
 		assert.Equal(t, tc.desiredReplicas, obj.Status.DesiredReplicas, "the desired replica count reported in the object status should be as expected")
-
 
 		/*if tc.verifyCPUCurrent {
 			assert.NotNil(t, obj.Status.CurrentReplicas, "the reported CPU utilization percentage should be non-nil")
@@ -253,7 +251,6 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		return true, obj, nil
 	})
 
-
 	fakeWatch := watch.NewFake()
 	fakeClient.AddWatchReactor("*", core.DefaultWatchReactor(fakeWatch, nil))
 
@@ -262,8 +259,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		defer tc.Unlock()
 
 		metrics := &v2.ScalingMetricList{}
-			assemblyMetric := v2.ScalingMetric{Metrics: tc.reportedLevels}
-			metrics.Items = append(metrics.Items, assemblyMetric)
+		assemblyMetric := v2.ScalingMetric{Metrics: tc.reportedLevels}
+		metrics.Items = append(metrics.Items, assemblyMetric)
 
 		return true, metrics, nil
 	})
@@ -281,7 +278,7 @@ func (tc *testCase) verifyResults(t *testing.T) {
 	}
 	t.Fatal("verify events")
 }
-func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.HorizontalScalingList){
+func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.HorizontalScalingList {
 	namespace := "test-namespace"
 	hpaName := "test-hpa"
 	return &autoscalingv1.HorizontalScalingList{
@@ -300,10 +297,10 @@ func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.HorizontalScalin
 						},
 					},
 				},
-					TypeMeta: metav1.TypeMeta{
-						APIVersion: "v1",
-						Kind: "HorizontalScaling",
-					},
+				TypeMeta: metav1.TypeMeta{
+					APIVersion: "v1",
+					Kind:       "HorizontalScaling",
+				},
 				Id: string("hs1234"),
 				Spec: autoscalingv1.HorizontalScalerSpec{
 					ScaleTargetRef: tc.resource.name,
@@ -318,20 +315,20 @@ func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.HorizontalScalin
 								MinTargetValue: "40",
 								MaxTargetValue: "80",
 								MetricTimeSpec: autoscalingv1.MetricTimeSpec{
-									ScaleUpBy:         "5",
-									ScaleDownBy:       "5",
+									ScaleUpBy:   "5",
+									ScaleDownBy: "5",
 								},
 							},
 						},
+					},
 				},
-			},
 				Status: autoscalingv1.HorizontalScalerStatus{
 					CurrentReplicas: tc.initialReplicas,
 					DesiredReplicas: tc.initialReplicas,
 					LastScaleTime:   tc.lastScaleTime,
 				},
 			},
-	},
+		},
 	}
 }
 
@@ -340,8 +337,8 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 
 	if tc.testClient != nil {
 		testClient = tc.testClient
-	}else if testClient!= nil{
-		tc.testClient =testClient
+	} else if testClient != nil {
+		tc.testClient = testClient
 	}
 
 	eventClient := &clientfake.Clientset{}
@@ -386,8 +383,8 @@ func (tc *testCase) runTestWithController(t *testing.T, hpaController *Horizonta
 	stop := make(chan struct{})
 	defer close(stop)
 
-		metric:= tc.getScaleData(t)
-		err :=hpaController.reconcileAutoscaler(&metric.Items[0])
+	metric := tc.getScaleData(t)
+	err := hpaController.reconcileAutoscaler(&metric.Items[0])
 
 	/*informerFactory.Start(stop)//
 	go hpaController.Run(stop)//*/
@@ -400,7 +397,7 @@ func (tc *testCase) runTestWithController(t *testing.T, hpaController *Horizonta
 	} else {
 		tc.Unlock()
 	}
-	 // Wait for HPA to be processed.
+	// Wait for HPA to be processed.
 	<-tc.processed
 
 	tc.verifyResults(t)
@@ -419,8 +416,8 @@ func TestScaleUp(t *testing.T) {
 		desiredReplicas:     6,
 		CPUTarget:           30,
 		verifyCPUCurrent:    true,
-		verifyEvents:					true,
-		reportedLevels:      map[string]string{"asm11":"300", "ams12":"500", "asm13":"700",},
+		verifyEvents:        true,
+		reportedLevels:      map[string]string{"asm11": "300", "ams12": "500", "asm13": "700"},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 		useMetricsApi:       true,
 	}

@@ -54,7 +54,9 @@ func StrategyType(strategy BuildStrategy) string {
 }
 
 func (bc *BuildConfig) IsEnabledWebHook() bool {
-
+	if len(bc.Spec.Triggers) > 0 && bc.Spec.Triggers[0].WebHookTrigger != nil {
+		return true
+	}
 	return false
 }
 

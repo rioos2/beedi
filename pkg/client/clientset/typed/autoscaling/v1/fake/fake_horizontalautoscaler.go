@@ -4,13 +4,13 @@ package fake
 
 import (
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-		labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	corev1  "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // FakeHorizontalScalers implements HorizontalScalerInterface
@@ -106,11 +106,11 @@ func (c *FakeHorizontalScalers) Watch(opts v1.ListOptions) (watch.Interface, err
 
 }
 func (c *FakeHorizontalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
-obj, err := c.Fake.
-	Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, id), &corev1.AssemblyFactory{})
+	obj, err := c.Fake.
+		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, id), &corev1.AssemblyFactory{})
 
-// 	obj, err := c.Fake.
-// 		Invokes(testing.NewGetSubresourceAction(horizontalscalersResource, "scale", id), &corev1.AssemblyFactory{})
+		// 	obj, err := c.Fake.
+		// 		Invokes(testing.NewGetSubresourceAction(horizontalscalersResource, "scale", id), &corev1.AssemblyFactory{})
 	if obj == nil {
 		return nil, err
 	}

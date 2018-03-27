@@ -114,6 +114,19 @@ func (c *builds) Get(name string) (result *api.Build, err error) {
 	return
 }
 
+// Get returns information about a particular buildconfig and error if one occurs.
+func (c *buildConfigs) ListByConfig(name string, opts meta_v1.ListOptions) (result *api.BuildList, err error) {
+	result = &api.BuildList{}
+	err = c.r.Get().
+		Namespace(c.ns).
+		Resource("builds").
+		Name("buildconfigs").
+		SubResource(name).
+		Do().
+		Into(result)
+	return
+}
+
 // List takes label and field selectors, and returns the list of Builds that match those selectors.
 func (c *builds) List(opts meta_v1.ListOptions) (result *api.BuildList, err error) {
 	result = &api.BuildList{}

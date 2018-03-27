@@ -387,9 +387,6 @@ func NormalizeImageMark(name string) string {
 // the ImageReference or false, if no valid reference exists.
 func DockerImageReferenceForStream(stream *ImageReference) (DockerImageReference, error) {
 	spec := stream.Status.DockerImageRepository
-	// if len(spec) == 0 {
-	// 	spec = stream.Spec.DockerImageRepository
-	// }
 	if len(spec) == 0 {
 		return DockerImageReference{}, fmt.Errorf("no possible pull spec for %s/%s", stream.Namespace, stream.Name)
 	}
