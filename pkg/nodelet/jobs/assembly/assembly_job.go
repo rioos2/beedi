@@ -100,6 +100,7 @@ func NewAssemblyJob(
 	eventBroadcaster.StartLogging(glog.Infof)
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
+	eventRecorder := eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "assembly-job"})
 
 	glog.V(4).Infof("Initializing  assembly job controller")
 
@@ -113,7 +114,7 @@ func NewAssemblyJob(
 		processQueue:     make(map[string]v1.ActionType, 0),
 		instanceIDs:      make(map[string]string, 0),
 		globalGlupSecret: secretName,
-		eventRecorder:    eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
+		eventRecorder:    eventRecorder,
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{

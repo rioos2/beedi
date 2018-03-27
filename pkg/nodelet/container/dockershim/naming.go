@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 )
 
 // Container "names" are implementation details that do not concern
@@ -34,7 +34,7 @@ const (
 	rioPrefix = "rio"
 	// sandboxContainerName is a string to include in the docker container so
 	// that users can easily identify the sandboxes.
-	sandboxContainerName = leaky.AssemblyInfraContainerName
+	sandboxContainerName = corev1.AssemblyInfraContainerName
 	// Delimiter used to construct docker container names.
 	nameDelimiter = "_"
 	// DockerImageIDPrefix is the prefix of image id in container status.

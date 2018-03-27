@@ -334,19 +334,15 @@ func (g *BuildGenerator) updateTriggeredBy(build *buildapi.Build, triggerCauses 
 			if cause.ImageChangeBuild == nil {
 				cause.ImageChangeBuild = &buildapi.ImageChangeCause{ImageID: ""}
 			}
-			if cause.WebhookCauses == nil {
-				cause.WebhookCauses = []*buildapi.CommonWebHookCause{}
-			}
-			if len(cause.WebhookCauses) <= 0 {
-				cause.WebhookCauses = append(cause.WebhookCauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}})
+			if cause.WebhookCause == nil {
+				cause.WebhookCause = &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}}
 			}
 			build.Spec.TriggeredBy = append(build.Spec.TriggeredBy, cause)
 		}
 	} else {
-		var hookcauses buildapi.CommonWebhookCauses
 		build.Spec.TriggeredBy = append(build.Spec.TriggeredBy, buildapi.BuildTriggerCause{
 			Message:          "Build configuration change",
-			WebhookCauses:    append(hookcauses, &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}}),
+			WebhookCause:     &buildapi.CommonWebHookCause{Revision: &buildapi.SourceRevision{Git: &buildapi.GitSourceRevision{}}},
 			ImageChangeBuild: &buildapi.ImageChangeCause{ImageID: "", FromRef: &corev1.ObjectReference{Name: ""}},
 		})
 	}
