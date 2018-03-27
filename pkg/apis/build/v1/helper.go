@@ -388,10 +388,8 @@ func NormalizeImageMark(name string) string {
 func DockerImageReferenceForStream(stream *ImageReference) (DockerImageReference, error) {
 	spec := stream.Status.DockerImageRepository
 	if len(spec) == 0 {
-		spec = stream.Spec.DockerImageRepository
-	}
-	if len(spec) == 0 {
-		return DockerImageReference{}, fmt.Errorf("no possible pull spec for %s/%s", stream.Namespace, stream.Name)
+		// TO-DO:BUILD_ERR handle build errors
+		return DockerImageReference{}, fmt.Errorf("No builds are ready either its under processing or build failed as spec is empty. You must retry the build process %s/%s", stream.Namespace, stream.Name)
 	}
 	return ParseDockerImageReference(spec)
 }
@@ -408,14 +406,15 @@ func FollowTagReference(stream *ImageReference, tag string) (finalTag string, re
 		}
 		seen.Insert(tag)
 
-		tagRef, ok := stream.Spec.Tags[tag]
-		if !ok {
+		mark, ok := stream.Spec.Tags[tag]
+		tagRef := mark.Tag
+		if !ok || tagRef == nil {
 			// no tag at the end of the rainbow
 			return tag, nil, multiple, ErrNotFoundReference
 		}
 		if tagRef.From == nil || tagRef.From.Kind != "ImageMark" {
 			// terminating tag
-			return tag, &tagRef, multiple, nil
+			return tag, tagRef, multiple, nil
 		}
 
 		// The reference needs to be followed with two format patterns:
@@ -505,12 +504,13 @@ func ResolveTagReference(stream *ImageReference, tag string, latest *TagEvent) (
 // that tag.
 func ResolveReferenceForTagEvent(stream *ImageReference, tag string, latest *TagEvent) string {
 	// retrieve spec policy - if not found, we use the latest spec
-	ref, ok := stream.Spec.Tags[tag]
-	if !ok {
+	mark, ok := stream.Spec.Tags[tag]
+	if !ok || mark.Tag == nil {
 		return latest.DockerImageReference
 	}
+	ref := mark.Tag
 
-	switch ref.ReferencePolicy.Type {
+	switch ref.ReferencePolicy {
 	// the local reference policy attempts to use image pull through on the integrated
 	// registry if possible
 	case LocalTagReferencePolicy:
@@ -548,11 +548,12 @@ func DockerImageReferenceForImage(stream *ImageReference, imageID string) (strin
 	if len(tag) == 0 {
 		return "", false
 	}
-	ref, ok := stream.Spec.Tags[tag]
-	if !ok {
+	mark, ok := stream.Spec.Tags[tag]
+	if !ok || mark.Tag == nil {
 		return event.DockerImageReference, true
 	}
-	switch ref.ReferencePolicy.Type {
+	ref := mark.Tag
+	switch ref.ReferencePolicy {
 	case LocalTagReferencePolicy:
 		ref, err := ParseDockerImageReference(stream.Status.DockerImageRepository)
 		if err != nil {
@@ -582,8 +583,9 @@ func DifferentTagEvent(stream *ImageReference, tag string, next TagEvent) bool {
 // DifferentTagEvent compares the generation on tag's spec vs its status.
 // Returns if spec generation is newer than status one.
 func DifferentTagGeneration(stream *ImageReference, tag string) bool {
-	specTag, ok := stream.Spec.Tags[tag]
-	if !ok || specTag.Generation == nil {
+	mark, ok := stream.Spec.Tags[tag]
+	specTag := mark.Tag
+	if !ok || specTag == nil || specTag.Generation == nil {
 		return true
 	}
 	statusTag, ok := stream.Status.Tags[tag]
@@ -686,7 +688,8 @@ func tagsChanged(new, old []TagEvent) (changed bool, deleted bool) {
 func UpdateTrackingTags(stream *ImageReference, updatedTag string, updatedImage TagEvent) int {
 	updated := 0
 	glog.V(5).Infof("UpdateTrackingTags: stream=%s/%s, updatedTag=%s, updatedImage.dockerImageReference=%s, updatedImage.image=%s", stream.Namespace, stream.Name, updatedTag, updatedImage.DockerImageReference, updatedImage.Image)
-	for specTag, tagRef := range stream.Spec.Tags {
+	for specTag, mark := range stream.Spec.Tags {
+		tagRef := mark.Tag
 		glog.V(5).Infof("Examining spec tag %q, tagRef=%#v", specTag, tagRef)
 
 		// no from

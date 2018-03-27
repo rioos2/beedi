@@ -12,6 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"time"
 )
 
@@ -21,6 +22,7 @@ type RunActionsArgs struct {
 	Storage           *sv1.Storage
 	StoragePool       *sv1.StoragePool
 	AranClient        clientset.Interface
+	Recorder          record.EventRecorder
 	Phase             sv1.PhaseType
 	Datacenter        *dv1.Datacenter
 	NodeIPs           []string
@@ -30,6 +32,7 @@ type RunActionsArgs struct {
 	VMsize            string
 	RemoveImage       string
 	AssemblyId        string
+	AssemblyName      string
 	Volumes           *rioruntime.Volumes
 }
 
@@ -42,10 +45,12 @@ type runtimeParams struct {
 	cloneImage    string
 	removeImage   string
 	assemblyId    string
+	assemblyName  string
 	volumes       *rioruntime.Volumes
 	nodes         []string
 	retryCount    int
 	retryInterval time.Duration
+	eventRecorder record.EventRecorder
 	// VM/ Container storage paramers
 	cloneWaitDuration time.Duration
 }
@@ -79,6 +84,7 @@ var MakeNewConnector = action.Action{
 			removeImage:       args.RemoveImage,
 			assemblyId:        args.AssemblyId,
 			volumes:           args.Volumes,
+			eventRecorder:     args.Recorder,
 		}
 		glog.V(4).Infof("creating new connector for storage action (%s, %s)OK", args.StoragePool.Name, args.Storage.Type.String())
 		return run, nil

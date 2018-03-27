@@ -20,40 +20,24 @@ import (
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
+	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
-	// utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
-	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
-	// "gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
-	// corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
-	// internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
-	"gitlab.com/rioos/beedi/pkg/cadvisor"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
@@ -64,28 +48,23 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/container/preemption"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/container/remote"
-	// cruntime "gitlab.com/rioos/beedi/pkg/nodelet/containers/docker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
+	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
@@ -96,6 +75,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 const (
@@ -1497,20 +1483,55 @@ func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 	return val.(time.Time)
 }
 
+func (nl *Nodelet) GetMachineRuntime() (rioruntime.Machines, error) {
+	runtime, err := nl.FindRuntimeByType(rioruntime.MACHINE)
+	if err != nil {
+		return nil, err
+	}
+	if machines, ok := runtime.(rioruntime.Machines); ok {
+		return machines, nil
+	}
+	return nil, fmt.Errorf("Unready runtime plugin that supports digital cloud (machines).")
+}
+
+func (nl *Nodelet) GetContainerRuntime() (rioruntime.Containers, error) {
+	runtime, err := nl.FindRuntimeByType(rioruntime.CONTAINER)
+	if err != nil {
+		return nil, err
+	}
+	if container, ok := runtime.(rioruntime.Containers); ok {
+		return container, nil
+	}
+	return nil, fmt.Errorf("Unready runtime plugin that supports containers.")
+}
+
+func (nl *Nodelet) FindRuntimeByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
+	if runtime, found := nl.runtimes[virt]; found {
+		return runtime, nil
+	}
+	return nil, fmt.Errorf("Unsupported runtime plugin %v (Note: You must configure this correctly to spin digital cloud, containers, blockchain apps. Refer %s", virt, apihelpers.RioOSAdminReferenceURL)
+}
+
 // updateRuntimeUp calls the container runtime status callback, initializing
 // the runtime dependent modules when the container runtime first comes up,
 // and returns an error if the status check fails.  If the status check is OK,
 // update the container runtime uptime in the nodelet runtimeState.
 func (kl *Nodelet) updateRuntimeUp() {
-	//s := &rioruntime.RuntimeStatus{}
-	// s, err := kl.runtimes[rioruntime.CONTAINER].Status()
-	// if err != nil {
-	// 	glog.Errorf("Container runtime sanity check failed: %v", err)
-	// 	return
-	// }
+	// TODO: MVIJ: write new network check method for both container/vm using kl.runtimes
+	// kl.runtimeState.setNetworkState(nil)
+	cn, err := kl.GetContainerRuntime()
+	if err != nil {
+		glog.Errorf("Couldn't intialize the runtime plugin for containers: %v", err)
+		return
+	}
+	s, err := cn.Status()
+	if err != nil {
+		glog.Errorf("Container runtime sanity check failed: %v", err)
+		return
+	}
 	// rkt uses the legacy, non-CRI integration. Don't check the runtime
 	// conditions for it.
-	/*if kl.nodeletConfiguration.ContainerRuntime != nodetypes.RktContainerRuntime {
+	if kl.nodeletConfiguration.ContainerRuntime != nodetypes.RktContainerRuntime {
 		if s == nil {
 			glog.Errorf("Container runtime status is nil")
 			return
@@ -1536,7 +1557,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 			glog.Errorf("Container runtime not ready: %v", runtimeReady)
 			return
 		}
-	}*/
+	}
 	kl.oneTimeInitializer.Do(kl.initializeRuntimeDependentModules)
 	kl.runtimeState.setRuntimeSync(kl.clock.Now())
 }
