@@ -25,8 +25,9 @@ RM_DIR := rm -r
 OUT_DIR := _outputs
 
 GO           := GO15VENDOREXPERIMENT=1 go
-FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
-PROMU   := $(FIRST_GOPATH)/bin/promu
+# Remove FIRST_GOPATH
+# FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
+PROMU   := $(HOME)/.go/bin/promu
 PREFIX  ?= $(shell pwd)
 
 define HG_ERROR
@@ -136,6 +137,7 @@ promu:
 
 _rio_prometheus: promu
 	@echo ">> building binaries"
+	@echo "$(FIRST_GOPATH) -- > $(PROMU)"
 	@echo ">>"$(PROMU) build --prefix $(PREFIX)
 	@$(PROMU) build --prefix $(PREFIX)
 	#rm -f _outputs/rioos-prometheus
