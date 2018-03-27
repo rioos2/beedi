@@ -388,7 +388,8 @@ func NormalizeImageMark(name string) string {
 func DockerImageReferenceForStream(stream *ImageReference) (DockerImageReference, error) {
 	spec := stream.Status.DockerImageRepository
 	if len(spec) == 0 {
-		return DockerImageReference{}, fmt.Errorf("no possible pull spec for %s/%s", stream.Namespace, stream.Name)
+		// TO-DO:BUILD_ERR handle build errors
+		return DockerImageReference{}, fmt.Errorf("No builds are ready either its under processing or build failed as spec is empty. You must retry the build process %s/%s", stream.Namespace, stream.Name)
 	}
 	return ParseDockerImageReference(spec)
 }
