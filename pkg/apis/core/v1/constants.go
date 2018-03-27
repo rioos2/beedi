@@ -44,6 +44,6 @@ const (
 	FailureReschedule  = "rescheduling asssembly cause of failure"
 
 	AssemblyInfraContainerName = "ASSEMBLY"
-	RepositoryToken            = "rioos_git_repository_token"
-	RepositoryUserName         = "rioos_git_repository_username"
+	RepositoryToken            = "rioos_sh_git_repository_token"
+	RepositoryUserName         = "rioos_sh_git_repository_username"
 )

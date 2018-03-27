@@ -101,7 +101,7 @@ func WriteLines(lines []string, path string) error {
 
 func RemoveString(slice []string, element int) []string {
 	if len(slice) <= element {
-		fmt.Printf("array index out of range")
+		fmt.Printf("Array Index out of Bounds : [%d , size=%d]", len(slice), element)
 		return slice
 	}
 	return append(slice[:element], slice[element+1:]...)

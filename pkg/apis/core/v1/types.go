@@ -927,7 +927,7 @@ type VolumeSource struct {
 	// NEdge represents an NeEdge mount on the host that shares a pod's lifetime
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#NEdge
 	// +optional
-	NEdge *NEdgeVolumeSource `json:"nedge,omitempty" protobuf:"bytes,7,opt,name=nfs"`
+	NexantaEdge *NexantaEdgeVolumeSource `json:"nedge,omitempty" protobuf:"bytes,7,opt,name=nfs"`
 	// OpenIO represents .....
 	// +optional
 	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,7,opt,name=nfs"`
@@ -1686,12 +1686,12 @@ type SecretProjection struct {
 
 // Represents an NEdge mount that lasts the lifetime of a pod.
 // NEdge volumes do not support ownership management or SELinux relabeling.
-type NEdgeVolumeSource struct {
+type NexantaEdgeVolumeSource struct {
 	// Server is the hostname or IP address of the NFS server.
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#NEdge
 	Server string `json:"server" protobuf:"bytes,1,opt,name=server"`
 
-	TanentName string `json:"tenant" protobuf:"bytes,2,opt,name=tenant"`
+	TenantName string `json:"tenant" protobuf:"bytes,2,opt,name=tenant"`
 
 	ClusterName string `json:"cluster" protobuf:"bytes,3,opt,name=cluster"`
 	// Path that is exported by the NFS server.

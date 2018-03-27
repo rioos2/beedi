@@ -274,10 +274,10 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
 		Account:     a.Account,
+		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
+		Annotations: a.Annotations,
 		Name:        a.Name,
-		Annotations: map[string]string{"rioos.sh/assembly": a.Name},
-		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}
 	// obj.Initializers = &metav1.Initializers{}

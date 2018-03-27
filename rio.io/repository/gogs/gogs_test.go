@@ -1,3 +1,7 @@
+/*
+Copyright 2018 The Rio Advancement Inc
+*/
+
 package Gogs
 
 import (
@@ -10,7 +14,7 @@ func Test(t *testing.T) {
 	check.TestingT(t)
 }
 
-/*
+
 var _ = check.Suite(&GogsSuite{})
 
 type GogsSuite struct {
@@ -40,4 +44,3 @@ func (s *GogsSuite) TestRemoveHook(c *check.C) {
 	var err = error.New("testing")
 	c.Assert(err, check.IsNil)
 }
-*/

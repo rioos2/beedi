@@ -1,3 +1,6 @@
+/*
+Copyright 2018 The Rio Advancement Inc
+*/
 package repository
 
 import (

@@ -20,9 +20,9 @@ import (
 // Abstract interface to disk operations.
 type diskManager interface {
 	MakeGlobalPDName(disk rbd) string
-	// Attaches the disk to the kubelet's host machine.
+	// Attaches the disk to the nodelet's host machine.
 	AttachDisk(disk rbdMounter) error
-	// Detaches the disk from the kubelet's host machine.
+	// Detaches the disk from the nodelet's host machine.
 	DetachDisk(disk rbdUnmounter, mntPath string) error
 	// Creates a rbd image
 	CreateImage(provisioner *rbdVolumeProvisioner) (r *v1.RBDVolumeSource, volumeSizeGB int, err error)

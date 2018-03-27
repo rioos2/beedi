@@ -41,7 +41,7 @@ var _ volume.DeletableVolumePlugin = &rbdPlugin{}
 var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
-	rbdPluginName   = "kubernetes.io/rbd"
+	rbdPluginName   = "rioos_sh/rbd"
 	secretKeyName   = "key" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
@@ -325,7 +325,7 @@ func (r *rbdVolumeProvisioner) Provision() (*v1.PersistentVolume, error) {
 	}
 
 	// create random image name
-	image := fmt.Sprintf("kubernetes-dynamic-pvc-%s", uuid.NewUUID())
+	image := fmt.Sprintf("rioos-dynamic-pvc-%s", uuid.NewUUID())
 	r.rbdMounter.Image = image
 	rbd, sizeMB, err := r.manager.CreateImage(r)
 	if err != nil {
@@ -435,7 +435,7 @@ type rbdUnmounter struct {
 var _ volume.Unmounter = &rbdUnmounter{}
 
 // Unmounts the bind mount, and detaches the disk only if the disk
-// resource was the last reference to that disk on the kubelet.
+// resource was the last reference to that disk on the nodelet.
 func (c *rbdUnmounter) TearDown() error {
 	return c.TearDownAt(c.GetPath())
 }
@@ -533,8 +533,8 @@ func getVolumeSource(
 	return nil, false, fmt.Errorf("Spec does not reference a RBD volume type")
 }
 
-func parsePodSecret(pod *v1.Pod, secretName string, kubeClient clientset.Interface) (string, error) {
-	secret, err := volutil.GetSecretForPod(pod, secretName, kubeClient)
+func parsePodSecret(pod *v1.Pod, secretName string, aranClient clientset.Interface) (string, error) {
+	secret, err := volutil.GetSecretForPod(pod, secretName, aranClient)
 	if err != nil {
 		glog.Errorf("failed to get secret from [%q/%q]", pod.Namespace, secretName)
 		return "", fmt.Errorf("failed to get secret from [%q/%q]", pod.Namespace, secretName)
@@ -542,8 +542,8 @@ func parsePodSecret(pod *v1.Pod, secretName string, kubeClient clientset.Interfa
 	return parseSecretMap(secret)
 }
 
-func parsePVSecret(namespace, secretName string, kubeClient clientset.Interface) (string, error) {
-	secret, err := volutil.GetSecretForPV(namespace, secretName, rbdPluginName, kubeClient)
+func parsePVSecret(namespace, secretName string, aranClient clientset.Interface) (string, error) {
+	secret, err := volutil.GetSecretForPV(namespace, secretName, rbdPluginName, aranClient)
 	if err != nil {
 		glog.Errorf("failed to get secret from [%q/%q]", namespace, secretName)
 		return "", fmt.Errorf("failed to get secret from [%q/%q]", namespace, secretName)

@@ -137,7 +137,6 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 		Account:                    a.Account,
 		Labels:                     a.Labels,
 		ClusterName:                a.ClusterName,
-		Annotations:                map[string]string{SYNC_JOB_ANNOTATIONS: ""},
 		DeletionGracePeriodSeconds: &del,
 	}
 	obj.Initializers = nil

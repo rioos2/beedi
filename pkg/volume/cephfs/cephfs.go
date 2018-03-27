@@ -28,7 +28,7 @@ type cephfsPlugin struct {
 var _ volume.VolumePlugin = &cephfsPlugin{}
 
 const (
-	cephfsPluginName = "kubernetes.io/cephfs"
+	cephfsPluginName = "rioos_sh/cephfs"
 )
 
 func (plugin *cephfsPlugin) Init(host volume.VolumeHost) error {
@@ -82,7 +82,7 @@ func (plugin *cephfsPlugin) NewMounter(spec *volume.Spec, assembly *v1.Pod, _ vo
 	if cephvs.SecretRef != nil {
 		apiClient := plugin.host.GetAranClient()
 		if apiClient == nil {
-			return nil, fmt.Errorf("Cannot get kube client")
+			return nil, fmt.Errorf("Cannot get api client")
 		}
 
 		secretName, err := apiClient.Core().Secrets(assembly.Namespace).Get(cephvs.SecretRef.Name, metav1.GetOptions{})
@@ -92,7 +92,7 @@ func (plugin *cephfsPlugin) NewMounter(spec *volume.Spec, assembly *v1.Pod, _ vo
 		}
 		for name, data := range secretName.Data {
 			secret = string(data)
-			glog.V(4).Infof("found ceph secret info: %s", name)
+			glog.V(4).Infof("Found ceph secret info: %s", name)
 		}
 	}
 	return plugin.newMounterInternal(spec, assembly.Name, plugin.host.GetMounter(), secret)

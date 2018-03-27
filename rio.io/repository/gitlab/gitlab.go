@@ -1,3 +1,7 @@
+/*
+Copyright 2018 The Rio Advancement Inc
+*/
+
 package gitlab
 
 import (
@@ -13,6 +17,7 @@ func init() {
 type gitlabManager struct{}
 
 //http://base_url/api_path/projects?private_token=token")
+// TODO: MVIJ You could have gitlab  running in private,
 func (gitlabManager) client(tok string) (*gogitlab.Gitlab, error) {
 	url, version := "http://gitlab.com", "api_path"
 	return gogitlab.NewGitlab(url, version, tok), nil

@@ -1,3 +1,7 @@
+/*
+Copyright 2018 The Rio Advancement Inc
+*/
+
 package gogs
 
 import (
@@ -12,10 +16,6 @@ func init() {
 }
 
 type gogsManager struct{}
-
-const (
-	defaultGogsURL = "http://rio.gogs.io"
-)
 
 //https://github.com/gogits/go-gogs-client/wiki/Repositories-Webhooks
 //http://base_url/api/v1/")

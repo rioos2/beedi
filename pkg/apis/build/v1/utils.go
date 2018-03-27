@@ -277,11 +277,9 @@ func (b *Build) NewObject() metav1.ObjectMeta {
 	del := int64(2)
 	block := true
 	obj := &metav1.ObjectMeta{
-		Namespace:   b.Namespace,
-		Account:     b.Account,
-		ClusterName: b.ClusterName,
-		Annotations: map[string]string{"rioos_sh/build": b.Name},
-		Labels:      map[string]string{"rioos_sh/group": "custom_application"},
+		Namespace:                  b.Namespace,
+		Account:                    b.Account,
+		ClusterName:                b.ClusterName,
 		DeletionGracePeriodSeconds: &del,
 	}
 	obj.Finalizers = []string{}
@@ -301,11 +299,9 @@ func (bc *BuildConfig) NewObject() metav1.ObjectMeta {
 	del := int64(2)
 	block := true
 	obj := &metav1.ObjectMeta{
-		Namespace:   bc.Namespace,
-		Account:     bc.Account,
-		ClusterName: bc.ClusterName,
-		Annotations: map[string]string{"rioos_sh/buildconfig": bc.Name},
-		Labels:      map[string]string{},
+		Namespace:                  bc.Namespace,
+		Account:                    bc.Account,
+		ClusterName:                bc.ClusterName,
 		DeletionGracePeriodSeconds: &del,
 	}
 	obj.Finalizers = []string{}

@@ -29,7 +29,7 @@ import (
 
 const (
 	imageWatcherStr = "watcher="
-	kubeLockMagic   = "kubelet_lock_magic_"
+	nodeLockMagic   = "nodelet_lock_magic_"
 )
 
 // search /sys/bus for rbd device that matches given pool and image
@@ -79,7 +79,7 @@ func waitForPath(pool, image string, maxRetries int) (string, bool) {
 	return "", false
 }
 
-// make a directory like /var/lib/kubelet/plugins/kubernetes.io/pod/rbd/pool-image-image
+// make a directory like /var/lib/rioos/storages/rbd/<pool-id>/pool-image-image
 func makePDNameInternal(host volume.VolumeHost, pool string, image string) string {
 	return path.Join(host.GetPluginDir(rbdPluginName), "rbd", pool+"-image-"+image)
 }
@@ -109,7 +109,7 @@ func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
 	}
 
 	// construct lock id using host name and a magic prefix
-	lock_id := kubeLockMagic + node.GetHostname("")
+	lock_id := nodeLockMagic + node.GetHostname("")
 
 	l := len(b.Mon)
 	// avoid mount storm, pick a host randomly
@@ -139,7 +139,7 @@ func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
 			// clean up orphaned lock if no watcher on the image
 			used, statusErr := util.rbdStatus(&b)
 			if statusErr == nil && !used {
-				re := regexp.MustCompile("client.* " + kubeLockMagic + ".*")
+				re := regexp.MustCompile("client.* " + nodeLockMagic + ".*")
 				locks := re.FindAllStringSubmatch(output, -1)
 				for _, v := range locks {
 					if len(v) > 0 {
@@ -258,7 +258,7 @@ func (util *RBDUtil) AttachDisk(b rbdMounter) error {
 			return fmt.Errorf("rbd: image %s is locked by other nodes", b.Image)
 		}
 		// rbd lock remove needs ceph and image config
-		// but kubelet doesn't get them from apiserver during teardown
+		// but nodelet doesn't get them from apiserver during teardown
 		// so persit rbd config so upon disk detach, rbd lock can be removed
 		// since rbd json is persisted in the same local directory that is used as rbd mountpoint later,
 		// the json file remains invisible during rbd mount and thus won't be removed accidentally.

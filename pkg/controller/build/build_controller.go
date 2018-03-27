@@ -770,6 +770,8 @@ func (bc *BuildController) TriggerHook(build *buildapi.Build, bcg *buildapi.Buil
 	if trigger == nil {
 		return fmt.Errorf("Unsupported hook type %v  ", hookType)
 	}
+	// TODO: MVIJ have to design who is going to set this secret for
+	// the sercret is GitHub/GitLab webhook api credentials
 	secret, err := bc.aranClient.CoreV1().Secrets("").Get(trigger.Secret, metav1.GetOptions{})
 	if err != nil {
 		glog.V(4).Infof("Failed to get secret %s for repository type %v", trigger.Secret, err)
@@ -815,10 +817,6 @@ func (bc *BuildController) GetBuildConfig(id string) (*buildapi.BuildConfig, err
 }
 
 func (bc *BuildController) UpdateImageReference(imgref *buildapi.ImageReference, mapMarks map[string]string) error {
-	// if imgref.Spec.Tags == nil {
-	// 	imgref.Spec.Tags = make(map[string]buildapi.ImageMark, 0)
-	// }
-
 	imgref.TypeMeta = buildapi.TypeMeta(imgref)
 	imgref.Spec.MapMarks = mapMarks
 
