@@ -10,7 +10,7 @@ import (
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-	//	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // VerticalScalersGetter has a method to return a VerticalScalerInterface.
@@ -27,6 +27,7 @@ type VerticalScalerInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*v2.VerticalScaler, error)
+	ScaleGet(name string) (*corev1.AssemblyFactory, error)
 	List(opts v1.ListOptions) (*v2.VerticalScalerList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaler, err error)
@@ -195,6 +196,17 @@ func fakeResult() *v2.VerticalScaler {
 		UpdatedAt: "",
 	}
 }*/
+
+func (c *verticalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
+	result = &corev1.AssemblyFactory{}
+	err = c.client.Get().
+		Resource("verticalscaling").
+		SubResource("scale").
+		Name(id).
+		Do().
+		Into(result)
+	return
+}
 
 // List takes label and field selectors, and returns the list of VerticalScalers that match those selectors.
 func (c *verticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScalerList, err error) {

@@ -161,15 +161,7 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
 
-	var factory_id string
-	for _, owner := range hs.ObjectMeta.GetOwnerReferences() {
-		if owner.Kind == "AssemblyFactory" {
-			factory_id = owner.UID
-		}
-	}
-
 	for i, metricSpec := range metricSpecs {
-
 		var replicaCountProposal int32
 		var timestampProposal time.Time
 		var metricNameProposal string
@@ -180,7 +172,7 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 		case autoscalingv2.ResourceMetricSourceType:
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
-				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, factory_id)
+				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, autoscalingv2.GetFactoryIdInObjectMeta(hs.ObjectMeta))
 				if err != nil {
 					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return 0, "", nil, time.Time{}, fmt.Errorf("Failed to get %s utilization: %v", metricSpec.Resource.Name, err)
@@ -337,15 +329,6 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		rescale = a.shouldScale(hs, currentReplicas, desiredReplicas, timestamp)
 	}
 	if rescale {
-		// hs.Status.CurrentReplicas = desiredReplicas
-		a.setStatus(hs, currentReplicas, desiredReplicas, rescale)
-		_, err = a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
-		if err != nil {
-			a.eventRecorder.Eventf(hs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
-			setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)
-			a.setCurrentReplicasInStatus(hs, currentReplicas)
-			return fmt.Errorf("failed to rescale: %v", err)
-		}
 		setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the HPA controller was able to update the target scale to %d", desiredReplicas)
 		a.eventRecorder.Eventf(hs, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredReplicas, rescaleReason)
 		glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",

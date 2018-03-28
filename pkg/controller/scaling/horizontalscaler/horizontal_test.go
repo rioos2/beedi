@@ -15,7 +15,6 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	// "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
@@ -238,7 +237,9 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 			actualConditions[i].LastTransitionTime = metav1.Time{}
 		}
 		assert.Equal(t, tc.expectedConditions, actualConditions, "the status conditions should have been as expected")
-		*/tc.statusUpdated = true
+		*/
+		tc.statusUpdated = true
+		tc.scaleUpdated = true
 		// // Every time we reconcile HPA object we are updating status.
 		tc.processed <- obj.Name
 		return true, obj, nil
@@ -344,8 +345,7 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalScalerController, 
 		tc.testClient =testClient
 	}
 
-	eventClient := &clientfake.Clientset{}
-	eventClient.AddReactor("create", "events", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	testClient.AddReactor("create", "events", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
@@ -387,7 +387,7 @@ func (tc *testCase) runTestWithController(t *testing.T, hpaController *Horizonta
 	defer close(stop)
 
 		metric:= tc.getScaleData(t)
-		err :=hpaController.reconcileAutoscaler(&metric.Items[0])
+		_ = hpaController.reconcileAutoscaler(&metric.Items[0])
 
 	/*informerFactory.Start(stop)//
 	go hpaController.Run(stop)//*/
