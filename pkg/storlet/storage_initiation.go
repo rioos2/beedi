@@ -193,7 +193,6 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		}
 		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
 		storage.Type = stgType
-		glog.V(4).Info("=====type======",stgType)
 		if storage.Type == sv1.CEPHOSD {
 			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecretCreate())
 			if err != nil {
