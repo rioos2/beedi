@@ -193,16 +193,19 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		}
 		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
 		storage.Type = stgType
+		glog.V(4).Info("=====type======",stgType)
 		if storage.Type == sv1.CEPHOSD {
 			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecretCreate())
 			if err != nil {
 				glog.V(4).Infof("Secret creation failure (%v) ", err)
+				return
 			}
+			homeDir := os.Getenv("HOME")
 			privateKey := secret.PrivateKey()
 			publicKey := secret.PublicKey()
-			ioutil.WriteFile(v1.PrivateKeyFile, []byte(privateKey), 600)
-			ioutil.WriteFile(v1.PublicKeyFile, []byte(publicKey), 600)
-			storage.Parameters[v1.RioosCephSecretId]=secret.Id
+			ioutil.WriteFile(homeDir, []byte(privateKey), 600)
+			ioutil.WriteFile(homeDir, []byte(publicKey), 600)
+			storage.Parameters[v1.RioosCephSecretId] = secret.Id
 		}
 
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
@@ -482,17 +485,16 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 		return
 	}
 
-	scs.firstTimeRegister(installedPlugins)
-
 	if scs.enableOsd {
-		plugin, err := scs.volumePluginMgr.FindStoragePluginByName(sv1.CEPHOSD)
+		plugin, err := scs.volumePluginMgr.FindStoragePluginByName(sv1.RBD)
 		if err != nil {
-			glog.V(4).Infof("Can't find storage plugin (%v) ", sv1.CEPHOSD)
+			glog.V(4).Infof("Can't find storage plugin (%v) ", sv1.RBD)
 		}
 		if plugin.CanSupportClient() {
-			scs.registerWithApiServer(sv1.StorageType(sv1.StorageCephOSD))
+			installedPlugins = append(installedPlugins, sv1.StorageType(sv1.StorageCephOSD))
 		}
 	}
+	scs.firstTimeRegister(installedPlugins)
 }
 
 func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.StorageType) {

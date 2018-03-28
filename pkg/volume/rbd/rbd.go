@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -54,7 +55,7 @@ func (plugin *rbdPlugin) Init(host volume.VolumeHost) error {
 }
 
 func (plugin *rbdPlugin) GetPluginName() string {
-	return rbdPluginName
+	return sv1.RBD
 }
 
 func (plugin *rbdPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -353,7 +354,7 @@ type rbdVolumeDeleter struct {
 }
 
 func (r *rbdVolumeDeleter) GetPath() string {
-	name := rbdPluginName
+	name := sv1.RBD
 	return r.plugin.host.GetPodVolumeDir(r.podUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
 }
 
@@ -375,7 +376,7 @@ type rbd struct {
 }
 
 func (rbd *rbd) GetPath() string {
-	name := rbdPluginName
+	name := sv1.RBD
 	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
 	return rbd.plugin.host.GetPodVolumeDir(rbd.podUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
 }
@@ -567,7 +568,7 @@ func parsePodSecret(pod *v1.Pod, secretName string, aranClient clientset.Interfa
 }
 
 func parsePVSecret(namespace, secretName string, aranClient clientset.Interface) (string, error) {
-	secret, err := volutil.GetSecretForPV(namespace, secretName, rbdPluginName, aranClient)
+	secret, err := volutil.GetSecretForPV(namespace, secretName, sv1.RBD, aranClient)
 	if err != nil {
 		glog.Errorf("failed to get secret from [%q/%q]", namespace, secretName)
 		return "", fmt.Errorf("failed to get secret from [%q/%q]", namespace, secretName)

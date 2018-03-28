@@ -31,8 +31,6 @@ func (s *Secret) datakey(key string) string {
 }
 
 func NewSecretCreate() *Secret {
-	BlockOwnerDeletion := true
-	del := int64(2)
 	secrets := &Secret{
 		Type: SecurtySSHAuth,
 		Metadata: map[string]string{"origin": "rioos_system"},
@@ -41,16 +39,7 @@ func NewSecretCreate() *Secret {
 			APIVersion: "v1",
 		},
 		ObjectMeta: metav1.ObjectMeta{
-			OwnerReferences: []metav1.OwnerReference{{
-				APIVersion:         "v1",
-				BlockOwnerDeletion: &BlockOwnerDeletion,
-				Kind:               "Secret",
-				Name:               "ceph-id-rsa",
-				UID:                "",
-			},
-			},
-			DeletionGracePeriodSeconds: &del,
-			Finalizers:                 []string{},
+			Name:               "ceph-id-rsa",
 		},
 	}
 	return secrets
