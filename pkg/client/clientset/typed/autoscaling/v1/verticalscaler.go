@@ -3,7 +3,6 @@
 package v1
 
 import (
-	// "fmt"
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"

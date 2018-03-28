@@ -168,7 +168,7 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 			build.Status.Phase = buildv1.BuildPhaseFailed
 			cond.Status = buildv1.ConditionTrue
 			cond.Message = err.Error()
-			glog.V(4).Infof("docker image build (%s) failed : %v", build.Name, err)
+			glog.V(4).Infof("Docker image build (%s) failed : %v", build.Name, err)
 
 		} else {
 			build.Status.Phase = buildv1.BuildPhaseComplete
@@ -178,12 +178,52 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 	case "blockchain":
 		return fmt.Errorf("not yet implemented")
 	default:
-		return fmt.Errorf("unknown builder type %s", defaultBuilder)
+		return fmt.Errorf("Unknown builder type %s", defaultBuilder)
 	}
 
 	if err := bj.updateBuildStatus(build, cond); err != nil {
-		glog.V(4).Infof("failed to update build %s status %v : %v", build.Name, build.Status.Phase, err)
+		glog.V(4).Infof("Failed to update build %s status %v : %v", build.Name, build.Status.Phase, err)
 	}
+	if err != nil {
+		return err
+	}
+	err = bj.CreateImageMark(build)
+	if err != nil {
+		glog.V(4).Infof("Failed to create ImageMark build %s status %v : %v", build.Name, err)
+		return err
+	}
+
+	return err
+}
+
+func (bc *BuildJob) toDockerImage(image *docker.Image) buildv1.Image {
+	img := buildv1.Image{
+		Name:              image.ID,
+		Size:              image.Size,
+		VirtualSize:       image.VirtualSize,
+		DockerImageLayers: &buildv1.ImageLayer{Type: image.RootFS.Type, Layers: image.RootFS.Layers},
+	}
+	return img
+}
+
+func (bj *BuildJob) CreateImageMark(build *buildv1.Build) error {
+	image, err := bj.dockerClient.InspectImage(build.Spec.Output.To.Name)
+	if err != nil {
+		glog.V(4).Infof("Failed to create ImageMark for build %s status %v : %v", build.Name, err)
+		return err
+	}
+	img := bj.toDockerImage(image)
+	tg := build.TagReference()
+
+	obj := build.NewObject()
+	obj.Name = build.Name
+	imk := &buildv1.ImageMark{
+		ObjectMeta: obj,
+	}
+	imk.TypeMeta = buildv1.TypeMeta(imk)
+	imk.Image = img
+	imk.Tag = tg
+	_, err = bj.aranClient.BuildV1().ImageMarks("").Create(imk)
 	return err
 }
 

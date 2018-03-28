@@ -9,10 +9,10 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/nfs"
-	// "gitlab.com/rioos/beedi/pkg/volume/iscsi"
+	"gitlab.com/rioos/beedi/pkg/volume/cephfs"
 	"gitlab.com/rioos/beedi/pkg/volume/local"
-	// "gitlab.com/rioos/beedi/pkg/volume/rbd"
+	"gitlab.com/rioos/beedi/pkg/volume/nfs"
+	"gitlab.com/rioos/beedi/pkg/volume/rbd"
 	// Cloud providers
 	// _ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"
 )
@@ -31,9 +31,8 @@ func ProbeVolumePlugins() []volume.VolumePlugin {
 	// If/when it does, see rio-controller-manager/app/plugins.go for example of using volume.VolumeConfig
 
 	allPlugins = append(allPlugins, nfs.ProbeVolumePlugins(volume.VolumeConfig{})...)
-	// allPlugins = append(allPlugins, iscsi.ProbeVolumePlugins()...)
-	// allPlugins = append(allPlugins, rbd.ProbeVolumePlugins()...)
-	// allPlugins = append(allPlugins, cephfs.ProbeVolumePlugins()...)
+	allPlugins = append(allPlugins, rbd.ProbeVolumePlugins()...)
+	allPlugins = append(allPlugins, cephfs.ProbeVolumePlugins()...)
 	allPlugins = append(allPlugins, local.ProbeVolumePlugins(sv1.DefaultLocalPath)...)
 	return allPlugins
 }

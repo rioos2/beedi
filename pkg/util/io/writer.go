@@ -9,6 +9,7 @@ import (
 	"io/ioutil"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/golang/glog"
 )
@@ -99,6 +100,10 @@ func WriteLines(lines []string, path string) error {
 }
 
 func RemoveString(slice []string, element int) []string {
+	if len(slice) <= element {
+		fmt.Printf("Array Index out of Bounds : [%d , size=%d]", len(slice), element)
+		return slice
+	}
 	return append(slice[:element], slice[element+1:]...)
 }
 
@@ -113,6 +118,22 @@ func AppendLinesToFile(path string, lines []string) error {
 		_, err = f.WriteString(line)
 		if err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func RemoveStringFromFile(path, text string) error {
+	lines, err := ReadLines(path)
+	if err != nil {
+		return err
+	}
+	for i, line := range lines {
+		if strings.Contains(line, text) {
+			err = WriteLines(RemoveString(lines, i), path)
+			if err != nil {
+				return err
+			}
 		}
 	}
 	return nil

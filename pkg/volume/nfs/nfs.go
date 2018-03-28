@@ -17,6 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	utildir "gitlab.com/rioos/beedi/pkg/util/dir"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
+	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -590,27 +591,22 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	access := fmt.Sprintf("%s  %s(%s)\n", path, hosts, linuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
-		if err := appendStringToFile(linuxExportsFile, access); err != nil {
+		if err := utilio.AppendLinesToFile(linuxExportsFile, []string{access}); err != nil {
 			glog.V(4).Infof("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
 			return fmt.Errorf("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
 		}
 	case "darwin":
-		if err := appendStringToFile(darwinExportsFile, access); err != nil {
+		if err := utilio.AppendLinesToFile(darwinExportsFile, []string{access}); err != nil {
 			glog.V(4).Infof("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 			return fmt.Errorf("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 		}
 	}
-	// if err := n.restart(); err != nil {
-	// 	if err = removeStringFromFile(linuxExportsFile, access); err != nil {
-	// 		return err
-	// 	}
-	// }
 	return nil
 }
 
 func (n *nfsMounter) RemoveAccess(hostIPs []string) error {
 	path := filepath.Join(n.exportPath, n.poolId)
-	if err := removeStringFromFile(linuxExportsFile, path); err != nil {
+	if err := utilio.RemoveStringFromFile(linuxExportsFile, path); err != nil {
 		return err
 	}
 	if err := n.restart(); err != nil {

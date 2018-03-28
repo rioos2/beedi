@@ -29,7 +29,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hairpin"
@@ -656,7 +655,7 @@ func (r *Runtime) makePodManifest(assembly *v1.Assembly, assemblyIP string, pull
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyUIDLabel), string(assembly.UID))
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyNameLabel), assembly.Name)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyNamespaceLabel), assembly.Namespace)
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosContainerNameLabel), leaky.AssemblyInfraContainerName)
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosContainerNameLabel), v1.AssemblyInfraContainerName)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(k8sRktRestartCountAnno), strconv.Itoa(restartCount))
 	if stage1Name, ok := assembly.Annotations[k8sRktStage1NameAnno]; ok {
 		// requiresPrivileged = true

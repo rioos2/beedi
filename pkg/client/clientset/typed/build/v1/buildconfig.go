@@ -26,6 +26,7 @@ type BuildConfigsGetter interface {
 type BuildConfigInterface interface {
 	List(opts meta_v1.ListOptions) (*buildapi.BuildConfigList, error)
 	Get(name string) (*buildapi.BuildConfig, error)
+	GetByAssemblyFactory(asmId string) (*buildapi.BuildConfig, error)
 	Create(config *buildapi.BuildConfig) (*buildapi.BuildConfig, error)
 	Update(config *buildapi.BuildConfig) (*buildapi.BuildConfig, error)
 	Delete(name string) error
@@ -66,6 +67,19 @@ func (c *buildConfigs) List(opts meta_v1.ListOptions) (result *buildapi.BuildCon
 func (c *buildConfigs) Get(name string) (result *buildapi.BuildConfig, err error) {
 	result = &buildapi.BuildConfig{}
 	err = c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).Do().Into(result)
+	return
+}
+
+// Get returns information about a particular buildconfig and error if one occurs.
+func (c *buildConfigs) GetByAssemblyFactory(name string) (result *buildapi.BuildConfig, err error) {
+	result = &buildapi.BuildConfig{}
+	err = c.r.Get().
+		Namespace(c.ns).
+		Resource("buildconfigs").
+		Name("assemblyfactorys").
+		SubResource(name).
+		Do().
+		Into(result)
 	return
 }
 

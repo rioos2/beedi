@@ -5,12 +5,15 @@ package actions
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 const (
@@ -32,7 +35,7 @@ const (
 func (r *runtimeParams) diskClusterCreate() error {
 	err := r.connector.DiskCluster()
 	if err != nil {
-		return fmt.Errorf("failed to mount disk for storage pool : %v", err)
+		return fmt.Errorf("Failed to mount disk for storage pool : %v", err)
 	}
 	glog.V(4).Infof("Storage pool disk mount succeeded")
 
@@ -67,7 +70,7 @@ func (r *runtimeParams) provideAccess(hostIPs []string) error {
 		glog.V(4).Infof("Storage pool access granted successfully")
 		return nil
 	}
-	glog.V(4).Infof("failed to provide access  nodes  %q: %v", hostIPs, err)
+	glog.V(4).Infof("Failed to provide access  nodes  %q: %v", hostIPs, err)
 	return err
 }
 
@@ -103,38 +106,56 @@ func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 func (r *runtimeParams) cloneVolume() (string, error) {
 	var err error
 	var destination string
+	cloneEventInterval := time.Duration(20 * time.Second)
 	if err = r.connector.IsExist(r.cloneImage); err != nil {
 		return destination, riovolume.ErrImageNotFound
 	}
+	assembly := &corev1.Assembly{
+		TypeMeta:   metav1.TypeMeta{Kind: "Assembly", APIVersion: "v1"},
+		ObjectMeta: metav1.ObjectMeta{Name: r.assemblyName},
+		Id:         r.assemblyId,
+	}
+	go wait.Poll(cloneEventInterval, time.Duration(20*time.Minute), func() (bool, error) {
+		fmt.Printf("[VM:initializing] Trying to clone source image  %q\n", r.cloneImage)
+		r.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.SourceImageCloning, "Source image %s cloning for instance %s wait until %v ", r.cloneImage, r.assemblyId, cloneEventInterval)
+		if err != nil {
+			return false, err
+		}
+		if len(destination) > 0 && err == nil {
+			return true, nil
+		}
+		return false, nil
+	})
+
 	diskCount := strconv.Itoa(len(*r.volumes))
 	destination, err = r.connector.Clone(r.cloneImage, r.assemblyId, diskCount)
 	if err == nil {
-		glog.V(4).Infof("image clone success")
+		glog.V(4).Infof("Image clone success")
 		return destination, nil
 	}
-	glog.V(4).Infof("failed to clone image from storage : %v", err)
+	glog.V(4).Infof("Failed to clone image from storage : %v", err)
 
-	return destination, fmt.Errorf("failed to clone image from storage : %v", err)
+	return destination, fmt.Errorf("Failed to clone image from storage : %v", err)
 }
 
 func (r *runtimeParams) resizeVolume(path, size string) (string, error) {
 	resize, err := r.connector.Resize(path, size)
 	if err == nil {
-		glog.V(4).Infof("image resize success")
+		glog.V(4).Infof("Image resize success")
 		return resize, nil
 	}
-	glog.V(4).Infof("failed to resize image from storage : %v", err)
+	glog.V(4).Infof("Failed to resize image from storage : %v", err)
 
-	return resize, fmt.Errorf("failed to resize image from storage : %v", err)
+	return resize, fmt.Errorf("Failed to resize image from storage : %v", err)
 }
 
 func (r *runtimeParams) removeVolume() error {
 	var err error
 	err = r.connector.Remove(r.removeImage)
 	if err == nil {
-		glog.V(4).Infof("remove volume success")
+		glog.V(4).Infof("Remove volume success")
 		return nil
 	}
-	glog.V(4).Infof("failed to remove volume from storage : %v", err)
-	return fmt.Errorf("failed to remove volume from storage : %v", err)
+	glog.V(4).Infof("Failed to remove volume from storage : %v", err)
+	return fmt.Errorf("Failed to remove volume from storage : %v", err)
 }

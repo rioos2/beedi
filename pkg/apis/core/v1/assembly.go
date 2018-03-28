@@ -170,6 +170,14 @@ func (asm *Assembly) IsMachine() bool {
 	return false
 }
 
+func (asm *Assembly) IsTemplate() bool {
+	af := asm.getFactory()
+	if af != nil {
+		return af.isTemplate()
+	}
+	return false
+}
+
 func (asm *Assembly) IsBlockChain() bool {
 	af := asm.getFactory()
 	if af != nil {
@@ -181,6 +189,8 @@ func (asm *Assembly) IsBlockChain() bool {
 func (asm *Assembly) ProvisionerType() string {
 	// have to check provider engine type also
 	switch {
+	case asm.IsTemplate():
+		return "template"
 	case asm.IsContainer():
 		return "container"
 	case asm.IsMachine():
@@ -264,10 +274,10 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
 		Account:     a.Account,
+		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
+		Annotations: a.Annotations,
 		Name:        a.Name,
-		Annotations: map[string]string{"rioos.sh/assembly": a.Name},
-		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}
 	// obj.Initializers = &metav1.Initializers{}
@@ -435,6 +445,13 @@ func (af *AssemblyFactory) isMachine() bool {
 func (af *AssemblyFactory) isBlockChain() bool {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.isBlockChain()
+	}
+	return false
+}
+
+func (af *AssemblyFactory) isTemplate() bool {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isTemplate()
 	}
 	return false
 }

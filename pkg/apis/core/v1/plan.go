@@ -137,7 +137,6 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 		Account:                    a.Account,
 		Labels:                     a.Labels,
 		ClusterName:                a.ClusterName,
-		Annotations:                map[string]string{SYNC_JOB_ANNOTATIONS: ""},
 		DeletionGracePeriodSeconds: &del,
 	}
 	obj.Initializers = nil
@@ -226,6 +225,10 @@ func (pf *PlanFactory) isMachine() bool {
 
 func (pf *PlanFactory) isBlockChain() bool {
 	return strings.Contains(string(pf.Category), "blockchain")
+}
+
+func (pf *PlanFactory) isTemplate() bool {
+	return strings.Contains(string(pf.Category), "template")
 }
 
 func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {
