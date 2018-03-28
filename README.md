@@ -19,9 +19,9 @@ This repository comprises of the following daemons.
 
 ## Running
 
-You need the api server(insecure port `9636`, secure `6443`) running.
+You need the api server (`7443`) and watch server (`8443`) are running.
 
-The certificates are needed [`ca.crt, ca.key, service-account.crt, service_account.key, api-server.crt, api-server.key`] in directory `/var/lib/rioos/cache/keys`
+The certificates are needed [`service-account.key, server-ca.cert.pem, api-server.crt, controller.rioconfig, scheduler.rioconfig, nodelet.rioconfig, storlet.rioconfig, client-prometheus.cert.pem, client-prometheus.key, gulp.rioconfig`] in directory `/var/lib/rioos/config/`
 
 Read the design documentation for information about the certificate keys.
 
@@ -32,7 +32,8 @@ Read the design documentation for information about the certificate keys.
 A controller manager that interfaces with the api-server
 
 ```
-./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --rio-api-content-type=application/json --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/nodelet.rioconfig -v=4
+./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --service-account-private-key-file=/var/lib/rioos/config/service-account.key --root-ca-file=/var/lib/rioos/config/server-ca.cert.pem --use-service-account-credentials --rioconfig=/var/lib/rioos/config/controller.rioconfig --concurrent-serviceaccount-token-syncs=2 -v=4
+
 ```
 
 **scheduler**
@@ -40,7 +41,7 @@ A controller manager that interfaces with the api-server
 A scheduler that schedule the request in the node.
 
 ```
-_outputs/rioos-scheduler --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --leader-elect=false --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/scheduler.rioconfig -v=4
+_outputs/rioos-scheduler -v=4 --api-server=https://localhost:7443  --watch-server=https://localhost:8443 --leader-elect=false --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/scheduler.rioconfig
 
 ```
 
@@ -49,7 +50,7 @@ _outputs/rioos-scheduler --api-server=https://localhost:7443 --watch-server=http
 The run in each of the nodes
 
 ```
-./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --rio-api-content-type=application/json --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/nodelet.rioconfig -v=4
+./_outputs/rioos-nodelet --api-server=https://localhost:7443 --watch-server=https://localhost:8443 --service-account-private-key-file=/var/lib/rioos/config/service-account.key --use-service-account-credentials --rioconfig=/var/lib/rioos/config/nodelet.rioconfig -v=4
 
 ```
 
@@ -103,7 +104,6 @@ make
 Does a clean build and test.
 
 ```
-
 make test
 
 ```
@@ -113,8 +113,7 @@ make test
 Does a clean of the build, by deleting `_outputs` directory.
 
 ```
-
-make test
+make clean
 
 ```
 

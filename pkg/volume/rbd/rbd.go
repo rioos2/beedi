@@ -5,6 +5,7 @@ package rbd
 import (
 	"fmt"
 	dstrings "strings"
+	"runtime"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -42,7 +43,7 @@ var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
 	rbdPluginName   = "rioos_sh/rbd"
-	secretKeyName   = "key" // key name used in secret
+	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
 )
@@ -69,11 +70,8 @@ func (plugin *rbdPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 }
 
 func (plugin *rbdPlugin) CanSupport(spec *volume.Spec) bool {
-	if (spec.Volume != nil && spec.Volume.RBD == nil) || (spec.PersistentVolume != nil && spec.PersistentVolume.Spec.RBD == nil) {
-		return false
-	}
-
-	return true
+	return (spec.Volume != nil && spec.Volume.RBD != nil) ||
+		(spec.PersistentVolume != nil && spec.PersistentVolume.Spec.RBD != nil)
 }
 
 func (plugin *rbdPlugin) RequiresRemount() bool {
@@ -464,11 +462,37 @@ func (plugin *rbdPlugin) NewImageStore(spec *volume.Spec) (volume.ImageStore, er
 }
 
 func (plugin *rbdPlugin) CanSupportServer() bool {
-	return false
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph-deploy").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph-deploy is missing : %v", err)
+			return false
+		}
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph is missing : %v", err)
+			return false
+		}
+	}
+	return true
 }
 
 func (plugin *rbdPlugin) CanSupportClient() bool {
-	return false
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph is missing %v", err)
+			return false
+		}
+		return true
+	case "darwin":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph is missing %v", err)
+			return false
+		}
+	}
+	return true
 }
 
 func (plugin *rbdPlugin) State() (bool, string) {

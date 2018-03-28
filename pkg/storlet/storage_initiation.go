@@ -6,14 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/golang/glog"
+	cadvisorapi "github.com/google/cadvisor/info/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	"reflect"
-	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	cadvisorapi "github.com/google/cadvisor/info/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
@@ -21,15 +20,13 @@ import (
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"io/ioutil"
 	"net"
 	"os"
+	"reflect"
 	goruntime "runtime"
-	// "strings"
 	"sync"
 	"time"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/events"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/util"
 )
 
 const (
@@ -82,6 +79,8 @@ type StorletConnectorServer struct {
 
 	registerStorage bool
 
+	enableOsd bool
+
 	supportedStorages []sv1.StorageType
 
 	mutex sync.Mutex
@@ -106,7 +105,8 @@ func NewStorletConnectorManager(
 	statusUpdateFrequency time.Duration,
 	broadCaster map[string]StorageBroadcast,
 	cAdvisor cadvisor.Interface,
-	statusUpdateMaxRetry int) (*StorletConnectorServer, error) {
+	statusUpdateMaxRetry int,
+	enableOsd bool) (*StorletConnectorServer, error) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -122,6 +122,7 @@ func NewStorletConnectorManager(
 		broadCaster:            broadCaster,
 		statusUpdateRetries:    statusUpdateMaxRetry,
 		cAdvisor:               cAdvisor,
+		enableOsd:              enableOsd,
 	}
 	if scs.statusUpdateRetries == 0 {
 		scs.statusUpdateRetries = storageStatusUpdateRetry
@@ -192,6 +193,18 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		}
 		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
 		storage.Type = stgType
+		if storage.Type == sv1.CEPHOSD {
+			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecretCreate())
+			if err != nil {
+				glog.V(4).Infof("Secret creation failure (%v) ", err)
+			}
+			privateKey := secret.PrivateKey()
+			publicKey := secret.PublicKey()
+			ioutil.WriteFile(v1.PrivateKeyFile, []byte(privateKey), 600)
+			ioutil.WriteFile(v1.PublicKeyFile, []byte(publicKey), 600)
+			storage.Parameters[v1.RioosCephSecretId]=secret.Id
+		}
+
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
@@ -471,6 +484,15 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 
 	scs.firstTimeRegister(installedPlugins)
 
+	if scs.enableOsd {
+		plugin, err := scs.volumePluginMgr.FindStoragePluginByName(sv1.CEPHOSD)
+		if err != nil {
+			glog.V(4).Infof("Can't find storage plugin (%v) ", sv1.CEPHOSD)
+		}
+		if plugin.CanSupportClient() {
+			scs.registerWithApiServer(sv1.StorageType(sv1.StorageCephOSD))
+		}
+	}
 }
 
 func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.StorageType) {
@@ -504,7 +526,7 @@ func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.Stor
 		return
 	}
 	for _, plugin := range installedPlugins {
-		glog.V(4).Infof("attem to register storage server %v", plugin)
+		glog.V(4).Infof("attempt to register storage server %v", plugin)
 		scs.registerWithApiServer(plugin)
 	}
 }
