@@ -71,11 +71,15 @@ type NodeSystemInfo struct {
 type StorageType string
 
 const (
-	ISCSI  = "rioos.sh/iscsi"
-	NFS    = "rioos.sh/nfs"
-	RBD    = "rioos.sh/rbd"
-	LOCAL  = "rioos.sh/local"
-	OpenIO = "rioos.sh/open-io"
+	ISCSI       = "rioos_sh/iscsi"
+	NFS         = "rioos_sh/nfs"
+	RBD         = "rioos_sh/rbd"
+	LOCAL       = "rioos_sh/local"
+	OpenIO      = "rioos_sh/open-io"
+	NexentaEdge = "rioos_sh/nexenta-edge"
+	CephFS      = "rioos_sh/cephfs"
+
+	CEPH_OSD = "rioos_sh/ceph-osd"
 
 	DefaultLocalPath  = "/var/lib/rioos/storages/local"
 	DefaultNfsPath    = "/var/lib/rioos/storages/nfs"

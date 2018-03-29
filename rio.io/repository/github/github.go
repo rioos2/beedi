@@ -14,7 +14,7 @@ import (
 
 	log "github.com/golang/glog"
 	"github.com/google/go-github/github"
-	buildapi "gitlab.com/rioos/beedi/pkg/apis/build"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/rio.io/repository"
 	"golang.org/x/oauth2"

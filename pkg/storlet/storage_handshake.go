@@ -17,6 +17,7 @@ import (
 	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	acs "gitlab.com/rioos/beedi/pkg/storlet/actions"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
@@ -322,7 +323,7 @@ func isStoragePoolConditionTrue(stgPool *sv1.StoragePool, ctype sv1.StorageCondi
 }
 
 func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Storage, stgPool *sv1.StoragePool, nodes []v1.Node) error {
-	task := STORAGE_HANDSHAKE_CREATE
+	task := acs.STORAGE_HANDSHAKE_CREATE
 	glog.V(4).Infof("--- create  datacenter client access pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 
 	hostIps := []string{}
@@ -348,14 +349,14 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 	}
 
 	pipeline := action.NewPipeline(actions...)
-	args := runActionsArgs{
-		storage:     storage,
-		storagePool: stgPool,
-		nodeIPs:     hostIps,
-		nodeIDs:     nodeIDs,
-		provisioner: plugin,
-		phase:       stgPool.Status.Phase,
-		aranClient:  shm.aranClient,
+	args := acs.RunActionsArgs{
+		Storage:     storage,
+		StoragePool: stgPool,
+		NodeIPs:     hostIps,
+		NodeIDs:     nodeIDs,
+		Provisioner: plugin,
+		Phase:       stgPool.Status.Phase,
+		AranClient:  shm.aranClient,
 	}
 
 	err = pipeline.Execute(args)
@@ -415,6 +416,15 @@ func (sc *StorletHanshakeManager) getStorageId(stype sv1.StorageType) string {
 	}
 
 	return ""
+}
+
+func (shm *StorletHanshakeManager) init() {
+	if shm.tasks == nil {
+		shm.tasks = make(map[string][]*action.Action, 0)
+	}
+	// datacenter manage tasks
+	shm.tasks[acs.STORAGE_HANDSHAKE_CREATE] = []*action.Action{&acs.MakeNewConnector, &acs.GrantPoolAccessToNodes, &acs.UpdateNodesConditionStatus, &updateStatusStoragePool}
+
 }
 
 func (shm *StorletHanshakeManager) getTask(name string) ([]*action.Action, error) {

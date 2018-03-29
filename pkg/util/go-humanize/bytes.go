@@ -123,6 +123,10 @@ func sizeString(val float64, sizes []string, to uint64) string {
 	return fmt.Sprintf(f, val, suffix)
 }
 
+func Bytes(s uint64) string {
+	return DecimalSI(s, B)
+}
+
 // Bytes produces a human readable representation of an SI size.
 //
 // See also: ParseBytes.

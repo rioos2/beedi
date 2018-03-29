@@ -14,9 +14,9 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	buildfake "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset/fake"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 	buildclient "gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientsetfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 )
 
 func mockBuildConfig(name string) buildapi.BuildConfig {
@@ -97,16 +97,15 @@ func TestHandleBuildPruning(t *testing.T) {
 		objects = append(objects, &builds[index])
 	}
 
-	buildClient := buildfake.NewSimpleClientset(objects...)
+	buildClient := clientsetfake.NewSimpleClientset(objects...)
 
 	build, err := buildClient.Build().Builds("namespace").Get("myapp-0", metav1.GetOptions{})
 	if err != nil {
 		t.Errorf("%v", err)
 	}
 
-	buildLister := buildclient.NewClientBuildLister(buildClient.Build())
-	buildConfigGetter := buildclient.NewClientBuildConfigLister(buildClient.Build())
-	buildDeleter := buildclient.NewClientBuildClient(buildClient)
+	buildLister := NewClientBuildLister(buildClient.Build())
+	buildConfigGetter := NewClientBuildConfigLister(buildClient.Build())
 
 	bcName := buildutil.ConfigNameForBuild(build)
 	successfulStartingBuilds, err := buildutil.BuildConfigBuilds(buildLister, build.Namespace, bcName, func(build *buildapi.Build) bool { return build.Status.Phase == buildapi.BuildPhaseComplete })
@@ -121,7 +120,7 @@ func TestHandleBuildPruning(t *testing.T) {
 		t.Errorf("should start with 16 builds, but started with %v instead", len(successfulStartingBuilds)+len(failedStartingBuilds))
 	}
 
-	if err := HandleBuildPruning(bcName, build.Namespace, buildLister, buildConfigGetter, buildDeleter); err != nil {
+	if err := HandleBuildPruning(bcName, build.Namespace, buildLister, buildConfigGetter, buildClient); err != nil {
 		t.Errorf("error pruning builds: %v", err)
 	}
 

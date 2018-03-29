@@ -16,12 +16,11 @@ import (
 	clienttesting "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	_ "gitlab.com/rioos/beedi/pkg/apis/build/v1/install"
-	"gitlab.com/rioos/beedi/pkg/build/security/apis/security"
 	securityinternalversion "gitlab.com/rioos/beedi/pkg/build/security/generated/internalclientset/typed/security/internalversion"
 	"gitlab.com/rioos/beedi/pkg/build/security/generated/internalclientset/typed/security/internalversion/fake"
 	"gitlab.com/rioos/beedi/pkg/build/util"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
+	"gitlab.com/rioos/beedi/pkg/security/apis/security"
 )
 
 func newFakeSecurityClient(rootAllowed bool) securityinternalversion.SecurityInterface {
