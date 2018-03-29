@@ -4,12 +4,6 @@ package rbd
 
 import (
 	"fmt"
-<<<<<<< HEAD
-=======
-	"runtime"
-	dstrings "strings"
-
->>>>>>> origin/2-0-stable
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
