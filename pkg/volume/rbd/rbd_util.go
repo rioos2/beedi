@@ -21,6 +21,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/util/node"
@@ -81,7 +82,7 @@ func waitForPath(pool, image string, maxRetries int) (string, bool) {
 
 // make a directory like /var/lib/rioos/storages/rbd/<pool-id>/pool-image-image
 func makePDNameInternal(host volume.VolumeHost, pool string, image string) string {
-	return path.Join(host.GetPluginDir(rbdPluginName), "rbd", pool+"-image-"+image)
+	return path.Join(host.GetPluginDir(sv1.RBD), "rbd", pool+"-image-"+image)
 }
 
 type RBDUtil struct{}
