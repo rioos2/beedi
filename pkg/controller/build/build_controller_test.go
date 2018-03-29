@@ -24,7 +24,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/build/v1/validation"
 	"gitlab.com/rioos/beedi/pkg/build/common"
 	"gitlab.com/rioos/beedi/pkg/build/policy"
-	strategy "gitlab.com/rioos/beedi/pkg/build/strategy"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 )
 
@@ -803,17 +802,6 @@ func newFakeBuildController(buildClient rioclientset.Interface, rioosClient rioc
 		AssemblyInformer:       rioosInformers.Core().V1().Assemblys(),
 		SecretInformer:         rioosInformers.Core().V1().Secrets(),
 		AranClient:             aranClient,
-		DockerBuildStrategy: &strategy.DockerBuildStrategy{
-			Image: "test/image:latest",
-			Codec: legacyscheme.Codecs.LegacyCodec(buildapi.SchemeGroupVersion),
-		},
-		SourceBuildStrategy: &strategy.SourceBuildStrategy{
-			Image: "test/image:latest",
-			Codec: legacyscheme.Codecs.LegacyCodec(buildapi.SchemeGroupVersion),
-		},
-		CustomBuildStrategy: &strategy.CustomBuildStrategy{
-			Codec: legacyscheme.Codecs.LegacyCodec(buildapi.SchemeGroupVersion),
-		},
 	}
 	bc := &fakeBuildController{
 		BuildController: NewBuildController(params),
