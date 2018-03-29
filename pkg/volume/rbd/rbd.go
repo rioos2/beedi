@@ -532,27 +532,34 @@ func (b *rbdMounter) Clone(imageName, assemblyId, diskCount string) (string, err
 		return "", err
 	}
 
-	image, ioctx := b.getImage(imageName)
-	images, err := image.Clone(imageName, ioctx, assemblyId, 1, order)
+	image, ioctx, err := b.getImage(imageName)
+	if err != nil {
+		return "", err
+	}
+	cloneImage := b.Pool + assemblyId + "disk" + diskCount
+	images, err := image.Clone(imageName, ioctx, cloneImage, 1, order)
 	if err != nil {
 		return "", fmt.Errorf("Image not cloned (%s)", err)
 	}
 	glog.V(4).Info("Image successfully cloned (%s)", images)
-	return "", nil
+	return cloneImage, nil
 }
 
-func (b *rbdMounter) getImage(imageName string) (*cephrbd.Image, *rados.IOContext) {
+func (b *rbdMounter) getImage(imageName string) (*cephrbd.Image, *rados.IOContext, error) {
 	image := &cephrbd.Image{}
-	conn, _ := rados.NewConn()
+	conn, err := rados.NewConn()
+	if err != nil {
+		return nil, nil, fmt.Errorf("Failed to establish connection (%s)", err)
+	}
 	conn.ReadDefaultConfigFile()
 	conn.Connect()
 
 	ioctx, err := conn.OpenIOContext(b.Pool)
 	if err != nil {
-		glog.V(4).Info("Failed to get ioctx value %s", err)
+		return nil, nil, fmt.Errorf("Failed to get ioctx value %s", err)
 	}
 	image = cephrbd.GetImage(ioctx, imageName)
-	return image, ioctx
+	return image, ioctx, nil
 }
 
 func (b *rbdMounter) Resize(srcImage, size string) (string, error) {
@@ -563,9 +570,9 @@ func (b *rbdMounter) Resize(srcImage, size string) (string, error) {
 }
 
 func (b *rbdMounter) Remove(source string) error {
-	image, _ := b.getImage(source)
-	err := image.Remove()
-	return fmt.Errorf("Image not removed (%s)", err)
+	image, _, err := b.getImage(source)
+	err = image.Remove()
+	return err
 }
 
 func (b *rbdMounter) IsExist(source string) error {
