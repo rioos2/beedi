@@ -4,6 +4,15 @@ import (
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
+const (
+	RioOSPoolPolicy        = "rioos_sh_pool_strategy"
+	RioOSRemoteConnectorID = "rioos_sh_remote_conncetor_id"
+
+	// StoragePoolType
+	RioOSLocalNewPool  = "LocalNewPool"
+	RioOSRemoteCephOSD = "RemoteCephOSD"
+)
+
 func (s *Status) RemoveOldCondition(scondtype StorageConditionType) {
 	copyCond := make([]Condition, 0)
 	if s.Conditions == nil {
@@ -31,6 +40,20 @@ func (s *StoragePool) TotalSizeMB() uint64 {
 	}
 
 	return total
+}
+
+func (s *StoragePool) StoragePoolPolicy() string {
+	if v, ok := s.Parameters[RioOSPoolPolicy]; ok {
+		return v
+	}
+	return RioOSLocalNewPool
+}
+
+func (s *StoragePool) RemoteConnectorID() string {
+	if v, ok := s.Parameters[RioOSRemoteConnectorID]; ok {
+		return v
+	}
+	return ""
 }
 
 func freeSize(disks []Disk, to bytefmt.IEC) uint64 {

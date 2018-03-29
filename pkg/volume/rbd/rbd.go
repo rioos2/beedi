@@ -4,8 +4,8 @@ package rbd
 
 import (
 	"fmt"
-	dstrings "strings"
 	"runtime"
+	dstrings "strings"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"

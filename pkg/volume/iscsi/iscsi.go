@@ -9,12 +9,12 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	ioutil "gitlab.com/rioos/beedi/pkg/volume/util"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // This is the primary entrypoint for volume plugins.
@@ -30,17 +30,13 @@ type iscsiPlugin struct {
 var _ volume.VolumePlugin = &iscsiPlugin{}
 var _ volume.PersistentVolumePlugin = &iscsiPlugin{}
 
-const (
-	iscsiPluginName = "rioos.sh/iscsi"
-)
-
 func (plugin *iscsiPlugin) Init(host volume.VolumeHost) error {
 	plugin.host = host
 	return nil
 }
 
 func (plugin *iscsiPlugin) GetPluginName() string {
-	return iscsiPluginName
+	return sv1.ISCSI
 }
 
 func (plugin *iscsiPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -191,9 +187,8 @@ type iscsiDisk struct {
 }
 
 func (iscsi *iscsiDisk) GetPath() string {
-	name := iscsiPluginName
 	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
-	return iscsi.plugin.host.GetPodVolumeDir(iscsi.podUID, utilstrings.EscapeQualifiedNameForDisk(name), iscsi.volName)
+	return iscsi.plugin.host.GetPodVolumeDir(iscsi.podUID, utilstrings.EscapeQualifiedNameForDisk(sv1.ISCSI), iscsi.volName)
 }
 
 type iscsiDiskMounter struct {

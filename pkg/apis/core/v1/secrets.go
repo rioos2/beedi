@@ -32,14 +32,14 @@ func (s *Secret) datakey(key string) string {
 
 func NewSecretCreate() *Secret {
 	secrets := &Secret{
-		Type: SecurtySSHAuth,
+		Type:     SecurtySSHAuth,
 		Metadata: map[string]string{"origin": "rioos_system"},
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Secret",
 			APIVersion: "v1",
 		},
 		ObjectMeta: metav1.ObjectMeta{
-			Name:               "ceph-id-rsa",
+			Name: "ceph-id-rsa",
 		},
 	}
 	return secrets
