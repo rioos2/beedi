@@ -74,6 +74,7 @@ const (
 	ISCSI  = "rioos.sh/iscsi"
 	NFS    = "rioos.sh/nfs"
 	RBD    = "rioos.sh/rbd"
+	CEPHOSD = "rioos.sh/ceph-osd"
 	LOCAL  = "rioos.sh/local"
 	OpenIO = "rioos.sh/open-io"
 
@@ -96,6 +97,8 @@ var (
 
 	StorageCephRBD StorageType = RBD
 
+	StorageCephOSD StorageType = CEPHOSD
+
 	LocalStorage StorageType = LOCAL
 
 	StorageOpenIO StorageType = OpenIO
@@ -115,6 +118,8 @@ func Type(s string) StorageType {
 		return StorageNFS
 	case RBD:
 		return StorageCephRBD
+	case CEPHOSD:
+		return StorageCephOSD
 	case LOCAL:
 		return LocalStorage
 	case OpenIO:

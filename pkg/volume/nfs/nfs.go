@@ -23,7 +23,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // This is the primary entrypoint for volume plugins.

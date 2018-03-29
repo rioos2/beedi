@@ -570,6 +570,9 @@ type StorletConfiguration struct {
 	// useServiceAccountCredentials indicates whether controllers should be run with
 	// individual service account credentials.
 	UseServiceAccountCredentials bool
+
+	// Enable cephOsd, it will connect to ceph deploy
+	CephOsd bool
 	// serviceAccountKeyFile is the filename containing a PEM-encoded private RSA key
 	// used to sign service account tokens.
 	ServiceAccountKeyFile string

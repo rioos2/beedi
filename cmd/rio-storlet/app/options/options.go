@@ -92,5 +92,6 @@ func (f *storletConfiguration) addflags(fs *pflag.FlagSet) {
 	fs.StringVar(&f.RootDirectory, "root-dir", f.RootDirectory, "Directory path for managing storlet files (volume mounts,etc).")
 	fs.StringVar(&f.ServiceAccountKeyFile, "service-account-private-key-file", f.ServiceAccountKeyFile, "Filename containing a PEM-encoded private RSA or ECDSA key used to sign service account tokens.")
 	fs.BoolVar(&f.UseServiceAccountCredentials, "use-service-account-credentials", f.UseServiceAccountCredentials, "If true, use individual service account credentials for each controller.")
+	fs.BoolVar(&f.CephOsd, "ceph-osd", f.CephOsd, "If true, OSD connect with ceph cluster.")
 	fs.StringVar(&f.RootCAFile, "root-ca-file", f.RootCAFile, "If set, this root certificate authority will be included in service account's token secret. This must be a valid PEM-encoded CA bundle.")
 }

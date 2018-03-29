@@ -28,7 +28,7 @@ type cephfsPlugin struct {
 var _ volume.VolumePlugin = &cephfsPlugin{}
 
 const (
-	cephfsPluginName = "rioos_sh/cephfs"
+	cephfsPluginName = "rioos.sh/cephfs"
 )
 
 func (plugin *cephfsPlugin) Init(host volume.VolumeHost) error {
