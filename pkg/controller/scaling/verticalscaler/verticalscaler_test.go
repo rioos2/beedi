@@ -5,10 +5,10 @@ package horizontalscaler
 import (
 	// "encoding/json"
 	"fmt"
+	"strconv"
 	"sync"
 	"testing"
- "strconv"
- "time"
+	"time"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -69,7 +69,7 @@ type testCase struct {
 	lastScaleTime string
 
 	// override the test clients
-	testClient        *fake.Clientset
+	testClient *fake.Clientset
 	// testMetricsClient *metricsfake.Clientset
 	// testCMClient      *cmfake.FakeCustomMetricsClient
 }
@@ -96,7 +96,7 @@ func init() {
 	scaleUpLimitFactor = 8
 }
 
-func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metricsfake.Clientset, */  /**cmfake.FakeCustomMetricsClient*/) {
+func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset /*, *metricsfake.Clientset, */ /**cmfake.FakeCustomMetricsClient*/ {
 	namespace := "test-namespace"
 	vsName := "test-vs"
 	assemblyNamePrefix := "test-assembly"
@@ -132,8 +132,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		defer tc.Unlock()
 
 		obj := &v1.AssemblyList{}
-		i:=0
-		for k,_ := range tc.reportedLevels {
+		i := 0
+		for k, _ := range tc.reportedLevels {
 			assemblyReadiness := v1.ConditionTrue
 			if tc.reportedAssemblyReadiness != nil {
 				assemblyReadiness = tc.reportedAssemblyReadiness[i]
@@ -146,8 +146,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 					Phase: v1.AssemblyRunning,
 					Conditions: []v1.AssemblyCondition{
 						{
-							ConditionType:   v1.AssemblyReady,
-							Status: assemblyReadiness,
+							ConditionType: v1.AssemblyReady,
+							Status:        assemblyReadiness,
 						},
 					},
 				},
@@ -168,7 +168,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 				},
 				Spec: &v1.AssemblySpec{
 					AssemblyFactory: &v1.AssemblyFactory{
-						Resources: map[string]string{"cpu":"1","storage_type":"hdd","compute_type":"cpu","private_ipv4":"true","storage":"3GiB","memory":"3GiB",},
+						Resources: map[string]string{"cpu": "1", "storage_type": "hdd", "compute_type": "cpu", "private_ipv4": "true", "storage": "3GiB", "memory": "3GiB"},
 					},
 				},
 			}
@@ -178,7 +178,6 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 
 		return true, obj, nil
 	})
-
 
 	fakeClient.AddReactor("update", "verticalscaling", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 
@@ -234,7 +233,6 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		return true, obj, nil
 	})
 
-
 	fakeWatch := watch.NewFake()
 
 	fakeClient.AddWatchReactor("*", core.DefaultWatchReactor(fakeWatch, nil))
@@ -245,8 +243,8 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset/*, *metrics
 		defer tc.Unlock()
 
 		metrics := &v2.ScalingMetricList{}
-			assemblyMetric := v2.ScalingMetric{Metrics: tc.reportedLevels}
-			metrics.Items = append(metrics.Items, assemblyMetric)
+		assemblyMetric := v2.ScalingMetric{Metrics: tc.reportedLevels}
+		metrics.Items = append(metrics.Items, assemblyMetric)
 
 		return true, metrics, nil
 	})
@@ -265,7 +263,7 @@ func (tc *testCase) verifyResults(t *testing.T) {
 	}
 	// t.Fatal("verify events")
 }
-func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.VerticalScalerList){
+func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.VerticalScalerList {
 	namespace := "test-namespace"
 	vsName := "test-vs"
 	return &autoscalingv1.VerticalScalerList{
@@ -284,18 +282,18 @@ func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.VerticalScalerLi
 						},
 					},
 				},
-					TypeMeta: metav1.TypeMeta{
-						APIVersion: "v1",
-						Kind: "VerticalScaling",
-					},
+				TypeMeta: metav1.TypeMeta{
+					APIVersion: "v1",
+					Kind:       "VerticalScaling",
+				},
 				Id: string("vs1234"),
 				Spec: autoscalingv1.VerticalScalerSpec{
 					ScaleTargetRef: tc.resource.name,
-					MinResource:         v2.VerticalScalerResource {
-						CPU : 1,
+					MinResource: v2.VerticalScalerResource{
+						CPU: 1,
 					},
-					MaxResource:         v2.VerticalScalerResource {
-						CPU : 3,
+					MaxResource: v2.VerticalScalerResource{
+						CPU: 3,
 					},
 					Metrics: []autoscalingv1.MetricSpec{
 						{
@@ -306,24 +304,24 @@ func (tc *testCase) getScaleData(t *testing.T) ( *autoscalingv1.VerticalScalerLi
 								MinTargetValue: "40",
 								MaxTargetValue: "55",
 								MetricTimeSpec: autoscalingv1.MetricTimeSpec{
-									ScaleUpBy:         "1",
-									ScaleDownBy:       "1",
+									ScaleUpBy:   "1",
+									ScaleDownBy: "1",
 								},
 							},
 						},
+					},
 				},
-			},
 				Status: autoscalingv1.VerticalScalerStatus{
-					CurrentResource: v2.VerticalScalerResource {
-						CPU : 1,
+					CurrentResource: v2.VerticalScalerResource{
+						CPU: 1,
 					},
-					DesiredResource: v2.VerticalScalerResource {
-						CPU : 1,
+					DesiredResource: v2.VerticalScalerResource{
+						CPU: 1,
 					},
-					LastScaleTime:   tc.lastScaleTime,
+					LastScaleTime: tc.lastScaleTime,
 				},
 			},
-	},
+		},
 	}
 }
 
@@ -332,8 +330,8 @@ func (tc *testCase) setupController(t *testing.T) (*VerticalScalerController, in
 
 	if tc.testClient != nil {
 		testClient = tc.testClient
-	}else if testClient!= nil{
-		tc.testClient =testClient
+	} else if testClient != nil {
+		tc.testClient = testClient
 	}
 
 	// eventClient := &clientfake.Clientset{}
@@ -381,9 +379,9 @@ func (tc *testCase) runTestWithController(t *testing.T, vsController *VerticalSc
 	stop := make(chan struct{})
 	defer close(stop)
 
-		metric:= tc.getScaleData(t)
+	metric := tc.getScaleData(t)
 
-		_ = vsController.reconcileAutoscaler(&metric.Items[0])
+	_ = vsController.reconcileAutoscaler(&metric.Items[0])
 
 	/*informerFactory.Start(stop)//
 	go hpaController.Run(stop)//*/
@@ -396,9 +394,8 @@ func (tc *testCase) runTestWithController(t *testing.T, vsController *VerticalSc
 	} else {
 		tc.Unlock()
 	}
-	 // Wait for HPA to be processed.
+	// Wait for HPA to be processed.
 	<-tc.processed
-
 
 	tc.verifyResults(t)
 }
@@ -410,22 +407,22 @@ func (tc *testCase) runTest(t *testing.T) {
 
 func TestScaleUp(t *testing.T) {
 	tc := &testCase{
-		minResource:         v2.VerticalScalerResource {
-			CPU : 1,
+		minResource: v2.VerticalScalerResource{
+			CPU: 1,
 		},
-		maxResource:         v2.VerticalScalerResource {
-			CPU : 3,
+		maxResource: v2.VerticalScalerResource{
+			CPU: 3,
 		},
-		initialResource:         v2.VerticalScalerResource {
-			CPU : 1,
+		initialResource: v2.VerticalScalerResource{
+			CPU: 1,
 		},
-		desiredResource:         v2.VerticalScalerResource {
-			CPU : 3,
+		desiredResource: v2.VerticalScalerResource{
+			CPU: 3,
 		},
 		CPUTarget:           60,
 		verifyCPUCurrent:    true,
-		verifyEvents:					true,
-		reportedLevels:      map[string]string{"asm11":"120"},
+		verifyEvents:        true,
+		reportedLevels:      map[string]string{"asm11": "120"},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("1.0")},
 		useMetricsApi:       true,
 	}

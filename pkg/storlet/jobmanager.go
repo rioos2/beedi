@@ -4,8 +4,6 @@ package storlet
 
 import (
 	"fmt"
-	// "reflect"
-	// "strings"
 	"time"
 
 	"github.com/golang/glog"
@@ -20,11 +18,10 @@ import (
 
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"

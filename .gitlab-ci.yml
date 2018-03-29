@@ -25,11 +25,10 @@ variables:
 
 build:
   stage: build
-  image: lwolf/golang-glide:0.12.3
   script:
     - cd ${APP_PATH}
     - make clean
-    - make test
+    - make
   artifacts:
     paths:
      - release/
@@ -39,5 +38,4 @@ test:
   image: lwolf/golang-glide:0.12.3
   script:
     - cd ${APP_PATH}
-    - curl -o coverage.sh https://gist.githubusercontent.com/lwolf/3764a3b6cd08387e80aa6ca3b9534b8a/raw
-    - sh coverage.sh
+    - make test

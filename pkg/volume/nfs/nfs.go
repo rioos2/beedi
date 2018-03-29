@@ -444,7 +444,7 @@ func (n *nfsMounter) Resize(path, size string) (string, error) {
 	exe := exec.New()
 	size = strings.Replace(size, " ", "", -1)
 	if _, err := exe.Command("qemu-img", "resize", path, size).CombinedOutput(); err != nil {
-		glog.V(4).Infof("failed resize images %s %v", path, err)
+		glog.V(4).Infof("Failed resize images %s %v", path, err)
 		return "", err
 	}
 	return path, nil
@@ -453,7 +453,7 @@ func (n *nfsMounter) Resize(path, size string) (string, error) {
 func (n *nfsMounter) Remove(source string) error {
 	fmt.Printf("remove source %s ", source)
 	if ok, _ := exists(source); !ok {
-		glog.V(4).Infof("file not exist")
+		glog.V(4).Infof("File not exist")
 		return nil
 	}
 	return os.Remove(source)
@@ -591,13 +591,13 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	switch runtime.GOOS {
 	case "linux":
 		if err := utilio.AppendLinesToFile(linuxExportsFile, []string{access}); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
-			return fmt.Errorf("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
+			glog.V(4).Infof("Failed write file (%s) nfs-server %v ", linuxExportsFile, err)
+			return fmt.Errorf("Failed write file (%s) nfs-server %v ", linuxExportsFile, err)
 		}
 	case "darwin":
 		if err := utilio.AppendLinesToFile(darwinExportsFile, []string{access}); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
-			return fmt.Errorf("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
+			glog.V(4).Infof("Failed write file (%s) nfs-server %v ", darwinExportsFile, err)
+			return fmt.Errorf("Failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 		}
 	}
 	return nil
@@ -622,7 +622,7 @@ func (n *nfsMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
 	path := filepath.Join(n.exportPath, n.poolId, sv1.VmPathSuffix+id)
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
-		glog.V(4).Infof("failed create dir %s %v", id, err)
+		glog.V(4).Infof("Failed create dir %s %v", id, err)
 		return ""
 	}
 	return filepath.Join(path, sv1.DefaultDiskPrefix+volCount)

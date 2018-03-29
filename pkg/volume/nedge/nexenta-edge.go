@@ -28,7 +28,7 @@ import (
 
 // This is the primary entrypoint for volume plugins.
 // The volumeConfig arg provides the ability to configure recycler behavior.  It is implemented as a pointer to allow nils.
-// The nedgePlugin is used to store the volumeConfig and give it, when needed, to the func that creates NexantaEdge Recyclers.
+// The nedgePlugin is used to store the volumeConfig and give it, when needed, to the func that creates NexentaEdge Recyclers.
 // Tests that exercise recycling should not use this func but instead use ProbeRecyclablePlugins() to override default behavior.
 func ProbeVolumePlugins(volumeConfig volume.VolumeConfig) []volume.VolumePlugin {
 	return []volume.VolumePlugin{
@@ -66,7 +66,7 @@ func (plugin *nedgePlugin) Init(host volume.VolumeHost) error {
 }
 
 func (plugin *nedgePlugin) GetPluginName() string {
-	return sv1.NexantaEdge
+	return sv1.NexentaEdge
 }
 
 func (plugin *nedgePlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -82,8 +82,8 @@ func (plugin *nedgePlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 }
 
 func (plugin *nedgePlugin) CanSupport(spec *volume.Spec) bool {
-	return (spec.PersistentVolume != nil && spec.PersistentVolume.Spec.NexantaEdge != nil) ||
-		(spec.Volume != nil && spec.Volume.NexantaEdge != nil)
+	return (spec.PersistentVolume != nil && spec.PersistentVolume.Spec.NexentaEdge != nil) ||
+		(spec.Volume != nil && spec.Volume.NexentaEdge != nil)
 }
 
 func (plugin *nedgePlugin) RequiresRemount() bool {
@@ -143,11 +143,11 @@ func (plugin *nedgePlugin) NewUnmounter(volName string, podUID string) (volume.U
 	return plugin.newUnmounterInternal(volName, podUID, plugin.host.GetMounter())
 }
 
-// Recycle recycles/scrubs clean an NexantaEdge volume.
+// Recycle recycles/scrubs clean an NexentaEdge volume.
 // Recycle blocks until the pod has completed or any error occurs.
 func (plugin *nedgePlugin) Recycle(pvName string, spec *volume.Spec, eventRecorder volume.RecycleEventRecorder) error {
-	if spec.PersistentVolume == nil || spec.PersistentVolume.Spec.NexantaEdge == nil {
-		return fmt.Errorf("spec.PersistentVolumeSource.NexantaEdge is nil")
+	if spec.PersistentVolume == nil || spec.PersistentVolume.Spec.NexentaEdge == nil {
+		return fmt.Errorf("spec.PersistentVolumeSource.NexentaEdge is nil")
 	}
 
 	pod := plugin.config.RecyclerPodTemplate
@@ -156,9 +156,9 @@ func (plugin *nedgePlugin) Recycle(pvName string, spec *volume.Spec, eventRecord
 	pod.Spec.ActiveDeadlineSeconds = &timeout
 	pod.GenerateName = "pv-recycler-nedge-"
 	pod.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
-		NexantaEdge: &v1.NexantaEdgeVolumeSource{
-			Server: spec.PersistentVolume.Spec.NexantaEdge.Server,
-			Path:   spec.PersistentVolume.Spec.NexantaEdge.Path,
+		NexentaEdge: &v1.NexentaEdgeVolumeSource{
+			Server: spec.PersistentVolume.Spec.NexentaEdge.Server,
+			Path:   spec.PersistentVolume.Spec.NexentaEdge.Path,
 		},
 	}
 	return volume.RecycleVolumeByWatchingPodUntilCompletion(pvName, pod, plugin.host.GetAranClient(), eventRecorder)
@@ -168,7 +168,7 @@ func (plugin *nedgePlugin) ConstructVolumeSpec(volumeName, mountPath string) (*v
 	nedgeVolume := &v1.Volume{
 		ObjectMeta: metav1.ObjectMeta{Name: volumeName},
 		VolumeSource: v1.VolumeSource{
-			NexantaEdge: &v1.NexantaEdgeVolumeSource{
+			NexentaEdge: &v1.NexentaEdgeVolumeSource{
 				Path: volumeName,
 			},
 		},
@@ -253,7 +253,7 @@ func (c *nedgePlugin) State() (bool, string) {
 	return true, "active running"
 }
 
-// NexantaEdge volumes represent a bare host file or directory mount of an NexantaEdge export.
+// NexentaEdge volumes represent a bare host file or directory mount of an NexentaEdge export.
 type nedge struct {
 	volName     string
 	pod         *v1.Pod
@@ -266,7 +266,7 @@ type nedge struct {
 }
 
 func (nedgeVolume *nedge) GetPath() string {
-	return nedgeVolume.plugin.host.GetPodVolumeDir(nedgeVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NexantaEdge), nedgeVolume.volName)
+	return nedgeVolume.plugin.host.GetPodVolumeDir(nedgeVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NexentaEdge), nedgeVolume.volName)
 }
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
@@ -318,7 +318,7 @@ func (n *nexentaEdge) SetUp(fsGroup *int64) error {
 
 func (n *nexentaEdge) SetUpAt(dir string, fsGroup *int64) error {
 	notMnt, err := n.mounter.IsLikelyNotMountPoint(dir)
-	glog.V(4).Infof("NexantaEdge mount set up: %s %v %v", dir, !notMnt, err)
+	glog.V(4).Infof("NexentaEdge mount set up: %s %v %v", dir, !notMnt, err)
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -513,7 +513,7 @@ func (n *nexentaEdge) DiskCluster() error {
 	mountPath := filepath.Join(n.exportPath, n.poolId)
 	notMnt, err := n.mounter.IsLikelyNotMountPoint(mountPath)
 	if !notMnt {
-		glog.V(4).Infof("NexantaEdge mount set up: %s %v %v", mountPath, !notMnt, err)
+		glog.V(4).Infof("NexentaEdge mount set up: %s %v %v", mountPath, !notMnt, err)
 		return nil
 	}
 
@@ -657,23 +657,23 @@ func (c *nexentaEdge) HealthState() (bool, string) {
 	return true, "HealthOK"
 }
 
-func getVolumeSource(spec *volume.Spec) (*v1.NexantaEdgeVolumeSource, bool, error) {
-	if spec.Volume != nil && spec.Volume.NexantaEdge != nil {
-		return spec.Volume.NexantaEdge, spec.Volume.NexantaEdge.ReadOnly, nil
+func getVolumeSource(spec *volume.Spec) (*v1.NexentaEdgeVolumeSource, bool, error) {
+	if spec.Volume != nil && spec.Volume.NexentaEdge != nil {
+		return spec.Volume.NexentaEdge, spec.Volume.NexentaEdge.ReadOnly, nil
 	} else if spec.PersistentVolume != nil &&
-		spec.PersistentVolume.Spec.NexantaEdge != nil {
-		return spec.PersistentVolume.Spec.NexantaEdge, spec.ReadOnly, nil
+		spec.PersistentVolume.Spec.NexentaEdge != nil {
+		return spec.PersistentVolume.Spec.NexentaEdge, spec.ReadOnly, nil
 	}
 
-	return nil, false, fmt.Errorf("Spec does not reference a NexantaEdge volume type")
+	return nil, false, fmt.Errorf("Spec does not reference a NexentaEdge volume type")
 }
 
-func getStorageSource(spec *volume.Spec) (*v1.NexantaEdgeVolumeSource, bool, error) {
+func getStorageSource(spec *volume.Spec) (*v1.NexentaEdgeVolumeSource, bool, error) {
 	if spec.Storage != nil && spec.StoragePool != nil {
 		if spec.Storage.HostIP != "" {
-			return &v1.NexantaEdgeVolumeSource{Server: spec.Storage.HostIP, Path: sv1.DefaultNfsPath}, spec.ReadOnly, nil
+			return &v1.NexentaEdgeVolumeSource{Server: spec.Storage.HostIP, Path: sv1.DefaultNfsPath}, spec.ReadOnly, nil
 		}
 		return nil, false, fmt.Errorf("Spec storage server or host ip is empty")
 	}
-	return nil, false, fmt.Errorf("Spec does not reference a NexantaEdge volume type")
+	return nil, false, fmt.Errorf("Spec does not reference a NexentaEdge volume type")
 }

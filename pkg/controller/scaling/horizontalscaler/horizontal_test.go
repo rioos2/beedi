@@ -374,8 +374,8 @@ func (tc *testCase) runTestWithController(t *testing.T, hpaController *Horizonta
 	stop := make(chan struct{})
 	defer close(stop)
 
-		metric:= tc.getScaleData(t)
-		_ = hpaController.reconcileAutoscaler(&metric.Items[0])
+	metric := tc.getScaleData(t)
+	_ = hpaController.reconcileAutoscaler(&metric.Items[0])
 
 	/*informerFactory.Start(stop)//
 	go hpaController.Run(stop)//*/
