@@ -5,6 +5,13 @@ package storlet
 import (
 	"encoding/json"
 	"fmt"
+	"net"
+	"os"
+	"reflect"
+	goruntime "runtime"
+	"sync"
+	"time"
+
 	"github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -20,6 +27,7 @@ import (
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+<<<<<<< HEAD
 	"io/ioutil"
 	"net"
 	"os"
@@ -28,6 +36,8 @@ import (
 	goruntime "runtime"
 	"sync"
 	"time"
+=======
+>>>>>>> origin/2-0-stable
 )
 
 const (
@@ -244,8 +254,6 @@ func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1
 func (scs *StorletConnectorServer) getInstalledPlugins() []sv1.StorageType {
 
 	plugins := make([]sv1.StorageType, 0)
-	// supportedplugins := scs.getSupportedPlugins()
-	// supportedplugins := scs.volumePluginMgr.GetStoragePlugins()
 	for _, pluginName := range scs.supportedStorages {
 		plugin, err := scs.volumePluginMgr.FindStoragePluginByName(pluginName.String())
 		if err != nil {

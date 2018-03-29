@@ -27,18 +27,18 @@ func TestCanSupport(t *testing.T) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
-	plug, err := plugMgr.FindPluginByName(sv1.NexantaEdge)
+	plug, err := plugMgr.FindPluginByName(sv1.NexentaEdge)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
-	if plug.GetPluginName() != sv1.NexantaEdge {
+	if plug.GetPluginName() != sv1.NexentaEdge {
 		t.Errorf("Wrong name: %s", plug.GetPluginName())
 	}
 
-	if !plug.CanSupport(&volume.Spec{Volume: &v1.Volume{VolumeSource: v1.VolumeSource{NexantaEdge: &v1.NexantaEdgeVolumeSource{}}}}) {
+	if !plug.CanSupport(&volume.Spec{Volume: &v1.Volume{VolumeSource: v1.VolumeSource{NexentaEdge: &v1.NexentaEdgeVolumeSource{}}}}) {
 		t.Errorf("Expected true")
 	}
-	if !plug.CanSupport(&volume.Spec{PersistentVolume: &v1.PersistentVolume{Spec: v1.PersistentVolumeSpec{PersistentVolumeSource: v1.PersistentVolumeSource{NexantaEdge: &v1.NexantaEdgeVolumeSource{}}}}}) {
+	if !plug.CanSupport(&volume.Spec{PersistentVolume: &v1.PersistentVolume{Spec: v1.PersistentVolumeSpec{PersistentVolumeSource: v1.PersistentVolumeSource{NexentaEdge: &v1.NexentaEdgeVolumeSource{}}}}}) {
 		t.Errorf("Expected true")
 	}
 	if plug.CanSupport(&volume.Spec{Volume: &v1.Volume{VolumeSource: v1.VolumeSource{}}}) {
@@ -75,7 +75,7 @@ func TestRecycler(t *testing.T) {
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins([]volume.VolumePlugin{&nedgePlugin{nil, volume.VolumeConfig{}, []string{"docker", "rkt", "virtlet"}}}, volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 
-	spec := &volume.Spec{PersistentVolume: &v1.PersistentVolume{Spec: v1.PersistentVolumeSpec{PersistentVolumeSource: v1.PersistentVolumeSource{NexantaEdge: &v1.NexantaEdgeVolumeSource{Path: "/foo"}}}}}
+	spec := &volume.Spec{PersistentVolume: &v1.PersistentVolume{Spec: v1.PersistentVolumeSpec{PersistentVolumeSource: v1.PersistentVolumeSource{NexentaEdge: &v1.NexentaEdgeVolumeSource{Path: "/foo"}}}}}
 	_, plugin_err := plugMgr.FindRecyclablePluginBySpec(spec)
 	if plugin_err != nil {
 		t.Errorf("Can't find the plugin by spec %v", spec)
@@ -170,7 +170,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 func TestPluginVolume(t *testing.T) {
 	vol := &v1.Volume{
 		ObjectMeta:   metav1.ObjectMeta{Name: "vol1"},
-		VolumeSource: v1.VolumeSource{NexantaEdge: &v1.NexantaEdgeVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false}},
+		VolumeSource: v1.VolumeSource{NexentaEdge: &v1.NexentaEdgeVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false}},
 	}
 	doTestPlugin(t, volume.NewSpecFromVolume(vol))
 }
@@ -180,7 +180,7 @@ func TestPluginPersistentVolume(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{Name: "vol1"},
 		Spec: v1.PersistentVolumeSpec{
 			PersistentVolumeSource: v1.PersistentVolumeSource{
-				NexantaEdge: &v1.NexantaEdgeVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false},
+				NexentaEdge: &v1.NexentaEdgeVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false},
 			},
 		},
 	}
@@ -201,7 +201,7 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 		},
 		Spec: v1.PersistentVolumeSpec{
 			PersistentVolumeSource: v1.PersistentVolumeSource{
-				NexantaEdge: &v1.NexantaEdgeVolumeSource{},
+				NexentaEdge: &v1.NexentaEdgeVolumeSource{},
 			},
 			ClaimRef: &v1.ObjectReference{
 				Name: "claimA",
@@ -226,7 +226,7 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, client, nil))
-	plug, _ := plugMgr.FindPluginByName(sv1.NexantaEdge)
+	plug, _ := plugMgr.FindPluginByName(sv1.NexentaEdge)
 
 	// readOnly bool is supplied by persistent-claim volume source when its mounter creates other volumes
 	spec := volume.NewSpecFromPersistentVolume(pv, true)

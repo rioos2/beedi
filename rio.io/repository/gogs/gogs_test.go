@@ -2,7 +2,7 @@
 Copyright 2018 The Rio Advancement Inc
 */
 
-package Gogs
+package gogs
 
 import (
 	"testing"
@@ -13,7 +13,6 @@ import (
 func Test(t *testing.T) {
 	check.TestingT(t)
 }
-
 
 var _ = check.Suite(&GogsSuite{})
 

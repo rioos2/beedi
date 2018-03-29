@@ -16,7 +16,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	_ "gitlab.com/rioos/beedi/pkg/apis/build/v1/install"
 	"gitlab.com/rioos/beedi/pkg/build/util"
 )
 

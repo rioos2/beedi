@@ -6,7 +6,7 @@ package gitlab
 
 import (
 	"github.com/plouc/go-gitlab-client"
-	buildapi "gitlab.com/rioos/beedi/pkg/apis/build"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/rio.io/repository"
 )
 

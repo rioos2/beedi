@@ -847,7 +847,7 @@ func (bc *BuildController) updateBuild(build *buildapi.Build, update *buildUpdat
 	if stateTransition {
 		// Make sure that the transition is valid
 		if !isValidTransition(build.Status.Phase, *update.phase) {
-			return fmt.Errorf("invalid phase transition %s -> %s", buildDesc(build), *update.phase)
+			return fmt.Errorf("Invalid phase transition %s -> %s", buildDesc(build), *update.phase)
 		}
 
 		// Log that we are updating build status
@@ -897,7 +897,7 @@ func (bc *BuildController) handleBuildCompletion(build *buildapi.Build) {
 	bcName := buildutil.ConfigNameForBuild(build)
 	bc.enqueueBuildConfig(build.Namespace, bcName)
 	if err := common.HandleBuildPruning(bcName, build.Namespace, bc.buildLister, bc.buildConfigLister, bc.aranClient); err != nil {
-		utilruntime.HandleError(fmt.Errorf("failed to prune old builds %s/%s: %v", build.Namespace, build.Name, err))
+		utilruntime.HandleError(fmt.Errorf("Failed to prune old builds %s/%s: %v", build.Namespace, build.Name, err))
 	}
 }
 
