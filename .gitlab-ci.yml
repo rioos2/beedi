@@ -12,8 +12,8 @@ before_script:
   - mkdir ${APP_PATH}/.cover
 
 stages:
-  - test
   - build
+  - test
   - release
 
 variables:
@@ -25,7 +25,9 @@ variables:
 
 build:
   stage: build
+  image: golang:1.10-stretch
   script:
+    - apt-get install libguestfs-dev libvirt-dev
     - cd ${APP_PATH}
     - make clean
     - make
@@ -35,7 +37,7 @@ build:
 
 test:
   stage: test
-  image: lwolf/golang-glide:0.12.3
+  image: golang:1.10-stretch
   script:
     - cd ${APP_PATH}
     - make test

@@ -297,20 +297,6 @@ func TestSyncAssemblyFactoryDeletionRace(t *testing.T) {
 	f.runExpectError(getKey(d, t), false)
 }
 
-// issue: https://github.com/kubernetes/kubernetes/issues/23218
-func TestDontSyncAssemblyFactorysWithEmptyPodSelector(t *testing.T) {
-	f := newFixture(t)
-
-	d := newAssemblyFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d.Spec.Selector = &metav1.LabelSelector{}
-	f.dLister = append(f.dLister, d)
-	f.objects = append(f.objects, d)
-
-	// Normally there should be a status update to sync observedGeneration but the fake
-	// deployment has no generation set so there is no action happpening here.
-	f.run(getKey(d, t))
-}
-
 func TestReentrantRollback(t *testing.T) {
 	f := newFixture(t)
 
@@ -339,10 +325,10 @@ func TestReentrantRollback(t *testing.T) {
 	f.run(getKey(d, t))
 }
 
-// TestPodDeletionEnqueuesRecreateAssemblyFactory ensures that the deletion of a pod
-// will requeue a Recreate deployment iff there is no other pod returned from the
+// TestPodDeletionEnqueuesRecreateAssemblyFactory ensures that the deletion of a assembly
+// will requeue a Recreate deployment iff there is no other assembly returned from the
 // client.
-func TestPodDeletionEnqueuesRecreateAssemblyFactory(t *testing.T) {
+func TestAssemblyDeletionEnqueuesRecreateAssemblyFactory(t *testing.T) {
 	f := newFixture(t)
 
 	foo := newAssemblyFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
@@ -369,8 +355,8 @@ func TestPodDeletionEnqueuesRecreateAssemblyFactory(t *testing.T) {
 	}
 }
 
-// TestPodDeletionDoesntEnqueueRecreateAssemblyFactory ensures that the deletion of a pod
-// will not requeue a Recreate deployment iff there are other pods returned from the
+// TestAssemblyDeletionDoesntEnqueueRecreateAssemblyFactory ensures that the deletion of a assembly
+// will not requeue a Recreate deployment iff there are other assemblys returned from the
 // client.
 func TestPodDeletionDoesntEnqueueRecreateAssemblyFactory(t *testing.T) {
 	f := newFixture(t)
