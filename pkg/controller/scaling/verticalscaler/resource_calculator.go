@@ -44,7 +44,6 @@ func (c *ReplicaCalculator) GetRawResources(currentResourse int32, targetUtiliza
 func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64, currentResourse int32, targetUtilization float64, asmfid string) (replicaCount int32, utilization float64, err error) {
 
 	assemblyList, err := c.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
-
 	if err != nil {
 		return 0, 0, fmt.Errorf("unable to get assemblys while calculating replica count: %v", err)
 	}
@@ -52,7 +51,6 @@ func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64,
 		return 0, 0, fmt.Errorf("no assemblys returned by selector while calculating replica count")
 	}
 	assemblysFilter := assemblysFilter(assemblyList, asmfid)
-
 	readyAssemblyCount := 0
 	unreadyAssemblys := sets.NewString()
 	missingAssemblys := sets.NewString()
@@ -83,13 +81,11 @@ func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64,
 	//0.176, 10 => avg
 
 	rebalanceUnready := len(unreadyAssemblys) > 0 && usageRatio > 1.0 //assembly those are not running
-
 	if !rebalanceUnready && len(missingAssemblys) == 0 {
 		if math.Abs(1.0-usageRatio) <= tolerance { //0.1 => tolerance
 			// return the current replicas if the change would be too small
 			return currentResourse, utilization, nil
 		}
-
 		// if we don't have any unready or missing assemblys, we can calculate the new replica count now
 		return int32(math.Ceil(usageRatio * float64(readyAssemblyCount))), utilization, nil
 	}
@@ -133,7 +129,6 @@ func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64,
 }
 
 func assemblysFilter(assemblyList *clientv1.AssemblyList, asmfid string) (assemblyFiltered []clientv1.Assembly) {
-
 	for _, assembly := range assemblyList.Items {
 		if assembly.ParentId() == asmfid {
 			assemblyFiltered = append(assemblyFiltered, assembly)

@@ -4,8 +4,9 @@ package fake
 
 import (
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
@@ -18,7 +19,7 @@ type FakeVerticalScalers struct {
 	ns   string
 }
 
-var verticalscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "verticalscalers"}
+var verticalscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "verticalscaling"}
 
 var verticalscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "VerticalScaler"}
 
@@ -77,7 +78,7 @@ func (c *FakeVerticalScalers) Get(name string, options v1.GetOptions) (result *v
 }
 
 func (c *FakeVerticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScalerList, err error) {
-	/*obj, err := c.Fake.
+	obj, err := c.Fake.
 		Invokes(testing.NewListAction(verticalscalersResource, verticalscalersKind, c.ns, opts), &v2.VerticalScalerList{})
 
 	if obj == nil {
@@ -87,13 +88,13 @@ func (c *FakeVerticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScal
 	label, _, _ := testing.ExtractFromListOptions(opts)
 	if label == nil {
 		label = labels.Everything()
-	}*/
+	}
 	list := &v2.VerticalScalerList{}
-	/*for _, item := range obj.(*v2.VerticalScalerList).Items {
+	for _, item := range obj.(*v2.VerticalScalerList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
-	}*/
+	}
 	return list, err
 }
 
@@ -101,6 +102,17 @@ func (c *FakeVerticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScal
 func (c *FakeVerticalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(verticalscalersResource, c.ns, opts))
+
+}
+
+func (c *FakeVerticalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewGetAction(verticalscalersResource, c.ns, id), &corev1.AssemblyFactory{})
+
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*corev1.AssemblyFactory), err
 
 }
 

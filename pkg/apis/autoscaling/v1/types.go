@@ -331,8 +331,6 @@ type VerticalScaler struct {
 
 	Id string `json:"id,omitempty"`
 
-	Name string `json:"name,omitempty"`
-
 	ScaleType string `json:"scale_type,omitempty"`
 
 	State string `json:"state,omitempty"`

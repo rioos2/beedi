@@ -4,10 +4,12 @@ package rbd
 
 import (
 	"fmt"
+	"runtime"
 	dstrings "strings"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -41,8 +43,7 @@ var _ volume.DeletableVolumePlugin = &rbdPlugin{}
 var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
-	rbdPluginName   = "rioos_sh/rbd"
-	secretKeyName   = "key" // key name used in secret
+	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
 )
@@ -53,7 +54,7 @@ func (plugin *rbdPlugin) Init(host volume.VolumeHost) error {
 }
 
 func (plugin *rbdPlugin) GetPluginName() string {
-	return rbdPluginName
+	return sv1.RBD
 }
 
 func (plugin *rbdPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -69,11 +70,8 @@ func (plugin *rbdPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 }
 
 func (plugin *rbdPlugin) CanSupport(spec *volume.Spec) bool {
-	if (spec.Volume != nil && spec.Volume.RBD == nil) || (spec.PersistentVolume != nil && spec.PersistentVolume.Spec.RBD == nil) {
-		return false
-	}
-
-	return true
+	return (spec.Volume != nil && spec.Volume.RBD != nil) ||
+		(spec.PersistentVolume != nil && spec.PersistentVolume.Spec.RBD != nil)
 }
 
 func (plugin *rbdPlugin) RequiresRemount() bool {
@@ -355,7 +353,7 @@ type rbdVolumeDeleter struct {
 }
 
 func (r *rbdVolumeDeleter) GetPath() string {
-	name := rbdPluginName
+	name := sv1.RBD
 	return r.plugin.host.GetPodVolumeDir(r.podUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
 }
 
@@ -377,7 +375,7 @@ type rbd struct {
 }
 
 func (rbd *rbd) GetPath() string {
-	name := rbdPluginName
+	name := sv1.RBD
 	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
 	return rbd.plugin.host.GetPodVolumeDir(rbd.podUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
 }
@@ -464,11 +462,37 @@ func (plugin *rbdPlugin) NewImageStore(spec *volume.Spec) (volume.ImageStore, er
 }
 
 func (plugin *rbdPlugin) CanSupportServer() bool {
-	return false
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph-deploy").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph-deploy is missing : %v", err)
+			return false
+		}
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph is missing : %v", err)
+			return false
+		}
+	}
+	return true
 }
 
 func (plugin *rbdPlugin) CanSupportClient() bool {
-	return false
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph is missing %v", err)
+			return false
+		}
+		return true
+	case "darwin":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ceph").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ceph is missing %v", err)
+			return false
+		}
+	}
+	return true
 }
 
 func (plugin *rbdPlugin) State() (bool, string) {
@@ -543,7 +567,7 @@ func parsePodSecret(pod *v1.Pod, secretName string, aranClient clientset.Interfa
 }
 
 func parsePVSecret(namespace, secretName string, aranClient clientset.Interface) (string, error) {
-	secret, err := volutil.GetSecretForPV(namespace, secretName, rbdPluginName, aranClient)
+	secret, err := volutil.GetSecretForPV(namespace, secretName, sv1.RBD, aranClient)
 	if err != nil {
 		glog.Errorf("failed to get secret from [%q/%q]", namespace, secretName)
 		return "", fmt.Errorf("failed to get secret from [%q/%q]", namespace, secretName)

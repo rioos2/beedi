@@ -4,11 +4,15 @@ Copyright 2017 The RioOS.Digital Authors.
 
 package v1
 
+import (
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+)
+
 func (s *Secret) SecurityType() string {
-	if s.Metadata != nil && s.Metadata[RioosSecreteTrustedKey] != "" {
-		return s.Metadata[RioosSecreteTrustedKey]
+	if s.Metadata != nil && s.Metadata[RioosSecretTrustedKey] != "" {
+		return s.Metadata[RioosSecretTrustedKey]
 	}
-	return RioOSSecurtyDefault
+	return RioOSSecurityDefault
 }
 
 func (s *Secret) PublicKey() string {
@@ -24,4 +28,19 @@ func (s *Secret) datakey(key string) string {
 		return s.Data[key]
 	}
 	return ""
+}
+
+func NewSecretCreate() *Secret {
+	secrets := &Secret{
+		Type:     SecurtySSHAuth,
+		Metadata: map[string]string{"origin": "rioos_system"},
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Secret",
+			APIVersion: "v1",
+		},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "ceph-id-rsa",
+		},
+	}
+	return secrets
 }

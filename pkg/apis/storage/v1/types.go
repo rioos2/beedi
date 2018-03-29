@@ -78,8 +78,7 @@ const (
 	OpenIO      = "rioos_sh/open-io"
 	NexentaEdge = "rioos_sh/nexenta-edge"
 	CephFS      = "rioos_sh/cephfs"
-
-	CEPH_OSD = "rioos_sh/ceph-osd"
+	CEPHOSD     = "rioos.sh/ceph-osd"
 
 	DefaultLocalPath  = "/var/lib/rioos/storages/local"
 	DefaultNfsPath    = "/var/lib/rioos/storages/nfs"
@@ -100,6 +99,8 @@ var (
 
 	StorageCephRBD StorageType = RBD
 
+	StorageCephOSD StorageType = CEPHOSD
+
 	LocalStorage StorageType = LOCAL
 
 	StorageOpenIO StorageType = OpenIO
@@ -119,6 +120,8 @@ func Type(s string) StorageType {
 		return StorageNFS
 	case RBD:
 		return StorageCephRBD
+	case CEPHOSD:
+		return StorageCephOSD
 	case LOCAL:
 		return LocalStorage
 	case OpenIO:
