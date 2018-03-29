@@ -182,7 +182,7 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 			}
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
-				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, vs.Spec.ScaleTargetRef)
+				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, autoscalingv2.GetFactoryIdInObjectMeta(vs.ObjectMeta))
 				if err != nil {
 					a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return autoscalingv2.VerticalScalerResource{}, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
@@ -241,6 +241,7 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 	vsv1 := vsv1Raw.(*autoscalingv2.VerticalScaler)
 	if err != nil {
 		a.eventRecorder.Event(vsv1, v1.EventTypeWarning, "FailedConvertVS", err.Error())
+
 		return fmt.Errorf("failed to convert the given VS to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
 	}
 	vs := vsv1Raw.(*autoscalingv2.VerticalScaler)
@@ -248,6 +249,7 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 	//Here decide wheather vs going to scale or not.
 	if vs.ScaleType == string(autoscalingv2.ScaleTypeManualVS) {
 		glog.Infof("Replicas is in manual mode")
+
 		return nil
 	} else if vs.State == string(autoscalingv2.VSStateLimitReached) {
 		glog.Infof("Scaling limit reached")
@@ -281,14 +283,13 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 	desiredResource := autoscalingv2.VerticalScalerResource{}
 	rescaleReason := ""
 	timestamp := time.Now()
-	fmt.Printf(rescaleReason)
 
 	rescale := true
 
 	if currentResource.CPU > vs.Spec.MaxResource.CPU || currentResource.RAM > vs.Spec.MaxResource.RAM {
 		rescaleReason = "Current number of resource above MaxResorce"
 		desiredResource = vs.Spec.MaxResource
-	} else if currentResource.CPU < vs.Spec.MaxResource.CPU || currentResource.RAM < vs.Spec.MaxResource.RAM {
+	} else if currentResource.CPU < vs.Spec.MinResource.CPU || currentResource.RAM < vs.Spec.MinResource.RAM {
 		rescaleReason = "Current number of resource below MinResource"
 		desiredResource = vs.Spec.MinResource
 	} else {
@@ -341,15 +342,7 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 		rescale = a.shouldScale(currentResource, desiredResource)
 	}
 	if rescale {
-		vs.Status.CurrentResource = desiredResource
-		a.vsNamespacer.VerticalScalers().UpdateStatus(vs)
-		if err != nil {
-			a.eventRecorder.Eventf(vs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredResource, rescaleReason, err.Error())
-			setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)
-			a.setcurrentResourceInStatus(vs, currentResource)
-			return fmt.Errorf("failed to rescale: %v", err)
-		}
-		setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the HPA controller was able to update the target scale to %d", desiredResource)
+		setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the VS controller was able to update the target scale to %d", desiredResource)
 		a.eventRecorder.Eventf(vs, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredResource, rescaleReason)
 		glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",
 			vs.Name, currentResource, desiredResource, rescaleReason)
@@ -363,7 +356,7 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 
 func (a *VerticalScalerController) shouldScale(currentResource, desiredResource autoscalingv2.VerticalScalerResource) bool {
 
-	if desiredResource.CPU == currentResource.CPU || desiredResource.RAM == currentResource.RAM {
+	if desiredResource == currentResource {
 		glog.V(4).Infof("Rescale can't processing desiredResource:%#v and currentResource:%#v are same", desiredResource, currentResource)
 		return false
 	}
@@ -374,10 +367,9 @@ func (a *VerticalScalerController) shouldScale(currentResource, desiredResource 
 	}
 
 	// Going up only if the usage ratio increased significantly above the target.
-	if desiredResource.CPU > currentResource.CPU || desiredResource.RAM < currentResource.RAM {
+	if desiredResource.CPU > currentResource.CPU || desiredResource.RAM > currentResource.RAM {
 		return true
 	}
-
 	return false
 }
 
