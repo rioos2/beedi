@@ -14,6 +14,10 @@ import (
 const (
 	STORAGE_POOL_CREATE = "disk_cluster_create"
 
+	STORAGE_CEPH_CLUSTER_CREATE = "ceph_cluster_create"
+
+	STORAGE_CEPH_OSD_ADD = "ceph_osd_add"
+
 	STORAGE_POOL_DELETE = "disk_cluster_delete"
 
 	STORAGE_HANDSHAKE_CREATE = "handshake_create"
@@ -129,19 +133,11 @@ func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 }
 
 func (r *runtimeParams) cephDeployNew() error {
-	exe := exec.New()
-	if _, err := exe.Command("ceph-deploy", "new", r.hostName).CombinedOutput(); err != nil {
-		glog.V(4).Infof("Ceph deplay new cluster failed  %v", err)
-		return err
-	}
+	// TODO: MVIJ call urknall ceph cluster template
 	return nil
 }
 
 func (r *runtimeParams) cephMon() error {
-	exe := exec.New()
-	if _, err := exe.Command("ceph-deploy", "mon", r.hostName).CombinedOutput(); err != nil {
-		glog.V(4).Infof("Ceph deplay new cluster failed  %v", err)
-		return err
-	}
+	// TODO: MVIJ call urknall ceph mon new template
 	return nil
 }

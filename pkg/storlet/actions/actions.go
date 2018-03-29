@@ -202,10 +202,9 @@ var NewCephClusteInstall = action.Action{
 		run := ctx.Previous.(runtimeParams)
 		glog.V(4).Infof("Create new ceph cluster (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
 
-		err := run.cephDeployNew(id, cond)
+		err := run.cephDeployNew()
 		if err != nil {
-			errList = append(errList, err)
-			glog.V(4).Infof("Failed to update node (%s) status ", id)
+			glog.V(4).Infof("Failed to update node (%s) status ", err)
 		}
 
 		glog.V(4).Infof("Create new ceph cluster (%s, storage:%v) OK", args.StoragePool.Name, args.Storage.Type)

@@ -423,7 +423,7 @@ func (shm *StorletHanshakeManager) init() {
 		shm.tasks = make(map[string][]*action.Action, 0)
 	}
 	// datacenter manage tasks
-	shm.tasks[acs.STORAGE_HANDSHAKE_CREATE] = []*action.Action{&acs.MakeNewConnector, &acs.GrantPoolAccessToNodes, &acs.UpdateNodesConditionStatus, &updateStatusStoragePool}
+	shm.tasks[acs.STORAGE_HANDSHAKE_CREATE] = []*action.Action{&acs.MakeNewConnector, &acs.GrantPoolAccessToNodes, &acs.UpdateNodesConditionStatus, &acs.UpdateStatusStoragePool}
 
 }
 

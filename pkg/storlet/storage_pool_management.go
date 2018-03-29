@@ -244,7 +244,7 @@ func (spm *StorletPoolManager) updateStoragePoolsStatus(scId string) error {
 		glog.V(4).Infof("error getting storagepool for the connector %s")
 	}
 	for _, spool := range spoolList.Items {
-		if err = spm.healthStatus(&spool); err != nil {
+		if err = spm.setHealthStatus(&spool); err != nil {
 			errlist = append(errlist, err)
 			glog.V(4).Infof("error updating health status of storagepool %s  : %v", spool.Id, err)
 		}
@@ -320,19 +320,20 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 
 	if stgPool.Status.Phase == sv1.StoragePoolPending && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
 		glog.V(4).Infof("Creating storagepool (%s) storage : %v ", stgPool.Name)
-		switch s.StoragePoolPolicy() {
+		policy := stgPool.StoragePoolPolicy()
+		switch policy {
 		case sv1.RioOSLocalNewPool:
 			err = ac.createStoragePool(stgPool)
 		case sv1.RioOSRemoteCephOSD:
 			err = ac.createCephOSD(stgPool)
 		default:
-			err = fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure this correctly to setup storage server. Refer %s", virt, apihelpers.RioOSAdminReferenceURL)
+			err = fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure this correctly to setup storage server. Refer %s", policy, apihelpers.RioOSAdminReferenceURL)
 		}
 	} else {
 		glog.V(4).Infof("Sync storage pool (%s) for storagepool controller", key)
 	}
 
-	cond := sv1.Condition{
+	cond := &sv1.Condition{
 		Type: sv1.DiskClusterReady,
 	}
 
@@ -395,7 +396,7 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 }
 
 func (spm *StorletPoolManager) createCephOSD(stgPool *sv1.StoragePool) error {
-
+	return fmt.Errorf("Not yet implemented")
 }
 
 func (spm *StorletPoolManager) init() {
@@ -405,7 +406,7 @@ func (spm *StorletPoolManager) init() {
 	// storage pool tasks
 	spm.tasks[acs.STORAGE_POOL_CREATE] = []*action.Action{&acs.MakeNewConnector, &acs.DiskClusterCreate, &acs.UpdateStatusStoragePool}
 
-	spm.tasks[STORAGE_CEPH_OSD_ADD] = []*action.Action{} // &acs.MakeNewInstaller
+	spm.tasks[acs.STORAGE_CEPH_OSD_ADD] = []*action.Action{&acs.NewCephClusteInstall}
 }
 
 func (spm *StorletPoolManager) getTask(name string) ([]*action.Action, error) {
