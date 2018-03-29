@@ -1,11 +1,7 @@
-/*
- Copyright (c) 2018 Rio Advancement Inc.
-*/
+/* Copyright (c) 2018 Rio Advancement Inc.*/
 
-// Package assemblyfactory contains all the logic for handling Kubernetes AssemblyFactorys.
-// It implements a set of strategies (rolling, recreate) for deploying an application,
-// the means to rollback to previous versions, proportional scaling for mitigating
-// risk, cleanup policy, and other useful features of AssemblyFactorys.
+// Package assemblyfactory contains all the logic for handling AssemblyFactorys.
+// It implements a set of strategies (rolling, recreate, delete) during the deployment of an application.
 
 package assemblyfactory
 
@@ -46,7 +42,7 @@ const (
 	// performance requirements for rioos 1.0.
 	BurstReplicas = 500
 
-	// The number of times we retry updating a ReplicaSet's status.
+	// The number of times we retry updating a AssemblyFactory's status.
 	statusUpdateRetries = 1
 	// maxRetries is the number of times a assemblyfactory will be retried before it is dropped out of the queue.
 	// With the current rate-limiter in use (5ms*2^(maxRetries-1)) the following numbers represent the times
@@ -79,9 +75,9 @@ type AssemblyFactoryController struct {
 
 	enqueueService func(service *v1.Service)
 
-	// afLister can list/get assemblyfactorys from the shared informer's store
-	afLister corelisters.AssemblyFactoryLister
-	// assemblyLister can list/get replica sets from the shared informer's store
+	// factorLister can list/get assemblyfactorys from the shared informer's store
+	factorLister corelisters.AssemblyFactoryLister
+	// assemblyLister can list/get assembly sets from the shared informer's store
 	assemblyLister corelisters.AssemblyLister
 	// serviceLister can list/get sevices from the shared informer's store
 	serviceLister corelisters.ServiceLister
@@ -94,13 +90,13 @@ type AssemblyFactoryController struct {
 	// It resumes normal action after observing the watch events for them.
 	burstReplicas int
 
-	// afListerSynced returns true if the AssemblyFactory store has been synced at least once.
+	// factorListerSynced returns true if the AssemblyFactory store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
-	afListerSynced cache.InformerSynced
+	factorListerSynced cache.InformerSynced
 	// assemblyListerSynced returns true if the Assembly store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
-	// serviceListerSynced returns true if the pod store has been synced at least once.
+	// serviceListerSynced returns true if the Service store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	serviceListerSynced cache.InformerSynced
 
@@ -157,10 +153,10 @@ func NewAssemblyFactoryController(
 	dc.syncAssemblyHandler = dc.syncAssembly
 	dc.enqueueAssembly = dc.enqueueAssembly
 
-	dc.afLister = dInformer.Lister()
+	dc.factorLister = dInformer.Lister()
 	dc.assemblyLister = rsInformer.Lister()
 	dc.serviceLister = serviceInformer.Lister()
-	dc.afListerSynced = dInformer.Informer().HasSynced
+	dc.factorListerSynced = dInformer.Informer().HasSynced
 	dc.assemblyListerSynced = rsInformer.Informer().HasSynced
 	dc.serviceListerSynced = serviceInformer.Informer().HasSynced
 	return dc
@@ -174,7 +170,7 @@ func (dc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting assemblyfactory controller")
 	defer glog.Infof("Shutting down assemblyfactory controller")
 
-	if !controller.WaitForCacheSync("assemblyfactory", stopCh, dc.afListerSynced, dc.assemblyListerSynced, dc.serviceListerSynced) {
+	if !controller.WaitForCacheSync("assemblyfactory", stopCh, dc.factorListerSynced, dc.assemblyListerSynced, dc.serviceListerSynced) {
 		return
 	}
 
@@ -258,7 +254,7 @@ func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
 // getAssemblyFactorysForAssembly returns a list of AssemblyFactorys that potentially
 // match a Assembly.
 func (dc *AssemblyFactoryController) getAssemblyFactorysForAssembly(rs *v1.Assembly) []*v1.AssemblyFactory {
-	assemblyfactory, err := dc.afLister.Get(rs.ParentId())
+	assemblyfactory, err := dc.factorLister.Get(rs.ParentId())
 	if err != nil || assemblyfactory == nil {
 		return nil
 	}
@@ -410,7 +406,7 @@ func (dc *AssemblyFactoryController) getAssemblyFactoryForService(service *v1.Se
 		// Not a service owned by a assemblyfactory.
 		return nil
 	}
-	rs, err = dc.afLister.AssemblyFactorys(service.Namespace).Get(controllerRef.UID)
+	rs, err = dc.factorLister.AssemblyFactorys(service.Namespace).Get(controllerRef.UID)
 	if err != nil || rs.UID != controllerRef.UID {
 		glog.V(4).Infof("Cannot get replicaset %q for pod %q: %v", controllerRef.Name, service.Name, err)
 		return nil
@@ -434,7 +430,7 @@ func (dc *AssemblyFactoryController) resolveControllerRef(namespace string, cont
 	if controllerRef.Kind != controllerKind.Kind {
 		return nil
 	}
-	d, err := dc.afLister.AssemblyFactorys(namespace).Get(controllerRef.UID)
+	d, err := dc.factorLister.AssemblyFactorys(namespace).Get(controllerRef.UID)
 	if err != nil {
 		return nil
 	}
@@ -568,7 +564,7 @@ func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	if err != nil {
 		return err
 	}
-	rs, err := dc.afLister.AssemblyFactorys(namespace).Get(name)
+	rs, err := dc.factorLister.AssemblyFactorys(namespace).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
 		dc.expectations.DeleteExpectations(key)
