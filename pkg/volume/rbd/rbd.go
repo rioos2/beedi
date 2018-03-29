@@ -4,6 +4,8 @@ package rbd
 
 import (
 	"fmt"
+	"github.com/ceph/go-ceph/rados"
+	cephrbd "github.com/ceph/go-ceph/rbd"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -19,6 +21,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"runtime"
+	"strconv"
 	dstrings "strings"
 )
 
@@ -127,7 +130,7 @@ func (plugin *rbdPlugin) getRBDVolumeSource(spec *volume.Spec) (*v1.RBDVolumeSou
 	}
 }
 
-func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, manager diskManager, mounter mount.Interface, secret string) (volume.Mounter, error) {
+func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, assemblyUID string, manager diskManager, mounter mount.Interface, secret string) (volume.Mounter, error) {
 	source, readOnly := plugin.getRBDVolumeSource(spec)
 	pool := source.RBDPool
 	id := source.RadosUser
@@ -135,14 +138,14 @@ func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, ma
 
 	return &rbdMounter{
 		rbd: &rbd{
-			podUID:   podUID,
-			volName:  spec.Name(),
-			Image:    source.RBDImage,
-			Pool:     pool,
-			ReadOnly: readOnly,
-			manager:  manager,
-			mounter:  &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
-			plugin:   plugin,
+			assemblyUID: assemblyUID,
+			volName:     spec.Name(),
+			Image:       source.RBDImage,
+			Pool:        pool,
+			ReadOnly:    readOnly,
+			manager:     manager,
+			mounter:     &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
+			plugin:      plugin,
 		},
 		Mon:          source.CephMonitors,
 		Id:           id,
@@ -153,20 +156,20 @@ func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, ma
 	}, nil
 }
 
-func (plugin *rbdPlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
+func (plugin *rbdPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
 	// Inject real implementations here, test through the internal function.
-	return plugin.newUnmounterInternal(volName, podUID, &RBDUtil{}, plugin.host.GetMounter())
+	return plugin.newUnmounterInternal(volName, assemblyUID, &RBDUtil{}, plugin.host.GetMounter())
 }
 
-func (plugin *rbdPlugin) newUnmounterInternal(volName string, podUID string, manager diskManager, mounter mount.Interface) (volume.Unmounter, error) {
+func (plugin *rbdPlugin) newUnmounterInternal(volName string, assemblyUID string, manager diskManager, mounter mount.Interface) (volume.Unmounter, error) {
 	return &rbdUnmounter{
 		rbdMounter: &rbdMounter{
 			rbd: &rbd{
-				podUID:  podUID,
-				volName: volName,
-				manager: manager,
-				mounter: &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
-				plugin:  plugin,
+				assemblyUID: assemblyUID,
+				volName:     volName,
+				manager:     manager,
+				mounter:     &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
+				plugin:      plugin,
 			},
 			Mon: make([]string, 0),
 		},
@@ -362,7 +365,7 @@ type rbdVolumeDeleter struct {
 
 func (r *rbdVolumeDeleter) GetPath() string {
 	name := sv1.RBD
-	return r.plugin.host.GetPodVolumeDir(r.podUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
+	return r.plugin.host.GetPodVolumeDir(r.assemblyUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
 }
 
 func (r *rbdVolumeDeleter) Delete() error {
@@ -370,13 +373,13 @@ func (r *rbdVolumeDeleter) Delete() error {
 }
 
 type rbd struct {
-	volName  string
-	podUID   string
-	Pool     string
-	Image    string
-	ReadOnly bool
-	plugin   *rbdPlugin
-	mounter  *mount.SafeFormatAndMount
+	volName     string
+	assemblyUID string
+	Pool        string
+	Image       string
+	ReadOnly    bool
+	plugin      *rbdPlugin
+	mounter     *mount.SafeFormatAndMount
 	// Utility interface that provides API calls to the provider to attach/detach disks.
 	manager diskManager
 	volume.MetricsNil
@@ -385,7 +388,7 @@ type rbd struct {
 func (rbd *rbd) GetPath() string {
 	name := sv1.RBD
 	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
-	return rbd.plugin.host.GetPodVolumeDir(rbd.podUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
+	return rbd.plugin.host.GetPodVolumeDir(rbd.assemblyUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
 }
 
 type rbdMounter struct {
@@ -523,16 +526,46 @@ func (b *rbdMounter) DockerRootChange(migrate bool) error {
 	return fmt.Errorf("Not yet implemented")
 }
 
-func (b *rbdMounter) Clone(source, dest, id string) (string, error) {
-	return "", fmt.Errorf("Not yet implemented")
+func (b *rbdMounter) Clone(imageName, assemblyId, diskCount string) (string, error) {
+	order, err := strconv.Atoi(diskCount)
+	if err != nil {
+		return "", err
+	}
+
+	image, ioctx := b.getImage(imageName)
+	images, err := image.Clone(imageName, ioctx, assemblyId, 1, order)
+	if err != nil {
+		return "", fmt.Errorf("Image not cloned (%s)", err)
+	}
+	glog.V(4).Info("Image successfully cloned (%s)", images)
+	return "", nil
 }
 
-func (b *rbdMounter) Resize(dest, size string) (string, error) {
+func (b *rbdMounter) getImage(imageName string) (*cephrbd.Image, *rados.IOContext) {
+	image := &cephrbd.Image{}
+	conn, _ := rados.NewConn()
+	conn.ReadDefaultConfigFile()
+	conn.Connect()
+
+	ioctx, err := conn.OpenIOContext(b.Pool)
+	if err != nil {
+		glog.V(4).Info("Failed to get ioctx value %s", err)
+	}
+	image = cephrbd.GetImage(ioctx, imageName)
+	return image, ioctx
+}
+
+func (b *rbdMounter) Resize(srcImage, size string) (string, error) {
+	// Find Resize type in rbd
+	// image, _ := b.getImage(srcImage)
+	// image.Resize(size)
 	return "", fmt.Errorf("Not yet implemented")
 }
 
 func (b *rbdMounter) Remove(source string) error {
-	return fmt.Errorf("Not yet implemented")
+	image, _ := b.getImage(source)
+	err := image.Remove()
+	return fmt.Errorf("Image not removed (%s)", err)
 }
 
 func (b *rbdMounter) IsExist(source string) error {
