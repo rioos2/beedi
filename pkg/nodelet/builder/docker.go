@@ -22,7 +22,6 @@ import (
 	s2ifs "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
 
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	"gitlab.com/rioos/beedi/pkg/build/strategy"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd/dockercfg"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/timing"
@@ -251,7 +250,7 @@ func (d *DockerBuilder) copySecrets(secrets []buildapiv1.SecretBuildSource, buil
 		// 3. Destination directories are created first with 0777
 		// 4. Use the '-L' option to cp to copy only contents.
 		//
-		srcDir := filepath.Join(strategy.SecretBuildSourceBaseMountPath, s.Secret)
+		srcDir := filepath.Join(buildapiv1.SecretBuildSourceBaseMountPath, s.Secret)
 		if err := filepath.Walk(srcDir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err

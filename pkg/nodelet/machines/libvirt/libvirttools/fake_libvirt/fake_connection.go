@@ -3,8 +3,14 @@
 package libvirttools
 
 import (
+	libtool "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	fakelibvirt "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
 )
+
+type Connection struct {
+	*LibvirtDomainConnection
+	*LibvirtStorageConnection
+}
 
 func NewFakeConnection(uri string) (*Connection, error) {
 	conn, err := fakelibvirt.NewFakeDomainConnection(nil)
@@ -12,7 +18,7 @@ func NewFakeConnection(uri string) (*Connection, error) {
 		return nil, err
 	}
 	return &Connection{
-		LibvirtDomainConnection:  newLibvirtDomainConnection(conn),
-		LibvirtStorageConnection: newLibvirtStorageConnection(conn),
+		LibvirtDomainConnection:  libtool.newLibvirtDomainConnection(conn),
+		LibvirtStorageConnection: libtool.newLibvirtStorageConnection(conn),
 	}, nil
 }

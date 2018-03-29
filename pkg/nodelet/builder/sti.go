@@ -22,7 +22,6 @@ import (
 
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/build/git"
-	"gitlab.com/rioos/beedi/pkg/build/strategy"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd/dockercfg"
@@ -137,7 +136,7 @@ func (s *S2IBuilder) Build() error {
 	injections := s2iapi.VolumeList{}
 	for _, s := range s.build.Spec.Source.Secrets {
 		glog.V(3).Infof("Injecting secret %q into a build into %q", s.Secret, filepath.Clean(s.DestinationDir))
-		secretSourcePath := filepath.Join(strategy.SecretBuildSourceBaseMountPath, s.Secret)
+		secretSourcePath := filepath.Join(buildapiv1.SecretBuildSourceBaseMountPath, s.Secret)
 		injections = append(injections, s2iapi.VolumeSpec{
 			Source:      secretSourcePath,
 			Destination: s.DestinationDir,

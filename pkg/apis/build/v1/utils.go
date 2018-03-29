@@ -15,6 +15,19 @@ import (
 const (
 	// BuildAssemblySuffix is the suffix used to append to a build assembly name given a build name
 	BuildAssemblySuffix = "build"
+
+	DockerPushSecretMountPath      = "/var/run/secrets/rioos_sh/push"
+	DockerPullSecretMountPath      = "/var/run/secrets/rioos_sh/pull"
+	SecretBuildSourceBaseMountPath = "/var/run/secrets/rioos_sh/build"
+	SourceImagePullSecretMountPath = "/var/run/secrets/rioos_sh/source-image"
+
+	// ExtractImageContentContainer is the name of the container that will
+	// pull down input images and extract their content for input to the build.
+	ExtractImageContentContainer = "extract-image-content"
+
+	// GitCloneContainer is the name of the container that will clone the
+	// build source repository and also handle binary input content.
+	GitCloneContainer = "git-clone"
 )
 
 var emptyFrom corev1.ObjectReference

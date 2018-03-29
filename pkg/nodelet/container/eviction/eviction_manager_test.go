@@ -2,28 +2,27 @@
 
 package eviction
 
-/*
 import (
 	"testing"
 	"time"
 
+	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
+	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	rioapi "gitlab.com/rioos/beedi/pkg/api"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
-	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // mockAssemblyKiller is used to testing which assembly is killed
 type mockAssemblyKiller struct {
-	assembly                 *v1.Assembly
+	assembly            *v1.Assembly
 	status              v1.AssemblyStatus
 	gracePeriodOverride *int64
 }
@@ -193,7 +192,7 @@ func TestMemoryPressure(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalMemoryAvailable,
@@ -214,13 +213,13 @@ func TestMemoryPressure(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         imageGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          imageGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -411,7 +410,7 @@ func TestDiskPressureNodeFs(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalNodeFsAvailable,
@@ -432,14 +431,14 @@ func TestDiskPressureNodeFs(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("16Gi", "200Gi", assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         diskGC,
-		containerGC:     diskGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          diskGC,
+		containerGC:      diskGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -610,7 +609,7 @@ func TestMinReclaim(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalMemoryAvailable,
@@ -626,14 +625,14 @@ func TestMinReclaim(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         diskGC,
-		containerGC:     diskGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          diskGC,
+		containerGC:      diskGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -751,7 +750,7 @@ func TestNodeReclaimFuncs(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalNodeFsAvailable,
@@ -767,14 +766,14 @@ func TestNodeReclaimFuncs(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("16Gi", "200Gi", assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         diskGC,
-		containerGC:     diskGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          diskGC,
+		containerGC:      diskGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -850,7 +849,7 @@ func TestNodeReclaimFuncs(t *testing.T) {
 	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
 	diskGC.imageGCInvoked = false     // reset state
 	diskGC.containerGCInvoked = false // reset state
-	assemblyKiller.assembly = nil               // reset state
+	assemblyKiller.assembly = nil     // reset state
 	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure (because transition period not yet met)
@@ -873,7 +872,7 @@ func TestNodeReclaimFuncs(t *testing.T) {
 	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
 	diskGC.imageGCInvoked = false     // reset state
 	diskGC.containerGCInvoked = false // reset state
-	assemblyKiller.assembly = nil               // reset state
+	assemblyKiller.assembly = nil     // reset state
 	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure (because transition period met)
@@ -948,7 +947,7 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalNodeFsInodesFree,
@@ -969,14 +968,14 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("3Mi", "4Mi", assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         diskGC,
-		containerGC:     diskGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          diskGC,
+		containerGC:      diskGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -1131,8 +1130,8 @@ func TestCriticalAssemblysAreNotEvicted(t *testing.T) {
 
 	// Mark the assembly as critical
 	assemblys[0].Annotations = map[string]string{
-		nodelettypes.CriticalAssemblyAnnotationKey:  "",
-		nodelettypes.ConfigSourceAnnotationKey: nodelettypes.FileSource,
+		nodelettypes.CriticalAssemblyAnnotationKey: "",
+		nodelettypes.ConfigSourceAnnotationKey:     nodelettypes.FileSource,
 	}
 	assemblys[0].Namespace = rioapi.NamespaceSystem
 
@@ -1152,7 +1151,7 @@ func TestCriticalAssemblysAreNotEvicted(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalMemoryAvailable,
@@ -1173,14 +1172,14 @@ func TestCriticalAssemblysAreNotEvicted(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         diskGC,
-		containerGC:     diskGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          diskGC,
+		containerGC:      diskGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -1283,7 +1282,7 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
-		PressureTransitionPeriod: time.Minute * 5,
+		PressureTransitionPeriod:      time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
 				Signal:   evictionapi.SignalAllocatableMemoryAvailable,
@@ -1296,14 +1295,14 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 	}
 	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker(constantCapacity, assemblyStats)}
 	manager := &managerImpl{
-		clock:           fakeClock,
-		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
-		imageGC:         diskGC,
-		containerGC:     diskGC,
-		config:          config,
-		recorder:        &record.FakeRecorder{},
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            fakeClock,
+		killAssemblyFunc: assemblyKiller.killAssemblyNow,
+		imageGC:          diskGC,
+		containerGC:      diskGC,
+		config:           config,
+		recorder:         &record.FakeRecorder{},
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
@@ -1413,4 +1412,3 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 		}
 	}
 }
-*/

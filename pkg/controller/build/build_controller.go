@@ -24,7 +24,6 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/build/common"
 	"gitlab.com/rioos/beedi/pkg/build/policy"
-	strategy "gitlab.com/rioos/beedi/pkg/build/strategy"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
@@ -142,10 +141,7 @@ type BuildController struct {
 	secretStoreSynced   func() bool
 	recorder            record.EventRecorder
 
-	runPolicies    []policy.RunPolicy
-	createStrategy buildAssemblyCreationStrategy
-	// buildDefaults  builddefaults.BuildDefaults
-	// buildOverrides buildoverrides.BuildOverrides
+	runPolicies []policy.RunPolicy
 
 	imageStreamStoreSynced func() bool
 	imageStreamQueue       *resourceTriggerQueue
@@ -158,14 +154,9 @@ type BuildControllerParams struct {
 	BuildInformer       buildinformers.BuildInformer
 	BuildConfigInformer buildinformers.BuildConfigInformer
 
-	AssemblyInformer    coreinformers.AssemblyInformer
-	SecretInformer      coreinformers.SecretInformer
-	AranClient          rioclientset.Interface
-	DockerBuildStrategy *strategy.DockerBuildStrategy
-	SourceBuildStrategy *strategy.SourceBuildStrategy
-	CustomBuildStrategy *strategy.CustomBuildStrategy
-	// BuildDefaults       builddefaults.BuildDefaults
-	// BuildOverrides      buildoverrides.BuildOverrides
+	AssemblyInformer coreinformers.AssemblyInformer
+	SecretInformer   coreinformers.SecretInformer
+	AranClient       rioclientset.Interface
 	buildinformers.ImageReferenceInformer
 }
 
@@ -185,11 +176,6 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 		assemblyStore:     params.AssemblyInformer.Lister(),
 		buildInformer:     params.BuildInformer.Informer(),
 		buildStore:        params.BuildInformer.Lister(),
-		createStrategy: &typeBasedFactoryStrategy{
-			dockerBuildStrategy: params.DockerBuildStrategy,
-			sourceBuildStrategy: params.SourceBuildStrategy,
-			customBuildStrategy: params.CustomBuildStrategy,
-		},
 
 		buildQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 20*time.Minute), "build"),
 		// imageStreamQueue: newResourceTriggerQueue(),
