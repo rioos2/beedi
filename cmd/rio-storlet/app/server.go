@@ -50,6 +50,7 @@ type storageContext struct {
 	cAdvisorInterface     cadvisor.Interface
 	dockerClient          libdocker.Interface
 	temporaryImageStore   string
+	enableOsd             bool
 }
 
 func Run(s *options.StorletServer) error {
@@ -99,6 +100,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 		temporaryImageStore:   s.TemporaryImageStore,
+		enableOsd: s.CephOsd,
 	}
 
 	if s.EnableContainer {
@@ -172,6 +174,7 @@ func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorSer
 		s.broadCaster,
 		s.cAdvisorInterface,
 		0,
+		s.enableOsd,
 	)
 
 }

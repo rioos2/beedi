@@ -1,10 +1,12 @@
 package v1
 
 const (
-	RioosSecreteTrustedKey = "trusted_key"
-	RioosRSAPublicKey      = "rioos_sh/ssh_pubkey"
-	RioosRSAPrivateKey     = "rioos_sh/ssh_privatekey"
-	RioOSSecurtyDefault    = "default"
+	RioosSecretTrustedKey = "trusted_key"
+	RioosRSAPublicKey     = "rioos_sh/ssh_pubkey"
+	RioosRSAPrivateKey    = "rioos_sh/ssh_privatekey"
+	RioOSSecurityDefault  = "default"
+	PrivateKeyFile        = "id_rsa"
+	PublicKeyFile         = "id_rsa.pub"
 
 	CONTAINER_HOST_PORT        = "rioos_sh_host_port"
 	CONTAINER_PORT             = "rioos_sh_container_port"
@@ -27,6 +29,7 @@ const (
 	RioosAssemblyCPUMetrics    = "container_cpu_user_seconds_total"
 	RioosApplicationJob        = "rioos_sh_containers"
 	RioosMachineJob            = "rioos_sh_machines"
+	RioosCephSecretId          = "rioos_sh_ceph_secret_id"
 
 	// Labels used for Loadbalance container
 	RioosLBImageName       = "rioos_sh_loadbalancer_imagename"
