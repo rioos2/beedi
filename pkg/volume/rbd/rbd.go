@@ -4,9 +4,6 @@ package rbd
 
 import (
 	"fmt"
-	"runtime"
-	dstrings "strings"
-
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -21,6 +18,8 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
+	"runtime"
+	dstrings "strings"
 )
 
 var (
@@ -46,6 +45,15 @@ const (
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
+	// CephHealthOK denotes the status of ceph cluster when healthy.
+	CephHealthOK = "HEALTH_OK"
+
+	// CephHealthWarn denotes the status of ceph cluster when unhealthy but recovering.
+	CephHealthWarn = "HEALTH_WARN"
+
+	// CephHealthErr denotes the status of ceph cluster when unhealthy but usually needs
+	// manual intervention.
+	CephHealthErr = "HEALTH_ERR"
 )
 
 func (plugin *rbdPlugin) Init(host volume.VolumeHost) error {
@@ -496,7 +504,15 @@ func (plugin *rbdPlugin) CanSupportClient() bool {
 }
 
 func (plugin *rbdPlugin) State() (bool, string) {
-	return false, "NotOK"
+	exe := exec.New()
+	status, _ := exe.Command("ceph status").CombinedOutput()
+	if dstrings.ContainsAny(string(status[:]), CephHealthOK) {
+		return true, CephHealthOK
+	} else if dstrings.ContainsAny(string(status[:]), CephHealthWarn) {
+		return true, CephHealthWarn
+	} else {
+		return false, CephHealthErr
+	}
 }
 
 func (b *rbdMounter) Connect() (bool, error) {
