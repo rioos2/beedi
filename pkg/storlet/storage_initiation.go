@@ -23,11 +23,11 @@ import (
 	"io/ioutil"
 	"net"
 	"os"
+	"path/filepath"
 	"reflect"
 	goruntime "runtime"
 	"sync"
 	"time"
-	"path/filepath"
 )
 
 const (

@@ -100,7 +100,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 		temporaryImageStore:   s.TemporaryImageStore,
-		enableOsd: s.CephOsd,
+		enableOsd:             s.CephOsd,
 	}
 
 	if s.EnableContainer {

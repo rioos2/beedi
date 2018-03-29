@@ -4,8 +4,8 @@ package v1
 
 import (
 	"fmt"
-	"strconv"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"strconv"
 )
 
 func GetMetricsData(metrics *ScalingMetricList) map[string]float64 {
