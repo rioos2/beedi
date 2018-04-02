@@ -21,7 +21,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"runtime"
-	"strconv"
 	dstrings "strings"
 )
 
@@ -45,6 +44,7 @@ var _ volume.DeletableVolumePlugin = &rbdPlugin{}
 var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
+	order           = 22
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
@@ -527,16 +527,12 @@ func (b *rbdMounter) DockerRootChange(migrate bool) error {
 }
 
 func (b *rbdMounter) Clone(imageName, assemblyId, diskCount string) (string, error) {
-	order, err := strconv.Atoi(diskCount)
-	if err != nil {
-		return "", err
-	}
-
 	image, ioctx, err := b.getImage(imageName)
 	if err != nil {
 		return "", err
 	}
 	cloneImage := b.Pool + assemblyId + "disk" + diskCount
+	// order is also known as object-size in latest version of ceph, default size is 4M.
 	images, err := image.Clone(imageName, ioctx, cloneImage, 1, order)
 	if err != nil {
 		return "", fmt.Errorf("Image not cloned (%s)", err)
