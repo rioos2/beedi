@@ -235,14 +235,14 @@ var CloneSourceImage = action.Action{
 var ResizeImageVolume = action.Action{
 	Name: "resize-image-volume",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
-		var dest string
+		var srcImage string
 		args := ctx.Params[0].(RunActionsArgs)
 		run := ctx.Previous.(runtimeParams)
 		glog.V(4).Infof(" resize image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
 		for _, val := range *run.volumes {
-			dest = val.VolumePath
+			srcImage = val.VolumePath
 		}
-		resizePath, err := run.resizeVolume(dest, args.VMsize)
+		resizePath, err := run.resizeVolume(srcImage, args.VMsize)
 		if err != nil {
 			return run, err
 		}
