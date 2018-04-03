@@ -30,11 +30,6 @@ const (
 	RioosApplicationJob        = "rioos_sh_containers"
 	RioosMachineJob            = "rioos_sh_machines"
 	RioosCephSecretId          = "rioos_sh_ceph_secret_id"
-	RioosCephSecretUID         = "rioos_sh_ceph_secret_uid"
-	RioosCephPoolName          = "rioos_sh_ceph_pool_name"
-	RioosCephMonitorIP         = "rioos_sh_ceph_monitor_ip"
-	RioosCephMonitorPort       = "rioos_sh_ceph_monitor_port"
-	RioosCephUser              = "rioos_sh_ceph_user"
 
 	// Labels used for Loadbalance container
 	RioosLBImageName       = "rioos_sh_loadbalancer_imagename"

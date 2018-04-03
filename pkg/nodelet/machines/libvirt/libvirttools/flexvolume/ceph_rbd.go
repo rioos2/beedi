@@ -55,25 +55,26 @@ func (v *cephVolume) Uuid() string {
 }
 
 func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error) {
-	ipPortPair := strings.Split(volumeMap[CephMonitor], ":")
+	cephMonitor := volumeMap[v1.RioosCephMonitorIP] + ":" + volumeMap[v1.RioosCephMonitorPort]
+	ipPortPair := strings.Split(cephMonitor, ":")
 	if len(ipPortPair) != 2 {
-		return nil, fmt.Errorf("Invalid format of ceph monitor setting: %s. Expected ip:port", volumeMap[CephMonitor])
+		return nil, fmt.Errorf("Invalid format of ceph monitor setting: %s. Expected ip:port", volumeMap[v1.RioosCephMonitor])
 	}
 
 	return &libvirtxml.DomainDisk{
-		Type:   "file",
+		Type:   "rbd",
 		Device: volumeMap[VolumeDevice],
 		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: volumeMap[VolumeDeviceType]},
 		Auth: &libvirtxml.DomainDiskAuth{
-			Username: volumeMap[CephUser],
+			Username: volumeMap[v1.RioosCephUser],
 			Secret: &libvirtxml.DomainDiskSecret{
 				Type: "ceph",
-				UUID: volumeMap[CephSecretUID],
+				UUID: volumeMap[v1.RioosCephSecretUID],
 			},
 		},
 		Source: &libvirtxml.DomainDiskSource{
 			Protocol: "rbd",
-			Name:     volumeMap[CephPoolName] + "/" + volumeMap[VolumeTarget],
+			Name:     volumeMap[v1.RioosCephPoolName] + "/" + volumeMap[VolumeTarget],
 			Hosts: []libvirtxml.DomainDiskSourceHost{
 				libvirtxml.DomainDiskSourceHost{
 					Name: ipPortPair[0],

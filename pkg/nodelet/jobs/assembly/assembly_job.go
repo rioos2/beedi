@@ -275,11 +275,11 @@ func (v *AssemblyJob) getCephCredentials(spool *sv1.StoragePool) (map[string]str
 		return nil, err
 	}
 
-	storageArgs[corev1.RioosCephPoolName] = spool.Parameters[corev1.RioosCephPoolName]
-	storageArgs[corev1.RioosCephSecretUID] = spool.Parameters[corev1.RioosCephSecretUID]
-	storageArgs[corev1.RioosCephUser] = "libvirt"
-	storageArgs[corev1.RioosCephMonitorIP] = storage.Parameters[corev1.RioosCephMonitorIP]
-	storageArgs[corev1.RioosCephMonitorPort] = storage.Parameters[corev1.RioosCephMonitorPort]
+	storageArgs[sv1.RioosCephPoolName] = spool.Parameters[sv1.RioosCephPoolName]
+	storageArgs[sv1.RioosCephSecretUID] = spool.Parameters[sv1.RioosCephSecretUID]
+	storageArgs[sv1.RioosCephUser] = "libvirt"
+	storageArgs[sv1.RioosCephMonitorIP] = storage.Parameters[sv1.RioosCephMonitorIP]
+	storageArgs[sv1.RioosCephMonitorPort] = storage.Parameters[sv1.RioosCephMonitorPort]
 
 	return storageArgs, nil
 }
