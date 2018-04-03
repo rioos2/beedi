@@ -102,7 +102,6 @@ func (c *configMaps) Get(name string, options meta_v1.GetOptions) (result *v1.Co
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
 		Into(result)
-	// result = fakeConfigMap()
 	return
 }
 
@@ -140,71 +139,4 @@ func (c *configMaps) Patch(name string, pt types.PatchType, data []byte, subreso
 		Do().
 		Into(result)
 	return
-}
-
-const (
-	jsonString = `{
-  "api_version": "v1",
-  "kind": "Config",
-  "clusters": {
-    "rioos-cluster": {
-      "certificate-authority": "rioconfig.crt",
-			"certificate-authority-data": [45, 45, 45, 45, 45, 66, 69, 71, 73, 78, 32, 67, 69, 82, 84, 73, 70, 73, 67, 65, 84],
-      "server": "https://192.168.2.47:9636/"
-    }
-  },
-  "users": {
-    "user": {
-      "token": "07401b.f395accd246ae52d",
-      "client-certificate": "rioconfig.crt",
-      "client-key": "rioconfig.key",
-      "name": "local-up-cluster"
-    }
-  },
-  "contexts": {
-    "context": {
-      "cluster": "local-up-cluster",
-      "user": "local-up-cluster",
-      "name": "local-up-cluster"
-    }
-  },
-  "current-context": "local-up-cluster"
-}`
-
-	yamlString = `api_version: v1
-kind: Config
-clusters:
-	rio-cluster:
-		certificate-authority: rioconfig.crt
-		server: https://192.168.2.47:9636/
-users:
-	user:
-		token: 07401b.f395accd246ae52d
-		client-certificate: rioconfig.crt
-		client-key: rioconfig.key
-		name: local-up-cluster
-contexts:
-	context:
-		cluster: local-up-cluster
-		user: local-up-cluster
-		name: local-up-cluster
-current-context: local-up-cluster
-`
-)
-
-func fakeConfigMap() *v1.ConfigMap {
-	return &v1.ConfigMap{
-		TypeMeta: meta_v1.TypeMeta{
-			Kind:       "SettingMap",
-			APIVersion: "v1",
-		},
-		ObjectMeta: meta_v1.ObjectMeta{
-			Name: "settings-info",
-		},
-		Data: map[string]string{
-			"jws-rioconfig-07401b": "eyJhbGciOiJIUzI1NiIsImtpZCI6IjA3NDAxYiJ9..yuVO7FBmApGFt1rSDdp_A2LxegW9mrZ0MNj9bilbxU0",
-			"rioconfig-json":       jsonString,
-			"rioconfig-yaml":       jsonString,
-		},
-	}
 }

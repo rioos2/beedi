@@ -4,6 +4,8 @@ package rbd
 
 import (
 	"fmt"
+	"github.com/ceph/go-ceph/rados"
+	cephrbd "github.com/ceph/go-ceph/rbd"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -45,6 +47,7 @@ var _ volume.DeletableVolumePlugin = &rbdPlugin{}
 var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
+	order           = 22
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
@@ -130,7 +133,7 @@ func (plugin *rbdPlugin) getRBDVolumeSource(spec *volume.Spec) (*v1.RBDVolumeSou
 	}
 }
 
-func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, manager diskManager, mounter mount.Interface, secret string) (volume.Mounter, error) {
+func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, assemblyUID string, manager diskManager, mounter mount.Interface, secret string) (volume.Mounter, error) {
 	source, readOnly := plugin.getRBDVolumeSource(spec)
 	pool := source.RBDPool
 	id := source.RadosUser
@@ -138,13 +141,13 @@ func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, ma
 
 	return &rbdMounter{
 		rbd: &rbd{
-			podUID:   podUID,
-			Image:    source.RBDImage,
-			PoolName: pool,
-			ReadOnly: readOnly,
-			manager:  manager,
-			mounter:  &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
-			plugin:   plugin,
+			assemblyUID: assemblyUID,
+			Image:       source.RBDImage,
+			PoolName:    pool,
+			ReadOnly:    readOnly,
+			manager:     manager,
+			mounter:     &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
+			plugin:      plugin,
 		},
 		Mon:          source.CephMonitors,
 		Id:           id,
@@ -155,20 +158,20 @@ func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, ma
 	}, nil
 }
 
-func (plugin *rbdPlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
+func (plugin *rbdPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
 	// Inject real implementations here, test through the internal function.
-	return plugin.newUnmounterInternal(volName, podUID, &RBDUtil{}, plugin.host.GetMounter())
+	return plugin.newUnmounterInternal(volName, assemblyUID, &RBDUtil{}, plugin.host.GetMounter())
 }
 
-func (plugin *rbdPlugin) newUnmounterInternal(volName string, podUID string, manager diskManager, mounter mount.Interface) (volume.Unmounter, error) {
+func (plugin *rbdPlugin) newUnmounterInternal(volName string, assemblyUID string, manager diskManager, mounter mount.Interface) (volume.Unmounter, error) {
 	return &rbdUnmounter{
 		rbdMounter: &rbdMounter{
 			rbd: &rbd{
-				podUID:  podUID,
-				volName: volName,
-				manager: manager,
-				mounter: &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
-				plugin:  plugin,
+				assemblyUID: assemblyUID,
+				volName:     volName,
+				manager:     manager,
+				mounter:     &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
+				plugin:      plugin,
 			},
 			Mon: make([]string, 0),
 		},
@@ -364,7 +367,7 @@ type rbdVolumeDeleter struct {
 
 func (r *rbdVolumeDeleter) GetPath() string {
 	name := sv1.RBD
-	return r.plugin.host.GetPodVolumeDir(r.podUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
+	return r.plugin.host.GetPodVolumeDir(r.assemblyUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
 }
 
 func (r *rbdVolumeDeleter) Delete() error {
@@ -373,7 +376,7 @@ func (r *rbdVolumeDeleter) Delete() error {
 
 type rbd struct {
 	volName     string
-	podUID      string
+	assemblyUID string
 	PoolName    string
 	Image       string
 	ReadOnly    bool
@@ -389,7 +392,7 @@ type rbd struct {
 func (rbd *rbd) GetPath() string {
 	name := sv1.RBD
 	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
-	return rbd.plugin.host.GetPodVolumeDir(rbd.podUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
+	return rbd.plugin.host.GetPodVolumeDir(rbd.assemblyUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
 }
 
 type rbdMounter struct {
@@ -551,16 +554,49 @@ func (b *rbdMounter) DockerRootChange(migrate bool) error {
 	return fmt.Errorf("Not yet implemented")
 }
 
-func (b *rbdMounter) Clone(source, dest, id string) (string, error) {
-	return "", fmt.Errorf("Not yet implemented")
+func (b *rbdMounter) Clone(imageName, assemblyId, diskCount string) (string, error) {
+	image, ioctx, err := b.getImage(imageName)
+	if err != nil {
+		return "", err
+	}
+	cloneImage := dstrings.Join([]string{b.PoolName, assemblyId, sv1.DefaultDiskPrefix, diskCount}, "-")
+	// order is also known as object-size in latest version of ceph, default size is 4M.
+	images, err := image.Clone(imageName, ioctx, cloneImage, 1, order)
+	if err != nil {
+		return "", fmt.Errorf("Image not cloned (%s)", err)
+	}
+	glog.V(4).Info("Image successfully cloned (%s)", images)
+	return cloneImage, nil
 }
 
-func (b *rbdMounter) Resize(dest, size string) (string, error) {
+func (b *rbdMounter) getImage(imageName string) (*cephrbd.Image, *rados.IOContext, error) {
+	image := &cephrbd.Image{}
+	conn, err := rados.NewConn()
+	if err != nil {
+		return nil, nil, fmt.Errorf("Failed to establish connection (%s)", err)
+	}
+	conn.ReadDefaultConfigFile()
+	conn.Connect()
+
+	ioctx, err := conn.OpenIOContext(b.PoolName)
+	if err != nil {
+		return nil, nil, fmt.Errorf("Failed to get ioctx value %s", err)
+	}
+	image = cephrbd.GetImage(ioctx, imageName)
+	return image, ioctx, nil
+}
+
+func (b *rbdMounter) Resize(srcImage, size string) (string, error) {
+	// Find Resize type in rbd
+	// image, _ := b.getImage(srcImage)
+	// image.Resize(size)
 	return "", fmt.Errorf("Not yet implemented")
 }
 
 func (b *rbdMounter) Remove(source string) error {
-	return fmt.Errorf("Not yet implemented")
+	image, _, err := b.getImage(source)
+	err = image.Remove()
+	return err
 }
 
 func (b *rbdMounter) IsExist(source string) error {
@@ -641,7 +677,7 @@ func (b *rbdMounter) createRemotePool() error {
 			Disks: disks,
 		})
 	}
-	// TODO: MVIJ have to generates new uuid for ceph auth only onece for a cluster
+
 	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
 	hostname, _ := os.Hostname()
 	ins := &apihelpers.Installer{
@@ -666,8 +702,8 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 			Size:  d.Size,
 		})
 	}
-	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
 
+	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
 	storages := []apihelpers.Storage{
 		{
 			Id:    b.storage.Id,

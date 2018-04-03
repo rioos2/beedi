@@ -54,7 +54,7 @@ func getDefaultServer() string {
 	if server := os.Getenv("RIOOS_MASTER"); len(server) > 0 {
 		return server
 	}
-	return "http://localhost:9636"
+	return "https://localhost:7443"
 }
 
 // ClientConfig is used to make it easy to get an api server client

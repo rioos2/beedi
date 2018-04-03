@@ -41,7 +41,7 @@ const (
    "clusters": {
          "rioos-cluster": {
             "certificate-authority-data": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FU",
-            "server": "https://192.168.2.47:9636/"
+            "server": "https://192.168.2.47:7443/"
          }
     },
    "contexts": {

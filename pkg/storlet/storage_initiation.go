@@ -28,6 +28,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
@@ -218,6 +219,9 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 			storage.Parameters[sv1.RioosHostname] = hostname
 		}
 
+		if storage.Type == sv1.StorageCephRBD {
+			storage.Parameters[sv1.RioOSCephClusterUUID] = string(uuid.NewUUID())
+		}
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
