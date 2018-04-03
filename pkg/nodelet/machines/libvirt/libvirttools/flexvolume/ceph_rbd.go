@@ -3,12 +3,13 @@
 package flexvolume
 
 import (
-	"encoding/base64"
+	// "encoding/base64"
 	"fmt"
 	"strings"
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
@@ -22,39 +23,32 @@ const (
 type cephFlexvolumeOptions struct {
 	// Type field is needed here so it gets written during
 	// remarshalling after removing the contents of 'Secret' field
-	Type     string `json:"type"`
-	Monitor  string `json:"monitor"`
-	Pool     string `json:"pool"`
-	Volume   string `json:"volume"`
-	Secret   string `json:"secret"`
-	User     string `json:"user"`
-	Protocol string `json:"protocol"`
-	Uuid     string `json:"uuid"`
+	Type    string `json:"type"`
+	Monitor string `json:"monitor"`
+	Pool    string `json:"pool"`
+	Volume  string `json:"volume"`
+	User    string `json:"user"`
+	Uuid    string `json:"uuid"`
 }
 
 // cephVolume denotes a Ceph RBD volume
 type cephVolume struct {
 	volumeBase
-	volumeName string
-	opts       *cephFlexvolumeOptions
+	opts *cephFlexvolumeOptions
 }
 
-func newCephVolume(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
+func GetCephVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	v := &cephVolume{
 		volumeBase: volumeBase{config, owner},
-		volumeName: volumeName,
 	}
-	if err := utils.ReadJson(configPath, &v.opts); err != nil {
-		return nil, fmt.Errorf("failed to parse ceph flexvolume config %q: %v", configPath, err)
-	}
-
-	// Remove the key from flexvolume options to limit exposure.
-	// The file itself will be needed to recreate cephVolume during the teardown,
-	// but we don't need secret content at that time anymore
-	safeOpts := *v.opts
-	safeOpts.Secret = ""
-	if err := utils.WriteJson(configPath, safeOpts, 0700); err != nil {
-		return nil, fmt.Errorf("failed to overwrite ceph flexvolume config %q: %v", configPath, err)
+	for _, volume := range config.Volumes {
+		cephMonitor := volume.StorageArgs[corev1.RioosCephMonitorIP] + volume.StorageArgs[corev1.RioosCephMonitorPort]
+		v.opts.Type = volume.StorageType
+		v.opts.Monitor = cephMonitor
+		v.opts.Pool = volume.StorageArgs[corev1.RioosCephPoolName]
+		v.opts.Volume = volume.VolumePath
+		v.opts.User = volume.StorageArgs[corev1.RioosCephUser]
+		v.opts.Uuid = volume.StorageArgs[corev1.RioosCephSecretUID]
 	}
 	return v, nil
 }
@@ -64,7 +58,7 @@ func (v *cephVolume) GetVolumeName() string {
 }
 
 func (v *cephVolume) secretUsageName() string {
-	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id) + "-" + v.volumeName
+	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id)
 }
 
 func (v *cephVolume) secretDef() *libvirtxml.Secret {
@@ -91,19 +85,20 @@ func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk,
 		return nil, fmt.Errorf("invalid format of ceph monitor setting: %s. Expected ip:port", v.opts.Monitor)
 	}
 
-	secret, err := v.owner.DomainConnection().DefineSecret(v.secretDef())
-	if err != nil {
-		return nil, fmt.Errorf("error defining ceph secret: %v", err)
-	}
-
-	key, err := base64.StdEncoding.DecodeString(v.opts.Secret)
-	if err != nil {
-		return nil, fmt.Errorf("error decoding ceph secret: %v", err)
-	}
-
-	if err := secret.SetValue([]byte(key)); err != nil {
-		return nil, fmt.Errorf("error setting value of secret %q: %v", v.secretUsageName(), err)
-	}
+	// TODO: Rio/OS - verify if secret is needed for xml
+	// secret, err := v.owner.DomainConnection().DefineSecret(v.secretDef())
+	// if err != nil {
+	// 	return nil, fmt.Errorf("error defining ceph secret: %v", err)
+	// }
+	//
+	// key, err := base64.StdEncoding.DecodeString(v.opts.Secret)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("error decoding ceph secret: %v", err)
+	// }
+	//
+	// if err := secret.SetValue([]byte(key)); err != nil {
+	// 	return nil, fmt.Errorf("error setting value of secret %q: %v", v.secretUsageName(), err)
+	// }
 
 	return &libvirtxml.DomainDisk{
 		Type:   "network",
@@ -145,9 +140,3 @@ func (v *cephVolume) Teardown() error {
 	}
 	return nil
 }
-
-func init() {
-	AddFlexvolumeSource("ceph", newCephVolume)
-}
-
-// TODO: this file needs a test

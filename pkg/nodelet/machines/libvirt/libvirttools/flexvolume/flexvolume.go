@@ -48,7 +48,8 @@ func NewFlexVolume(
 	volumeSource := CombineVMVolumeSources(
 		GetLocalVolume,
 		GetNFSVolume,
-		GetNocloudVolume)
+		GetNocloudVolume,
+		GetCephVolume)
 	// volumePool, err := ensureStoragePool(storageConn, volumePoolName)
 
 	return &FlexVolume{

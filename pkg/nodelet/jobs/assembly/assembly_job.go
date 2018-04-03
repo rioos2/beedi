@@ -12,6 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
@@ -264,6 +265,31 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 
 func (v *AssemblyJob) createVolume(volume *corev1.Volume) (*corev1.Volume, error) {
 	return v.aranClient.CoreV1().Volumes().Create(volume)
+}
+
+func (v *AssemblyJob) getCephCredentials(spool *sv1.StoragePool) (map[string]string, error) {
+	storageArgs := make(map[string]string, 0)
+
+	storage, err := v.getStorage(spool.ConnectorId)
+	if err != nil {
+		return nil, err
+	}
+
+	storageArgs[corev1.RioosCephPoolName] = spool.Parameters[corev1.RioosCephPoolName]
+	storageArgs[corev1.RioosCephSecretUID] = spool.Parameters[corev1.RioosCephSecretUID]
+	storageArgs[corev1.RioosCephUser] = "libvirt"
+	storageArgs[corev1.RioosCephMonitorIP] = storage.Parameters[corev1.RioosCephMonitorIP]
+	storageArgs[corev1.RioosCephMonitorPort] = storage.Parameters[corev1.RioosCephMonitorPort]
+
+	return storageArgs, nil
+}
+
+func (v *AssemblyJob) getStoragePool(id string) (*sv1.StoragePool, error) {
+	return v.aranClient.StorageV1().StoragePools().Get(id, metav1.GetOptions{})
+}
+
+func (v *AssemblyJob) getStorage(id string) (*sv1.Storage, error) {
+	return v.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
 func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {

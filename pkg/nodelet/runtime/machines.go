@@ -29,8 +29,8 @@ type Machines interface {
 }
 
 type VolumeInterface interface {
-	CreatePrimaryVolume(in *MachineConfig) (Volume, *sv1.StoragePool, error)
-	CreateContextISO(in *MachineConfig) (Volume, error)
+	CreatePrimaryVolume(in *MachineConfig) (*Volume, *sv1.StoragePool, error)
+	CreateContextISO(in *MachineConfig) (*Volume, error)
 	RemoveVolumes(volumes []v1.Volume) error
 	RemoveContextISO(assemblyId string) error
 }

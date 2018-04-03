@@ -27,6 +27,7 @@ type Volume struct {
 	SizeInMB    int64
 	DiskDriver  string
 	VolumeId    int
+	StorageArgs map[string]string
 }
 
 type Object struct {

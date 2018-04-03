@@ -87,8 +87,6 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 			VolumeId:    i,
 			StorageType: vol.ObjectMeta.Labels[v1.RioosAssemblyStorageType],
 			VolumeType:  "disk",
-			// StorageType: sv1.LocalStorage.String(),
-			// SizeInMB:   stgMB,
 		}
 		volumes = append(volumes, volume)
 	}
