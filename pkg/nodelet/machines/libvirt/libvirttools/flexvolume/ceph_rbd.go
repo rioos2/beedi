@@ -3,9 +3,7 @@
 package flexvolume
 
 import (
-	"encoding/base64"
 	"fmt"
-	"strings"
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
@@ -22,39 +20,27 @@ const (
 type cephFlexvolumeOptions struct {
 	// Type field is needed here so it gets written during
 	// remarshalling after removing the contents of 'Secret' field
-	Type     string `json:"type"`
-	Monitor  string `json:"monitor"`
-	Pool     string `json:"pool"`
-	Volume   string `json:"volume"`
-	Secret   string `json:"secret"`
-	User     string `json:"user"`
-	Protocol string `json:"protocol"`
-	Uuid     string `json:"uuid"`
+	Type    string `json:"type"`
+	Monitor string `json:"monitor"`
+	Pool    string `json:"pool"`
+	Volume  string `json:"volume"`
+	User    string `json:"user"`
+	Uuid    string `json:"uuid"`
 }
 
 // cephVolume denotes a Ceph RBD volume
 type cephVolume struct {
 	volumeBase
-	volumeName string
-	opts       *cephFlexvolumeOptions
+	opts *cephFlexvolumeOptions
 }
 
-func newCephVolume(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
+func (v *cephVolume) secretUsageName() string {
+	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id)
+}
+
+func GetCephVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	v := &cephVolume{
 		volumeBase: volumeBase{config, owner},
-		volumeName: volumeName,
-	}
-	if err := utils.ReadJson(configPath, &v.opts); err != nil {
-		return nil, fmt.Errorf("failed to parse ceph flexvolume config %q: %v", configPath, err)
-	}
-
-	// Remove the key from flexvolume options to limit exposure.
-	// The file itself will be needed to recreate cephVolume during the teardown,
-	// but we don't need secret content at that time anymore
-	safeOpts := *v.opts
-	safeOpts.Secret = ""
-	if err := utils.WriteJson(configPath, safeOpts, 0700); err != nil {
-		return nil, fmt.Errorf("failed to overwrite ceph flexvolume config %q: %v", configPath, err)
 	}
 	return v, nil
 }
@@ -63,66 +49,33 @@ func (v *cephVolume) GetVolumeName() string {
 	return v1.StorageCephRBD.String()
 }
 
-func (v *cephVolume) secretUsageName() string {
-	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id) + "-" + v.volumeName
-}
-
-func (v *cephVolume) secretDef() *libvirtxml.Secret {
-	return &libvirtxml.Secret{
-		Ephemeral: "no",
-		Private:   "no",
-		// Both secret UUID and Usage name must be unique across all definitions
-		// As Usage name is a string and can be used to lookup secret
-		// it's more convenient to use it for manipulating secrets
-		// and preserve using UUIDv5 as part of value
-		// UUID value is generated randomly
-		UUID:  utils.NewUuid(),
-		Usage: &libvirtxml.SecretUsage{Name: v.secretUsageName(), Type: "ceph"},
-	}
-}
-
 func (v *cephVolume) Uuid() string {
 	return v.opts.Uuid
 }
 
 func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error) {
-	ipPortPair := strings.Split(v.opts.Monitor, ":")
-	if len(ipPortPair) != 2 {
-		return nil, fmt.Errorf("invalid format of ceph monitor setting: %s. Expected ip:port", v.opts.Monitor)
-	}
-
-	secret, err := v.owner.DomainConnection().DefineSecret(v.secretDef())
-	if err != nil {
-		return nil, fmt.Errorf("error defining ceph secret: %v", err)
-	}
-
-	key, err := base64.StdEncoding.DecodeString(v.opts.Secret)
-	if err != nil {
-		return nil, fmt.Errorf("error decoding ceph secret: %v", err)
-	}
-
-	if err := secret.SetValue([]byte(key)); err != nil {
-		return nil, fmt.Errorf("error setting value of secret %q: %v", v.secretUsageName(), err)
+	if len(volumeMap[v1.RioosCephMonitorIP]) != 0 && len(volumeMap[v1.RioosCephMonitorPort]) != 0 {
+		return nil, fmt.Errorf("Failed to get ceph monitor value: %s:%s. Expected ip:port", volumeMap[v1.RioosCephMonitorIP], volumeMap[v1.RioosCephMonitorPort])
 	}
 
 	return &libvirtxml.DomainDisk{
-		Type:   "network",
-		Device: "disk",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+		Type:   "rbd",
+		Device: volumeMap[VolumeDevice],
+		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: volumeMap[VolumeDeviceType]},
 		Auth: &libvirtxml.DomainDiskAuth{
-			Username: v.opts.User,
+			Username: volumeMap[v1.RioosCephUser],
 			Secret: &libvirtxml.DomainDiskSecret{
-				Type:  "ceph",
-				Usage: v.secretUsageName(),
+				Type: "ceph",
+				UUID: volumeMap[v1.RioosCephSecretUID],
 			},
 		},
 		Source: &libvirtxml.DomainDiskSource{
 			Protocol: "rbd",
-			Name:     v.opts.Pool + "/" + v.opts.Volume,
+			Name:     volumeMap[v1.RioosCephPoolName] + "/" + volumeMap[VolumeTarget],
 			Hosts: []libvirtxml.DomainDiskSourceHost{
 				libvirtxml.DomainDiskSourceHost{
-					Name: ipPortPair[0],
-					Port: ipPortPair[1],
+					Name: volumeMap[v1.RioosCephMonitorIP],
+					Port: volumeMap[v1.RioosCephMonitorPort],
 				},
 			},
 		},
@@ -145,9 +98,3 @@ func (v *cephVolume) Teardown() error {
 	}
 	return nil
 }
-
-func init() {
-	AddFlexvolumeSource("ceph", newCephVolume)
-}
-
-// TODO: this file needs a test
