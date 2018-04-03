@@ -3,14 +3,12 @@
 package flexvolume
 
 import (
-	// "encoding/base64"
 	"fmt"
 	"strings"
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-	// "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
@@ -22,6 +20,14 @@ const (
 	VolumeDevice = "volume_device"
 	// raw/iso/qcow
 	VolumeDeviceType = "volume_device_type"
+	// ceph secret id="67b7fb47-7735-4b64-86d2-6d062d121966"
+	CephSecretUID = "ceph_secret_uid"
+	// ceph user="libvirt"
+	CephUser = "ceph_user"
+	// ceph pool="rioos"
+	CephPoolName = "ceph_pool_name"
+	// ceph mon="localhost:6789"
+	CephMonitor = "ceph_mon"
 )
 
 const (
@@ -100,7 +106,12 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 			// return
 		}
 
+		cephMonitor := vol.StorageArgs[v1.RioosCephMonitorIP] + ":" + vol.StorageArgs[v1.RioosCephMonitorPort]
 		volumeMap[VolumeTarget] = vol.VolumePath
+		volumeMap[CephMonitor] = cephMonitor
+		volumeMap[CephPoolName] = vol.StorageArgs[v1.RioosCephPoolName]
+		volumeMap[CephUser] = "libvirt"
+		volumeMap[CephSecretUID] = vol.StorageArgs[v1.RioosCephSecretUID]
 
 		diskDef, err := source.Setup(volumeMap)
 		if err != nil {

@@ -251,7 +251,6 @@ func (v *VirtletManager) RemoveContextISO(assemblyId string) error {
 }
 
 func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (*rioruntime.Volume, error) {
-	volume := &rioruntime.Volume{}
 	labels := map[string]string{}
 	config.Labels[rioruntime.RioosInternalDnsServer] = v.internalDNS
 	for k, val := range config.Labels {
@@ -260,9 +259,10 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (*ri
 
 	isoPath, isoSize, err := v.createISO(config.Id, labels)
 	if err != nil {
-		return volume, err
+		return nil, err
 	}
 
+	volume := &rioruntime.Volume{}
 	volume.StorageType = sv1.LocalStorage.String()
 	volume.VolumeId = 0
 	volume.VolumeType = v1.Device(isoPath)

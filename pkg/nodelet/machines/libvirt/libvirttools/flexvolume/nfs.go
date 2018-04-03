@@ -3,9 +3,6 @@
 package flexvolume
 
 import (
-	//"fmt"
-
-	// "github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"

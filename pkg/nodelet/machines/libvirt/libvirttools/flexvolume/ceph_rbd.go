@@ -3,13 +3,11 @@
 package flexvolume
 
 import (
-	// "encoding/base64"
 	"fmt"
 	"strings"
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
@@ -37,18 +35,13 @@ type cephVolume struct {
 	opts *cephFlexvolumeOptions
 }
 
+func (v *cephVolume) secretUsageName() string {
+	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id)
+}
+
 func GetCephVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	v := &cephVolume{
 		volumeBase: volumeBase{config, owner},
-	}
-	for _, volume := range config.Volumes {
-		cephMonitor := volume.StorageArgs[corev1.RioosCephMonitorIP] + volume.StorageArgs[corev1.RioosCephMonitorPort]
-		v.opts.Type = volume.StorageType
-		v.opts.Monitor = cephMonitor
-		v.opts.Pool = volume.StorageArgs[corev1.RioosCephPoolName]
-		v.opts.Volume = volume.VolumePath
-		v.opts.User = volume.StorageArgs[corev1.RioosCephUser]
-		v.opts.Uuid = volume.StorageArgs[corev1.RioosCephSecretUID]
 	}
 	return v, nil
 }
@@ -57,63 +50,30 @@ func (v *cephVolume) GetVolumeName() string {
 	return v1.StorageCephRBD.String()
 }
 
-func (v *cephVolume) secretUsageName() string {
-	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id)
-}
-
-func (v *cephVolume) secretDef() *libvirtxml.Secret {
-	return &libvirtxml.Secret{
-		Ephemeral: "no",
-		Private:   "no",
-		// Both secret UUID and Usage name must be unique across all definitions
-		// As Usage name is a string and can be used to lookup secret
-		// it's more convenient to use it for manipulating secrets
-		// and preserve using UUIDv5 as part of value
-		// UUID value is generated randomly
-		UUID:  utils.NewUuid(),
-		Usage: &libvirtxml.SecretUsage{Name: v.secretUsageName(), Type: "ceph"},
-	}
-}
-
 func (v *cephVolume) Uuid() string {
 	return v.opts.Uuid
 }
 
 func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error) {
-	ipPortPair := strings.Split(v.opts.Monitor, ":")
+	ipPortPair := strings.Split(volumeMap[CephMonitor], ":")
 	if len(ipPortPair) != 2 {
-		return nil, fmt.Errorf("invalid format of ceph monitor setting: %s. Expected ip:port", v.opts.Monitor)
+		return nil, fmt.Errorf("Invalid format of ceph monitor setting: %s. Expected ip:port", volumeMap[CephMonitor])
 	}
 
-	// TODO: Rio/OS - verify if secret is needed for xml
-	// secret, err := v.owner.DomainConnection().DefineSecret(v.secretDef())
-	// if err != nil {
-	// 	return nil, fmt.Errorf("error defining ceph secret: %v", err)
-	// }
-	//
-	// key, err := base64.StdEncoding.DecodeString(v.opts.Secret)
-	// if err != nil {
-	// 	return nil, fmt.Errorf("error decoding ceph secret: %v", err)
-	// }
-	//
-	// if err := secret.SetValue([]byte(key)); err != nil {
-	// 	return nil, fmt.Errorf("error setting value of secret %q: %v", v.secretUsageName(), err)
-	// }
-
 	return &libvirtxml.DomainDisk{
-		Type:   "network",
-		Device: "disk",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+		Type:   "file",
+		Device: volumeMap[VolumeDevice],
+		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: volumeMap[VolumeDeviceType]},
 		Auth: &libvirtxml.DomainDiskAuth{
-			Username: v.opts.User,
+			Username: volumeMap[CephUser],
 			Secret: &libvirtxml.DomainDiskSecret{
-				Type:  "ceph",
-				Usage: v.secretUsageName(),
+				Type: "ceph",
+				UUID: volumeMap[CephSecretUID],
 			},
 		},
 		Source: &libvirtxml.DomainDiskSource{
 			Protocol: "rbd",
-			Name:     v.opts.Pool + "/" + v.opts.Volume,
+			Name:     volumeMap[CephPoolName] + "/" + volumeMap[VolumeTarget],
 			Hosts: []libvirtxml.DomainDiskSourceHost{
 				libvirtxml.DomainDiskSourceHost{
 					Name: ipPortPair[0],
