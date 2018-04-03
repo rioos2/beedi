@@ -312,7 +312,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "machine"):
 		err = aj.deployAssemblyMachine(assembly)
 		assembly.Status.Phase = corev1.AssemblyBooting
-	case strings.Contains(pr, "blockchain"):
+	case strings.Contains(pr, "template"):
 		err = fmt.Errorf("Not yet implemented")
 	default:
 		err = fmt.Errorf("Unknown provision type (%s)", pr)

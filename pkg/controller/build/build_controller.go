@@ -761,7 +761,21 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 			return nil, err
 		}
 	}
-	return update, nil
+	mapMarks := map[string]string{}
+	marksList, err := bc.aranClient.BuildV1().ImageMarks("").List(build.Id, metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	marksRef, err := bc.aranClient.BuildV1().ImageReferences("").GetByConfig(bcId, metav1.GetOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range marksList.Items {
+		mapMarks[item.Tag.Name] = item.Id
+	}
+	err = bc.UpdateImageReference(marksRef, mapMarks)
+
+	return update, err
 }
 
 func (bc *BuildController) TriggerHook(build *buildapi.Build, bcg *buildapi.BuildConfig) error {

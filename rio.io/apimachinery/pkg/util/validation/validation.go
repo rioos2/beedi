@@ -53,6 +53,34 @@ func IsQualifiedName(value string) []string {
 	return errs
 }
 
+func IsQualifiedVolumeName(value string) []string {
+	var errs []string
+	var prefix, name string
+	parts := strings.Split(value, "/")
+	if len(parts) != 2 {
+		fmt.Errorf("plugin name doesn't have a qualified name like rioos_sh/<plugin-name>")
+	}
+	prefix, name = parts[0], parts[1]
+	if len(prefix) == 0 {
+		errs = append(errs, "prefix part "+EmptyError())
+	}
+
+	if prefix != "rioos_sh" {
+		errs = append(errs, "invalid prefix name"+prefix)
+	}
+
+	if len(name) == 0 {
+		errs = append(errs, "name part "+EmptyError())
+	} else if len(name) > qualifiedNameMaxLength {
+		errs = append(errs, "name part "+MaxLenError(qualifiedNameMaxLength))
+	}
+	if !qualifiedNameRegexp.MatchString(name) {
+		errs = append(errs, "name part "+RegexError(qualifiedNameErrMsg, qualifiedNameFmt, "MyName", "my.name", "123-abc"))
+	}
+
+	return errs
+}
+
 const labelValueFmt string = "(" + qualifiedNameFmt + ")?"
 const labelValueErrMsg string = "a valid label must be an empty string or consist of alphanumeric characters, '-', '_' or '.', and must start and end with an alphanumeric character"
 const LabelValueMaxLength int = 63

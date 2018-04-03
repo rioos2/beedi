@@ -21,6 +21,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/util/node"
@@ -81,13 +82,13 @@ func waitForPath(pool, image string, maxRetries int) (string, bool) {
 
 // make a directory like /var/lib/rioos/storages/rbd/<pool-id>/pool-image-image
 func makePDNameInternal(host volume.VolumeHost, pool string, image string) string {
-	return path.Join(host.GetPluginDir(rbdPluginName), "rbd", pool+"-image-"+image)
+	return path.Join(host.GetPluginDir(sv1.RBD), "rbd", pool+"-image-"+image)
 }
 
 type RBDUtil struct{}
 
 func (util *RBDUtil) MakeGlobalPDName(rbd rbd) string {
-	return makePDNameInternal(rbd.plugin.host, rbd.Pool, rbd.Image)
+	return makePDNameInternal(rbd.plugin.host, rbd.PoolName, rbd.Image)
 }
 
 func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
@@ -122,7 +123,7 @@ func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
 		// this edge case happens if host crashes in the middle of acquiring lock and mounting rbd
 		// for defencing, get the locker name, something like "client.1234"
 		cmd, err = b.plugin.execCommand("rbd",
-			append([]string{"lock", "list", b.Image, "--pool", b.Pool, "--id", b.Id, "-m", mon}, secret_opt...))
+			append([]string{"lock", "list", b.Image, "--pool", b.PoolName, "--id", b.Id, "-m", mon}, secret_opt...))
 		output = string(cmd)
 		glog.Infof("lock list output %q", output)
 		if err != nil {
@@ -146,7 +147,7 @@ func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
 						lockInfo := strings.Split(v[0], " ")
 						if len(lockInfo) > 2 {
 							cmd, err = b.plugin.execCommand("rbd",
-								append([]string{"lock", "remove", b.Image, lockInfo[1], lockInfo[0], "--pool", b.Pool, "--id", b.Id, "-m", mon}, secret_opt...))
+								append([]string{"lock", "remove", b.Image, lockInfo[1], lockInfo[0], "--pool", b.PoolName, "--id", b.Id, "-m", mon}, secret_opt...))
 							glog.Infof("remove orphaned locker %s from client %s: err %v, output: %s", lockInfo[1], lockInfo[0], err, string(cmd))
 						}
 					}
@@ -155,7 +156,7 @@ func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
 
 			// hold a lock: rbd lock add
 			cmd, err = b.plugin.execCommand("rbd",
-				append([]string{"lock", "add", b.Image, lock_id, "--pool", b.Pool, "--id", b.Id, "-m", mon}, secret_opt...))
+				append([]string{"lock", "add", b.Image, lock_id, "--pool", b.PoolName, "--id", b.Id, "-m", mon}, secret_opt...))
 		} else {
 			// defencing, find locker name
 			ind := strings.LastIndex(output, lock_id) - 1
@@ -167,7 +168,7 @@ func (util *RBDUtil) rbdLock(b rbdMounter, lock bool) error {
 			}
 			// remove a lock: rbd lock remove
 			cmd, err = b.plugin.execCommand("rbd",
-				append([]string{"lock", "remove", b.Image, lock_id, locker, "--pool", b.Pool, "--id", b.Id, "-m", mon}, secret_opt...))
+				append([]string{"lock", "remove", b.Image, lock_id, locker, "--pool", b.PoolName, "--id", b.Id, "-m", mon}, secret_opt...))
 		}
 
 		if err == nil {
@@ -245,7 +246,7 @@ func (util *RBDUtil) AttachDisk(b rbdMounter) error {
 		return fmt.Errorf("rbd: failed to mkdir %s, error", globalPDPath)
 	}
 
-	devicePath, found := waitForPath(b.Pool, b.Image, 1)
+	devicePath, found := waitForPath(b.PoolName, b.Image, 1)
 	if !found {
 		// modprobe
 		_, err = b.plugin.execCommand("modprobe", []string{"rbd"})
@@ -274,10 +275,10 @@ func (util *RBDUtil) AttachDisk(b rbdMounter) error {
 			glog.V(1).Infof("rbd: map mon %s", mon)
 			if b.Secret != "" {
 				output, err = b.plugin.execCommand("rbd",
-					[]string{"map", b.Image, "--pool", b.Pool, "--id", b.Id, "-m", mon, "--key=" + b.Secret})
+					[]string{"map", b.Image, "--pool", b.PoolName, "--id", b.Id, "-m", mon, "--key=" + b.Secret})
 			} else {
 				output, err = b.plugin.execCommand("rbd",
-					[]string{"map", b.Image, "--pool", b.Pool, "--id", b.Id, "-m", mon, "-k", b.Keyring})
+					[]string{"map", b.Image, "--pool", b.PoolName, "--id", b.Id, "-m", mon, "-k", b.Keyring})
 			}
 			if err == nil {
 				break
@@ -287,7 +288,7 @@ func (util *RBDUtil) AttachDisk(b rbdMounter) error {
 		if err != nil {
 			return fmt.Errorf("rbd: map failed %v %s", err, string(output))
 		}
-		devicePath, found = waitForPath(b.Pool, b.Image, 10)
+		devicePath, found = waitForPath(b.PoolName, b.Image, 10)
 		if !found {
 			return errors.New("Could not map image: Timeout after 10s")
 		}
@@ -342,11 +343,11 @@ func (util *RBDUtil) CreateImage(p *rbdVolumeProvisioner) (r *v1.RBDVolumeSource
 	for i := start; i < start+l; i++ {
 		mon := p.Mon[i%l]
 		if p.rbdMounter.imageFormat == rbdImageFormat2 {
-			glog.V(4).Infof("rbd: create %s size %s format %s (features: %s) using mon %s, pool %s id %s key %s", p.rbdMounter.Image, volSz, p.rbdMounter.imageFormat, p.rbdMounter.imageFeatures, mon, p.rbdMounter.Pool, p.rbdMounter.adminId, p.rbdMounter.adminSecret)
+			glog.V(4).Infof("rbd: create %s size %s format %s (features: %s) using mon %s, pool %s id %s key %s", p.rbdMounter.Image, volSz, p.rbdMounter.imageFormat, p.rbdMounter.imageFeatures, mon, p.rbdMounter.PoolName, p.rbdMounter.adminId, p.rbdMounter.adminSecret)
 		} else {
-			glog.V(4).Infof("rbd: create %s size %s format %s using mon %s, pool %s id %s key %s", p.rbdMounter.Image, volSz, p.rbdMounter.imageFormat, mon, p.rbdMounter.Pool, p.rbdMounter.adminId, p.rbdMounter.adminSecret)
+			glog.V(4).Infof("rbd: create %s size %s format %s using mon %s, pool %s id %s key %s", p.rbdMounter.Image, volSz, p.rbdMounter.imageFormat, mon, p.rbdMounter.PoolName, p.rbdMounter.adminId, p.rbdMounter.adminSecret)
 		}
-		args := []string{"create", p.rbdMounter.Image, "--size", volSz, "--pool", p.rbdMounter.Pool, "--id", p.rbdMounter.adminId, "-m", mon, "--key=" + p.rbdMounter.adminSecret, "--image-format", p.rbdMounter.imageFormat}
+		args := []string{"create", p.rbdMounter.Image, "--size", volSz, "--pool", p.rbdMounter.PoolName, "--id", p.rbdMounter.adminId, "-m", mon, "--key=" + p.rbdMounter.adminSecret, "--image-format", p.rbdMounter.imageFormat}
 		if p.rbdMounter.imageFormat == rbdImageFormat2 {
 			// if no image features is provided, it results in empty string
 			// which disable all RBD image format 2 features as we expected
@@ -368,7 +369,7 @@ func (util *RBDUtil) CreateImage(p *rbdVolumeProvisioner) (r *v1.RBDVolumeSource
 	return &v1.RBDVolumeSource{
 		CephMonitors: p.rbdMounter.Mon,
 		RBDImage:     p.rbdMounter.Image,
-		RBDPool:      p.rbdMounter.Pool,
+		RBDPool:      p.rbdMounter.PoolName,
 	}, sz, nil
 }
 
@@ -389,9 +390,9 @@ func (util *RBDUtil) DeleteImage(p *rbdVolumeDeleter) error {
 	// iterate all monitors until rm succeeds.
 	for i := start; i < start+l; i++ {
 		mon := p.rbdMounter.Mon[i%l]
-		glog.V(4).Infof("rbd: rm %s using mon %s, pool %s id %s key %s", p.rbdMounter.Image, mon, p.rbdMounter.Pool, p.rbdMounter.adminId, p.rbdMounter.adminSecret)
+		glog.V(4).Infof("rbd: rm %s using mon %s, pool %s id %s key %s", p.rbdMounter.Image, mon, p.rbdMounter.PoolName, p.rbdMounter.adminId, p.rbdMounter.adminSecret)
 		output, err = p.plugin.execCommand("rbd",
-			[]string{"rm", p.rbdMounter.Image, "--pool", p.rbdMounter.Pool, "--id", p.rbdMounter.adminId, "-m", mon, "--key=" + p.rbdMounter.adminSecret})
+			[]string{"rm", p.rbdMounter.Image, "--pool", p.rbdMounter.PoolName, "--id", p.rbdMounter.adminId, "-m", mon, "--key=" + p.rbdMounter.adminSecret})
 		if err == nil {
 			return nil
 		} else {
@@ -415,9 +416,9 @@ func (util *RBDUtil) rbdStatus(b *rbdMounter) (bool, error) {
 		// cmd "rbd status" list the rbd client watch with the following output:
 		// Watchers:
 		//   watcher=10.16.153.105:0/710245699 client.14163 cookie=1
-		glog.V(4).Infof("rbd: status %s using mon %s, pool %s id %s key %s", b.Image, mon, b.Pool, b.adminId, b.adminSecret)
+		glog.V(4).Infof("rbd: status %s using mon %s, pool %s id %s key %s", b.Image, mon, b.PoolName, b.adminId, b.adminSecret)
 		cmd, err = b.plugin.execCommand("rbd",
-			[]string{"status", b.Image, "--pool", b.Pool, "-m", mon, "--id", b.adminId, "--key=" + b.adminSecret})
+			[]string{"status", b.Image, "--pool", b.PoolName, "-m", mon, "--id", b.adminId, "--key=" + b.adminSecret})
 		output = string(cmd)
 
 		if err != nil {

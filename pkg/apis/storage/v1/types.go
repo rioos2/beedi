@@ -6,8 +6,10 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// +genclient=true
-// +nonNamespaced=true
+const (
+	RioosCephUsername = "rioos_sh_ceph_user"
+	RioosHostname     = "rioos_sh_hostname"
+)
 
 // Storage describes the parameters for a class of storage for
 // which PersistentVolumes can be dynamically provisioned.
@@ -78,7 +80,7 @@ const (
 	OpenIO      = "rioos_sh/open-io"
 	NexentaEdge = "rioos_sh/nexenta-edge"
 	CephFS      = "rioos_sh/cephfs"
-	CEPHOSD     = "rioos.sh/ceph-osd"
+	CEPHOSD     = "rioos_sh/ceph-osd"
 
 	DefaultLocalPath  = "/var/lib/rioos/storages/local"
 	DefaultNfsPath    = "/var/lib/rioos/storages/nfs"
@@ -90,6 +92,8 @@ const (
 	ImagePathSuffix   = "/virtlet/images/"
 	VmPathSuffix      = "/virtlet/vms/"
 	DefaultDiskPrefix = "disk-"
+
+	RioOSCephClusterUUID = "rioos_sh_ceph_cluster_uuid"
 )
 
 var (
@@ -171,6 +175,8 @@ type StoragePool struct {
 	// create volumes of this storage class.
 	// +optional
 	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
+
+	RemoteStorageDisks map[string][]string `json:"remote_storage_disks",omitempty`
 
 	Id string `json:"id"`
 
@@ -260,6 +266,8 @@ const (
 	StoragePoolAccessReady StorageConditionType = "AccessReady"
 
 	DiskClusterReady StorageConditionType = "DiskClusterReady"
+
+	CephClusterInitialize StorageConditionType = "CephClusterInitialize"
 )
 
 // These are valid conditions of storageconnector.

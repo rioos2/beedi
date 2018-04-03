@@ -262,10 +262,12 @@ type VolumePluginMgr struct {
 
 // Spec is an internal representation of a volume.  All API volume types translate to Spec.
 type Spec struct {
+	PoolName         string
 	Volume           *v1.Volume
 	PersistentVolume *v1.PersistentVolume
 	Storage          *sv1.Storage
 	StoragePool      *sv1.StoragePool
+	RemoteStorages   []sv1.Storage
 	ReadOnly         bool
 }
 
@@ -368,7 +370,7 @@ func (pm *VolumePluginMgr) InitPlugins(plugins []VolumePlugin, host VolumeHost) 
 	allErrs := []error{}
 	for _, plugin := range plugins {
 		name := plugin.GetPluginName()
-		if errs := validation.IsQualifiedName(name); len(errs) != 0 {
+		if errs := validation.IsQualifiedVolumeName(name); len(errs) != 0 {
 			allErrs = append(allErrs, fmt.Errorf("volume plugin has invalid name: %q: %s", name, strings.Join(errs, ";")))
 			continue
 		}

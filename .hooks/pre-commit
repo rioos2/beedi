@@ -28,10 +28,10 @@ fi
 #    exit 1
 #fi
 
-echo "beedi compilation (make) running..."
-mkcount=`make -s >/dev/null  | wc -l`
-if [ $mkcount -gt 0 ]; then
-    echo "compilation failed, please run 'make' to see the errors and fix them before committing"
-    exit 1
-fi
-exit 0
+# echo "beedi compilation (make) running..."
+# mkcount=`make -s | wc -l`
+# if [ $mkcount -gt 0 ]; then
+#     echo "compilation failed, please run 'make' to see the errors and fix them before committing"
+#     exit 1
+# fi
+# exit 0

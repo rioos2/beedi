@@ -24,6 +24,7 @@ variables:
   APP_PATH: /go/src/gitlab.com/beedi
 
 build:
+  image: golang/1.10-stretch
   stage: build
   script:
     - cd ${APP_PATH}
@@ -35,7 +36,7 @@ build:
 
 test:
   stage: test
-  image: lwolf/golang-glide:0.12.3
+  image: golang/1.10-stretch
   script:
     - cd ${APP_PATH}
     - make test

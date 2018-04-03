@@ -4,10 +4,8 @@ package rbd
 
 import (
 	"fmt"
-	"runtime"
-	dstrings "strings"
-
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -21,6 +19,10 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
+	"gitlab.com/rioos/beedi/rio.io/install"
+	"os"
+	"runtime"
+	dstrings "strings"
 )
 
 var (
@@ -46,6 +48,15 @@ const (
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
+	// CephHealthOK denotes the status of ceph cluster when healthy.
+	CephHealthOK = "HEALTH_OK"
+
+	// CephHealthWarn denotes the status of ceph cluster when unhealthy but recovering.
+	CephHealthWarn = "HEALTH_WARN"
+
+	// CephHealthErr denotes the status of ceph cluster when unhealthy but usually needs
+	// manual intervention.
+	CephHealthErr = "HEALTH_ERR"
 )
 
 func (plugin *rbdPlugin) Init(host volume.VolumeHost) error {
@@ -128,9 +139,8 @@ func (plugin *rbdPlugin) newMounterInternal(spec *volume.Spec, podUID string, ma
 	return &rbdMounter{
 		rbd: &rbd{
 			podUID:   podUID,
-			volName:  spec.Name(),
 			Image:    source.RBDImage,
-			Pool:     pool,
+			PoolName: pool,
 			ReadOnly: readOnly,
 			manager:  manager,
 			mounter:  &mount.SafeFormatAndMount{Interface: mounter, Runner: exec.New()},
@@ -211,11 +221,11 @@ func (plugin *rbdPlugin) newDeleterInternal(spec *volume.Spec, admin, secret str
 	return &rbdVolumeDeleter{
 		rbdMounter: &rbdMounter{
 			rbd: &rbd{
-				volName: spec.Name(),
-				Image:   spec.PersistentVolume.Spec.RBD.RBDImage,
-				Pool:    spec.PersistentVolume.Spec.RBD.RBDPool,
-				manager: manager,
-				plugin:  plugin,
+				volName:  spec.Name(),
+				Image:    spec.PersistentVolume.Spec.RBD.RBDImage,
+				PoolName: spec.PersistentVolume.Spec.RBD.RBDPool,
+				manager:  manager,
+				plugin:   plugin,
 			},
 			Mon:         spec.PersistentVolume.Spec.RBD.CephMonitors,
 			adminId:     admin,
@@ -275,7 +285,7 @@ func (r *rbdVolumeProvisioner) Provision() (*v1.PersistentVolume, error) {
 		case "userid":
 			r.Id = v
 		case "pool":
-			r.Pool = v
+			r.PoolName = v
 		case "usersecretname":
 			secretName = v
 		case "imageformat":
@@ -315,8 +325,8 @@ func (r *rbdVolumeProvisioner) Provision() (*v1.PersistentVolume, error) {
 	if r.adminId == "" {
 		r.adminId = "admin"
 	}
-	if r.Pool == "" {
-		r.Pool = "rbd"
+	if r.PoolName == "" {
+		r.PoolName = "rbd"
 	}
 	if r.Id == "" {
 		r.Id = r.adminId
@@ -362,13 +372,15 @@ func (r *rbdVolumeDeleter) Delete() error {
 }
 
 type rbd struct {
-	volName  string
-	podUID   string
-	Pool     string
-	Image    string
-	ReadOnly bool
-	plugin   *rbdPlugin
-	mounter  *mount.SafeFormatAndMount
+	volName     string
+	podUID      string
+	PoolName    string
+	Image       string
+	ReadOnly    bool
+	storage     *sv1.Storage
+	storagePool *sv1.StoragePool
+	plugin      *rbdPlugin
+	mounter     *mount.SafeFormatAndMount
 	// Utility interface that provides API calls to the provider to attach/detach disks.
 	manager diskManager
 	volume.MetricsNil
@@ -454,11 +466,35 @@ func (plugin *rbdPlugin) execCommand(command string, args []string) ([]byte, err
 }
 
 func (plugin *rbdPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
-	return nil, fmt.Errorf("Not yet implemented")
+	return plugin.newRBDMounter(spec)
 }
 
 func (plugin *rbdPlugin) NewImageStore(spec *volume.Spec) (volume.ImageStore, error) {
-	return nil, fmt.Errorf("Not yet implemented")
+	return plugin.newRBDMounter(spec)
+}
+
+func (plugin *rbdPlugin) newRBDMounter(spec *volume.Spec) (*rbdMounter, error) {
+	// source, readOnly, err := getStorageSource(spec)
+	// if err != nil {
+	// 	return nil, err
+	// }
+
+	return &rbdMounter{
+		rbd: &rbd{
+			volName:     spec.Name(),
+			storage:     spec.Storage,
+			storagePool: spec.StoragePool,
+			plugin:      plugin,
+			PoolName:    spec.StoragePool.Name,
+		},
+		// Mon:          source.CephMonitors,
+		// Id:           id,
+		// Keyring:      keyring,
+		// Secret:       secret,
+		// fsType:       source.FSType,
+		// mountOptions: volume.MountOptionFromSpec(spec),
+		mountOptions: volume.MountOptionFromSpec(spec),
+	}, nil
 }
 
 func (plugin *rbdPlugin) CanSupportServer() bool {
@@ -496,7 +532,15 @@ func (plugin *rbdPlugin) CanSupportClient() bool {
 }
 
 func (plugin *rbdPlugin) State() (bool, string) {
-	return false, "NotOK"
+	exe := exec.New()
+	status, _ := exe.Command("ceph status").CombinedOutput()
+	if dstrings.ContainsAny(string(status[:]), CephHealthOK) {
+		return true, CephHealthOK
+	} else if dstrings.ContainsAny(string(status[:]), CephHealthWarn) {
+		return true, CephHealthWarn
+	} else {
+		return false, CephHealthErr
+	}
 }
 
 func (b *rbdMounter) Connect() (bool, error) {
@@ -524,7 +568,121 @@ func (b *rbdMounter) IsExist(source string) error {
 }
 
 func (b *rbdMounter) DiskCluster() error {
-	return fmt.Errorf("Not yet implemented")
+	policy := b.storagePool.StoragePoolPolicy()
+	switch policy {
+	case sv1.RioOSLocalNewPool:
+		return b.createLocalPool()
+	case sv1.RioOSRemoteCephOSD:
+		return b.createRemotePool()
+	}
+	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure this correctly to setup storage server. Refer %s", policy, apihelpers.RioOSAdminReferenceURL)
+}
+
+func (b *rbdMounter) createLocalPool() error {
+	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	if err != nil {
+		return err
+	}
+	manager, ok := mn.(install.Storage)
+	if !ok {
+		return fmt.Errorf("Storage disk empty")
+	}
+
+	if len(b.storagePool.StorageInfo.Disks) <= 0 {
+		return fmt.Errorf("Storage disk empty")
+	}
+
+	if b.storage.Status == nil || !b.storage.Status.IsConditionTrue(sv1.CephClusterInitialize) {
+		if b.storage.Status == nil {
+			b.storage.Status = &sv1.Status{Conditions: []sv1.Condition{}}
+		}
+		cond := sv1.Condition{Type: sv1.CephClusterInitialize, Status: sv1.ConditionTrue}
+
+		err = manager.DeployStorage(b.localStorage())
+		if err != nil {
+			cond.Status = sv1.ConditionFalse
+			cond.Message = err.Error()
+			b.storage.Status.Conditions = append(b.storage.Status.Conditions, cond)
+			return err
+		}
+		b.storage.Status.Conditions = append(b.storage.Status.Conditions, cond)
+	}
+	apiclient := b.plugin.host.GetAranClient()
+	return manager.AddClusterDisks(b.localStorage(), apiclient)
+}
+
+func (b *rbdMounter) createRemotePool() error {
+	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	if err != nil {
+		return err
+	}
+	manager, ok := mn.(install.Storage)
+	if !ok {
+		return fmt.Errorf("Storage disk empty")
+	}
+	if b.storage.Status == nil || !b.storage.Status.IsConditionTrue(sv1.CephClusterInitialize) {
+		err = manager.DeployStorage(b.localStorage())
+		if err != nil {
+			return err
+		}
+	}
+	apiclient := b.plugin.host.GetAranClient()
+	storages := []apihelpers.Storage{}
+	for id, poolDisks := range b.storagePool.RemoteStorageDisks {
+		disks := make([]apihelpers.Disk, 0)
+		for _, d := range poolDisks {
+			disks = append(disks, apihelpers.Disk{
+				Disk: d,
+			})
+		}
+		storages = append(storages, apihelpers.Storage{
+			Id:    id,
+			Type:  sv1.RBD,
+			Disks: disks,
+		})
+	}
+	// TODO: MVIJ have to generates new uuid for ceph auth only onece for a cluster
+	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
+	hostname, _ := os.Hostname()
+	ins := &apihelpers.Installer{
+		Host:      "localhost",
+		HostName:  hostname,
+		Storages:  storages,
+		ClusterId: clusterId,
+		Username:  b.storage.Parameters[sv1.RioosCephUsername],
+	}
+
+	return manager.AddClusterDisks(ins, apiclient)
+
+}
+
+func (b *rbdMounter) localStorage() *apihelpers.Installer {
+	disks := make([]apihelpers.Disk, 0)
+	for _, d := range b.storage.StorageInfo.Disks {
+		disks = append(disks, apihelpers.Disk{
+			Disk:  d.Disk,
+			Type:  d.Type,
+			Point: d.Mounted,
+			Size:  d.Size,
+		})
+	}
+	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
+
+	storages := []apihelpers.Storage{
+		{
+			Id:    b.storage.Id,
+			Type:  sv1.RBD,
+			Disks: disks,
+		},
+	}
+	hostname, _ := os.Hostname()
+	return &apihelpers.Installer{
+		Host:      "localhost",
+		HostName:  hostname,
+		Storages:  storages,
+		ClusterId: clusterId,
+		Username:  b.storage.Parameters[sv1.RioosCephUsername],
+	}
 }
 
 func (b *rbdMounter) GrandAccess(hostIPs []string) error {

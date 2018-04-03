@@ -24,6 +24,7 @@ type ImageReferenceInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*image.ImageReference, error)
+	GetByConfig(name string, opts v1.GetOptions) (result *image.ImageReference, err error)
 	List(opts v1.ListOptions) (*image.ImageReferenceList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *image.ImageReference, err error)
@@ -52,6 +53,18 @@ func (c *imageStreams) Get(name string, options v1.GetOptions) (result *image.Im
 		Resource("imagereferences").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+func (c *imageStreams) GetByConfig(name string, opts v1.GetOptions) (result *image.ImageReference, err error) {
+	result = &image.ImageReference{}
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("imagereferences").
+		Name("buildconfigs").
+		SubResource(name).
 		Do().
 		Into(result)
 	return
