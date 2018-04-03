@@ -4,7 +4,6 @@ package flexvolume
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
@@ -55,10 +54,8 @@ func (v *cephVolume) Uuid() string {
 }
 
 func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error) {
-	cephMonitor := volumeMap[v1.RioosCephMonitorIP] + ":" + volumeMap[v1.RioosCephMonitorPort]
-	ipPortPair := strings.Split(cephMonitor, ":")
-	if len(ipPortPair) != 2 {
-		return nil, fmt.Errorf("Invalid format of ceph monitor setting: %s. Expected ip:port", volumeMap[v1.RioosCephMonitor])
+	if len(volumeMap[v1.RioosCephMonitorIP]) != 0 && len(volumeMap[v1.RioosCephMonitorPort]) != 0 {
+		return nil, fmt.Errorf("Failed to get ceph monitor value: %s:%s. Expected ip:port", volumeMap[v1.RioosCephMonitorIP], volumeMap[v1.RioosCephMonitorPort])
 	}
 
 	return &libvirtxml.DomainDisk{
@@ -77,8 +74,8 @@ func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk,
 			Name:     volumeMap[v1.RioosCephPoolName] + "/" + volumeMap[VolumeTarget],
 			Hosts: []libvirtxml.DomainDiskSourceHost{
 				libvirtxml.DomainDiskSourceHost{
-					Name: ipPortPair[0],
-					Port: ipPortPair[1],
+					Name: volumeMap[v1.RioosCephMonitorIP],
+					Port: volumeMap[v1.RioosCephMonitorPort],
 				},
 			},
 		},

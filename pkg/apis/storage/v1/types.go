@@ -94,7 +94,6 @@ const (
 	// Ceph Storage arguments
 	RioosCephSecretUID   = "rioos_sh_ceph_secret_uid"
 	RioosCephPoolName    = "rioos_sh_ceph_pool_name"
-	RioosCephMonitor     = "rioos_sh_ceph_monitor"
 	RioosCephMonitorIP   = "rioos_sh_ceph_monitor_ip"
 	RioosCephMonitorPort = "rioos_sh_ceph_monitor_port"
 	RioosCephUser        = "rioos_sh_ceph_user"
