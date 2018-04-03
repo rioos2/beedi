@@ -3,14 +3,11 @@
 package flexvolume
 
 import (
-	// "encoding/base64"
 	"fmt"
 	"strings"
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-	// "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
@@ -48,7 +45,8 @@ func NewFlexVolume(
 	volumeSource := CombineVMVolumeSources(
 		GetLocalVolume,
 		GetNFSVolume,
-		GetNocloudVolume)
+		GetNocloudVolume,
+		GetCephVolume)
 	// volumePool, err := ensureStoragePool(storageConn, volumePoolName)
 
 	return &FlexVolume{
@@ -100,7 +98,9 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 		}
 
 		volumeMap[VolumeTarget] = vol.VolumePath
-
+		for key, value := range vol.StorageArgs {
+			volumeMap[key] = value
+		}
 		diskDef, err := source.Setup(volumeMap)
 		if err != nil {
 			// try to tear down volumes that were already set up

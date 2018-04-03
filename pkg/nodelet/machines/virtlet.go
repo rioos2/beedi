@@ -119,28 +119,27 @@ func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machine
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
 }
 
-func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, *sv1.StoragePool, error) {
+func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (*rioruntime.Volume, *sv1.StoragePool, error) {
 	task := acs.CLONE_IMAGE
-	volume := rioruntime.Volume{}
 	volumes := &rioruntime.Volumes{}
 	region := config.Region
 	dc, err := v.getDatacenter(region)
 	if err != nil {
-		return volume, nil, err
+		return nil, nil, err
 	}
 	storageId := dc.Storage
 	storage, err := v.getStorage(storageId)
 	if err != nil {
-		return volume, nil, err
+		return nil, nil, err
 	}
 
 	if !v.isStorageConnectorReady(storage) {
-		return volume, nil, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+		return nil, nil, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
 
 	stgPool, err := v.filerStoragePools(storageId, config.PrimaryDiskSize, storage.Type)
 	if err != nil {
-		return volume, stgPool, err
+		return nil, stgPool, err
 	}
 
 	if stgPool.ObjectMeta.Labels == nil || stgPool.ObjectMeta.Labels[v1.RioosAssemblyStorageType] == "" {
@@ -149,12 +148,12 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 
 	plugin, err := v.findProvisionablePlugin(storage.Type)
 	if err != nil {
-		return volume, stgPool, err
+		return nil, stgPool, err
 	}
 
 	actions, err := v.getTask(task)
 	if err != nil {
-		return volume, stgPool, err
+		return nil, stgPool, err
 	}
 
 	pipeline := action.NewPipeline(actions...)
@@ -175,15 +174,15 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 	if err != nil || len(*volumes) == 0 {
 		glog.V(4).Infof("--- create storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 
-		return volume, stgPool, err
+		return nil, stgPool, err
 	}
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
-	volume = (*volumes)[0]
+	volume := (*volumes)[0]
 	if size, err := strconv.Atoi(config.PrimaryDiskSize); err == nil {
 		volume.SizeInMB = int64(size)
 	}
 
-	return volume, stgPool, nil
+	return &volume, stgPool, nil
 }
 
 func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
@@ -251,8 +250,7 @@ func (v *VirtletManager) RemoveContextISO(assemblyId string) error {
 	return v.removeISO(assemblyId)
 }
 
-func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
-	volume := rioruntime.Volume{}
+func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (*rioruntime.Volume, error) {
 	labels := map[string]string{}
 	config.Labels[rioruntime.RioosInternalDnsServer] = v.internalDNS
 	for k, val := range config.Labels {
@@ -261,9 +259,10 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rio
 
 	isoPath, isoSize, err := v.createISO(config.Id, labels)
 	if err != nil {
-		return volume, err
+		return nil, err
 	}
 
+	volume := &rioruntime.Volume{}
 	volume.StorageType = sv1.LocalStorage.String()
 	volume.VolumeId = 0
 	volume.VolumeType = v1.Device(isoPath)

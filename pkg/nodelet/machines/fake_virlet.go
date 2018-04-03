@@ -55,8 +55,8 @@ func (v *FakeVirtManager) ForceStop(in rioruntime.InstanceID) error {
 	return nil
 }
 
-func (v *FakeVirtManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
-	volume := rioruntime.Volume{
+func (v *FakeVirtManager) CreateContextISO(config *rioruntime.MachineConfig) (*rioruntime.Volume, error) {
+	volume := &rioruntime.Volume{
 		VolumeType: "iso",
 		VolumePath: "/tmp/nodelet/context.iso",
 		SizeInMB:   int64(1),
@@ -72,13 +72,13 @@ func (v *FakeVirtManager) RemoveVolumes(volumes []v1.Volume) error {
 	return nil
 }
 
-func (v *FakeVirtManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, *sv1.StoragePool, error) {
+func (v *FakeVirtManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (*rioruntime.Volume, *sv1.StoragePool, error) {
 	for _, v := range config.Volumes {
 		if v.VolumeType == "disk" {
-			return v, nil, nil
+			return &v, nil, nil
 		}
 	}
-	volume := rioruntime.Volume{}
+	volume := &rioruntime.Volume{}
 	spool := &sv1.StoragePool{}
 	return volume, spool, nil
 }

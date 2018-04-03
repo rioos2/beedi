@@ -94,6 +94,12 @@ const (
 	DefaultDiskPrefix = "disk-"
 
 	RioOSCephClusterUUID = "rioos_sh_ceph_cluster_uuid"
+
+	// Ceph Storage arguments
+	RioosCephPoolName    = "rioos_sh_ceph_pool_name"
+	RioosCephMonitorIP   = "rioos_sh_ceph_monitor_ip"
+	RioosCephMonitorPort = "rioos_sh_ceph_monitor_port"
+	RioosCephUser        = "rioos_sh_ceph_user"
 )
 
 var (

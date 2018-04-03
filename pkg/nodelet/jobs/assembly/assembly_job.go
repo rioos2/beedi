@@ -12,6 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
@@ -266,6 +267,31 @@ func (v *AssemblyJob) createVolume(volume *corev1.Volume) (*corev1.Volume, error
 	return v.aranClient.CoreV1().Volumes().Create(volume)
 }
 
+func (v *AssemblyJob) getCephCredentials(spool *sv1.StoragePool) (map[string]string, error) {
+	storageArgs := make(map[string]string, 0)
+
+	storage, err := v.getStorage(spool.ConnectorId)
+	if err != nil {
+		return nil, err
+	}
+
+	storageArgs[sv1.RioosCephPoolName] = spool.Parameters[sv1.RioosCephPoolName]
+	storageArgs[sv1.RioOSCephClusterUUID] = spool.Parameters[sv1.RioOSCephClusterUUID]
+	storageArgs[sv1.RioosCephUser] = "libvirt"
+	storageArgs[sv1.RioosCephMonitorIP] = storage.Parameters[sv1.RioosCephMonitorIP]
+	storageArgs[sv1.RioosCephMonitorPort] = storage.Parameters[sv1.RioosCephMonitorPort]
+
+	return storageArgs, nil
+}
+
+func (v *AssemblyJob) getStoragePool(id string) (*sv1.StoragePool, error) {
+	return v.aranClient.StorageV1().StoragePools().Get(id, metav1.GetOptions{})
+}
+
+func (v *AssemblyJob) getStorage(id string) (*sv1.Storage, error) {
+	return v.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
+}
+
 func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {
 	if cond != nil {
 		assembly.RemoveOldCondition(cond.ConditionType)
@@ -313,7 +339,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		err = aj.deployAssemblyMachine(assembly)
 		assembly.Status.Phase = corev1.AssemblyBooting
 	case strings.Contains(pr, "template"):
-		err = fmt.Errorf("Not yet implemented")
+		err = aj.deployBlockchainApplication(assembly)
 	default:
 		err = fmt.Errorf("Unknown provision type (%s)", pr)
 	}

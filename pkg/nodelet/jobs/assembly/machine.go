@@ -136,6 +136,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	storageArgs := make(map[string]string, 0)
 	provisioner, err := aj.ProvisionableMachineVolume()
 	if err != nil {
 		return err
@@ -177,8 +178,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
 	}
 
-	emptyVol := rioruntime.Volume{}
-	if vol == emptyVol {
+	if vol == nil {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
 		return fmt.Errorf("cloud not create assembly primary volumes : %v", volErr)
 	}
@@ -186,7 +186,14 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	if diskDriver != "" {
 		vol.DiskDriver = diskDriver
 	}
-	config.Volumes = append(config.Volumes, vol)
+	if vol.StorageType == "RBD" {
+		storageArgs, err = aj.getCephCredentials(spool)
+		if err != nil {
+			return err
+		}
+	}
+	vol.StorageArgs = storageArgs
+	config.Volumes = append(config.Volumes, *vol)
 
 	volume := vol.NewAssemblyVolume(assembly, spool)
 
@@ -259,8 +266,7 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 		glog.V(4).Infof("assembly context storage created successfully")
 	}
 
-	emptyVol := rioruntime.Volume{}
-	if vol == emptyVol {
+	if vol == nil {
 		glog.V(4).Infof("context iso available for assembly (%s)", assembly.Name)
 		return fmt.Errorf("cloud not context iso  assembly (%s) : %v", assembly.Name, volErr)
 	}
@@ -295,7 +301,7 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 		}
 	}
 
-	config.Volumes = append(tempvolumes, vol)
+	config.Volumes = append(tempvolumes, *vol)
 
 	return volErr
 }
