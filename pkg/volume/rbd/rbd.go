@@ -9,7 +9,6 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	"gitlab.com/rioos/beedi/pkg/build/util/file"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -22,6 +21,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"runtime"
+	"gitlab.com/rioos/beedi/pkg/build/util/file"
 	dstrings "strings"
 )
 
@@ -46,7 +46,7 @@ var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
 	order           = 22
-	rootPath        = "/etc/ceph"
+	rootPath = "/etc/ceph"
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
