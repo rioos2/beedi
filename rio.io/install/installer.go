@@ -16,6 +16,7 @@ type Host interface {
 type Storage interface {
 	DeployStorage(*apihelpers.Installer) error
 	AddClusterDisks(*apihelpers.Installer, clientset.Interface) error
+	HandshakeStorage(*apihelpers.Installer) error
 }
 
 func Get(name string) (Host, error) {

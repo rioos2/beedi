@@ -170,7 +170,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 func TestPluginVolume(t *testing.T) {
 	vol := &v1.Volume{
 		ObjectMeta:   metav1.ObjectMeta{Name: "vol1"},
-		VolumeSource: v1.VolumeSource{NFS: &v1.NFSVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false}},
+		VolumeSource: v1.VolumeSource{NFS: &v1.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/somepath", ReadOnly: false}},
 	}
 	doTestPlugin(t, volume.NewSpecFromVolume(vol))
 }
@@ -180,7 +180,7 @@ func TestPluginPersistentVolume(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{Name: "vol1"},
 		Spec: v1.PersistentVolumeSpec{
 			PersistentVolumeSource: v1.PersistentVolumeSource{
-				NFS: &v1.NFSVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false},
+				NFS: &v1.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/somepath", ReadOnly: false},
 			},
 		},
 	}

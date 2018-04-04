@@ -9,6 +9,11 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
+const (
+	apiVersion = "v1"
+	kind       = "Secret"
+)
+
 func (s *Secret) SecurityType() string {
 	if s.Metadata != nil && s.Metadata[RioosSecretTrustedKey] != "" {
 		return s.Metadata[RioosSecretTrustedKey]
@@ -36,8 +41,8 @@ func NewSecretCreate() *Secret {
 		Type:     SecurtySSHAuth,
 		Metadata: map[string]string{"origin": "rioos_system"},
 		TypeMeta: metav1.TypeMeta{
-			Kind:       "Secret",
-			APIVersion: "v1",
+			Kind:       kind,
+			APIVersion: apiVersion,
 		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "ceph-id-rsa",
@@ -48,8 +53,6 @@ func NewSecretCreate() *Secret {
 
 func NewObject(sid string) metav1.ObjectMeta {
 	block := true
-	apiVersion := "v1"
-	kind := "Secret"
 	name := "StorageConnector"
 	obj := &metav1.ObjectMeta{
 		Name: sv1.RioosCephSecretKey,
@@ -72,8 +75,8 @@ func CephSecretCreate(secretData, storageId string) *Secret {
 		Type:     SecretTypeBasicAuth,
 		Metadata: map[string]string{"origin": "rioos_system"},
 		TypeMeta: metav1.TypeMeta{
-			Kind:       "Secret",
-			APIVersion: "v1",
+			Kind:       kind,
+			APIVersion: apiVersion,
 		},
 		Data:       map[string]string{sv1.RioosCephSecretKey: secretData},
 		ObjectMeta: NewObject(storageId),

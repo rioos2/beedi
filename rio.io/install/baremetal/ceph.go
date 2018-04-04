@@ -58,6 +58,38 @@ func (m hostManager) deployCephCluster(ins *apihelpers.Installer) error {
 	return nil
 }
 
+func (m hostManager) handshakeClustertoNode(ins *apihelpers.Installer) error {
+	data, jserr := json.Marshal(ins)
+	if jserr != nil {
+		return jserr
+	}
+	c, err := digCeph(data, ins)
+	if err != nil {
+		return err
+	}
+
+	// input := map[string]string{} //constants.HOST_ID: ins.HostId
+	actions := []*action.Action{
+		&RioOSDatastoreConnWithCeph,
+	}
+
+	pipeline := action.NewPipeline(actions...)
+
+	c.ClientHostName = ins.HostName
+	args := runActionsArgs{
+		ceph:    c,
+		outputs: map[string]string{CEPH_MASTER: CEPH_MASTER_PACKAGES},
+	}
+
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for host %s - %s", c.Host, err)
+		return err
+	}
+
+	return nil
+}
+
 func (m hostManager) addCephOSDtoCluster(ins *apihelpers.Installer, aranClient clientset.Interface) error {
 	// data, jserr := json.Marshal(ins)
 	// if jserr != nil {
