@@ -25,6 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/install"
 	"io/ioutil"
 	"os"
+	"path/filepath"
 	"runtime"
 	dstrings "strings"
 )
@@ -553,7 +554,7 @@ func (b *rbdMounter) Connect() (bool, error) {
 	secretId := b.storage.Parameters[sv1.RioosCephAdminSecret]
 	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
 	cephSecret := secret.Data[sv1.RioosCephSecretKey]
-	filePath := rootPath + secretKeyName
+	filePath := filepath.Join(rootPath, secretKeyName)
 	if err = ioutil.WriteFile(filePath, []byte(cephSecret), 0644); err != nil {
 		return false, err
 	}
@@ -744,7 +745,7 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 }
 
 func (b *rbdMounter) GrandAccess(hostIPs []string) error {
-	filePath := rootPath + secretKeyName
+	filePath := filepath.Join(rootPath, secretKeyName)
 	content, err := file.LoadData(filePath)
 	if err != nil {
 		return err
