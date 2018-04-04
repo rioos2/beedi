@@ -200,8 +200,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 				glog.V(4).Infof("Secret creation failure (%v) ", err)
 				return
 			}
-			homeDir := os.Getenv("HOME")
-			homeDir = filepath.Join(homeDir, ".ssh")
+			homeDir := filepath.Join(os.Getenv("HOME"), ".ssh")
 			privateKey := secret.PrivateKey()
 			publicKey := secret.PublicKey()
 			ioutil.WriteFile(homeDir, []byte(privateKey), 600)

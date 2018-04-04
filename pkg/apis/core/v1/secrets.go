@@ -44,3 +44,19 @@ func NewSecretCreate() *Secret {
 	}
 	return secrets
 }
+
+func CephSecretCreate(secretData string) *Secret {
+	secrets := &Secret{
+		Type:     SecretTypeBasicAuth,
+		Metadata: map[string]string{"origin": "rioos_system"},
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Secret",
+			APIVersion: "v1",
+		},
+		Data: map[string]string{CephSecretKey: secretData},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "ceph-id-rsa",
+		},
+	}
+	return secrets
+}
