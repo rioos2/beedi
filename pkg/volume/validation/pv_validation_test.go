@@ -23,7 +23,7 @@ func TestValidatePersistentVolumes(t *testing.T) {
 				},
 				AccessModes: []api.PersistentVolumeAccessMode{api.ReadWriteOnce},
 				PersistentVolumeSource: api.PersistentVolumeSource{
-					NFS: &api.NFSVolumeSource{Server: "localhost", Path: "/srv", ReadOnly: false},
+					NFS: &api.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/srv", ReadOnly: false},
 				},
 			}),
 		},

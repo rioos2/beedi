@@ -142,7 +142,6 @@ promu:
 
 _rio_prometheus: promu
 	@echo ">> building binaries"
-	@echo "$(FIRST_GOPATH) -- > $(PROMU)"
 	@echo ">>"$(PROMU) build --prefix $(PREFIX)
 	@$(PROMU) build --prefix $(PREFIX)
 	#rm -f _outputs/rioos-prometheus

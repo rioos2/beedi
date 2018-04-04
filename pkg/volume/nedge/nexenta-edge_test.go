@@ -170,7 +170,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 func TestPluginVolume(t *testing.T) {
 	vol := &v1.Volume{
 		ObjectMeta:   metav1.ObjectMeta{Name: "vol1"},
-		VolumeSource: v1.VolumeSource{NexentaEdge: &v1.NexentaEdgeVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false}},
+		VolumeSource: v1.VolumeSource{NexentaEdge: &v1.NexentaEdgeVolumeSource{Server: sv1.DefaultHost, Path: "/somepath", ReadOnly: false}},
 	}
 	doTestPlugin(t, volume.NewSpecFromVolume(vol))
 }
@@ -180,7 +180,7 @@ func TestPluginPersistentVolume(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{Name: "vol1"},
 		Spec: v1.PersistentVolumeSpec{
 			PersistentVolumeSource: v1.PersistentVolumeSource{
-				NexentaEdge: &v1.NexentaEdgeVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false},
+				NexentaEdge: &v1.NexentaEdgeVolumeSource{Server: sv1.DefaultHost, Path: "/somepath", ReadOnly: false},
 			},
 		},
 	}
