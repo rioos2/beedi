@@ -23,7 +23,9 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"gitlab.com/rioos/beedi/rio.io/install"
+	"io/ioutil"
 	"os"
+	"path/filepath"
 	"runtime"
 	dstrings "strings"
 )
@@ -549,7 +551,26 @@ func (plugin *rbdPlugin) State() (bool, string) {
 }
 
 func (b *rbdMounter) Connect() (bool, error) {
-	return false, fmt.Errorf("Not yet implemented")
+	secretId := b.storage.Parameters[sv1.RioosCephAdminSecret]
+	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
+	cephSecret := secret.Data[sv1.RioosCephSecretKey]
+	filePath := filepath.Join(rootPath, secretKeyName)
+	if err = ioutil.WriteFile(filePath, []byte(cephSecret), 0644); err != nil {
+		return false, err
+	}
+
+	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	if err != nil {
+		return false, err
+	}
+	manager, ok := mn.(install.Storage)
+	if !ok {
+		return false, fmt.Errorf("Unable to perform rbd actions as no Urknall provisioner for the storage (%s) was found.")
+	}
+	if err := manager.HandshakeStorage(b.localStorage()); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (b *rbdMounter) DockerRootChange(migrate bool) error {
@@ -683,7 +704,7 @@ func (b *rbdMounter) createRemotePool() error {
 	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
 	hostname, _ := os.Hostname()
 	ins := &apihelpers.Installer{
-		Host:      "localhost",
+		Host:      sv1.DefaultHost,
 		HostName:  hostname,
 		Storages:  storages,
 		ClusterId: clusterId,
@@ -715,7 +736,7 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 	}
 	hostname, _ := os.Hostname()
 	return &apihelpers.Installer{
-		Host:      "localhost",
+		Host:      sv1.DefaultHost,
 		HostName:  hostname,
 		Storages:  storages,
 		ClusterId: clusterId,
@@ -724,7 +745,7 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 }
 
 func (b *rbdMounter) GrandAccess(hostIPs []string) error {
-	filePath := rootPath + secretKeyName
+	filePath := filepath.Join(rootPath, secretKeyName)
 	content, err := file.LoadData(filePath)
 	if err != nil {
 		return err
