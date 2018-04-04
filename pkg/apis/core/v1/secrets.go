@@ -8,6 +8,11 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
+const (
+	apiVersion = "v1"
+	kind       = "Secret"
+)
+
 func (s *Secret) SecurityType() string {
 	if s.Metadata != nil && s.Metadata[RioosSecretTrustedKey] != "" {
 		return s.Metadata[RioosSecretTrustedKey]
@@ -35,8 +40,8 @@ func NewSecret(stype SecretType, obj metav1.ObjectMeta) *Secret {
 		Type:     stype,
 		Metadata: map[string]string{"origin": "rioos_system"},
 		TypeMeta: metav1.TypeMeta{
-			Kind:       "Secret",
-			APIVersion: "v1",
+			Kind:       kind,
+			APIVersion: apiVersion,
 		},
 		ObjectMeta: obj,
 	}

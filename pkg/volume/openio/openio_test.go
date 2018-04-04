@@ -170,7 +170,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 func TestPluginVolume(t *testing.T) {
 	vol := &v1.Volume{
 		Name:         "vol1",
-		VolumeSource: v1.VolumeSource{OpenIO: &v1.OpenIOVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false}},
+		VolumeSource: v1.VolumeSource{OpenIO: &v1.OpenIOVolumeSource{Server: sv1.DefaultHost, Path: "/somepath", ReadOnly: false}},
 	}
 	doTestPlugin(t, volume.NewSpecFromVolume(vol))
 }
@@ -182,7 +182,7 @@ func TestPluginPersistentVolume(t *testing.T) {
 		},
 		Spec: v1.PersistentVolumeSpec{
 			PersistentVolumeSource: v1.PersistentVolumeSource{
-				OpenIO: &v1.OpenIOVolumeSource{Server: "localhost", Path: "/somepath", ReadOnly: false},
+				OpenIO: &v1.OpenIOVolumeSource{Server: sv1.DefaultHost, Path: "/somepath", ReadOnly: false},
 			},
 		},
 	}

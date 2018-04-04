@@ -88,6 +88,7 @@ const (
 	DefaultIscsiPath  = "/var/lib/rioos/storages/iscsi"
 	DefaultOpenIOPath = "/var/lib/rioos/storages/open-io"
 	DefaultPoolDir    = "default"
+	DefaultHost       = "localhost"
 
 	ImagePathSuffix   = "/machlet/images/"
 	VmPathSuffix      = "/machlet/vms/"

@@ -298,7 +298,7 @@ var RioOSDatastoreConnWithCeph = action.Action{
 			return nil, err
 		}
 		args.ceph.CephDatastore = false
-		glog.V(4).Infof("enable passwordless access to cluster [%s] ", args.ceph.Host)
+		glog.V(4).Infof("Establish storage connection to node[%s]", args.ceph.Host)
 		return &args, nil
 	},
 	Backward: func(ctx action.BWContext) {

@@ -51,6 +51,26 @@ func (m hostManager) DeployStorage(i *apihelpers.Installer) error {
 	return nil
 }
 
+func (m hostManager) HandshakeStorage(i *apihelpers.Installer) error {
+	glog.V(4).Infof("Initiate storage setup")
+	var strg apihelpers.Storage
+	if len(i.Storages) == 1 {
+		strg = i.Storages[0]
+	} else {
+		return fmt.Errorf("Storage Cluster setup doesn't support multiple storage types")
+	}
+
+	switch strg.Type {
+	case sv1.RBD, sv1.CEPHOSD:
+		if err := m.handshakeClustertoNode(i); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("Unsupported storage type %s", strg.Type)
+	}
+	return nil
+}
+
 func (m hostManager) AddClusterDisks(i *apihelpers.Installer, aranClient clientset.Interface) error {
 	var strg apihelpers.Storage
 	if len(i.Storages) > 0 {

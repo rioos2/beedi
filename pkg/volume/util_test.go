@@ -303,7 +303,7 @@ func TestMountOptionFromSpec(t *testing.T) {
 		"volume-with-mount-options": {
 			volume: createVolumeSpecWithMountOption("good-mount-opts", "ro,nfsvers=3", v1.PersistentVolumeSpec{
 				PersistentVolumeSource: v1.PersistentVolumeSource{
-					NFS: &v1.NFSVolumeSource{Server: "localhost", Path: "/srv", ReadOnly: false},
+					NFS: &v1.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/srv", ReadOnly: false},
 				},
 			}),
 			expectedMountList: []string{"ro", "nfsvers=3"},
@@ -312,7 +312,7 @@ func TestMountOptionFromSpec(t *testing.T) {
 		"volume-with-bad-mount-options": {
 			volume: createVolumeSpecWithMountOption("good-mount-opts", "", v1.PersistentVolumeSpec{
 				PersistentVolumeSource: v1.PersistentVolumeSource{
-					NFS: &v1.NFSVolumeSource{Server: "localhost", Path: "/srv", ReadOnly: false},
+					NFS: &v1.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/srv", ReadOnly: false},
 				},
 			}),
 			expectedMountList: []string{},
@@ -321,7 +321,7 @@ func TestMountOptionFromSpec(t *testing.T) {
 		"vol-with-sys-opts": {
 			volume: createVolumeSpecWithMountOption("good-mount-opts", "ro,nfsvers=3", v1.PersistentVolumeSpec{
 				PersistentVolumeSource: v1.PersistentVolumeSource{
-					NFS: &v1.NFSVolumeSource{Server: "localhost", Path: "/srv", ReadOnly: false},
+					NFS: &v1.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/srv", ReadOnly: false},
 				},
 			}),
 			expectedMountList: []string{"ro", "nfsvers=3", "fsid=100", "hard"},
@@ -330,7 +330,7 @@ func TestMountOptionFromSpec(t *testing.T) {
 		"vol-with-sys-opts-with-dup": {
 			volume: createVolumeSpecWithMountOption("good-mount-opts", "ro,nfsvers=3", v1.PersistentVolumeSpec{
 				PersistentVolumeSource: v1.PersistentVolumeSource{
-					NFS: &v1.NFSVolumeSource{Server: "localhost", Path: "/srv", ReadOnly: false},
+					NFS: &v1.NFSVolumeSource{Server: sv1.DefaultHost, Path: "/srv", ReadOnly: false},
 				},
 			}),
 			expectedMountList: []string{"ro", "nfsvers=3", "fsid=100"},

@@ -142,6 +142,10 @@ func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderC
 	return cfg, nil
 }
 
+func (c *builderConfig) sourceSecretPath() string {
+	return filepath.Join(c.sourceSecretDir, c.build.Name)
+}
+
 func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
 	// For now, we only handle git. If not specified, we're done
 	gitSource := c.build.Spec.Source.Git
@@ -152,31 +156,7 @@ func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
 		return "", []string{}, nil
 	}
 
-	secretDir := filepath.Join(c.sourceSecretDir, c.build.Name)
-	// If a source secret is present, set it up and add its environment variables
-	if sourceSecret != "" {
-		secret, err := c.aranClient.CoreV1().Secrets("").Get(sourceSecret, metav1.GetOptions{})
-		if err != nil {
-			return "", []string{}, err
-		}
-		writer := utilio.NewWriter()
-		switch secret.Data[buildapiv1.RioOSGitSourceSecret] {
-		case buildapiv1.GIT_SSH:
-			err = writer.WriteFile(buildapiv1.SSHPrivateKeyMethodName, []byte(secret.Data[buildapiv1.RioOSGitClonePrivateKey]), 0644)
-		case buildapiv1.GIT_PASSWORD:
-			err = writer.WriteFile(buildapiv1.UsernameSecret, []byte(secret.Data[buildapiv1.RioOSGitClonePassword]), 0644)
-			err = writer.WriteFile(buildapiv1.PasswordSecret, []byte(secret.Data[buildapiv1.RioOSGitCloneUsername]), 0644)
-			if err != nil {
-				return "", nil, fmt.Errorf("Cannot setup secret for URL %s :err %v", gitSource.URI, err)
-			}
-		default:
-			err = fmt.Errorf("Unknown git credential (%s), supported are [%s]. Refer %s",
-				secret.Data[buildapiv1.RioOSGitSourceSecret],
-				strings.Join([]string{buildapiv1.GIT_TOKEN, buildapiv1.GIT_PASSWORD}, ", "),
-				apihelpers.RioOSDefaultIntallManager)
-			return "", []string{}, err
-		}
-	}
+	secretDir := c.sourceSecretPath()
 	gitEnv := []string{"GIT_ASKPASS=true"}
 	// If a source secret is present, set it up and add its environment variables
 	if sourceSecret != "" {
@@ -227,7 +207,7 @@ func (c *builderConfig) clone() error {
 
 	gitClient := git.NewRepositoryWithEnv(gitEnv)
 
-	buildDir := buildutil.InputContentPath
+	buildDir := buildutil.GetBuildSourcePath(c.build.Name)
 	sourceInfo, err := bld.GitClone(ctx, gitClient, c.build.Spec.Source.Git, c.build.Spec.Revision, buildDir)
 	if err != nil {
 		c.build.Status.Phase = buildapiv1.BuildPhaseFailed
@@ -268,7 +248,7 @@ func (c *builderConfig) extractImageContent() error {
 		bld.HandleBuildStatusUpdate(c.build, c.buildsClient, nil)
 	}()
 
-	buildDir := buildutil.InputContentPath
+	buildDir := buildutil.GetBuildSourcePath(c.build.Name)
 	return bld.ExtractImageContent(ctx, c.dockerClient, buildDir, c.build)
 }
 
@@ -290,14 +270,50 @@ func (c *Builder) Build(newbuild *buildapiv1.Build) error {
 		return fmt.Errorf("unknown build strategy (%s) for the build %s ", builderType, c.config.build.Name)
 	}
 
-	secretTmpDir, _, err := c.config.setupGitEnvironment()
-	if err != nil {
+	if err := c.config.setupGitSecret(); err != nil {
 		return err
 	}
 
-	defer os.RemoveAll(secretTmpDir)
+	if err := c.config.clone(); err != nil {
+		return err
+	}
 
 	return c.config.execute(br)
+}
+
+func (c *builderConfig) setupGitSecret() error {
+	gitSource := c.build.Spec.Source.Git
+	sourceSecret := c.build.Spec.Source.SourceSecret
+	sourceDir := c.sourceSecretPath()
+
+	if gitSource == nil || sourceSecret == "" {
+		return nil
+	}
+	// If a source secret is present, set it up secret files
+	if sourceSecret != "" {
+		secret, err := c.aranClient.CoreV1().Secrets("").Get(sourceSecret, metav1.GetOptions{})
+		if err != nil {
+			return err
+		}
+		writer := utilio.NewWriter()
+		switch secret.Data[buildapiv1.RioOSGitSourceSecret] {
+		case buildapiv1.GIT_SSH:
+			err = writer.WriteFile(filepath.Join(sourceDir, buildapiv1.SSHPrivateKeyMethodName), []byte(secret.Data[buildapiv1.RioOSGitClonePrivateKey]), 0644)
+		case buildapiv1.GIT_PASSWORD:
+			err = writer.WriteFile(filepath.Join(sourceDir, buildapiv1.UsernameSecret), []byte(secret.Data[buildapiv1.RioOSGitClonePassword]), 0644)
+			err = writer.WriteFile(filepath.Join(sourceDir, buildapiv1.PasswordSecret), []byte(secret.Data[buildapiv1.RioOSGitCloneUsername]), 0644)
+			if err != nil {
+				return fmt.Errorf("Cannot setup secret files %s :err %v", gitSource.URI, err)
+			}
+		default:
+			err = fmt.Errorf("Unknown git credential (%s), supported are [%s]. Refer %s",
+				secret.Data[buildapiv1.RioOSGitSourceSecret],
+				strings.Join([]string{buildapiv1.GIT_TOKEN, buildapiv1.GIT_PASSWORD}, ", "),
+				apihelpers.RioOSDefaultIntallManager)
+			return err
+		}
+	}
+	return nil
 }
 
 // execute is responsible for running a build
@@ -371,7 +387,7 @@ func RunManageDockerfile(out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return bld.ManageDockerfile(buildutil.InputContentPath, cfg.build)
+	return bld.ManageDockerfile(buildutil.GetBuildSourcePath(cfg.build.Name), cfg.build)
 }
 
 // RunExtractImageContent extracts files from existing images
