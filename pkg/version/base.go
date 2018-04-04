@@ -58,7 +58,7 @@ func setVersion(version, pkg string) {
 	if pkg != "" {
 		gitVersion = pkg + "-" + version + " (" + buildDate + ")"
 	} else {
-		gitVersion = "RioBeedi" + "-" + version
+		gitVersion = "RioOS/Beedi" + "-" + version
 	}
 }
 

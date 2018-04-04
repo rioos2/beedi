@@ -10,9 +10,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	"gitlab.com/rioos/beedi/pkg/build/util/file"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
+	file "gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -24,6 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"gitlab.com/rioos/beedi/rio.io/install"
 	"os"
+	"path/filepath"
 	"runtime"
 	dstrings "strings"
 )
@@ -724,13 +725,13 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 }
 
 func (b *rbdMounter) GrandAccess(hostIPs []string) error {
-	filePath := rootPath + secretKeyName
-	content, err := file.LoadData(filePath)
+	content, err := file.LoadData(filepath.Join(rootPath, secretKeyName))
 	if err != nil {
 		return err
 	}
-	storageId := b.storage.Id
-	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(v1.CephSecretCreate(string(content), storageId))
+	secret := v1.NewSecret(v1.SecretTypeBasicAuth, b.storage.NewObject(sv1.RioosCephSecretKey))
+	secret.Data = map[string]string{sv1.RioosCephSecretKey: string(content)}
+	secret, err = b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(secret)
 	if err != nil {
 		return fmt.Errorf("Secret creation failure (%v) ", err)
 	}

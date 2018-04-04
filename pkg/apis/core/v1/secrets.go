@@ -5,7 +5,6 @@ Copyright 2017 The RioOS.Digital Authors.
 package v1
 
 import (
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -31,52 +30,15 @@ func (s *Secret) datakey(key string) string {
 	return ""
 }
 
-func NewSecretCreate() *Secret {
+func NewSecret(stype SecretType, obj metav1.ObjectMeta) *Secret {
 	secrets := &Secret{
-		Type:     SecurtySSHAuth,
+		Type:     stype,
 		Metadata: map[string]string{"origin": "rioos_system"},
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Secret",
 			APIVersion: "v1",
 		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name: "ceph-id-rsa",
-		},
-	}
-	return secrets
-}
-
-func NewObject(sid string) metav1.ObjectMeta {
-	block := true
-	apiVersion := "v1"
-	kind := "Secret"
-	name := "StorageConnector"
-	obj := &metav1.ObjectMeta{
-		Name: sv1.RioosCephSecretKey,
-	}
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         apiVersion,
-			Kind:               kind,
-			UID:                sid,
-			Name:               name,
-			BlockOwnerDeletion: &block,
-		},
-	})
-	return *obj
-}
-
-func CephSecretCreate(secretData, storageId string) *Secret {
-	secrets := &Secret{
-		Type:     SecretTypeBasicAuth,
-		Metadata: map[string]string{"origin": "rioos_system"},
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Secret",
-			APIVersion: "v1",
-		},
-		Data:       map[string]string{sv1.RioosCephSecretKey: secretData},
-		ObjectMeta: NewObject(storageId),
+		ObjectMeta: obj,
 	}
 	return secrets
 }

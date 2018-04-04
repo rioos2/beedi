@@ -198,7 +198,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
 		storage.Type = stgType
 		if storage.Type == sv1.CEPHOSD {
-			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecretCreate())
+			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecret(v1.SecurtySSHAuth, storage.NewObject(sv1.RioosCephSecretKey)))
 			if err != nil {
 				glog.V(4).Infof("Secret creation failure (%v) ", err)
 				return

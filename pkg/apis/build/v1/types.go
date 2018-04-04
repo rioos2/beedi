@@ -87,6 +87,19 @@ const (
 
 	BuildTemproryDir = "/var/lib/rioos/temp"
 
+	RioOSGitSourceSecret    = "rioos_sh_git_source_secret"
+	RioOSGitClonePrivateKey = "rioos_sh_git_clone_privatekey"
+	RioOSGitClonePassword   = "rioos_sh_git_clone_password"
+	RioOSGitCloneUsername   = "rioos_sh_git_clone_username"
+	RioOSGitCloneToken      = "rioos_sh_git_clone_token"
+	GIT_SSH                 = "git_ssh"
+	GIT_PASSWORD            = "git_password"
+	GIT_TOKEN               = "git_token"
+	SSHPrivateKeyMethodName = "ssh-privatekey"
+	UsernameSecret          = "username"
+	PasswordSecret          = "password"
+	TokenSecret             = "token"
+
 	DefaultBuilder = "docker"
 )
 

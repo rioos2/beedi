@@ -10,17 +10,20 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	docker "github.com/fsouza/go-dockerclient"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
-
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	utilio "gitlab.com/rioos/beedi/pkg/util/io"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 
 	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
 	s2igit "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm/git"
 
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/build/git"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
@@ -140,14 +143,40 @@ func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderC
 }
 
 func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
-
 	// For now, we only handle git. If not specified, we're done
 	gitSource := c.build.Spec.Source.Git
-	if gitSource == nil {
+
+	sourceSecret := c.build.Spec.Source.SourceSecret
+
+	if gitSource == nil || sourceSecret == "" {
 		return "", []string{}, nil
 	}
 
-	sourceSecret := c.build.Spec.Source.SourceSecret
+	secretDir := filepath.Join(c.sourceSecretDir, c.build.Name)
+	// If a source secret is present, set it up and add its environment variables
+	if sourceSecret != "" {
+		secret, err := c.aranClient.CoreV1().Secrets("").Get(sourceSecret, metav1.GetOptions{})
+		if err != nil {
+			return "", []string{}, err
+		}
+		writer := utilio.NewWriter()
+		switch secret.Data[buildapiv1.RioOSGitSourceSecret] {
+		case buildapiv1.GIT_SSH:
+			err = writer.WriteFile(buildapiv1.SSHPrivateKeyMethodName, []byte(secret.Data[buildapiv1.RioOSGitClonePrivateKey]), 0644)
+		case buildapiv1.GIT_PASSWORD:
+			err = writer.WriteFile(buildapiv1.UsernameSecret, []byte(secret.Data[buildapiv1.RioOSGitClonePassword]), 0644)
+			err = writer.WriteFile(buildapiv1.PasswordSecret, []byte(secret.Data[buildapiv1.RioOSGitCloneUsername]), 0644)
+			if err != nil {
+				return "", nil, fmt.Errorf("Cannot setup secret for URL %s :err %v", gitSource.URI, err)
+			}
+		default:
+			err = fmt.Errorf("Unknown git credential (%s), supported are [%s]. Refer %s",
+				secret.Data[buildapiv1.RioOSGitSourceSecret],
+				strings.Join([]string{buildapiv1.GIT_TOKEN, buildapiv1.GIT_PASSWORD}, ", "),
+				apihelpers.RioOSDefaultIntallManager)
+			return "", []string{}, err
+		}
+	}
 	gitEnv := []string{"GIT_ASKPASS=true"}
 	// If a source secret is present, set it up and add its environment variables
 	if sourceSecret != "" {
@@ -158,8 +187,7 @@ func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
 			return "", nil, fmt.Errorf("cannot parse build URL: %s", gitSource.URI)
 		}
 		scmAuths := scmauth.GitAuths(sourceURL)
-
-		secretsEnv, overrideURL, err := scmAuths.Setup(c.sourceSecretDir)
+		secretsEnv, overrideURL, err := scmAuths.Setup(secretDir)
 		if err != nil {
 			return c.sourceSecretDir, nil, fmt.Errorf("cannot setup source secret: %v", err)
 		}
@@ -180,7 +208,7 @@ func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
 		gitEnv = append(gitEnv, fmt.Sprintf("NO_PROXY=%s", *gitSource.NoProxy))
 		gitEnv = append(gitEnv, fmt.Sprintf("no_proxy=%s", *gitSource.NoProxy))
 	}
-	return c.sourceSecretDir, bld.MergeEnv(os.Environ(), gitEnv), nil
+	return secretDir, bld.MergeEnv(os.Environ(), gitEnv), nil
 }
 
 // clone is responsible for cloning the source referenced in the buildconfig
@@ -261,6 +289,14 @@ func (c *Builder) Build(newbuild *buildapiv1.Build) error {
 	default:
 		return fmt.Errorf("unknown build strategy (%s) for the build %s ", builderType, c.config.build.Name)
 	}
+
+	secretTmpDir, _, err := c.config.setupGitEnvironment()
+	if err != nil {
+		return err
+	}
+
+	defer os.RemoveAll(secretTmpDir)
+
 	return c.config.execute(br)
 }
 
