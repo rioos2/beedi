@@ -10,6 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/build/util/file"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -48,6 +49,7 @@ var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
 	order           = 22
+	rootPath        = "/etc/ceph"
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
@@ -611,7 +613,7 @@ func (b *rbdMounter) DiskCluster() error {
 	case sv1.RioOSRemoteCephOSD:
 		return b.createRemotePool()
 	}
-	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure [%s] . Refer %s)", policy, strings.Join([]string{sv1.RioOSLocalNewPool, sv1.RioOSRemoteCephOSD}, ", "), apihelpers.RioOSAdminReferenceURL)
+	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure [%s] . Refer %s)", policy, dstrings.Join([]string{sv1.RioOSLocalNewPool, sv1.RioOSRemoteCephOSD}, ", "), apihelpers.RioOSAdminReferenceURL)
 }
 
 func (b *rbdMounter) createLocalPool() error {
@@ -722,7 +724,23 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 }
 
 func (b *rbdMounter) GrandAccess(hostIPs []string) error {
-	return fmt.Errorf("Not yet implemented")
+	filePath := rootPath + secretKeyName
+	content, err := file.LoadData(filePath)
+	if err != nil {
+		return err
+	}
+	storageId := b.storage.Id
+	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(v1.CephSecretCreate(string(content), storageId))
+	if err != nil {
+		return fmt.Errorf("Secret creation failure (%v) ", err)
+	}
+	glog.V(4).Info("Secret successfully created (%s)", secret)
+
+	b.storage.Parameters[sv1.RioosCephAdminSecret] = secret.Id
+	if storage, err := b.plugin.host.GetAranClient().StorageV1().Storages().Update(b.storage); err != nil {
+		return fmt.Errorf("Failed to update storage data (%s) %s", storage, err)
+	}
+	return nil
 }
 
 func (b *rbdMounter) RemoveAccess(hostIPs []string) error {
