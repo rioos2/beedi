@@ -16,8 +16,6 @@ import (
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/util/os"
 	"gitlab.com/rioos/beedi/rio.io/libmegdc/templates"
-	_ "gitlab.com/rioos/beedi/rio.io/libmegdc/templates/centos"
-	_ "gitlab.com/rioos/beedi/rio.io/libmegdc/templates/debian"
 	_ "gitlab.com/rioos/beedi/rio.io/libmegdc/templates/ubuntu"
 )
 

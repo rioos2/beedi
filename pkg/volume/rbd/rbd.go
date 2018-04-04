@@ -613,7 +613,7 @@ func (b *rbdMounter) DiskCluster() error {
 	case sv1.RioOSRemoteCephOSD:
 		return b.createRemotePool()
 	}
-	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure [%s] . Refer %s)", policy, strings.Join([]string{sv1.RioOSLocalNewPool, sv1.RioOSRemoteCephOSD}, ", "), apihelpers.RioOSAdminReferenceURL)
+	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure [%s] . Refer %s)", policy, dstrings.Join([]string{sv1.RioOSLocalNewPool, sv1.RioOSRemoteCephOSD}, ", "), apihelpers.RioOSAdminReferenceURL)
 }
 
 func (b *rbdMounter) createLocalPool() error {
@@ -729,25 +729,18 @@ func (b *rbdMounter) GrandAccess(hostIPs []string) error {
 	if err != nil {
 		return err
 	}
-	storageId := b.volName
+	storageId := b.storage.Id
 	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(v1.CephSecretCreate(string(content), storageId))
 	if err != nil {
 		return fmt.Errorf("Secret creation failure (%v) ", err)
 	}
 	glog.V(4).Info("Secret successfully created (%s)", secret)
-	storage, err := b.getStorage(storageId)
-	if err != nil {
-		return err
-	}
-	storage.Parameters[sv1.RioosCephAdminSecret] = secret.Id
-	if storage, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Update(storage); err != nil {
+
+	b.storage.Parameters[sv1.RioosCephAdminSecret] = secret.Id
+	if storage, err := b.plugin.host.GetAranClient().StorageV1().Storages().Update(b.storage); err != nil {
 		return fmt.Errorf("Failed to update storage data (%s) %s", storage, err)
 	}
 	return nil
-}
-
-func (b *rbdMounter) getStorage(id string) (*sv1.Storage, error) {
-	return b.plugin.host.GetAranClient().StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
 func (b *rbdMounter) RemoveAccess(hostIPs []string) error {
