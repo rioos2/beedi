@@ -1,3 +1,4 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
 package urknall
 
 import "gitlab.com/rioos/beedi/rio.io/urknall/cmd"

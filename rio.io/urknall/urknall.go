@@ -1,3 +1,4 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
 // Package urknall
 //
 // See http://urknall.dynport.de for detailed documentation.

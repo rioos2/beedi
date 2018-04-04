@@ -611,7 +611,7 @@ func (b *rbdMounter) DiskCluster() error {
 	case sv1.RioOSRemoteCephOSD:
 		return b.createRemotePool()
 	}
-	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure this correctly to setup storage server. Refer %s", policy, apihelpers.RioOSAdminReferenceURL)
+	return fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure [%s] . Refer %s)", policy, strings.Join([]string{sv1.RioOSLocalNewPool, sv1.RioOSRemoteCephOSD}, ", "), apihelpers.RioOSAdminReferenceURL)
 }
 
 func (b *rbdMounter) createLocalPool() error {
@@ -621,18 +621,18 @@ func (b *rbdMounter) createLocalPool() error {
 	}
 	manager, ok := mn.(install.Storage)
 	if !ok {
-		return fmt.Errorf("Storage disk empty")
+		return fmt.Errorf("Unable to perform rbd actions as no Urknall provisioner for the storage (%s) was found.", apihelpers.RioOSDefaultIntallManager)
 	}
 
 	if len(b.storagePool.StorageInfo.Disks) <= 0 {
 		return fmt.Errorf("Storage disk empty")
 	}
 
-	if b.storage.Status == nil || !b.storage.Status.IsConditionTrue(sv1.CephClusterInitialize) {
+	if b.storage.Status == nil || !b.storage.Status.IsConditionTrue(sv1.CephClusterInitialized) {
 		if b.storage.Status == nil {
 			b.storage.Status = &sv1.Status{Conditions: []sv1.Condition{}}
 		}
-		cond := sv1.Condition{Type: sv1.CephClusterInitialize, Status: sv1.ConditionTrue}
+		cond := sv1.Condition{Type: sv1.CephClusterInitialized, Status: sv1.ConditionTrue}
 
 		err = manager.DeployStorage(b.localStorage())
 		if err != nil {
@@ -654,9 +654,9 @@ func (b *rbdMounter) createRemotePool() error {
 	}
 	manager, ok := mn.(install.Storage)
 	if !ok {
-		return fmt.Errorf("Storage disk empty")
+		return fmt.Errorf("Unable to perform rbd actions as no Urknall provisioner for the storage (%s) was found.")
 	}
-	if b.storage.Status == nil || !b.storage.Status.IsConditionTrue(sv1.CephClusterInitialize) {
+	if b.storage.Status == nil || !b.storage.Status.IsConditionTrue(sv1.CephClusterInitialized) {
 		err = manager.DeployStorage(b.localStorage())
 		if err != nil {
 			return err

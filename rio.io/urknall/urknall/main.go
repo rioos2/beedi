@@ -1,3 +1,5 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
+
 // The urknall binary: see http://urknall.dynport.de/docs/binary/ for further information.
 package main
 

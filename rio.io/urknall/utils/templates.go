@@ -1,3 +1,4 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
 // Util functions that don't fit anywhere else.
 package utils
 

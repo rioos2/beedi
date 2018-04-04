@@ -370,7 +370,7 @@ func (pm *VolumePluginMgr) InitPlugins(plugins []VolumePlugin, host VolumeHost) 
 	for _, plugin := range plugins {
 		name := plugin.GetPluginName()
 		if errs := validation.IsQualifiedVolumeName(name); len(errs) != 0 {
-			allErrs = append(allErrs, fmt.Errorf("volume plugin has invalid name: %q: %s", name, strings.Join(errs, ";")))
+			allErrs = append(allErrs, fmt.Errorf("Couldn't parse volume plugin (%s). Allowed characters are %s", name, strings.Join(errs, ";")))
 			continue
 		}
 

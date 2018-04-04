@@ -89,8 +89,8 @@ const (
 	DefaultOpenIOPath = "/var/lib/rioos/storages/open-io"
 	DefaultPoolDir    = "default"
 
-	ImagePathSuffix   = "/virtlet/images/"
-	VmPathSuffix      = "/virtlet/vms/"
+	ImagePathSuffix   = "/machlet/images/"
+	VmPathSuffix      = "/machlet/vms/"
 	DefaultDiskPrefix = "disk-"
 
 	RioOSCephClusterUUID = "rioos_sh_ceph_cluster_uuid"
@@ -273,7 +273,7 @@ const (
 
 	DiskClusterReady StorageConditionType = "DiskClusterReady"
 
-	CephClusterInitialize StorageConditionType = "CephClusterInitialize"
+	CephClusterInitialized StorageConditionType = "CephClusterInitialized"
 )
 
 // These are valid conditions of storageconnector.

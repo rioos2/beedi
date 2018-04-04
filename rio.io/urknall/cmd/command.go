@@ -1,3 +1,5 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
+
 // The Command Interfaces
 //
 // This package contains a set of interfaces, commands must or can implement.

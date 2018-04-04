@@ -49,4 +49,10 @@ const (
 	AssemblyInfraContainerName = "ASSEMBLY"
 	RepositoryToken            = "rioos_sh_git_repository_token"
 	RepositoryUserName         = "rioos_sh_git_repository_username"
+
+	RioOSContainer  = "container"
+	RioOSMachine    = "machine"
+	RioOSBlockchain = "blockchain"
 )
+
+var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}

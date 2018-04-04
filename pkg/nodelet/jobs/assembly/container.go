@@ -63,7 +63,7 @@ func (aj *AssemblyJob) getLatestBuild(configId string) (*buildapi.Build, error) 
 		}
 	}
 	if latestBuild == nil {
-		return nil, fmt.Errorf("Build not yet ready")
+		return nil, fmt.Errorf("Build under processing")
 	}
 	return latestBuild, nil
 }
@@ -83,7 +83,7 @@ func (aj *AssemblyJob) getLatestImageMark(build *buildapi.Build) (*buildapi.Imag
 		}
 	}
 	if latestImage == nil {
-		return nil, fmt.Errorf("Image mark not yet ready")
+		return nil, fmt.Errorf("Build under processing")
 	}
 	return latestImage, nil
 }
