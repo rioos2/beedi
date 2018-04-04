@@ -97,6 +97,8 @@ const (
 	RioosCephMonitorIP   = "rioos_sh_ceph_monitor_ip"
 	RioosCephMonitorPort = "rioos_sh_ceph_monitor_port"
 	RioosCephUser        = "rioos_sh_ceph_user"
+	RioosCephSecretKey   = "ceph_client_admin_keyring"
+	RioosCephAdminSecret = "rioos_sh_ceph_admin_secret_id"
 )
 
 var (

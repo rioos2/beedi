@@ -5045,8 +5045,6 @@ const (
 	// ServiceAccountNamespaceKey is the key of the optional namespace to use as the default for namespaced API calls
 	ServiceAccountNamespaceKey = "namespace"
 
-	CephSecretKey = "ceph_client_admin_keyring"
-
 	// SecretTypeDockercfg contains a dockercfg file that follows the same format rules as ~/.dockercfg
 	//
 	// Required fields:

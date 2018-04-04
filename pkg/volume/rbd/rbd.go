@@ -9,6 +9,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/build/util/file"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -21,7 +22,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"runtime"
-	"gitlab.com/rioos/beedi/pkg/build/util/file"
 	dstrings "strings"
 )
 
@@ -46,7 +46,7 @@ var _ volume.ProvisionableVolumePlugin = &rbdPlugin{}
 
 const (
 	order           = 22
-	rootPath = "/etc/ceph"
+	rootPath        = "/etc/ceph"
 	secretKeyName   = "ceph.client.admin.keyring" // key name used in secret
 	rbdImageFormat1 = "1"
 	rbdImageFormat2 = "2"
@@ -587,12 +587,25 @@ func (b *rbdMounter) GrandAccess(hostIPs []string) error {
 	if err != nil {
 		return err
 	}
-	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(v1.CephSecretCreate(string(content)))
+	storageId := b.volName
+	secret, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(v1.CephSecretCreate(string(content), storageId))
 	if err != nil {
 		return fmt.Errorf("Secret creation failure (%v) ", err)
 	}
 	glog.V(4).Info("Secret successfully created (%s)", secret)
+	storage, err := b.getStorage(storageId)
+	if err != nil {
+		return err
+	}
+	storage.Parameters[sv1.RioosCephAdminSecret] = secret.Id
+	if storage, err := b.plugin.host.GetAranClient().CoreV1().Secrets("").Update(storage); err != nil {
+		return fmt.Errorf("Failed to update storage data (%s) %s", storage, err)
+	}
 	return nil
+}
+
+func (b *rbdMounter) getStorage(id string) (*sv1.Storage, error) {
+	return b.plugin.host.GetAranClient().StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
 func (b *rbdMounter) RemoveAccess(hostIPs []string) error {
