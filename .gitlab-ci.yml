@@ -28,7 +28,7 @@ build:
   image: golang:1.10-stretch
   script:
     - apt-get update
-    - apt-get install libguestfs-dev libvirt-dev librbd-dev
+    - apt-get install libguestfs-dev libvirt-dev librbd-dev -y
     - cd ${APP_PATH}
     - make clean
     - make
