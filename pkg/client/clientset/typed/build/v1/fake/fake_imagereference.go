@@ -32,6 +32,16 @@ func (c *FakeImageReferences) Get(name string, options v1.GetOptions) (result *i
 	return obj.(*image.ImageReference), err
 }
 
+func (c *FakeImageReferences) GetByConfig(name string, opts meta_v1.GetOptions) (result *image.ImageReference, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewGetAction(imagestreamsResource, c.ns, name), &image.ImageReference{})
+
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*image.ImageReference), err
+}
+
 // List takes label and field selectors, and returns the list of ImageReferences that match those selectors.
 func (c *FakeImageReferences) List(opts v1.ListOptions) (result *image.ImageReferenceList, err error) {
 	obj, err := c.Fake.

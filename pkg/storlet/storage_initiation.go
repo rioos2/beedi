@@ -5,6 +5,16 @@ package storlet
 import (
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
+	"net"
+	"os"
+	"os/user"
+	"path/filepath"
+	"reflect"
+	goruntime "runtime"
+	"sync"
+	"time"
+
 	"github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -18,16 +28,9 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"io/ioutil"
-	"net"
-	"os"
-	"path/filepath"
-	"reflect"
-	goruntime "runtime"
-	"sync"
-	"time"
 )
 
 const (
@@ -200,15 +203,25 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 				glog.V(4).Infof("Secret creation failure (%v) ", err)
 				return
 			}
-			homeDir := os.Getenv("HOME")
-			homeDir = filepath.Join(homeDir, ".ssh")
+			user, err := user.Current()
+			hostname, err := os.Hostname()
+			if err != nil {
+				glog.V(4).Infof("Failed find machine current user (%v) ", err)
+				return
+			}
+			sshPath := filepath.Join(user.HomeDir, ".ssh")
 			privateKey := secret.PrivateKey()
 			publicKey := secret.PublicKey()
-			ioutil.WriteFile(homeDir, []byte(privateKey), 600)
-			ioutil.WriteFile(homeDir, []byte(publicKey), 600)
+			ioutil.WriteFile(sshPath, []byte(privateKey), 600)
+			ioutil.WriteFile(sshPath, []byte(publicKey), 600)
+			storage.Parameters[sv1.RioosCephUsername] = user.Username
 			storage.Parameters[v1.RioosCephSecretId] = secret.Id
+			storage.Parameters[sv1.RioosHostname] = hostname
 		}
 
+		if storage.Type == sv1.StorageCephRBD {
+			storage.Parameters[sv1.RioOSCephClusterUUID] = string(uuid.NewUUID())
+		}
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
@@ -362,44 +375,7 @@ func (scs *StorletConnectorServer) tryRegisterWithApiServer(storage *sv1.Storage
 		glog.Errorf("Unable to register storage connector %q with API server: %v", scs.hostIP, err)
 		return "", false
 	}
-	//
-	// existingSC, err := scs.aranClient.StorageV1().Storages().Get(string(scs.hostIP), metav1.GetOptions{})
-	// if err != nil {
-	// 	glog.Errorf("Unable to register storage_connector %q with API server: error getting existing node: %v", scs.hostIP, err)
-	// 	return "", false
-	// }
-	// if existingSC == nil {
-	// 	glog.Errorf("Unable to register storage_connector %q with API server: no storage_connector instance returned", scs.hostIP)
-	// 	return "", false
-	// }
-	// id := existingSC.Id
-	// clonedSpool, err := conversion.NewCloner().DeepCopy(existingSC)
-	// if err != nil {
-	// 	glog.Errorf("Unable to clone %q storage_connector object %#v: %v", scs.hostIP, existingSC, err)
-	// 	return id, false
-	// }
-	//
-	// originalSpool, ok := clonedSpool.(*sv1.Storage)
-	// if !ok || originalSpool == nil {
-	// 	glog.Errorf("Unable to cast %q storage_connector object %#v to v1.Storage", scs.hostIP, clonedSpool)
-	// 	return id, false
-	// }
-	//
-	// if existingSC.HostIP == storage.HostIP {
-	// 	glog.Infof("StorageConnector %s was previously registered", scs.hostIP)
-	// 	return id, true
-	// }
-	//
-	// glog.Errorf(
-	// 	"Previously storage_connector %q had externalID %q; now it is %q; will delete and recreate.",
-	// 	scs.hostIP, storage.HostIP, existingSC.HostIP,
-	// )
-	// if err := scs.aranClient.StorageV1().Storages().Delete(storage.Id, nil); err != nil {
-	// 	glog.Errorf("Unable to register storage_connector %q with API server: error deleting old node: %v", scs.hostIP, err)
-	// } else {
-	// 	glog.Infof("Deleted old storage_connector object %q", scs.hostIP)
-	// }
-	//
+
 	return "", false
 }
 

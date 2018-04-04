@@ -1,0 +1,106 @@
+/*
+Copyright (c) 2018 Rio Advancement Inc.
+*/
+
+package handler
+
+import (
+	"fmt"
+	"io"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/golang/glog"
+	"github.com/tj/go-spin"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
+	"gitlab.com/rioos/beedi/pkg/util/os"
+	"gitlab.com/rioos/beedi/rio.io/libmegdc/templates"
+	_ "gitlab.com/rioos/beedi/rio.io/libmegdc/templates/centos"
+	_ "gitlab.com/rioos/beedi/rio.io/libmegdc/templates/debian"
+	_ "gitlab.com/rioos/beedi/rio.io/libmegdc/templates/ubuntu"
+)
+
+const Logo = `
+	███╗   ███╗███████╗ ██████╗ ██████╗  ██████╗
+	████╗ ████║██╔════╝██╔════╝ ██╔══██╗██╔════╝
+	██╔████╔██║█████╗  ██║  ███╗██║  ██║██║
+	██║╚██╔╝██║██╔══╝  ██║   ██║██║  ██║██║
+	██║ ╚═╝ ██║███████╗╚██████╔╝██████╔╝╚██████╗
+	╚═╝     ╚═╝╚══════╝ ╚═════╝ ╚═════╝  ╚═════╝
+`
+
+type Handler struct {
+	writer    io.Writer
+	templates []*templates.Template
+	platform  string
+}
+
+func NewHandler(w *WrappedParms) (*Handler, error) {
+	h := &Handler{}
+	if os, err := supportedOS(); err != nil {
+		return nil, err
+	} else {
+		h.platform = os
+	}
+	glog.V(4).Info(w)
+	h.SetTemplates(w)
+	return h, nil
+}
+
+func (h *Handler) SetTemplates(w *WrappedParms) {
+	for k, _ := range w.Packages {
+		template := templates.NewTemplate()
+		var v, ok = w.GetHost()
+		if ok {
+			template.Host = v
+		}
+		v, ok = w.GetUserName()
+		if ok {
+			template.UserName = v
+		}
+		v, ok = w.GetPassword()
+		if ok {
+			template.Password = v
+		}
+		template.Name = strings.Title(h.platform) + k
+		template.Options = w.Options
+		template.Maps = w.Maps
+		h.templates = append(h.templates, template)
+	}
+}
+
+func (h *Handler) Run(w io.Writer, inputs map[string]string) error {
+	return templates.RunInTemplates(h.templates, func(t *templates.Template, _ chan *templates.Template) error {
+		err := t.Run(w, inputs)
+		if err != nil {
+			return err
+		}
+		return nil
+	}, nil, false)
+}
+
+func supportedOS() (string, error) {
+	osh := os.HostOS()
+	switch runtime.GOOS {
+	case "linux":
+		if osh != os.Ubuntu && osh != os.Debian && osh != os.CentOS {
+			return "", fmt.Errorf("unsupported operating system: %v, we support ubuntu.", osh)
+		}
+	default:
+		return "", fmt.Errorf("unsupported operating system: %v", runtime.GOOS)
+	}
+	return strings.ToLower(osh.String()), nil
+}
+
+//Show a spinner until our services start.
+func FunSpin(vers string, logo string, task string) {
+	fmt.Printf("%s %s", vers, logo)
+
+	s := spin.New()
+	for i := 0; i < 10; i++ {
+		fmt.Printf("\r%s", fmt.Sprintf("%s %s %s", pp.Colorfy("starting", "green", "", "bold"), task, s.Next()))
+		time.Sleep(3 * time.Millisecond)
+	}
+	fmt.Printf("\n")
+}

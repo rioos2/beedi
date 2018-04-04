@@ -5,8 +5,10 @@ package assembly
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
@@ -30,7 +32,7 @@ func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface,
 	if machine, ok := runtime.(rioruntime.VolumeInterface); ok {
 		return machine, nil
 	}
-	return nil, fmt.Errorf("could not convert to machine runtime volume manager")
+	return nil, fmt.Errorf("Unsupported volume runtime (%s), supported are [%s]. Refer %s", rioruntime.MACHINE, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 }
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {

@@ -11,7 +11,7 @@ import (
 )
 
 type ContainerConverters interface {
-	ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network) *rioruntime.ContainerConfig
+	ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network, image string) *rioruntime.ContainerConfig
 	ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig
 }
 
@@ -25,7 +25,7 @@ func NewContainer() ContainerConverters {
 	return &container{}
 }
 
-func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network) *rioruntime.ContainerConfig {
+func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network, imageName string) *rioruntime.ContainerConfig {
 	instanceId := rioruntime.InstanceID{}
 	if assembly.Metadata != nil {
 		instanceId.ID = assembly.Metadata[v1.RioosInstanceID]
@@ -83,7 +83,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 		},
 		AssemblyFactory: assembly.Spec.AssemblyFactory,
 		ImageSpec: &rioruntime.ImageSpec{
-			Image: assembly.ContainerImageName(),
+			Image: imageName,
 		},
 		InstanceID: instanceId,
 		Volumes:    volumes,

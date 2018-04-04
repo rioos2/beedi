@@ -10,7 +10,6 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/action"
-	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -320,15 +319,7 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 
 	if stgPool.Status.Phase == sv1.StoragePoolPending && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
 		glog.V(4).Infof("Creating storagepool (%s) storage : %v ", stgPool.Name)
-		policy := stgPool.StoragePoolPolicy()
-		switch policy {
-		case sv1.RioOSLocalNewPool:
-			err = ac.createStoragePool(stgPool)
-		case sv1.RioOSRemoteCephOSD:
-			err = ac.createCephOSD(stgPool)
-		default:
-			err = fmt.Errorf("Unsupported storage pool policy %v (Note: You must configure this correctly to setup storage server. Refer %s", policy, apihelpers.RioOSAdminReferenceURL)
-		}
+		err = ac.createStoragePool(stgPool)
 	} else {
 		glog.V(4).Infof("Sync storage pool (%s) for storagepool controller", key)
 	}
@@ -393,10 +384,6 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 	return nil
-}
-
-func (spm *StorletPoolManager) createCephOSD(stgPool *sv1.StoragePool) error {
-	return fmt.Errorf("Not yet implemented")
 }
 
 func (spm *StorletPoolManager) init() {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -276,7 +277,7 @@ func (v *AssemblyJob) getCephCredentials(spool *sv1.StoragePool) (map[string]str
 	}
 
 	storageArgs[sv1.RioosCephPoolName] = spool.Parameters[sv1.RioosCephPoolName]
-	storageArgs[sv1.RioosCephSecretUID] = spool.Parameters[sv1.RioosCephSecretUID]
+	storageArgs[sv1.RioOSCephClusterUUID] = spool.Parameters[sv1.RioOSCephClusterUUID]
 	storageArgs[sv1.RioosCephUser] = "libvirt"
 	storageArgs[sv1.RioosCephMonitorIP] = storage.Parameters[sv1.RioosCephMonitorIP]
 	storageArgs[sv1.RioosCephMonitorPort] = storage.Parameters[sv1.RioosCephMonitorPort]
@@ -338,10 +339,10 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "machine"):
 		err = aj.deployAssemblyMachine(assembly)
 		assembly.Status.Phase = corev1.AssemblyBooting
-	case strings.Contains(pr, "blockchain"):
-		err = fmt.Errorf("Not yet implemented")
+	case strings.Contains(pr, "template"):
+		err = aj.deployBlockchainApplication(assembly)
 	default:
-		err = fmt.Errorf("Unknown provision type (%s)", pr)
+		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 
 	if err != nil {
@@ -377,7 +378,8 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		}
 		return provisioner.DeleteMachine(config)
 	default:
-		return fmt.Errorf("Unknown provision type (%s)", pr)
+		// TODO add refer link
+		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 
 	return nil
@@ -393,7 +395,7 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("Unknown provision type (%s)", pr)
+		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 	return nil
 }
@@ -412,7 +414,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "blockchain"):
 		err = fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("Unknown provision type (%s)", pr)
+		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 
 	if err != nil {
@@ -440,7 +442,7 @@ func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.Acti
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("Unknown provision type (%s)", pr)
+		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 	return nil
 }
