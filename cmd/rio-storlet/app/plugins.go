@@ -13,6 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume/local"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
 	"gitlab.com/rioos/beedi/pkg/volume/rbd"
+	_ "gitlab.com/rioos/beedi/rio.io/install/baremetal"
 	// Cloud providers
 	// _ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"
 )

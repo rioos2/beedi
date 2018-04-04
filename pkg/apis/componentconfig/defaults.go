@@ -33,7 +33,7 @@ const (
 
 	defaultRootStorDir = "storages"
 
-	defaultAPIServer = "http://localhost:9636"
+	defaultAPIServer = "https://localhost:7443"
 
 	AutoDetectCloudProvider = "auto-detect"
 

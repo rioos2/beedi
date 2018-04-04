@@ -19,6 +19,8 @@ type ImageMarkInterface interface {
 	Update(*image.ImageMark) (*image.ImageMark, error)
 	Delete(name string, options *v1.DeleteOptions) error
 	Get(name string, options v1.GetOptions) (*image.ImageMark, error)
+	// List by Build id by default
+	List(name string, opts v1.ListOptions) (result *image.ImageMarkList, err error)
 }
 
 // imageStreamTags implements ImageMarkInterface
@@ -43,6 +45,19 @@ func (c *imageStreamTags) Get(name string, options v1.GetOptions) (result *image
 		Resource("imagemarks").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+// Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
+func (c *imageStreamTags) List(name string, options v1.ListOptions) (result *image.ImageMarkList, err error) {
+	result = &image.ImageMarkList{}
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("imagemarks").
+		Name("builds").
+		SubResource(name).
 		Do().
 		Into(result)
 	return

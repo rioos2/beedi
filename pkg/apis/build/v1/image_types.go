@@ -398,6 +398,8 @@ type ImageMark struct {
 	metav1.TypeMeta   `json:"type_meta"`
 	metav1.ObjectMeta `json:"object_meta"`
 
+	Id string `json:"id"`
+
 	// Tag is the spec tag associated with this image stream tag, and it may be null
 	// if only pushes have occurred to this image stream.
 	Tag *TagReference `json:"tag"`

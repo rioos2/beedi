@@ -12,10 +12,10 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"
+	version "gitlab.com/rioos/beedi/cmd"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
 	"gitlab.com/rioos/beedi/pkg/beautify"
-	vers "gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
@@ -23,10 +23,9 @@ import (
 )
 
 var (
-	version string = "2.0"
-	date    string
-	commit  string
-	pkg     string = "gulpd"
+	date   string
+	commit string
+	pkg    string = "gulpd"
 )
 
 func init() {
@@ -40,7 +39,7 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	vers.Set(version, pkg, commit)
+	version.Set(pkg, commit, date)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
 	if err := app.Run(s); err != nil {

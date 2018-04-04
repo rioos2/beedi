@@ -65,7 +65,14 @@ func GetInputReference(strategy buildapi.BuildStrategy) *corev1.ObjectReference 
 
 // IsBuildComplete returns whether the provided build is complete or not
 func IsBuildComplete(build *buildapi.Build) bool {
-	return IsTerminalPhase(build.Status.Phase)
+	ok := IsTerminalPhase(build.Status.Phase)
+	for _, cond := range build.Status.Conditions {
+		if ok && cond.Type == buildapi.BuildImageReady &&
+			cond.Status == buildapi.ConditionTrue {
+			return true
+		}
+	}
+	return false
 }
 
 // IsTerminalPhase returns true if the provided phase is terminal

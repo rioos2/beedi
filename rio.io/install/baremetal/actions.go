@@ -1,0 +1,364 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
+
+package baremetal
+
+import (
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/action"
+	"gitlab.com/rioos/beedi/rio.io/install/packages/ceph"
+	"gitlab.com/rioos/beedi/rio.io/install/packages/common"
+	"gitlab.com/rioos/beedi/rio.io/install/packages/lvm"
+)
+
+type runActionsArgs struct {
+	ceph    *ceph.Cephinstall
+	common  *common.CustomSetup
+	lvm     *lvm.Lvminstall
+	region  string
+	outputs map[string]string
+}
+
+var InstallCephclientAction = action.Action{
+	Name: "install-ceph-client",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.CephClientInstall = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.CephClientInstall = true
+		glog.V(4).Infof("Host [%s] setup with Ceph client ", args.ceph.Host)
+		return &args, nil
+
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var InstallLvmAction = action.Action{
+	Name: "install-lvm-node",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		args.lvm.LvmInstall = true
+		err := args.lvm.LvmDeploy()
+		if err != nil {
+			return nil, err
+		}
+		args.lvm.LvmInstall = false
+		glog.V(4).Infof("Host [%s] setup with LVM ", args.lvm.Host)
+		return &args, nil
+
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var CommonSetupAction = action.Action{
+	Name: "custom-host-setup",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.common.Host)
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		glog.V(4).Infof("Verified [%s] host ", args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var DeletePartitionsLvmAction = action.Action{
+	Name: "remove-disk-partions-lvm",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		args.lvm.DeletePartitions = true
+		err := args.lvm.LvmDeploy()
+		if err != nil {
+			return nil, err
+		}
+		args.lvm.DeletePartitions = false
+		glog.V(4).Infof("Host [%s] disk's partitions remove for LVM ", args.lvm.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var FormatPartitionLvmAction = action.Action{
+	Name: "format-partition",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		args.lvm.FormatPartitions = true
+		err := args.lvm.LvmDeploy()
+		if err != nil {
+			return nil, err
+		}
+		args.lvm.FormatPartitions = false
+		glog.V(4).Infof("formated the partitions for LVM on host [%s] ", args.lvm.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var RemoveLvmAction = action.Action{
+	Name: "remove-disk-for-lvm",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		args.lvm.LvmRemove = true
+		err := args.lvm.LvmDeploy()
+		if err != nil {
+			return nil, err
+		}
+		args.lvm.LvmRemove = false
+		glog.V(4).Infof("removed existing LVM on host [%s] ", args.lvm.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var ParseExistLvmAction = action.Action{
+	Name: "parse-exist-lvm-infos",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		args.lvm.ParseExistLvm = true
+		err := args.lvm.LvmInfo()
+		if err != nil {
+			return nil, err
+		}
+		args.lvm.ParseExistLvm = false
+		glog.V(4).Infof("removed existing LVM on host [%s] ", args.lvm.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var ZapDisksAction = action.Action{
+	Name: "zap-host-disks",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.ZapDisks = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.ZapDisks = false
+		glog.V(4).Infof("disks zaped for ceph on host [%s] ", args.ceph.ClientIP)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var RemoveCephAction = action.Action{
+	Name: "remove-ceph",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.RemoveCeph = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.RemoveCeph = false
+		glog.V(4).Infof("ceph removed on host [%s] ", args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var AddOsdsAction = action.Action{
+	Name: "add-osds-to-cluster",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.AddOsds = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.AddOsds = false
+		args.ceph.OsdsCount = args.ceph.OsdsCount + len(args.ceph.Osds)
+		glog.V(4).Infof("Host [%s]osds added to cluster [%s] ", args.ceph.ClientIP, args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var AddDiskPartOsds = action.Action{
+	Name: "add-diskpart-osds-to-cluster",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.AddPartitionOsds = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.AddPartitionOsds = false
+		args.ceph.OsdsCount = args.ceph.OsdsCount + len(args.ceph.DiskParts)
+		glog.V(4).Infof("Host [%s]osds added to cluster [%s] ", args.ceph.ClientIP, args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var CephClusterInstall = action.Action{
+	Name: "ceph-cluster-setup",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.CephClusterInstall = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.CephClusterInstall = false
+		glog.V(4).Infof("new ceph cluster created on host [%s] ", args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var AddOsdsPreAddedHost = action.Action{
+	Name: "add-osds-of-existing-hosts",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.AddOsds = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.AddOsds = false
+		glog.V(4).Infof("new ceph cluster created on host [%s] ", args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var SshPasswdAccessToClient = action.Action{
+	Name: "enable-passwordless-access-to-cluster",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.EnableCephAccess = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.EnableCephAccess = false
+		glog.V(4).Infof("enable passwordless access to cluster [%s] ", args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var RioOSDatastoreConnWithCeph = action.Action{
+	Name: "rioos-ds-conn-using-ceph-auth-key",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.CephDatastore = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.CephDatastore = false
+		glog.V(4).Infof("enable passwordless access to cluster [%s] ", args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var AddReposAction = action.Action{
+	Name: "add-repositories-to-host",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.common.Host)
+		args.common.AddRepos = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.AddRepos = false
+		glog.V(4).Infof("repos added on host [%s] ", args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var PublishCephKeyring = action.Action{
+	Name: "publish-ceph-keyring-to-one-node",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host %s pushlish keyring", args.ceph.Host)
+		args.ceph.CephAdminKeyring = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.CephAdminKeyring = false
+		glog.V(4).Infof("Publish  [%s] keyring to [%s] ", args.ceph.Host, args.ceph.ClientHostName)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var ZapDiskPartsAction = action.Action{
+	Name: "zap-disk-partition-spaces",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		args.ceph.ZapDiskPartitions = true
+		err := args.ceph.CephInstall()
+		if err != nil {
+			return nil, err
+		}
+		args.ceph.ZapDiskPartitions = false
+		glog.V(4).Infof("Host [%s]osds added to cluster [%s] ", args.ceph.ClientIP, args.ceph.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}

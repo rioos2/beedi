@@ -66,7 +66,7 @@ func (v *cephVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk,
 			Username: volumeMap[v1.RioosCephUser],
 			Secret: &libvirtxml.DomainDiskSecret{
 				Type: "ceph",
-				UUID: volumeMap[v1.RioosCephSecretUID],
+				UUID: volumeMap[v1.RioOSCephClusterUUID],
 			},
 		},
 		Source: &libvirtxml.DomainDiskSource{

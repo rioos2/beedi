@@ -13,14 +13,14 @@ type FakeImageMarks struct {
 	ns   string
 }
 
-var imagestreamtagsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "imagemarks"}
+var imagemarksResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "imagemarks"}
 
-var imagestreamtagsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ImageMark"}
+var imagemarksKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ImageMark"}
 
 // Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
 func (c *FakeImageMarks) Get(name string, options v1.GetOptions) (result *image.ImageMark, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(imagestreamtagsResource, c.ns, name), &image.ImageMark{})
+		Invokes(testing.NewGetAction(imagemarksResource, c.ns, name), &image.ImageMark{})
 
 	if obj == nil {
 		return nil, err
@@ -28,10 +28,32 @@ func (c *FakeImageMarks) Get(name string, options v1.GetOptions) (result *image.
 	return obj.(*image.ImageMark), err
 }
 
+// Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
+func (c *FakeImageMarks) List(name string, options v1.GetOptions) (result *image.ImageMark, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewListAction(imagemarksResource, imagemarksKind, c.ns, opts), &image.ImageMarkList{})
+
+	if obj == nil {
+		return nil, err
+	}
+
+	label, _, _ := testing.ExtractFromListOptions(opts)
+	if label == nil {
+		label = labels.Everything()
+	}
+	list := &image.ImageMarkList{}
+	for _, item := range obj.(*image.ImageMarkList).Items {
+		if label.Matches(labels.Set(item.Labels)) {
+			list.Items = append(list.Items, item)
+		}
+	}
+	return list, err
+}
+
 // Create takes the representation of a imageStreamTag and creates it.  Returns the server's representation of the imageStreamTag, and an error, if there is any.
 func (c *FakeImageMarks) Create(imageStreamTag *image.ImageMark) (result *image.ImageMark, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(imagestreamtagsResource, c.ns, imageStreamTag), &image.ImageMark{})
+		Invokes(testing.NewCreateAction(imagemarksResource, c.ns, imageStreamTag), &image.ImageMark{})
 
 	if obj == nil {
 		return nil, err
@@ -42,7 +64,7 @@ func (c *FakeImageMarks) Create(imageStreamTag *image.ImageMark) (result *image.
 // Update takes the representation of a imageStreamTag and updates it. Returns the server's representation of the imageStreamTag, and an error, if there is any.
 func (c *FakeImageMarks) Update(imageStreamTag *image.ImageMark) (result *image.ImageMark, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(imagestreamtagsResource, c.ns, imageStreamTag), &image.ImageMark{})
+		Invokes(testing.NewUpdateAction(imagemarksResource, c.ns, imageStreamTag), &image.ImageMark{})
 
 	if obj == nil {
 		return nil, err
@@ -53,7 +75,7 @@ func (c *FakeImageMarks) Update(imageStreamTag *image.ImageMark) (result *image.
 // Delete takes name of the imageStreamTag and deletes it. Returns an error if one occurs.
 func (c *FakeImageMarks) Delete(name string, options *v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(imagestreamtagsResource, c.ns, name), &image.ImageMark{})
+		Invokes(testing.NewDeleteAction(imagemarksResource, c.ns, name), &image.ImageMark{})
 
 	return err
 }

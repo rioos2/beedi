@@ -10,6 +10,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 	"reflect"
+	"time"
 )
 
 const (
@@ -85,6 +86,20 @@ func (b *Build) GetBuildStrategyType() BuildStrategyType {
 	return BuildStrategyType("Unknown")
 }
 
+func (b *Build) RemoveOldCondition(btype BuildConditionType) {
+	copyCond := make([]BuildCondition, 0)
+	if b.Status.Conditions == nil {
+		b.Status.Conditions = copyCond
+		return
+	}
+	for _, cond := range b.Status.Conditions {
+		if btype != cond.Type {
+			copyCond = append(copyCond, cond)
+		}
+	}
+	b.Status.Conditions = copyCond
+}
+
 func (b BuildStrategy) IsSourceBuild() bool {
 	if b.SourceStrategy == nil {
 		return true
@@ -111,6 +126,17 @@ func (ds *SourceBuildStrategy) IsEmpty() bool {
 		return true
 	}
 	return *ds.From == emptyFrom
+}
+
+func (build *Build) GetBuildReadyTime() time.Time {
+	var res time.Time
+	for _, cond := range build.Status.Conditions {
+		if cond.Type == BuildImageReady && cond.Status == ConditionTrue {
+			res, _ = time.Parse(time.RFC3339, cond.LastTransitionTime)
+			return res
+		}
+	}
+	return res
 }
 
 func SourceType(source BuildSource) string {

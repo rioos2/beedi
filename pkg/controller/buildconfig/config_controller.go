@@ -2,6 +2,7 @@ package buildconfig
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	docker "github.com/fsouza/go-dockerclient"
@@ -225,15 +226,21 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 		return instantiateErr
 	}
 
-	// TODO: Check there is no ImageReference for this build
 	// If yes create new refereces other wise update old referece with new tags.
-	// bc.UpdateImageReference(imageRef , mapMarks)
-	// TODO: MVIJ get all ImageMarks for this build new API
-	err := c.CreateImageReference(bc)
-	if err != nil {
+	imgRef, err := c.apiclient.BuildV1().ImageReferences("").GetByConfig(bc.Id, metav1.GetOptions{})
+	if err != nil && !(strings.Contains(err.Error(), "not found")) {
+		return err
+	}
+	if imgRef == nil {
+		glog.V(4).Infof("ImageReference already created for this build config %s", bc.Name)
+		return nil
+	}
+
+	if err := c.CreateImageReference(bc); err != nil {
 		glog.V(4).Infof("Failed to create ImageReference for build %s %v", bc.Name, err)
 		return err
 	}
+
 	return nil
 }
 

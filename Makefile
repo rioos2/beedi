@@ -24,6 +24,10 @@ RM_DIR := rm -r
 
 OUT_DIR := _outputs
 
+HOOK_DIR = ./.hooks
+PRE_COMMIT := pre-commit
+GIT_PRE_COMMIT := ./.git/hooks
+
 GO           := GO15VENDOREXPERIMENT=1 go
 # Remove FIRST_GOPATH
 # FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
@@ -59,7 +63,7 @@ endef
 
 .PHONY: all check-path hg git bzr pre-commit test #  get-code get
 
-all: check-path _out_dir _go_clean build
+all: check-path _out_dir _go_clean build pre-commit
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
@@ -104,7 +108,8 @@ bzr:
 
 pre-commit:
 ifeq (,$(wildcard ./.git/hooks/pre-commit))
-		 $(error $(PRE_COMMIT_MISSING_ERROR)))
+	cp -f $(HOOK_DIR)/$(PRE_COMMIT) $(GIT_PRE_COMMIT)
+	chmod +x $(GIT_PRE_COMMIT)/$(PRE_COMMIT)
 endif
 
 get-code:
@@ -119,7 +124,7 @@ _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) -covermode=count -coverpkg=all ./...
 
-_go_clean:
+_go_clean: pre-commit
 	go clean $(GO_EXTRAFLAGS) ./...
 
 _out_dir:
