@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitlab.com/rioos/beedi/pkg/build/util/file"
+	file "gitlab.com/rioos/beedi/pkg/util/io"
 )
 
 func createGitConfig(includePath string, context SCMAuthContext) error {

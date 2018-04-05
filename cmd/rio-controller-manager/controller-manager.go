@@ -12,13 +12,13 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"
-	version "gitlab.com/rioos/beedi/cmd"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/beautify"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
 	_ "gitlab.com/rioos/beedi/pkg/util/workqueue/prometheus" // for workqueue metric registration
-	_ "gitlab.com/rioos/beedi/pkg/version/prometheus"        // for version metric registration
+	vers "gitlab.com/rioos/beedi/pkg/version"
+	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
@@ -27,9 +27,10 @@ import (
 )
 
 var (
-	date   string
-	commit string
-	pkg    string = "controller"
+	date    string
+	commit  string
+	version string
+	pkg     string = "controller"
 )
 
 func init() {
@@ -42,7 +43,7 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	version.Set(pkg, commit, date)
+	vers.Set(version, pkg, commit, date)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
 	if len(s.APIServer) == 0 {

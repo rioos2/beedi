@@ -5,9 +5,8 @@ import (
 	"path/filepath"
 
 	"github.com/golang/glog"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 )
-
-const SSHPrivateKeyMethodName = "ssh-privatekey"
 
 // SSHPrivateKey implements SCMAuth interface for using SSH private keys.
 type SSHPrivateKey struct{}
@@ -24,7 +23,7 @@ func (_ SSHPrivateKey) Setup(baseDir string, context SCMAuthContext) error {
 		return err
 	}
 	content := "#!/bin/sh\nssh -i " +
-		filepath.Join(baseDir, SSHPrivateKeyMethodName) +
+		filepath.Join(baseDir, buildapi.SSHPrivateKeyMethodName) +
 		" -o StrictHostKeyChecking=false \"$@\"\n"
 
 	glog.V(5).Infof("Adding Private SSH Auth:\n%s\n", content)
@@ -33,7 +32,7 @@ func (_ SSHPrivateKey) Setup(baseDir string, context SCMAuthContext) error {
 		return err
 	}
 	// set environment variable to tell git to use the SSH wrapper
-	if err := context.Set("GIT_SSH", script.Name()); err != nil {
+	if err := context.Set(buildapi.GIT_SSH, script.Name()); err != nil {
 		return err
 	}
 	return nil
@@ -41,10 +40,10 @@ func (_ SSHPrivateKey) Setup(baseDir string, context SCMAuthContext) error {
 
 // Name returns the name of this auth method.
 func (_ SSHPrivateKey) Name() string {
-	return SSHPrivateKeyMethodName
+	return buildapi.SSHPrivateKeyMethodName
 }
 
 // Handles returns true if the file is an SSH private key
 func (_ SSHPrivateKey) Handles(name string) bool {
-	return name == SSHPrivateKeyMethodName
+	return name == buildapi.SSHPrivateKeyMethodName
 }

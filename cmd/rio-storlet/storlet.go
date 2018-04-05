@@ -5,10 +5,10 @@ package main
 import (
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"
-	version "gitlab.com/rioos/beedi/cmd"
 	"gitlab.com/rioos/beedi/cmd/rio-storlet/app"
 	"gitlab.com/rioos/beedi/cmd/rio-storlet/app/options"
 	"gitlab.com/rioos/beedi/pkg/beautify"
+	vers "gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/logs"
@@ -16,8 +16,9 @@ import (
 )
 
 var (
-	date   string
-	commit string
+	date    string
+	commit  string
+	version string
 )
 
 func main() {
@@ -31,7 +32,7 @@ func main() {
 	if len(s.APIServer) == 0 {
 		s.APIServer = clientcmd.GetDefaultAPIServer()
 	}
-	version.Set(pkg, commit, date)
+	vers.Set(version, pkg, commit, date)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
 	if err := app.Run(s); err != nil {
