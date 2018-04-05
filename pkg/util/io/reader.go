@@ -1,4 +1,6 @@
-package file
+/* Copyright (c) 2018 Rio Advancement Inc. */
+
+package io
 
 import (
 	"bufio"
@@ -6,7 +8,6 @@ import (
 	"os"
 )
 
-// ReadLines reads the content of the given file into a string slice
 func ReadLines(fileName string) ([]string, error) {
 	file, err := os.Open(fileName)
 	if err != nil {

@@ -25,6 +25,10 @@ type Writer interface {
 type StdWriter struct {
 }
 
+func NewWriter() Writer {
+	return new(StdWriter)
+}
+
 // WriteFile directly calls ioutil.WriteFile.
 func (writer *StdWriter) WriteFile(filename string, data []byte, perm os.FileMode) error {
 	return ioutil.WriteFile(filename, data, perm)
@@ -67,21 +71,6 @@ func (writer *NsenterWriter) WriteFile(filename string, data []byte, perm os.Fil
 	}
 
 	return nil
-}
-
-func ReadLines(path string) ([]string, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-
-	var lines []string
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
-	}
-	return lines, scanner.Err()
 }
 
 // writeLines writes the lines to the given file.

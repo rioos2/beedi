@@ -34,18 +34,17 @@ const (
 	BuilderServiceAccountName = "builder"
 )
 
-var (
-	// InputContentPath is the path at which the build inputs will be available
-	// to all the build containers.
-	InputContentPath = filepath.Join(BuildWorkDirMount, "inputs")
-)
-
-// GetBuildName returns name of the build pod.
-func GetBuildName(pod metav1.Object) string {
-	if pod == nil {
+// GetBuildName returns name of the build assembly.
+func GetBuildName(assembly metav1.Object) string {
+	if assembly == nil {
 		return ""
 	}
-	return pod.GetAnnotations()[buildapi.BuildAnnotation]
+	return assembly.GetAnnotations()[buildapi.BuildAnnotation]
+}
+
+// GetBuildName returns name of the build assembly.
+func GetBuildSourcePath(name string) string {
+	return filepath.Join(buildapi.BuildTemproryDir, name)
 }
 
 // GetInputReference returns the From ObjectReference associated with the

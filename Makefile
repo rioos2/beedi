@@ -150,27 +150,27 @@ _rio_prometheus: promu
 
 _rio_beedi:
 	rm -f _outputs/rioos-executor
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-executor ./cmd/rio-executor
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date -u +%Y-%m-%d_%H:%M:%S%Z) -X main.version=$(shell cat VERSION) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-executor ./cmd/rio-executor
 
 _rio_magudi:
 	rm -f _outputs/rioos-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-controller-manager ./cmd/rio-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date -u +%Y-%m-%d_%H:%M:%S%Z) -X main.version=$(shell cat VERSION) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-controller-manager ./cmd/rio-controller-manager
 
 _rio_scheduler:
 	rm -f _outputs/rioos-scheduler
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-scheduler ./cmd/rio-scheduler
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date -u +%Y-%m-%d_%H:%M:%S%Z) -X main.version=$(shell cat VERSION) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-scheduler ./cmd/rio-scheduler
 
 _rio_nodelet:
 	rm -f _outputs/rioos-nodelet
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-nodelet ./cmd/rio-nodelet
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date -u +%Y-%m-%d_%H:%M:%S%Z) -X main.version=$(shell cat VERSION) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-nodelet ./cmd/rio-nodelet
 
 _rio_gulpd:
 	rm -f _outputs/rioos-gulpd
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-gulpd ./cmd/rio-gulpd
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date -u +%Y-%m-%d_%H:%M:%S%Z) -X main.version=$(shell cat VERSION) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-gulpd ./cmd/rio-gulpd
 
 _rio_storlet:
 	rm -f _outputs/rioos-storlet
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-storlet ./cmd/rio-storlet
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date -u +%Y-%m-%d_%H:%M:%S%Z) -X main.version=$(shell cat VERSION) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-storlet ./cmd/rio-storlet
 
 _rio_beedi_start:
 	./exec/start.sh executor
@@ -205,10 +205,3 @@ testn: _go_test _out_dir _rio_nodelet _rio_nodelet_start
 testp: _out_dir _rio_prometheus
 
 testsl: _go_test _out_dir _rio_storlet
-
-
-_install_deadcode: git
-	go get $(GO_EXTRAFLAGS) github.com/remyoudompheng/go-misc/deadcode
-
-deadcode: _install_deadcode
-	@go list ./... | sed -e 's;github.com/megamsys/vertice/;;' | xargs deadcode
