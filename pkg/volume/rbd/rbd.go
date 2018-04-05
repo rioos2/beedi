@@ -751,7 +751,7 @@ func (b *rbdMounter) GrandAccess(hostIPs []string) error {
 	secret.Data = map[string]string{sv1.RioosCephSecretKey: string(content)}
 	secret, err = b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(secret)
 	if err != nil {
-		return fmt.Errorf("Secret creation failure (%v) ", err)
+		return fmt.Errorf("Failed to create secret. This will result in ceph clients can't communicate with ceph cluster. err %v", err)
 	}
 	glog.V(4).Info("Secret successfully created (%s)", secret)
 

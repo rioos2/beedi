@@ -164,12 +164,12 @@ func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
 		// it accepts
 		sourceURL, err := s2igit.Parse(gitSource.URI)
 		if err != nil {
-			return "", nil, fmt.Errorf("cannot parse build URL: %s", gitSource.URI)
+			return "", nil, fmt.Errorf("Cannot parse git URL: %s", gitSource.URI)
 		}
 		scmAuths := scmauth.GitAuths(sourceURL)
 		secretsEnv, overrideURL, err := scmAuths.Setup(secretDir)
 		if err != nil {
-			return c.sourceSecretDir, nil, fmt.Errorf("cannot setup source secret: %v", err)
+			return c.sourceSecretDir, nil, fmt.Errorf("Cannot read from the git secret file (%s): %v", secretDir, err)
 		}
 		if overrideURL != nil {
 			gitSource.URI = overrideURL.String()
@@ -267,7 +267,7 @@ func (c *Builder) Build(newbuild *buildapiv1.Build) error {
 	case buildapiv1.CustomBuildStrategyType:
 		br = dockerBuilder{}
 	default:
-		return fmt.Errorf("unknown build strategy (%s) for the build %s ", builderType, c.config.build.Name)
+		return fmt.Errorf("Unknown build strategy (%s) for the build %s , supported strategy [%s]. Refer %s", builderType, c.config.build.Name, buildapiv1.SupportedBuildStrategies, apihelpers.RioOSAdminReferenceURL)
 	}
 
 	if err := c.config.setupGitSecret(); err != nil {
@@ -303,7 +303,7 @@ func (c *builderConfig) setupGitSecret() error {
 			err = writer.WriteFile(filepath.Join(sourceDir, buildapiv1.UsernameSecret), []byte(secret.Data[buildapiv1.RioOSGitClonePassword]), 0644)
 			err = writer.WriteFile(filepath.Join(sourceDir, buildapiv1.PasswordSecret), []byte(secret.Data[buildapiv1.RioOSGitCloneUsername]), 0644)
 			if err != nil {
-				return fmt.Errorf("Cannot setup secret files %s :err %v", gitSource.URI, err)
+				return fmt.Errorf("Failed to write temporary secret file (%s): err %v", gitSource.URI, err)
 			}
 		default:
 			err = fmt.Errorf("Unknown git credential (%s), supported are [%s]. Refer %s",

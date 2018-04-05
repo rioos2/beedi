@@ -74,7 +74,7 @@ func (d *DockerBuilder) Build() error {
 	// this is where the git-fetch container put the code during the clone operation
 	buildDir := filepath.Join(d.inputDir, s2iapi.Source)
 	defer func() {
-		glog.V(4).Infof("removing source directory  %s ...", d.inputDir)
+		glog.V(4).Infof("Removing source directory  (%s) ...", d.inputDir)
 		os.RemoveAll(d.inputDir)
 	}()
 

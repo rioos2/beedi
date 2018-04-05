@@ -165,13 +165,13 @@ func (s *S2IBuilder) Build() error {
 	var gitSource *s2igit.URL
 
 	if s.build.Spec.Source.Git == nil {
-		return fmt.Errorf("Source build can not process with source public git url")
+		return fmt.Errorf("Must have git URL to process build from source")
 	}
 
 	if s.build.Spec.Source.SourceSecret == "" {
 		gitSource, err = s2igit.Parse(s.build.Spec.Source.Git.URI)
 		if err != nil {
-			glog.V(4).Infof("Source build source wrong url %v ...: %v", gitSource, err)
+			glog.V(4).Infof("Cannot parse git URL (%s). err: %v", gitSource, err)
 			return err
 		}
 	} else {

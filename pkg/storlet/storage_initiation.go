@@ -200,13 +200,13 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		if storage.Type == sv1.CEPHOSD {
 			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecret(v1.SecurtySSHAuth, storage.NewObject(sv1.RioosCephSecretKey)))
 			if err != nil {
-				glog.V(4).Infof("Secret creation failure (%v) ", err)
+				glog.V(4).Infof("Unable to create secret used for performing passwordless access between Ceph cluster and OSD. err: %v", err)
 				return
 			}
 			user, err := user.Current()
 			hostname, err := os.Hostname()
 			if err != nil {
-				glog.V(4).Infof("Failed find machine current user (%v) ", err)
+				glog.V(4).Infof("Failed to find the hostname of the machine for user. err: %v", err)
 				return
 			}
 			sshPath := filepath.Join(user.HomeDir, ".ssh")

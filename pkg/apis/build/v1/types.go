@@ -88,10 +88,10 @@ const (
 	BuildTemproryDir = "/var/lib/rioos/temp"
 
 	RioOSGitSourceSecret    = "rioos_sh_git_source_secret"
-	RioOSGitClonePrivateKey = "rioos_sh_git_clone_privatekey"
-	RioOSGitClonePassword   = "rioos_sh_git_clone_password"
-	RioOSGitCloneUsername   = "rioos_sh_git_clone_username"
-	RioOSGitCloneToken      = "rioos_sh_git_clone_token"
+	RioOSGitClonePrivateKey = "rioos_sh_git_privatekey"
+	RioOSGitClonePassword   = "rioos_sh_git_password"
+	RioOSGitCloneUsername   = "rioos_sh_git_username"
+	RioOSGitCloneToken      = "rioos_sh_git_token"
 	GIT_SSH                 = "git_ssh"
 	GIT_PASSWORD            = "git_password"
 	GIT_TOKEN               = "git_token"
@@ -654,6 +654,8 @@ const (
 	// performing a custom build, if needed.
 	CustomBuildStrategyBaseImageKey = "OPENSHIFT_CUSTOM_BUILD_BASE_IMAGE"
 )
+
+var SupportedBuildStrategies = []BuildStrategyType{SourceBuildStrategyType, DockerBuildStrategyType, CustomBuildStrategyType}
 
 // CustomBuildStrategy defines input parameters specific to Custom build.
 type CustomBuildStrategy struct {
