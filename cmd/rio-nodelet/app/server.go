@@ -10,6 +10,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -202,7 +203,7 @@ func (ns *nodeServer) newJobWorkers() error {
 	buildWorker, err := jobbuild.NewBuildJob(
 		ns.nodeDeps.AranClient,
 		ns.server.DockerEndpoint,
-		ns.server.RootDirectory)
+		buildapi.BuildTemproryDir)
 	if err != nil {
 		return err
 	}

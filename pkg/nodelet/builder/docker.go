@@ -16,8 +16,6 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
-	scm "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm"
-	s2igit "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm/git"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
 	s2ifs "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
 
@@ -52,7 +50,7 @@ func NewDockerBuilder(dockerClient DockerClient, buildsClient buildclientv1.Buil
 		tar:          tar.New(s2ifs.NewFileSystem()),
 		client:       buildsClient,
 		cgLimits:     cgLimits,
-		inputDir:     buildutil.InputContentPath,
+		inputDir:     buildutil.GetBuildSourcePath(build.Name),
 	}
 }
 
@@ -74,7 +72,11 @@ func (d *DockerBuilder) Build() error {
 	pushTag := d.build.Status.OutputDockerImageReference
 
 	// this is where the git-fetch container put the code during the clone operation
-	buildDir := d.inputDir
+	buildDir := filepath.Join(d.inputDir, s2iapi.Source)
+	defer func() {
+		glog.V(4).Infof("Removing source directory  (%s) ...", d.inputDir)
+		os.RemoveAll(d.inputDir)
+	}()
 
 	// if there is no output target, set one up so the docker build logic
 	// (which requires a tag) will still work, but we won't push it at the end.
@@ -83,39 +85,6 @@ func (d *DockerBuilder) Build() error {
 	} else {
 		pushTag = d.build.Spec.Output.To.Name
 		push = true
-	}
-
-	if d.build.Spec.Source.Git != nil {
-		gitURL, err := s2igit.Parse(d.build.Spec.Source.Git.URI)
-		if err != nil {
-			glog.V(4).Infof("Docker build source wrong url %s ...: %v", d.build.Spec.Source.Git.URI, err)
-		}
-		workingDir := filepath.Join(buildapiv1.BuildTemproryDir, d.build.Name)
-		config := &s2iapi.Config{
-			WorkingDir: workingDir,
-			Source:     gitURL,
-		}
-
-		buildDir = filepath.Join(workingDir, s2iapi.Source)
-		defer func() {
-			glog.V(4).Infof("removing source directory  %s ...", buildDir)
-			os.RemoveAll(workingDir)
-		}()
-
-		gitdownloader, err := scm.DownloaderForSource(s2ifs.NewFileSystem(), &s2igit.URL{Type: s2igit.URLTypeURL}, true)
-		if err != nil {
-			glog.V(4).Infof("Docker build source wrong url %s ...: %v", d.build.Spec.Source.Git.URI, err)
-			return err
-		}
-
-		sourceInfo, err := gitdownloader.Download(config)
-		if err != nil {
-			glog.V(4).Infof("Git download failed url %s ...: %v", d.build.Spec.Source.Git.URI, err)
-			return err
-		}
-
-		glog.V(4).Infof("Git download successful url %s to %s", sourceInfo.Location, buildDir)
-
 	}
 
 	buildTag := randomBuildTag(d.build.Namespace, d.build.Name)

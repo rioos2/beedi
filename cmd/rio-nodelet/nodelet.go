@@ -12,13 +12,13 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"
-	version "gitlab.com/rioos/beedi/cmd"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/beautify"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
 	_ "gitlab.com/rioos/beedi/pkg/nodemetrics"
 	"gitlab.com/rioos/beedi/pkg/util/logs"
+	vers "gitlab.com/rioos/beedi/pkg/version"
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
@@ -26,9 +26,10 @@ import (
 )
 
 var (
-	date   string
-	commit string
-	pkg    string = "nodelet"
+	date    string
+	commit  string
+	pkg     string = "nodelet"
+	version string
 )
 
 func main() {
@@ -38,7 +39,7 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	version.Set(pkg, commit, date)
+	vers.Set(version, pkg, commit, date)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
 	if len(s.APIServer) == 0 {

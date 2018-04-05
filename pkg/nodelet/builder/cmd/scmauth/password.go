@@ -9,18 +9,15 @@ import (
 
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/build/util/file"
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	file "gitlab.com/rioos/beedi/pkg/util/io"
 
 	s2igit "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm/git"
 )
 
 const (
-	DefaultUsername      = "builder"
-	UsernamePasswordName = "password"
-	UsernameSecret       = "username"
-	PasswordSecret       = "password"
-	TokenSecret          = "token"
-	UserPassGitConfig    = `# credential git config
+	DefaultUsername   = "builder"
+	UserPassGitConfig = `# credential git config
 [credential]
    helper = store --file=%s
 `
@@ -42,15 +39,15 @@ func (u UsernamePassword) Setup(baseDir string, context SCMAuthContext) error {
 	}
 
 	// Read data from secret files
-	usernameSecret, err := readSecret(baseDir, UsernameSecret)
+	usernameSecret, err := readSecret(baseDir, buildapi.UsernameSecret)
 	if err != nil {
 		return err
 	}
-	passwordSecret, err := readSecret(baseDir, PasswordSecret)
+	passwordSecret, err := readSecret(baseDir, buildapi.PasswordSecret)
 	if err != nil {
 		return err
 	}
-	tokenSecret, err := readSecret(baseDir, TokenSecret)
+	tokenSecret, err := readSecret(baseDir, buildapi.TokenSecret)
 	if err != nil {
 		return err
 	}
@@ -139,13 +136,13 @@ func doSetup(sourceURL url.URL, usernameSecret, passwordSecret, tokenSecret stri
 
 // Name returns the name of this auth method.
 func (_ UsernamePassword) Name() string {
-	return UsernamePasswordName
+	return buildapi.PasswordSecret
 }
 
 // Handles returns true if a username, password or token secret is present
 func (_ UsernamePassword) Handles(name string) bool {
 	switch name {
-	case UsernameSecret, PasswordSecret, TokenSecret:
+	case buildapi.UsernameSecret, buildapi.PasswordSecret, buildapi.TokenSecret:
 		return true
 	}
 	return false
