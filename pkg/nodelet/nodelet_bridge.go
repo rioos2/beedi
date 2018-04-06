@@ -61,7 +61,7 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 		cond.LastTransitionTime = currentTime
 		cond.LastHeartbeatTime = currentTime
 	}
-	node.RemoveOldCondition(v1.NodeNetworkReady)
+	node.RemoveCondition(v1.NodeNetworkReady)
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 }
 

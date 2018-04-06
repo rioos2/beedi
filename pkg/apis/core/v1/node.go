@@ -78,7 +78,7 @@ func (node *Node) removeOldBride(brname string) {
 	node.Status.NodeInfo.Bridges = copyBr
 }
 
-func (node *Node) RemoveOldCondition(oldCond NodeConditionType) {
+func (node *Node) RemoveCondition(oldCond NodeConditionType) {
 	copyCond := make([]NodeCondition, 0)
 	conds := node.Status.Conditions
 	if conds == nil {

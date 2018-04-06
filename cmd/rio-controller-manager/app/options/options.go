@@ -36,48 +36,33 @@ func NewCMServer() *CMServer {
 
 	s := CMServer{
 		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
-			Controllers:                                     []string{"*"},
-			Port:                                            ports.ControllerManagerPort,
-			Address:                                         "0.0.0.0",
-			ConcurrentServiceSyncs:                          1,
-			LookupCacheSizeForRC:                            4096,
-			LookupCacheSizeForRS:                            4096,
-			ConcurrentRSSyncs:                               1,
-			LookupCacheSizeForDaemonSet:                     1024,
-			ServiceSyncPeriod:                               metav1.Duration{Duration: 5 * time.Minute},
-			RouteReconciliationPeriod:                       metav1.Duration{Duration: 10 * time.Second},
-			ResourceQuotaSyncPeriod:                         metav1.Duration{Duration: 5 * time.Minute},
-			NamespaceSyncPeriod:                             metav1.Duration{Duration: 5 * time.Minute},
-			HorizontalPodAutoscalerSyncPeriod:               metav1.Duration{Duration: 30 * time.Second},
-			HorizontalScalerSyncPeriod:                      metav1.Duration{Duration: 30 * time.Second},
-			HorizontalPodAutoscalerUpscaleForbiddenWindow:   metav1.Duration{Duration: 3 * time.Minute},
-			HorizontalPodAutoscalerDownscaleForbiddenWindow: metav1.Duration{Duration: 5 * time.Minute},
-			VerticalPodAutoscalerSyncPeriod:                 metav1.Duration{Duration: 30 * time.Second},
-			VerticalScalerSyncPeriod:                        metav1.Duration{Duration: 30 * time.Second},
-			VerticalPodAutoscalerUpscaleForbiddenWindow:     metav1.Duration{Duration: 3 * time.Minute},
-			VerticalPodAutoscalerDownscaleForbiddenWindow:   metav1.Duration{Duration: 5 * time.Minute},
-			DeploymentControllerSyncPeriod:                  metav1.Duration{Duration: 30 * time.Second},
-			MinResyncPeriod:                                 metav1.Duration{Duration: 12 * time.Hour},
-			RegisterRetryCount:                              10,
-			AssemblyEvictionTimeout:                         metav1.Duration{Duration: 5 * time.Minute},
-			NodeMonitorGracePeriod:                          metav1.Duration{Duration: 40 * time.Second},
-			NodeStartupGracePeriod:                          metav1.Duration{Duration: 60 * time.Second},
-			NodeMonitorPeriod:                               metav1.Duration{Duration: 5 * time.Second},
-			ClusterName:                                     "rioos",
-			NodeCIDRMaskSize:                                24,
-			ConfigureCloudRoutes:                            true,
-			TerminatedPodGCThreshold:                        12500,
-			VolumeConfiguration: componentconfig.VolumeConfiguration{
-				EnableHostPathProvisioning: false,
-				EnableDynamicProvisioning:  true,
-				PersistentVolumeRecyclerConfiguration: componentconfig.PersistentVolumeRecyclerConfiguration{
-					MaximumRetry:             3,
-					MinimumTimeoutNFS:        300,
-					IncrementTimeoutNFS:      30,
-					MinimumTimeoutHostPath:   60,
-					IncrementTimeoutHostPath: 30,
-				},
-			},
+			Controllers:                           []string{"*"},
+			Port:                                  ports.ControllerManagerPort,
+			Address:                               "0.0.0.0",
+			ConcurrentServiceSyncs:                1,
+			LookupCacheSizeForRC:                  4096,
+			LookupCacheSizeForRS:                  4096,
+			ConcurrentRSSyncs:                     1,
+			LookupCacheSizeForDaemonSet:           1024,
+			ServiceSyncPeriod:                     metav1.Duration{Duration: 5 * time.Minute},
+			RouteReconciliationPeriod:             metav1.Duration{Duration: 10 * time.Second},
+			ResourceQuotaSyncPeriod:               metav1.Duration{Duration: 5 * time.Minute},
+			NamespaceSyncPeriod:                   metav1.Duration{Duration: 5 * time.Minute},
+			HorizontalAutoscalerSyncPeriod:        metav1.Duration{Duration: 30 * time.Second},
+			HorizontalScalerSyncPeriod:            metav1.Duration{Duration: 30 * time.Second},
+			VerticalPodAutoscalerSyncPeriod:       metav1.Duration{Duration: 30 * time.Second},
+			VerticalScalerSyncPeriod:              metav1.Duration{Duration: 30 * time.Second},
+			DeploymentControllerSyncPeriod:        metav1.Duration{Duration: 30 * time.Second},
+			MinResyncPeriod:                       metav1.Duration{Duration: 12 * time.Hour},
+			RegisterRetryCount:                    10,
+			AssemblyEvictionTimeout:               metav1.Duration{Duration: 5 * time.Minute},
+			NodeMonitorGracePeriod:                metav1.Duration{Duration: 40 * time.Second},
+			NodeStartupGracePeriod:                metav1.Duration{Duration: 60 * time.Second},
+			NodeMonitorPeriod:                     metav1.Duration{Duration: 5 * time.Second},
+			ClusterName:                           "rioos",
+			NodeCIDRMaskSize:                      24,
+			ConfigureCloudRoutes:                  true,
+			TerminatedAssemblyGCThreshold:         12500,
 			ContentType:                           "application/json",
 			RioosAPIQPS:                           20.0,
 			RioosAPIBurst:                         30,
@@ -114,8 +99,6 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.Int32Var(&s.Port, "port", s.Port, "The port that the controller-manager's http service runs on")
 	fs.Var(componentconfig.IPVar{Val: &s.Address}, "address", "The IP address to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.BoolVar(&s.UseServiceAccountCredentials, "use-service-account-credentials", s.UseServiceAccountCredentials, "If true, use individual service account credentials for each controller.")
-	fs.Int32Var(&s.ConcurrentDeploymentSyncs, "concurrent-deployment-syncs", s.ConcurrentDeploymentSyncs, "The number of deployment objects that are allowed to sync concurrently. Larger number = more responsive deployments, but more CPU (and network) load")
-	fs.Int32Var(&s.ConcurrentNamespaceSyncs, "concurrent-namespace-syncs", s.ConcurrentNamespaceSyncs, "The number of namespace objects that are allowed to sync concurrently. Larger number = more responsive namespace termination, but more CPU (and network) load")
 	fs.Int32Var(&s.ConcurrentSATokenSyncs, "concurrent-serviceaccount-token-syncs", s.ConcurrentSATokenSyncs, "The number of service account token objects that are allowed to sync concurrently. Larger number = more responsive token generation, but more CPU (and network) load")
 	fs.StringVar(&s.LoadBalanceProvider, "load-balance-provider", s.LoadBalanceProvider, "The provider of load balance services. Default vulcand")
 	fs.StringVar(&s.DnsProvider, "dns-provider", s.DnsProvider, "The provider of DNS services. Default powerDNS")
@@ -130,12 +113,8 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.DurationVar(&s.NamespaceSyncPeriod.Duration, "namespace-sync-period", s.NamespaceSyncPeriod.Duration, "The period for syncing namespace life-cycle updates")
 	fs.DurationVar(&s.MinResyncPeriod.Duration, "min-resync-period", s.MinResyncPeriod.Duration, "The resync period in reflectors will be random between MinResyncPeriod and 2*MinResyncPeriod")
 
-	fs.DurationVar(&s.HorizontalPodAutoscalerSyncPeriod.Duration, "horizontal-autoscaler-sync-period", s.HorizontalPodAutoscalerSyncPeriod.Duration, "The period for syncing the number of pods in horizontal pod autoscaler.")
-	fs.DurationVar(&s.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration, "horizontal-autoscaler-upscale-delay", s.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration, "The period since last upscale, before another upscale can be performed in horizontal pod autoscaler.")
-	fs.DurationVar(&s.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration, "horizontal-autoscaler-downscale-delay", s.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration, "The period since last downscale, before another downscale can be performed in horizontal pod autoscaler.")
+	fs.DurationVar(&s.HorizontalAutoscalerSyncPeriod.Duration, "horizontal-autoscaler-sync-period", s.HorizontalAutoscalerSyncPeriod.Duration, "The period for syncing the number of pods in horizontal pod autoscaler.")
 	fs.DurationVar(&s.VerticalPodAutoscalerSyncPeriod.Duration, "vertical-autoscaler-sync-period", s.VerticalPodAutoscalerSyncPeriod.Duration, "The period for syncing the number of pods in vertical pod autoscaler.")
-	fs.DurationVar(&s.VerticalPodAutoscalerUpscaleForbiddenWindow.Duration, "vertical-autoscaler-upscale-delay", s.VerticalPodAutoscalerUpscaleForbiddenWindow.Duration, "The period since last upscale, before another upscale can be performed in vertical pod autoscaler.")
-	fs.DurationVar(&s.VerticalPodAutoscalerDownscaleForbiddenWindow.Duration, "vertical-autoscaler-downscale-delay", s.VerticalPodAutoscalerDownscaleForbiddenWindow.Duration, "The period since last downscale, before another downscale can be performed in vertical pod autoscaler.")
 	fs.DurationVar(&s.AssemblyEvictionTimeout.Duration, "assembly-eviction-timeout", s.AssemblyEvictionTimeout.Duration, "The grace period for deleting assemblys on failed nodes.")
 	//END: NEEDS discussion
 
@@ -178,15 +157,18 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.Int32Var(&s.ConcurrentGCSyncs, "concurrent-gc-syncs", s.ConcurrentGCSyncs, "The number of garbage collector workers that are allowed to sync concurrently.")
 	fs.Float32Var(&s.NodeEvictionRate, "node-eviction-rate", 0.1, "Number of nodes per second on which pods are deleted in case of node failure when a zone is healthy (see --unhealthy-zone-threshold for definition of healthy/unhealthy). Zone refers to entire cluster in non-multizone clusters.")
 	fs.Float32Var(&s.SecondaryNodeEvictionRate, "secondary-node-eviction-rate", 0.01, "Number of nodes per second on which pods are deleted in case of node failure when a zone is unhealthy (see --unhealthy-zone-threshold for definition of healthy/unhealthy). Zone refers to entire cluster in non-multizone clusters. This value is implicitly overridden to 0 if the cluster size is smaller than --large-cluster-size-threshold.")
+
 	fs.Int32Var(&s.LargeClusterSizeThreshold, "large-cluster-size-threshold", 50, "Number of nodes from which NodeController treats the cluster as large for the eviction logic purposes. --secondary-node-eviction-rate is implicitly overridden to 0 for clusters this size or smaller.")
 	fs.Float32Var(&s.UnhealthyZoneThreshold, "unhealthy-zone-threshold", 0.55, "Fraction of Nodes in a zone which needs to be not Ready (minimum 3) for zone to be treated as unhealthy. ")
+
+	// TODO: future
 	fs.BoolVar(&s.DisableAttachDetachReconcilerSync, "disable-attach-detach-reconcile-sync", false, "Disable volume attach detach reconciler sync. Disabling this may cause volumes to be mismatched with pods. Use wisely.")
 	fs.DurationVar(&s.ReconcilerSyncLoopPeriod.Duration, "attach-detach-reconcile-sync-period", s.ReconcilerSyncLoopPeriod.Duration, "The reconciler sync wait time between volume attach detach. This duration must be larger than one second, and increasing this value from the default may allow for volumes to be mismatched with pods.")
 	fs.BoolVar(&s.EnableTaintManager, "enable-taint-manager", s.EnableTaintManager, "WARNING: Beta feature. If set to true enables NoExecute Taints and will evict all not-tolerating Pod running on Nodes tainted with this kind of Taints.")
 	//REQUIRED: END
 
+	// TODO: MVIJ have to discuss, is it needed or not?
 	leaderelection.BindFlags(&s.LeaderElection, fs)
-
 	utilfeature.DefaultFeatureGate.AddFlag(fs)
 }
 

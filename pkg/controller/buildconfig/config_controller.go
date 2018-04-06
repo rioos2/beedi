@@ -8,6 +8,7 @@ import (
 	docker "github.com/fsouza/go-dockerclient"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	buildclient "gitlab.com/rioos/beedi/pkg/build/generator"
@@ -260,7 +261,7 @@ func (bc *BuildConfigController) CreateImageReference(bconfig *buildapi.BuildCon
 			Tags: map[string]buildapi.TagEventList{},
 		},
 	}
-	imgref.TypeMeta = buildapi.TypeMeta(imgref)
+	imgref.TypeMeta = apihelpers.TypeMeta(imgref)
 
 	_, err := bc.apiclient.BuildV1().ImageReferences("").Create(imgref)
 	return err

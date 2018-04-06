@@ -12,8 +12,6 @@ import (
 	plancontroller "gitlab.com/rioos/beedi/pkg/controller/planfactory"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 	"net"
-	// utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
-	// "gitlab.com/rioos/beedi/pkg/features"
 )
 
 func startServiceController(ctx ControllerContext) (bool, error) {
@@ -23,7 +21,6 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 		ctx.Options.DnsProvider,
 		ctx.Options.DnsEndpoint,
 		ctx.Options.DnsApiKey,
-		//ctx.ClientBuilder.ClientOrDie("service-controller"),
 		ctx.Client,
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Options.ClusterName,
@@ -73,9 +70,6 @@ func startNodeController(ctx ControllerContext) (bool, error) {
 }
 
 func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
-	// if !ctx.AvailableResources[schema.GroupVersionResource{Group: "core", Version: "v1", Resource: "assemblyfactory"}] {
-	// 	return false, nil
-	// }
 	go assemblyfactory.NewAssemblyFactoryController(
 		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),

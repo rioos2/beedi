@@ -460,7 +460,7 @@ func (tc *testCase) testAssembly() *corev1.Assembly {
 					RestartPolicy: corev1.RestartPolicyAlways,
 				},
 				Status: &corev1.AssemblyFactoryStatus{
-					// Phase:      corev1.AssemblyFactoryInitialized,
+					Phase:      corev1.AssemblyFactoryInitialized,
 					Conditions: []corev1.AssemblyFactoryCondition{},
 				},
 			},
@@ -523,7 +523,7 @@ func (tc *testCase) testAssemblyList() *corev1.AssemblyList {
 							RestartPolicy: corev1.RestartPolicyAlways,
 						},
 						Status: &corev1.AssemblyFactoryStatus{
-							// Phase:      corev1.AssemblyFactoryInitialized,
+							Phase:      corev1.AssemblyFactoryInitialized,
 							Conditions: []corev1.AssemblyFactoryCondition{},
 						},
 					},

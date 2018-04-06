@@ -11,10 +11,6 @@ import (
 	"github.com/golang/glog"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
-	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	buildinformers "gitlab.com/rioos/beedi/pkg/client/informers/build/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -30,6 +26,8 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -1167,8 +1165,7 @@ type assemblyConditionUpdater struct {
 
 func (p *assemblyConditionUpdater) Update(assembly *v1.Assembly, condition *v1.AssemblyCondition) error {
 	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.ConditionType, condition.Status)
-	if assemblyutil.UpdateAssemblyCondition(assembly.Status, condition) {
-		// assembly.Namespace
+	if assembly.Status.UpdateAssemblyCondition(condition) {
 		_, err := p.Client.Core().Assemblys().UpdateStatus(assembly)
 		return err
 	}

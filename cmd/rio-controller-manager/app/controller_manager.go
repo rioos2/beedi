@@ -1,8 +1,8 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
 // Package app implements a server that runs a set of active
-// components.  This includes replication controllers, service endpoints and
-// nodes.
+// components.  This includes controllers assembly, assemblyfactory, service,  planfactory, horizontalscaler,
+// verticalscaler, buildconfig and build.
 //
 package app
 
@@ -49,7 +49,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
-	// "golang.org/x/net/context"
 )
 
 const (
@@ -95,11 +94,6 @@ func Run(s *options.CMServer) error {
 		return err
 	}
 
-	if c, err := configz.New("componentconfig"); err == nil {
-		c.Set(s.RioControllerManagerConfiguration)
-	} else {
-		glog.Errorf("unable to register configz: %s", err)
-	}
 	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.WatchServer, s.RioConfig)
 	if err != nil {
 		return err
@@ -164,14 +158,14 @@ func Run(s *options.CMServer) error {
 
 		ctx, err := CreateControllerContext(s, rootClientBuilder, clientBuilder, stop)
 		if err != nil {
-			glog.Fatalf("error building controller context: %v", err)
+			glog.Fatalf("Error building controller context: err: %v", err)
 		}
 
 		saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
-		glog.V(1).Infof("started serviceAccount token controllers")
+		glog.V(1).Infof("Started serviceAccount token controllers")
 
 		if err := StartControllers(s, ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
-			glog.Fatalf("error starting controllers: %v", err)
+			glog.Fatalf("Error starting controllers: err: %v", err)
 		}
 
 		ctx.InformerFactory.Start(ctx.Stop)
@@ -189,6 +183,7 @@ func Run(s *options.CMServer) error {
 		return err
 	}
 
+	// TODO: FUTURE_USE
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		"rioos-system",
 		"rioos-controller-manager",
@@ -198,7 +193,7 @@ func Run(s *options.CMServer) error {
 			EventRecorder: recorder,
 		})
 	if err != nil {
-		glog.Fatalf("error creating lock: %v", err)
+		glog.Fatalf("Error creating lock: %v", err)
 	}
 
 	leaderelection.RunOrDie(leaderelection.LeaderElectionConfig{
@@ -328,10 +323,10 @@ func serverResources() []*metav1.APIResourceList {
 		{
 			GroupVersion: "v1",
 			APIResources: []metav1.APIResource{
-				{Name: "horizontalscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
-				{Name: "horizontalscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
-				{Name: "verticalscalers", Namespaced: true, Kind: "VerticalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
-				{Name: "verticalscalers/status", Namespaced: true, Kind: "VerticalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
+				{Name: "horizontalscalers", Namespaced: true, Kind: "HorizontalAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
+				{Name: "horizontalscalers/status", Namespaced: true, Kind: "HorizontalAutoscaler", Verbs: []string{"get", "patch", "update"}},
+				{Name: "verticalscalers", Namespaced: true, Kind: "VerticalAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
+				{Name: "verticalscalers/status", Namespaced: true, Kind: "VerticalAutoscaler", Verbs: []string{"get", "patch", "update"}},
 			},
 		},
 	}

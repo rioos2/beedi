@@ -96,8 +96,7 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 
 func (va *vnetAllocator) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
 	if cond != nil {
-		assembly.RemoveOldCondition(cond.ConditionType)
-		assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
+		assembly.Status.UpdateAssemblyCondition(cond)
 	}
 	_, err := va.apiclient.CoreV1().Assemblys().UpdateStatus(assembly)
 	return err

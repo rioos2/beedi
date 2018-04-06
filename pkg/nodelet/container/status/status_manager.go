@@ -3,7 +3,6 @@
 package status
 
 import (
-	// "sort"
 	"sync"
 	"time"
 
@@ -11,16 +10,13 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
@@ -272,10 +268,10 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.Assembl
 	}
 
 	// Set ReadyCondition.LastTransitionTime.
-	if _, readyCondition := assemblyutil.GetAssemblyCondition(status, v1.AssemblyReady); readyCondition != nil {
+	if _, readyCondition := status.GetAssemblyCondition(v1.AssemblyReady); readyCondition != nil {
 		// Need to set LastTransitionTime.
 		// lastTransitionTime := metav1.Now()
-		_, oldReadyCondition := assemblyutil.GetAssemblyCondition(oldStatus, v1.AssemblyReady)
+		_, oldReadyCondition := oldStatus.GetAssemblyCondition(v1.AssemblyReady)
 		if oldReadyCondition != nil && readyCondition.Status == oldReadyCondition.Status {
 			// lastTransitionTime = oldReadyCondition.LastTransitionTime
 		}
@@ -283,10 +279,10 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.Assembl
 	}
 
 	// Set InitializedCondition.LastTransitionTime.
-	if _, initCondition := assemblyutil.GetAssemblyCondition(status, v1.AssemblyConditionInitialized); initCondition != nil {
+	if _, initCondition := status.GetAssemblyCondition(v1.AssemblyConditionInitialized); initCondition != nil {
 		// Need to set LastTransitionTime.
 		// lastTransitionTime := metav1.Now()
-		_, oldInitCondition := assemblyutil.GetAssemblyCondition(oldStatus, v1.AssemblyConditionInitialized)
+		_, oldInitCondition := oldStatus.GetAssemblyCondition(v1.AssemblyConditionInitialized)
 		if oldInitCondition != nil && initCondition.Status == oldInitCondition.Status {
 			// lastTransitionTime = oldInitCondition.LastTransitionTime
 		}
@@ -423,9 +419,6 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 		return
 	}
 	assembly.Status = status.status
-	// if err := assemblyutil.SetInitContainersStatusesAnnotations(assembly); err != nil {
-	// 	glog.Error(err)
-	// }
 	// TODO: handle conflict as a retry, make that easier too.
 	newAssembly, err := m.rioClient.Core().Assemblys().UpdateStatus(assembly)
 	if err != nil {

@@ -54,7 +54,7 @@ func (r *runtimeParams) updateStoragePoolStatus(spool *sv1.StoragePool, conditio
 }
 
 func (r *runtimeParams) replaceStatusCondition(status *sv1.Status, cond *sv1.Condition) {
-	status.RemoveOldCondition(cond.Type)
+	status.RemoveCondition(cond.Type)
 	status.Conditions = append(status.Conditions, *cond)
 }
 
@@ -112,7 +112,7 @@ func (r *runtimeParams) updateNodeCondition(id string, cond *corev1.NodeConditio
 }
 
 func (r *runtimeParams) replaceNodeStatusCondition(node *corev1.Node, cond *corev1.NodeCondition) {
-	node.RemoveOldCondition(cond.Type)
+	node.RemoveCondition(cond.Type)
 	node.Status.Conditions = append(node.Status.Conditions, *cond)
 }
 

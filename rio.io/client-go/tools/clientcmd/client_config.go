@@ -44,17 +44,20 @@ var (
 	}, nil, NewDefaultClientConfigLoadingRules(), promptedCredentials{}}
 )
 
-func GetDefaultAPIServer() string {
-	return getDefaultServer()
-}
-
 // getDefaultServer returns a default setting for DefaultClientConfig
 // DEPRECATED
 func getDefaultServer() string {
-	if server := os.Getenv("RIOOS_MASTER"); len(server) > 0 {
+	if server := os.Getenv("RIOOS_API_SERVER"); len(server) > 0 {
 		return server
 	}
 	return "https://localhost:7443"
+}
+
+func getDefaultWatchServer() string {
+	if server := os.Getenv("RIOOS_WATCH_SERVER"); len(server) > 0 {
+		return server
+	}
+	return "https://localhost:8443"
 }
 
 // ClientConfig is used to make it easy to get an api server client
@@ -136,9 +139,15 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 	}
 
 	clientConfig := &restclient.Config{}
-	//Megam config load fix
+	if len(configClusterInfo.Server) <= 0 {
+		configClusterInfo.Server = getDefaultServer()
+	}
+	if len(configClusterInfo.WatchServer) <= 0 {
+		configClusterInfo.Server = getDefaultWatchServer()
+	}
 	clientConfig.Host = configClusterInfo.Server
 	clientConfig.WatchHost = configClusterInfo.WatchServer
+	clientConfig.OneTimePassword = configClusterInfo.OneTimePassword
 	if len(config.overrides.Timeout) > 0 {
 		timeout, err := ParseTimeout(config.overrides.Timeout)
 		if err != nil {
@@ -335,7 +344,7 @@ func (config *DirectClientConfig) Namespace() (string, bool, error) {
 	if config.overrides != nil && config.overrides.Context.Namespace != "" {
 		// In the event we have an empty config but we do have a namespace override, we should return
 		// the namespace override instead of having config.ConfirmUsable() return an error. This allows
-		// things like in-cluster clients to execute `rioctl get pods --namespace=foo` and have the
+		// things like in-cluster clients to execute `rioctl get assemblys --namespace=foo` and have the
 		// --namespace flag honored instead of being ignored.
 		return config.overrides.Context.Namespace, true, nil
 	}
@@ -557,9 +566,9 @@ func (config *inClusterClientConfig) ClientConfig() (*restclient.Config, error) 
 }
 
 func (config *inClusterClientConfig) Namespace() (string, bool, error) {
-	// This way assumes you've set the POD_NAMESPACE environment variable using the downward API.
+	// This way assumes you've set the ASSEMBLY_NAMESPACE environment variable using the downward API.
 	// This check has to be done first for backwards compatibility with the way InClusterConfig was originally set up
-	if ns := os.Getenv("POD_NAMESPACE"); ns != "" {
+	if ns := os.Getenv("ASSEMBLY_NAMESPACE"); ns != "" {
 		return ns, false, nil
 	}
 
@@ -580,8 +589,8 @@ func (config *inClusterClientConfig) ConfigAccess() ConfigAccess {
 // Possible returns true if loading an inside-rioos-cluster is possible.
 func (config *inClusterClientConfig) Possible() bool {
 	fi, err := os.Stat("/var/run/secrets/rioos.sh/serviceaccount/token")
-	return os.Getenv("rioos_SERVICE_HOST") != "" &&
-		os.Getenv("rioos_SERVICE_PORT") != "" &&
+	return os.Getenv("RIOOS_SERVICE_HOST") != "" &&
+		os.Getenv("RIOOS_SERVICE_PORT") != "" &&
 		err == nil && !fi.IsDir()
 }
 

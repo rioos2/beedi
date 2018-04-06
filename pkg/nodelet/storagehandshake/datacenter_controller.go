@@ -417,7 +417,7 @@ func (ac *StorageHandshakeManager) updateDatacenterStatus(dc *dcv1.Datacenter) e
 }
 
 func (ac *StorageHandshakeManager) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
-	node.RemoveOldCondition(cond.Type)
+	node.RemoveCondition(cond.Type)
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 	return ac.updateNodeStatus(node)
 }

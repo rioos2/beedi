@@ -50,6 +50,7 @@ func (dc *AssemblyFactoryController) syncRolloutAssemblyStatus(assembly *v1.Asse
 	return nil
 }
 
+// TODO: FUTURE_USE
 // func (dc *AssemblyFactoryController) reconcileNewAssembly(allRSs []*v1.Assembly, newRS *v1.Assembly, deployment *v1.AssemblyFactory) (bool, error) {
 // 	if *(newRS.Spec.Replicas) == *(deployment.Spec.Replicas) {
 // 		// Scaling not required.

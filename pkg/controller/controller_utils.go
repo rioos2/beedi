@@ -13,7 +13,6 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
@@ -698,13 +697,13 @@ func (s ByLogging) Less(i, j int) bool {
 		return m[s[i].Status.Phase] < m[s[j].Status.Phase]
 	}
 	// 3. ready < not ready
-	if assemblyutil.IsAssemblyReady(s[i]) != assemblyutil.IsAssemblyReady(s[j]) {
-		return assemblyutil.IsAssemblyReady(s[i])
+	if s[i].IsAssemblyReady() != s[j].IsAssemblyReady() {
+		return s[i].IsAssemblyReady()
 	}
 	// TODO: take availability into account when we push minReadySeconds information from deployment into assemblys,
 	//       see https://github.com/rioos/rioos/issues/22065
 	// 4. Been ready for more time < less time < empty time
-	if assemblyutil.IsAssemblyReady(s[i]) && assemblyutil.IsAssemblyReady(s[j]) && !assemblyReadyTime(s[i]).Equal(assemblyReadyTime(s[j])) {
+	if s[i].IsAssemblyReady() && s[j].IsAssemblyReady() && !assemblyReadyTime(s[i]).Equal(assemblyReadyTime(s[j])) {
 		return afterOrZero(assemblyReadyTime(s[j]), assemblyReadyTime(s[i]))
 	}
 	// 5. Assemblys with containers with higher restart counts < lower restart counts
@@ -737,14 +736,14 @@ func (s ActiveAssemblys) Less(i, j int) bool {
 	}
 	// 3. Not ready < ready
 	// If only one of the assemblys is not ready, the not ready one is smaller
-	if assemblyutil.IsAssemblyReady(s[i]) != assemblyutil.IsAssemblyReady(s[j]) {
-		return !assemblyutil.IsAssemblyReady(s[i])
+	if s[i].IsAssemblyReady() != s[j].IsAssemblyReady() {
+		return !s[i].IsAssemblyReady()
 	}
 	// TODO: take availability into account when we push minReadySeconds information from deployment into assemblys,
 	//       see https://github.com/rioos/rioos/issues/22065
 	// 4. Been ready for empty time < less time < more time
 	// If both assemblys are ready, the latest ready one is smaller
-	if assemblyutil.IsAssemblyReady(s[i]) && assemblyutil.IsAssemblyReady(s[j]) && !assemblyReadyTime(s[i]).Equal(assemblyReadyTime(s[j])) {
+	if s[i].IsAssemblyReady() && s[j].IsAssemblyReady() && !assemblyReadyTime(s[i]).Equal(assemblyReadyTime(s[j])) {
 		return afterOrZero(assemblyReadyTime(s[i]), assemblyReadyTime(s[j]))
 	}
 	// 5. Assemblys with containers with higher restart counts < lower restart counts
@@ -768,7 +767,7 @@ func afterOrZero(t1, t2 metav1.Time) bool {
 }
 
 func assemblyReadyTime(assembly *v1.Assembly) metav1.Time {
-	if assemblyutil.IsAssemblyReady(assembly) {
+	if assembly.IsAssemblyReady() {
 		for _, c := range assembly.Status.Conditions {
 			// we only care about assembly ready conditions
 			if c.ConditionType == v1.AssemblyReady && c.Status == v1.ConditionTrue {
@@ -802,6 +801,7 @@ func FilterActiveAssemblys(assemblys []*v1.Assembly) []*v1.Assembly {
 	return result
 }
 
+// IsAssemblyActive in the sence state inprogress (state between success and failure)
 func IsAssemblyActive(p *v1.Assembly) bool {
 	return v1.AssemblyRunning != p.Status.Phase &&
 		v1.AssemblyFailed != p.Status.Phase &&
