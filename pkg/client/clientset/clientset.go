@@ -341,7 +341,7 @@ func (c *Clientset) Discovery() discovery.DiscoveryInterface {
 
 // NewForConfig creates a new Clientset for the given config.
 func NewForConfig(c *rest.Config) (*Clientset, error) {
-	glog.V(1).Infof("----------------- NewForConfig %#v", c)
+	glog.V(1).Infof("----------------- NewForConfig ")
 	if c == nil {
 		msg := "Is your 'rioos-controller-manager' running ? Must have a [secret] for authentication with the API server. This is generated automatically when 'rioos-controller-manager' is started."
 		glog.Fatal(beautify.Colorfy(msg, "red", "", "bold"))

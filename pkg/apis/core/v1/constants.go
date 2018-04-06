@@ -16,7 +16,7 @@ const (
 	RioosStorageInternalDevice = "rioos_sh_storage_internal-device"
 	PlanProviderName           = "rioos_sh_instance_providedby"
 	CONTAINER_IMAGE            = "rioos_sh_container_image_name"
-	RioOSImageExtention        = "rioos_sh_image_extention"
+	RioOSImageExtension        = "rioos_sh_image_extension"
 	RioosInstanceID            = "rioos_sh_instance_id"
 	RioosAssemblyNode          = "rioos_sh_scheduled_node"
 	RioosAssemblyStorageType   = "rioos_sh_storage_type"

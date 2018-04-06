@@ -29,8 +29,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	pversion "github.com/prometheus/common/version"
 	"github.com/prometheus/node_exporter/collector"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -56,39 +54,18 @@ const (
 	ControllerStartJitter = 1.0
 )
 
-// NewControllerManagerCommand creates a *cobra.Command object with default parameters
-func NewControllerManagerCommand() *cobra.Command {
-	s := options.NewCMServer()
-	s.AddFlags(pflag.CommandLine, KnownControllers(), ControllersDisabledByDefault.List())
-	cmd := &cobra.Command{
-		Use: "rioos-controller-manager",
-		Long: `The Rioos controller manager is a daemon that embeds
-the core control loops shipped with rioos. In applications of robotics and
-automation, a control loop is a non-terminating loop that regulates the state of
-the system. In Rioos, a controller is a control loop that watches the shared
-state of the cluster through the apiserver and makes changes attempting to move the
-current state towards the desired state. Examples of controllers that ship with
-Rioos today are the replication controller, endpoints controller, namespace
-controller, and serviceaccounts controller.`,
-		Run: func(cmd *cobra.Command, args []string) {
-		},
-	}
-
-	return cmd
-}
-
 // ResyncPeriod returns a function which generates a duration each time it is
 // invoked; this is so that multiple controllers don't get into lock-step and all
 // hammer the apiserver with list requests simultaneously.
-func ResyncPeriod(s *options.CMServer) func() time.Duration {
+func ResyncPeriod(s *options.GMServer) func() time.Duration {
 	return func() time.Duration {
 		factor := rand.Float64() + 1
 		return time.Duration(float64(s.MinResyncPeriod.Nanoseconds()) * factor)
 	}
 }
 
-// Run runs the CMServer.  This should never exit.
-func Run(s *options.CMServer) error {
+// Run runs the GMServer.  This should never exit.
+func Run(s *options.GMServer) error {
 	// To help debugging, immediately log version
 	glog.Infof("Version: %+v", version.Get())
 	if err := s.Validate(KnownControllers(), ControllersDisabledByDefault.List()); err != nil {
@@ -96,7 +73,7 @@ func Run(s *options.CMServer) error {
 	}
 
 	if c, err := configz.New("componentconfig"); err == nil {
-		c.Set(s.RioControllerManagerConfiguration)
+		c.Set(s.RioGulpdManagerConfiguration)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
@@ -223,7 +200,7 @@ func Run(s *options.CMServer) error {
 
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		"rioos-system",
-		"rioos-controller-manager",
+		"rioos-gulp-manager",
 		leaderElectionClient,
 		resourcelock.ResourceLockConfig{
 			Identity:      id,
@@ -258,7 +235,7 @@ type ControllerContext struct {
 	InformerFactory informers.SharedInformerFactory
 
 	// Options provides access to init options for a given controller
-	Options options.CMServer
+	Options options.GMServer
 
 	// AvailableResources is a map listing currently available resources
 	AvailableResources map[schema.GroupVersionResource]bool
@@ -373,7 +350,7 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 		return true, nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to get api versions from server: %v", err)
+		return nil, fmt.Errorf("Failed to get api versions from server: %v", err)
 	}
 
 	for _, apiResourceList := range resourceMap {
@@ -388,12 +365,8 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 	return allResources, nil
 }
 
-func getAgentSecret(s *options.CMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
+func getAgentSecret(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
 	glog.V(1).Infof("---- Agent Secret id: %s", rioConfig.SecretName)
-
-	//versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
-	//sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
-
 	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, metav1.GetOptions{})
 	if err != nil {
 		return clientv1.Secret{}, err
@@ -401,7 +374,7 @@ func getAgentSecret(s *options.CMServer, rioConfig *restclient.Config, rioClient
 	return *secret, nil
 }
 
-func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, rioClient clientset.Clientset, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
+func CreateControllerContext(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
 	glog.V(1).Infof("---- UserAccount email: %s", rioConfig.UserAccountEmail)
 
 	secret, err := getAgentSecret(s, rioConfig, rioClient)
@@ -445,11 +418,6 @@ func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, 
 func StartControllers(ctx ControllerContext, controllers map[string]InitFunc) error {
 
 	for controllerName, initFn := range controllers {
-		/*if !ctx.IsControllerEnabled(controllerName) {
-			glog.Warningf("%q is disabled", controllerName)
-			continue
-		}
-		*/
 		time.Sleep(wait.Jitter(ctx.Options.ControllerStartInterval.Duration, ControllerStartJitter))
 
 		glog.V(1).Infof("Starting %q", controllerName)
