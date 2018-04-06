@@ -12,6 +12,7 @@ import (
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	builderclient "gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd"
@@ -218,7 +219,7 @@ func (bj *BuildJob) CreateImageMark(build *buildv1.Build) error {
 	imk := &buildv1.ImageMark{
 		ObjectMeta: obj,
 	}
-	imk.TypeMeta = buildv1.TypeMeta(imk)
+	imk.TypeMeta = apihelpers.TypeMeta(imk)
 	imk.Image = img
 	imk.Tag = tg
 	_, err = bj.aranClient.BuildV1().ImageMarks("").Create(imk)

@@ -20,7 +20,7 @@ GOPATH  := $(GOPATH):$(shell pwd)/../../../../
 
 MKDIR_P := mkdir -p
 
-RM_DIR := rm -r
+RM_DIR := rm -rf
 
 OUT_DIR := _outputs
 
@@ -67,7 +67,7 @@ all: check-path _out_dir _go_clean build pre-commit
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus _rio_storlet # _rio_beedi
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_storlet _rio_gulpd _rio_prometheus
 
 clean: _go_clean _out_dir_clean
 
@@ -108,12 +108,12 @@ bzr:
 
 pre-commit:
 ifeq (,$(wildcard ./.git/hooks/pre-commit))
-	cp -f $(HOOK_DIR)/$(PRE_COMMIT) $(GIT_PRE_COMMIT)
+	cp -f $(HOOK_DIR)/$(PRE_COMMIT) $(GIT_PRE_COMMIT)/
 	chmod +x $(GIT_PRE_COMMIT)/$(PRE_COMMIT)
 endif
 
 get-code:
-	rm -rf ~/.go
+	$(RM_DIR) ~/.go
 	go get $(GO_EXTRAFLAGS) -u -d -t -insecure ./...
 
 godep:
@@ -124,14 +124,14 @@ _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) -covermode=count -coverpkg=all ./...
 
-_go_clean: pre-commit
+_go_clean:
 	go clean $(GO_EXTRAFLAGS) ./...
 
 _out_dir:
 	$(MKDIR_P) $(OUT_DIR)
 
 _out_dir_clean:
-	rm -rf ~/.go
+	$(RM_DIR) ~/.go
 	$(RM_DIR) $(OUT_DIR)
 
 promu:
@@ -145,7 +145,7 @@ _rio_prometheus: promu
 	@echo "$(FIRST_GOPATH) -- > $(PROMU)"
 	@echo ">>"$(PROMU) build --prefix $(PREFIX)
 	@$(PROMU) build --prefix $(PREFIX)
-	#rm -f _outputs/rioos-prometheus
+	# $(RM_DIR) _outputs/rioos-prometheus
 	#go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-prometheus ./cmd/prometheus
 
 _rio_beedi:
