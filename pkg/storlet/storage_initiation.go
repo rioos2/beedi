@@ -779,7 +779,7 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 		Message:       "storlet is posting ready status",
 		LastProbeTime: currentTime.String(),
 	}
-	storage.Status.RemoveOldCondition(newNodeReadyCondition.Type)
+	storage.Status.RemoveCondition(newNodeReadyCondition.Type)
 	storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)
 }
 

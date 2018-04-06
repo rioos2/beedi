@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -368,25 +369,115 @@ func DeviceType(path string) string {
 	return ""
 }
 
-func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
+func (s *AssemblyStatus) RemoveCondition(asmCond AssemblyConditionType) {
 	copyCond := make([]AssemblyCondition, 0)
-	for _, c := range ac.Status.Conditions {
+	for _, c := range s.Conditions {
 		if c.ConditionType != asmCond {
 			copyCond = append(copyCond, c)
 		}
 	}
-	ac.Status.Conditions = copyCond
+	s.Conditions = copyCond
 }
 
-func (ac *AssemblyStatus) IsConditionTrue(asmCond AssemblyConditionType) (avail bool, ok bool) {
-	for _, c := range ac.Conditions {
-		if c.ConditionType == asmCond {
-			avail = true
-			ok = c.Status == ConditionTrue
-			break
+// UpdateAssemblyCondition updates existing assembly condition or creates a new one. Sets LastTransitionTime to now if the
+// status has changed.
+// Returns true if assembly condition has changed or has been added.
+func (status *AssemblyStatus) UpdateAssemblyCondition(condition *AssemblyCondition) bool {
+	condition.LastTransitionTime = metav1.Now().String()
+	// Try to find this assembly condition.
+	conditionIndex, oldCondition := status.GetAssemblyCondition(condition.ConditionType)
+
+	if oldCondition == nil {
+		// We are adding new assembly condition.
+		status.Conditions = append(status.Conditions, *condition)
+		return true
+	}
+	// We are updating an existing condition, so we need to check if it has changed.
+	if condition.Status == oldCondition.Status {
+		condition.LastTransitionTime = oldCondition.LastTransitionTime
+	}
+
+	isEqual := condition.Status == oldCondition.Status &&
+		condition.Reason == oldCondition.Reason &&
+		condition.Message == oldCondition.Message &&
+		condition.LastProbeTime == oldCondition.LastProbeTime &&
+		condition.LastTransitionTime == oldCondition.LastTransitionTime
+
+	status.Conditions[conditionIndex] = *condition
+	// Return true if one of the fields have changed.
+	return !isEqual
+}
+
+func (status *AssemblyStatus) IsConditionTrue(asmCond AssemblyConditionType) (avail bool, ok bool) {
+	_, condition := status.GetAssemblyCondition(asmCond)
+	if condition != nil {
+		return true, condition.Status == ConditionTrue
+	}
+	return false, false
+}
+
+// IsAssemblyReady returns true if a assembly is ready; false otherwise.
+func (assembly *Assembly) IsAssemblyReady() bool {
+	return assembly.Status.IsAssemblyReadyConditionTrue()
+}
+
+var ReadyStateConditions = map[AssemblyConditionType]ConditionStatus{
+	AssemblyStorageReady: ConditionTrue,
+	NetworkBridgeReady:   ConditionTrue,
+	BluePrintReady:       ConditionTrue,
+	HypervisorReady:      ConditionTrue,
+	ImageNotCloned:       ConditionFalse,
+	ImageNotFound:        ConditionFalse,
+}
+
+func (assembly *Assembly) IsAssemblyFailed() (bool, []string) {
+	var failureReasons []string
+	if assembly.Status.Phase != AssemblyFailed {
+		return false, failureReasons
+	}
+	failureReasons = assembly.AssemblyFailureReason()
+	if len(failureReasons) == 0 {
+		failureReasons = append(failureReasons, assembly.Status.Reason)
+	}
+	return true, failureReasons
+}
+
+func (assembly *Assembly) AssemblyFailureReason() []string {
+	var failureReasons []string
+	for condition, expectedStatus := range ReadyStateConditions {
+		_, condition := assembly.Status.GetAssemblyCondition(condition)
+		if condition != nil && condition.Status != expectedStatus {
+			failureReasons = append(failureReasons, condition.Reason)
 		}
 	}
-	return
+	return failureReasons
+}
+
+// IsAssemblyReadyConditionTrue retruns true if a assembly is ready; false otherwise.
+func (status *AssemblyStatus) IsAssemblyReadyConditionTrue() bool {
+	condition := status.GetAssemblyReadyCondition()
+	return condition != nil && condition.Status == ConditionTrue
+}
+
+// GetAssemblyReadyCondition extracts the assembly ready condition from the given status and returns that.
+// Returns nil if the condition is not present.
+func (status *AssemblyStatus) GetAssemblyReadyCondition() *AssemblyCondition {
+	_, condition := status.GetAssemblyCondition(AssemblyReady)
+	return condition
+}
+
+// GetAssemblyCondition extracts the provided condition from the given status and returns that.
+// Returns nil and -1 if the condition is not present, and the index of the located condition.
+func (status *AssemblyStatus) GetAssemblyCondition(conditionType AssemblyConditionType) (int, *AssemblyCondition) {
+	if status == nil {
+		return -1, nil
+	}
+	for i := range status.Conditions {
+		if status.Conditions[i].ConditionType == conditionType {
+			return i, &status.Conditions[i]
+		}
+	}
+	return -1, nil
 }
 
 func (af *AssemblyFactory) ContainerImageName() string {
@@ -497,6 +588,47 @@ func (af *AssemblyFactory) ImageExtension() string {
 		return af.Spec.Plan.Match(RioOSImageExtension)
 	}
 	return "img"
+}
+
+func (s *AssemblyFactoryStatus) GetCondition(afType AssemblyFactoryConditionType) *AssemblyFactoryCondition {
+	if s.Conditions == nil {
+		s.Conditions = []AssemblyFactoryCondition{}
+	}
+	for _, cond := range s.Conditions {
+		if cond.Type == afType {
+			return &cond
+		}
+	}
+	return nil
+}
+
+func (s *AssemblyFactoryStatus) SetCondition(afType AssemblyFactoryConditionType, status ConditionStatus, reason, message string) {
+	if s.Conditions == nil {
+		s.Conditions = make([]AssemblyFactoryCondition, 0)
+	}
+	s.RemoveCondition(afType)
+	s.Conditions = append(s.Conditions, AssemblyFactoryCondition{
+		Type:               afType,
+		Status:             status,
+		Reason:             reason,
+		Message:            message,
+		LastTransitionTime: time.Now().String(),
+		LastUpdateTime:     time.Now().String(),
+	})
+}
+
+func (s *AssemblyFactoryStatus) RemoveCondition(afType AssemblyFactoryConditionType) {
+	newConds := make([]AssemblyFactoryCondition, 0)
+	if s.Conditions == nil {
+		s.Conditions = newConds
+		return
+	}
+	for _, cond := range s.Conditions {
+		if cond.Type != afType {
+			newConds = append(newConds, cond)
+		}
+	}
+	s.Conditions = newConds
 }
 
 func (i InstanceType) String() string {

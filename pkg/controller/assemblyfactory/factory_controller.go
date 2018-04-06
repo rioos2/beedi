@@ -8,6 +8,7 @@ package assemblyfactory
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/golang/glog"
@@ -26,7 +27,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -38,12 +38,6 @@ import (
 )
 
 const (
-	// Realistic value of the burstReplica field for the replica set manager based off
-	// performance requirements for rioos 1.0.
-	BurstReplicas = 500
-
-	// The number of times we retry updating a AssemblyFactory's status.
-	statusUpdateRetries = 1
 	// maxRetries is the number of times a assemblyfactory will be retried before it is dropped out of the queue.
 	// With the current rate-limiter in use (5ms*2^(maxRetries-1)) the following numbers represent the times
 	// a assemblyfactory is going to be requeued:
@@ -106,7 +100,7 @@ type AssemblyFactoryController struct {
 
 // NewAssemblyFactoryController creates a new AssemblyFactoryController.
 func NewAssemblyFactoryController(
-	dInformer coreinformers.AssemblyFactoryInformer,
+	factoryInformer coreinformers.AssemblyFactoryInformer,
 	rsInformer coreinformers.AssemblyInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	client clientset.Interface) *AssemblyFactoryController {
@@ -120,7 +114,6 @@ func NewAssemblyFactoryController(
 	}
 	dc := &AssemblyFactoryController{
 		client:        client,
-		burstReplicas: BurstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyfactory"),
@@ -130,21 +123,18 @@ func NewAssemblyFactoryController(
 		Recorder:   dc.eventRecorder,
 	}
 
-	// dInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-	// 	AddFunc:    dc.addAssemblyFactory,
-	// 	UpdateFunc: dc.updateAssemblyFactory,
-	// 	// This will enter the sync loop and no-op, because the assemblyfactory has been deleted from the store.
-	// 	DeleteFunc: dc.deleteAssemblyFactory,
-	// })
+	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc:    dc.addAssemblyFactory,
+		UpdateFunc: dc.updateAssemblyFactory,
+		// This will enter the sync loop and no-op, because the assemblyfactory has been deleted from the store.
+		DeleteFunc: dc.deleteAssemblyFactory,
+	})
 
 	rsInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    dc.addAssembly,
 		UpdateFunc: dc.updateAssembly,
 		DeleteFunc: dc.deleteAssembly,
 	})
-	// serviceInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-	// 	DeleteFunc: dc.deletePod,
-	// })
 
 	dc.syncHandler = dc.syncAssemblyFactory
 	dc.enqueueAssemblyFactory = dc.enqueueAssemblyFactory
@@ -152,10 +142,10 @@ func NewAssemblyFactoryController(
 	dc.syncAssemblyHandler = dc.syncAssembly
 	dc.enqueueAssembly = dc.enqueueAssembly
 
-	dc.factorLister = dInformer.Lister()
+	dc.factorLister = factoryInformer.Lister()
 	dc.assemblyLister = rsInformer.Lister()
 	dc.serviceLister = serviceInformer.Lister()
-	dc.factorListerSynced = dInformer.Informer().HasSynced
+	dc.factorListerSynced = factoryInformer.Informer().HasSynced
 	dc.assemblyListerSynced = rsInformer.Informer().HasSynced
 	dc.serviceListerSynced = serviceInformer.Informer().HasSynced
 	return dc
@@ -494,60 +484,8 @@ func (dc *AssemblyFactoryController) getAssemblysForAssemblyFactory(d *v1.Assemb
 			result = append(result, assembly)
 		}
 	}
-	// assemblyfactorySelector, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
-	// if err != nil {
-	// 	return nil, fmt.Errorf("assemblyfactory %s/%s has invalid label selector: %v", d.Namespace, d.Name, err)
-	// }
-	// // If any adoptions are attempted, we should first recheck for deletion with
-	// // an uncached quorum read sometime after listing Assemblys (see #42639).
-	// canAdoptFunc := controller.RecheckDeletionTimestamp(func() (metav1.Object, error) {
-	// 	fresh, err := dc.client.CoreV1().AssemblyFactorys().Get(d.Name, metav1.GetOptions{})
-	// 	if err != nil {
-	// 		return nil, err
-	// 	}
-	// 	if fresh.UID != d.UID {
-	// 		return nil, fmt.Errorf("original AssemblyFactory %v/%v is gone: got uid %v, wanted %v", d.Namespace, d.Name, fresh.UID, d.UID)
-	// 	}
-	// 	return fresh, nil
-	// })
-	// cm := controller.NewAssemblyControllerRefManager(dc.rsControl, d, assemblyfactorySelector, controllerKind, canAdoptFunc)
-	//
-	// return cm.ClaimAssemblys(rsList)
-	return result, nil
-}
 
-// getPodMapForAssemblyFactory returns the Pods managed by a AssemblyFactory.
-//
-// It returns a map from Assembly UID to a list of Pods controlled by that RS,
-// according to the Pod's ControllerRef.
-func (dc *AssemblyFactoryController) getPodMapForAssemblyFactory(d *v1.AssemblyFactory, rsList []*v1.Assembly) (map[types.UID]*v1.PodList, error) {
-	// // Get all Pods that potentially belong to this AssemblyFactory.
-	// selector, err := metav1.LabelSelectorAsSelector(d.Spec.Selector)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// pods, err := dc.serviceLister.Services(d.Namespace).List(selector)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// Group Pods by their controller (if it's in rsList).
-	podMap := make(map[types.UID]*v1.PodList, len(rsList))
-	// for _, rs := range rsList {
-	// 	podMap[rs.UID] = &v1.PodList{}
-	// }
-	// for _, pod := range pods {
-	// 	// Do not ignore inactive Pods because Recreate AssemblyFactorys need to verify that no
-	// 	// Pods from older versions are running before spinning up new Pods.
-	// 	controllerRef := controller.GetControllerOf(pod)
-	// 	if controllerRef == nil {
-	// 		continue
-	// 	}
-	// 	// Only append if we care about this UID.
-	// 	if podList, ok := podMap[controllerRef.UID]; ok {
-	// 		podList.Items = append(podList.Items, *pod)
-	// 	}
-	// }
-	return podMap, nil
+	return result, nil
 }
 
 // syncAssemblyFactory will sync the assemblyfactory with the given key.
@@ -574,9 +512,8 @@ func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	}
 
 	rsNeedsSync := dc.expectations.SatisfiedExpectations(key)
-	selector, err := metav1.LabelSelectorAsSelector(&metav1.LabelSelector{}) // rs.Spec.Selector
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("Error converting assembly selector to selector: %v", err))
+
+	if !rsNeedsSync && rs.DeletionTimestamp != nil {
 		return nil
 	}
 
@@ -590,45 +527,67 @@ func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	// Ignore inactive assemblys.
 	var filteredAssemblys []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if controller.IsAssemblyActive(assembly) {
+		if controller.IsAssemblyActive(assembly) && assembly.ParentId() == rs.Id {
 			filteredAssemblys = append(filteredAssemblys, assembly)
 		}
 	}
 
-	// NOTE: filteredAssemblys are pointing to objects from cache - if you need to
-	// modify them, you need to copy it first.
-	filteredAssemblys, err = dc.claimAssemblys(rs, selector, filteredAssemblys)
-	if err != nil {
-		return err
-	}
-
-	var manageReplicasErr error
-	if rsNeedsSync && rs.DeletionTimestamp == nil {
-		manageReplicasErr = dc.manageReplicas(filteredAssemblys, rs)
-	}
-	// rs = rs.DeepCopy()
-	newStatus := calculateStatusFactory(rs, filteredAssemblys, manageReplicasErr)
-
+	newStatus := calculateStatusFactory(rs, filteredAssemblys)
+	rs.Status = newStatus
 	// Always updates status as assemblys come up or die.
-	updatedAF, err := updateAssemblyFactoryStatus(dc.client.CoreV1().AssemblyFactorys(), rs, newStatus)
-	if err != nil {
+	if _, err := dc.client.CoreV1().AssemblyFactorys().UpdateStatus(rs); err != nil {
 		// Multiple things could lead to this update failing. Requeuing the replica set ensures
 		// Returning an error causes a requeue without forcing a hotloop
 		return err
 	}
-	fmt.Printf("%v", updatedAF)
-	// // Resync the AssemblyFactory after MinReadySeconds as a last line of defense to guard against clock-skew.
-	// if manageReplicasErr == nil && updatedAF.Spec.MinReadySeconds > 0 &&
-	// 	updatedAF.Status.ReadyReplicas == *(updatedAF.Replicas) &&
-	// 	updatedAF.Status.AvailableReplicas != *(updatedAF.Replicas) {
-	// 	dc.enqueueAssemblyFactoryAfter(updatedAF, time.Duration(updatedAF.Spec.MinReadySeconds)*time.Second)
-	// }
-	// if manageReplicasErr == nil && updatedAF.Replicas == 0 {
-	// 		dc.enqueueAssemblyFactoryAfter(updatedAF, time.Duration(100)*time.Second)
-	// }
+	return nil
+}
 
-	return manageReplicasErr
-	return fmt.Errorf("unexpected assemblyfactory strategy type: %s") // , d.Spec.Strategy.Type
+func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Assembly) *v1.AssemblyFactoryStatus {
+	newStatus := &v1.AssemblyFactoryStatus{}
+	var errList []string
+	var readyReplicasCount int
+	for _, assembly := range filteredAssemblys {
+		if assembly.IsAssemblyReady() {
+			readyReplicasCount++
+			// if assembly.IsAssemblyAvailable(rs.Spec.MinReadySeconds, metav1.Now()) {
+			// 	availableReplicasCount++
+			// }
+		} else {
+			if failed, reasons := assembly.IsAssemblyFailed(); failed {
+				errList = append(errList, fmt.Sprintf("Name: %s [%s]", assembly.Name, strings.Join(reasons, " ,")))
+			}
+		}
+	}
+
+	failureCond := rs.Status.GetCondition(v1.AssemblyFactoryReplicaFailure)
+	if len(errList) > 0 && failureCond == nil {
+		var reason string
+		if diff := len(filteredAssemblys) - int(rs.Replicas); diff < 0 {
+			reason = "FailedCreate"
+		} else if diff > 0 {
+			reason = "FailedDelete"
+		}
+
+		newStatus.SetCondition(v1.AssemblyFactoryReplicaFailure, v1.ConditionTrue, reason, strings.Join(errList, "; "))
+	} else if failureCond != nil {
+		newStatus.RemoveCondition(v1.AssemblyFactoryReplicaFailure)
+	}
+
+	rs.Replicas = len(filteredAssemblys)
+	// TODO We may use in future
+	// newStatus.ReadyReplicas = int32(readyReplicasCount)
+	// newStatus.AvailableReplicas = int32(availableReplicasCount)
+
+	if readyReplicasCount == rs.Replicas {
+		newStatus.Phase = v1.AssemblyFactoryReady
+		newStatus.Reason = v1.ReasonEveryChildAssemblyReady
+	} else {
+		newStatus.Phase = rs.Status.Phase
+		newStatus.Reason = rs.Status.Reason
+	}
+
+	return newStatus
 }
 
 func (rsc *AssemblyFactoryController) claimAssemblys(rs *v1.AssemblyFactory, selector labels.Selector, filteredAssemblys []*v1.Assembly) ([]*v1.Assembly, error) {
@@ -646,118 +605,6 @@ func (rsc *AssemblyFactoryController) claimAssemblys(rs *v1.AssemblyFactory, sel
 	})
 	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, rs, selector, controllerKind, canAdoptFunc)
 	return cm.ClaimAssemblys(filteredAssemblys)
-}
-
-// manageReplicas checks and updates replicas for the given AssemblyFactory.
-// Does NOT modify <filteredAssemblys>.
-// It will requeue the replica set in case of an error while creating/deleting assemblys.
-func (rsc *AssemblyFactoryController) manageReplicas(filteredAssemblys []*v1.Assembly, rs *v1.AssemblyFactory) error {
-	diff := len(filteredAssemblys) - int(rs.Replicas)
-	rsKey, err := controller.KeyFunc(rs)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("Couldn't get key for  %#v: %v", rs, err))
-		return nil
-	}
-	if diff < 0 {
-		diff *= -1
-		if diff > rsc.burstReplicas {
-			diff = rsc.burstReplicas
-		}
-		// TODO: Track UIDs of creates just like deletes. The problem currently
-		// is we'd need to wait on the result of a create to record the assembly's
-		// UID, which would require locking *across* the create, which will turn
-		// into a performance bottleneck. We should generate a UID for the assembly
-		// beforehand and store it via ExpectCreations.
-		rsc.expectations.ExpectCreations(rsKey, diff)
-		glog.V(2).Infof("Too few replicas for  %s/%s, need %d, creating %d", rs.Namespace, rs.Name, rs.Replicas, diff)
-		// Batch the assembly creates. Batch sizes start at SlowStartInitialBatchSize
-		// and double with each successful iteration in a kind of "slow start".
-		// This handles attempts to start large numbers of assemblys that would
-		// likely all fail with the same error. For example a project with a
-		// low quota that attempts to create a large number of assemblys will be
-		// prevented from spamming the API service with the assembly create requests
-		// after one of its assemblys fails.  Conveniently, this also prevents the
-		// event spam that those failures would generate.
-		successfulCreations, err := slowStartBatch(diff, controller.SlowStartInitialBatchSize, func() error {
-			boolPtr := func(b bool) *bool { return &b }
-			controllerRef := &metav1.OwnerReference{
-				APIVersion:         "v1",
-				Kind:               rs.Kind,
-				Name:               rs.Name,
-				UID:                rs.UID,
-				BlockOwnerDeletion: boolPtr(true),
-				Controller:         boolPtr(true),
-			}
-			err := rsc.assemblyControl.CreateAssemblysWithControllerRef(rs.Namespace, nil, rs, controllerRef)
-			if err != nil && errors.IsTimeout(err) {
-				// Assembly is created but its initialization has timed out.
-				// If the initialization is successful eventually, the
-				// controller will observe the creation via the informer.
-				// If the initialization fails, or if the assembly keeps
-				// uninitialized for a long time, the informer will not
-				// receive any update, and the controller will create a new
-				// assembly when the expectation expires.
-				return nil
-			}
-			return err
-		})
-
-		// Any skipped assemblys that we never attempted to start shouldn't be expected.
-		// The skipped assemblys will be retried later. The next controller resync will
-		// retry the slow start process.
-		if skippedAssemblys := diff - successfulCreations; skippedAssemblys > 0 {
-			glog.V(2).Infof("Slow-start failure. Skipping creation of %d assemblys, decrementing expectations for  %v/%v", skippedAssemblys, rs.Namespace, rs.Name)
-			for i := 0; i < skippedAssemblys; i++ {
-				// Decrement the expected number of creates because the informer won't observe this assembly
-				rsc.expectations.CreationObserved(rsKey)
-			}
-		}
-		return err
-	} else if diff > 0 {
-		if diff > rsc.burstReplicas {
-			diff = rsc.burstReplicas
-		}
-		glog.V(2).Infof("Too many replicas for  %s/%s, need %d, deleting %d", rs.Namespace, rs.Name, rs.Replicas, diff)
-
-		// Choose which Assemblys to delete, preferring those in earlier phases of startup.
-		assemblysToDelete := getAssemblysToDelete(filteredAssemblys, diff)
-
-		// Snapshot the UIDs (ns/name) of the assemblys we're expecting to see
-		// deleted, so we know to record their expectations exactly once either
-		// when we see it as an update of the deletion timestamp, or as a delete.
-		// Note that if the labels on a assembly/rs change in a way that the assembly gets
-		// orphaned, the rs will only wake up after the expectations have
-		// expired even if other assemblys are deleted.
-		rsc.expectations.ExpectDeletions(rsKey, getAssemblyKeys(assemblysToDelete))
-
-		errCh := make(chan error, diff)
-		var wg sync.WaitGroup
-		wg.Add(diff)
-		for _, assembly := range assemblysToDelete {
-			go func(targetAssembly *v1.Assembly) {
-				defer wg.Done()
-				if err := rsc.assemblyControl.DeleteAssembly(rs.Namespace, targetAssembly.Name, rs); err != nil {
-					// Decrement the expected number of deletes because the informer won't observe this deletion
-					assemblyKey := controller.AssemblyKey(targetAssembly)
-					glog.V(2).Infof("Failed to delete %v, decrementing expectations for  %s/%s", assemblyKey, rs.Namespace, rs.Name)
-					rsc.expectations.DeletionObserved(rsKey, assemblyKey)
-					errCh <- err
-				}
-			}(assembly)
-		}
-		wg.Wait()
-
-		select {
-		case err := <-errCh:
-			// all errors have been reported before and they're likely to be the same, so we'll only return the first one we hit.
-			if err != nil {
-				return err
-			}
-		default:
-		}
-	}
-
-	return nil
 }
 
 func getAssemblyKeys(assemblys []*v1.Assembly) []string {

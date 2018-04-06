@@ -158,7 +158,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		}
 		assembly.Status.Conditions = append(assembly.Status.Conditions, cond)
 	} else {
-		assembly.RemoveOldCondition(corev1.ImageNotFound)
+		assembly.Status.RemoveCondition(corev1.ImageNotFound)
 	}
 
 	if volErr != nil {

@@ -8,7 +8,7 @@ import (
 	"strconv"
 )
 
-func (sc *Service) RemoveOldCondition(serCond ServiceConditionType) {
+func (sc *Service) RemoveCondition(serCond ServiceConditionType) {
 	copyCond := make([]ServiceCondition, 0)
 	for _, c := range sc.Status.Conditions {
 		if c.ConditionType != serCond {

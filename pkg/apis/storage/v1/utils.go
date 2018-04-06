@@ -14,7 +14,7 @@ const (
 	RioOSRemoteCephOSD = "RemoteCephOSD"
 )
 
-func (s *Status) RemoveOldCondition(scondtype StorageConditionType) {
+func (s *Status) RemoveCondition(scondtype StorageConditionType) {
 	copyCond := make([]Condition, 0)
 	if s.Conditions == nil {
 		s.Conditions = copyCond

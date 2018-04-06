@@ -413,7 +413,7 @@ func (ac *StorletPoolManager) updateStoragePoolAPI(spool *sv1.StoragePool) error
 
 func (ac *StorletPoolManager) updateStoragePoolCondition(spool *sv1.StoragePool, cond *sv1.Condition) error {
 	if cond != nil {
-		spool.Status.RemoveOldCondition(cond.Type)
+		spool.Status.RemoveCondition(cond.Type)
 	}
 	spool.Status.Conditions = append(spool.Status.Conditions, *cond)
 	return ac.updateStoragePoolStatus(spool)

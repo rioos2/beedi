@@ -295,8 +295,7 @@ func (v *AssemblyJob) getStorage(id string) (*sv1.Storage, error) {
 
 func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {
 	if cond != nil {
-		assembly.RemoveOldCondition(cond.ConditionType)
-		assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
+		assembly.Status.UpdateAssemblyCondition(cond)
 	}
 	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	return err

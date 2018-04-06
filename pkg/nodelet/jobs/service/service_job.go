@@ -277,7 +277,7 @@ func (sj *ServiceJob) updateService(service *corev1.Service) error {
 
 func (sj *ServiceJob) updateServiceStatus(service *corev1.Service, cond *corev1.ServiceCondition) error {
 	if cond != nil {
-		service.RemoveOldCondition(cond.ConditionType)
+		service.RemoveCondition(cond.ConditionType)
 		service.Status.Conditions = append(service.Status.Conditions, *cond)
 	}
 	_, err := sj.aranClient.CoreV1().Services().UpdateStatus(service)

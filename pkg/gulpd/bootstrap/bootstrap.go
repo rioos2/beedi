@@ -79,7 +79,7 @@ func (boot *Bootstrap) write() error {
 }
 func (boot *Bootstrap) setStatusCondition(af *corev1.Assembly, cond *corev1.AssemblyCondition) error {
 	if cond != nil {
-		af.RemoveOldCondition(cond.ConditionType)
+		af.RemoveCondition(cond.ConditionType)
 		af.Status.Conditions = append(af.Status.Conditions, *cond)
 	}
 

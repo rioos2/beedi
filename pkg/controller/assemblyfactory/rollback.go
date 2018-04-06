@@ -14,6 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
+// TODO: FUTURE_USE
 // rollback the deployment to the specified revision. In any case cleanup the rollback spec.
 func (dc *AssemblyFactoryController) rollback(d *v1.AssemblyFactory, rsList []*v1.Assembly, podMap map[types.UID]*v1.PodList) error {
 	// newRS, allOldRSs, err := dc.getAllAssemblysAndSyncRevision(d, rsList, podMap, true)
