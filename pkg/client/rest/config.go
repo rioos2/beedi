@@ -80,6 +80,7 @@ type Config struct {
 	// TODO: demonstrate an OAuth2 compatible client.
 	ServiceAccountName string
 	UserAccountEmail   string
+	OneTimePassword    string
 	BearerToken        string
 
 	// Impersonate is the configuration that RESTClient will use for impersonation.

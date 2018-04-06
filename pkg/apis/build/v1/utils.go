@@ -3,13 +3,13 @@
 package v1
 
 import (
+	"fmt"
 	docker "github.com/fsouza/go-dockerclient"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
-	"reflect"
 	"time"
 )
 
@@ -32,21 +32,6 @@ const (
 )
 
 var emptyFrom corev1.ObjectReference
-
-func getKind(myvar interface{}) string {
-	if t := reflect.TypeOf(myvar); t.Kind() == reflect.Ptr {
-		return t.Elem().Name()
-	} else {
-		return t.Name()
-	}
-}
-
-func TypeMeta(object interface{}) metav1.TypeMeta {
-	return metav1.TypeMeta{
-		Kind:       getKind(object),
-		APIVersion: "v1",
-	}
-}
 
 // GetBuildAssemblyName returns name of the build assembly.
 func GetBuildAssemblyName(build *Build) string {
@@ -347,7 +332,7 @@ func (bc *BuildConfig) NewObject() metav1.ObjectMeta {
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion:         bc.APIVersion,
-			Kind:               getKind(bc),
+			Kind:               apihelpers.GetKind(bc),
 			UID:                bc.Id,
 			Name:               bc.Name,
 			BlockOwnerDeletion: &block,
@@ -358,10 +343,7 @@ func (bc *BuildConfig) NewObject() metav1.ObjectMeta {
 
 func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
+		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
 		ObjectMeta: b.NewObject(),
 		Spec: &jobv1.Spec{
 			Selector: map[string]string{"rioos_sh/build_name": b.Name},
@@ -371,7 +353,7 @@ func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
+			Message: fmt.Sprintf("New build job is initialzing for (%s)", b.Name),
 			Conditions: []jobv1.JobCondition{
 				{
 					Type:   "",

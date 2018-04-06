@@ -2,14 +2,35 @@
 
 package apihelpers
 
+import (
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"reflect"
+)
+
 const (
 	RioOSDefaultIntallManager = "rioos_sh/riodc"
+	RioOSDefaultVersion       = "v1"
 )
 
 type MapFlag map[string]string
 
 type Installers struct {
 	Installers []Installer `json:"hosts"`
+}
+
+func GetKind(myvar interface{}) string {
+	if t := reflect.TypeOf(myvar); t.Kind() == reflect.Ptr {
+		return t.Elem().Name()
+	} else {
+		return t.Name()
+	}
+}
+
+func TypeMeta(object interface{}) metav1.TypeMeta {
+	return metav1.TypeMeta{
+		Kind:       GetKind(object),
+		APIVersion: RioOSDefaultVersion,
+	}
 }
 
 type Installer struct {

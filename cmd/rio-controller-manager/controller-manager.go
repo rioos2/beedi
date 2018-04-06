@@ -23,7 +23,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/logs"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 )
 
 var (
@@ -46,9 +45,6 @@ func main() {
 	vers.Set(version, pkg, commit, date)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
-	if len(s.APIServer) == 0 {
-		s.APIServer = clientcmd.GetDefaultAPIServer()
-	}
 
 	if err := app.Run(s); err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
