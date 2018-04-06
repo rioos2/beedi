@@ -108,7 +108,7 @@ bzr:
 
 pre-commit:
 ifeq (,$(wildcard ./.git/hooks/pre-commit))
-	cp -f $(HOOK_DIR)/$(PRE_COMMIT) $(GIT_PRE_COMMIT)
+	cp -f $(HOOK_DIR)/$(PRE_COMMIT) $(GIT_PRE_COMMIT)/
 	chmod +x $(GIT_PRE_COMMIT)/$(PRE_COMMIT)
 endif
 
@@ -124,7 +124,7 @@ _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) -covermode=count -coverpkg=all ./...
 
-_go_clean: pre-commit
+_go_clean:
 	go clean $(GO_EXTRAFLAGS) ./...
 
 _out_dir:
