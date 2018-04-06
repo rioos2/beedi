@@ -5,8 +5,8 @@ cache:
     - vendor/
 
 before_script:
-  - mkdir -p /go/src/gitlab.com/rioos/beedi/
-  - ln -s $PWD ${APP_PATH}
+  - mkdir -p ${REPO_PATH}
+  - ln -s $PWD ${REPO_PATH}
   - mkdir -p ${APP_PATH}/vendor
   - cd ${APP_PATH}
   - mkdir ${APP_PATH}/.cover
@@ -21,6 +21,7 @@ variables:
   CONTAINER_IMAGE_LATEST: ${CI_REGISTRY}/${CI_PROJECT_PATH}:latest
   DOCKER_DRIVER: overlay2
 
+  REPO_PATH: /go/src/gitlab.com/rioos
   APP_PATH: /go/src/gitlab.com/rioos/beedi
 
 build:
@@ -31,7 +32,6 @@ build:
     # - apt-get install libguestfs-dev libvirt-dev librbd-dev -y
     - cd ${APP_PATH}
     - echo ${APP_PATH}
-    - ls
     - make clean
     - make
   artifacts:
