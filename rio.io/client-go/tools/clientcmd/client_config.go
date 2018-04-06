@@ -44,17 +44,20 @@ var (
 	}, nil, NewDefaultClientConfigLoadingRules(), promptedCredentials{}}
 )
 
-func GetDefaultAPIServer() string {
-	return getDefaultServer()
-}
-
 // getDefaultServer returns a default setting for DefaultClientConfig
 // DEPRECATED
 func getDefaultServer() string {
-	if server := os.Getenv("RIOOS_MASTER"); len(server) > 0 {
+	if server := os.Getenv("RIOOS_API_SERVER"); len(server) > 0 {
 		return server
 	}
 	return "https://localhost:7443"
+}
+
+func getDefaultWatchServer() string {
+	if server := os.Getenv("RIOOS_WATCH_SERVER"); len(server) > 0 {
+		return server
+	}
+	return "https://localhost:8443"
 }
 
 // ClientConfig is used to make it easy to get an api server client
@@ -136,7 +139,12 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 	}
 
 	clientConfig := &restclient.Config{}
-	//Megam config load fix
+	if len(configClusterInfo.Server) <= 0 {
+		configClusterInfo.Server = getDefaultServer()
+	}
+	if len(configClusterInfo.WatchServer) <= 0 {
+		configClusterInfo.Server = getDefaultWatchServer()
+	}
 	clientConfig.Host = configClusterInfo.Server
 	clientConfig.WatchHost = configClusterInfo.WatchServer
 	clientConfig.OneTimePassword = configClusterInfo.OneTimePassword
