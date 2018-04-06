@@ -132,7 +132,7 @@ _out_dir:
 
 _out_dir_clean:
 	rm -rf ~/.go
-	$(RM_DIR) $(OUT_DIR)
+	[ -d $(OUT_DIR) ] && $(RM_DIR) $(OUT_DIR)
 
 promu:
 	@echo ">> fetching promu"
