@@ -31,7 +31,7 @@ build:
     # - apt-get install libguestfs-dev libvirt-dev librbd-dev -y
     - cd ${APP_PATH}
     - echo ${APP_PATH}
-    - ls
+    - ls ./*
     - make clean
     - make
   artifacts:
