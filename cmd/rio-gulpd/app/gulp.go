@@ -72,12 +72,6 @@ func Run(s *options.GMServer) error {
 		return err
 	}
 
-	if c, err := configz.New("componentconfig"); err == nil {
-		c.Set(s.RioGulpdManagerConfiguration)
-	} else {
-		glog.Errorf("unable to register configz: %s", err)
-	}
-
 	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.WatchServer, s.RioConfig)
 	if err != nil {
 		return err
@@ -87,7 +81,7 @@ func Run(s *options.GMServer) error {
 	// Override rioconfig qps/burst settings from flags
 	rioconfig.QPS = s.RioosAPIQPS
 	rioconfig.Burst = int(s.RioosAPIBurst)
-	rioClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
+	rioClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "gulp-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
@@ -96,7 +90,7 @@ func Run(s *options.GMServer) error {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.Core().RESTClient()).Events("")})
-	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
+	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "gulp-manager"})
 
 	run := func(stop <-chan struct{}) {
 
@@ -366,7 +360,7 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 }
 
 func getAgentSecret(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
-	glog.V(1).Infof("---- Agent Secret id: %s", rioConfig.SecretName)
+	glog.V(1).Infof("Get agent secret (%s)", rioConfig.SecretName)
 	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, metav1.GetOptions{})
 	if err != nil {
 		return clientv1.Secret{}, err
@@ -375,7 +369,7 @@ func getAgentSecret(s *options.GMServer, rioConfig *restclient.Config, rioClient
 }
 
 func CreateControllerContext(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
-	glog.V(1).Infof("---- UserAccount email: %s", rioConfig.UserAccountEmail)
+	glog.V(1).Infof("Authenticate  using email (%s)", rioConfig.UserAccountEmail)
 
 	secret, err := getAgentSecret(s, rioConfig, rioClient)
 	if err != nil {
