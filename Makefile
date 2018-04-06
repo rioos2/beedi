@@ -20,7 +20,7 @@ GOPATH  := $(GOPATH):$(shell pwd)/../../../../
 
 MKDIR_P := mkdir -p
 
-RM_DIR := rm -r
+RM_DIR := rm -rf
 
 OUT_DIR := _outputs
 
@@ -131,8 +131,8 @@ _out_dir:
 	$(MKDIR_P) $(OUT_DIR)
 
 _out_dir_clean:
-	rm -rf ~/.go
-	[ -d $(OUT_DIR) ] && $(RM_DIR) $(OUT_DIR)
+	$(RM_DIR) ~/.go
+	$(RM_DIR) $(OUT_DIR)
 
 promu:
 	@echo ">> fetching promu"
