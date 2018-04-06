@@ -292,7 +292,7 @@ func (c *CEngineManager) updateService(service *v1.Service) error {
 
 func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.ServiceCondition) error {
 	if cond != nil {
-		service.RemoveOldCondition(cond.ConditionType)
+		service.RemoveCondition(cond.ConditionType)
 		service.Status.Conditions = append(service.Status.Conditions, *cond)
 	}
 	_, err := c.aranClient.CoreV1().Services().UpdateStatus(service)

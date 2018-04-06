@@ -5,14 +5,11 @@ package nodelet
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"strings"
-	// assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
-	// kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	utilvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
-	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
+	"strings"
 )
 
 // // One of the following arguments must be non-nil: runningAssembly, status.

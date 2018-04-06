@@ -284,7 +284,7 @@ func (bj *BuildJob) updateBuild(build *buildv1.Build) error {
 
 func (bj *BuildJob) updateBuildStatus(build *buildv1.Build, cond *buildv1.BuildCondition) error {
 	if cond != nil {
-		build.RemoveOldCondition(cond.Type)
+		build.RemoveCondition(cond.Type)
 		cond.LastTransitionTime = metav1.Now().Format(time.RFC3339)
 		cond.LastProbeTime = metav1.Now().Format(time.RFC3339)
 		build.Status.Conditions = append(build.Status.Conditions, *cond)

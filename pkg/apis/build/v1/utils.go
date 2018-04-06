@@ -86,7 +86,7 @@ func (b *Build) GetBuildStrategyType() BuildStrategyType {
 	return BuildStrategyType("Unknown")
 }
 
-func (b *Build) RemoveOldCondition(btype BuildConditionType) {
+func (b *Build) RemoveCondition(btype BuildConditionType) {
 	copyCond := make([]BuildCondition, 0)
 	if b.Status.Conditions == nil {
 		b.Status.Conditions = copyCond

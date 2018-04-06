@@ -183,6 +183,7 @@ func Run(s *options.CMServer) error {
 		return err
 	}
 
+	// TODO: FUTURE_USE
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		"rioos-system",
 		"rioos-controller-manager",

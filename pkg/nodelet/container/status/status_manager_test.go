@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	// assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
@@ -174,7 +173,7 @@ func TestNewStatusSetsReadyTransitionTime(t *testing.T) {
 	syncer.SetAssemblyStatus(assembly, assemblyStatus)
 	verifyUpdates(t, syncer, 1)
 	// status := expectAssemblyStatus(t, syncer, assembly)
-	// readyCondition := assemblyutil.GetAssemblyReadyCondition(status)
+	// readyCondition := status.GetAssemblyReadyCondition()
 	// if readyCondition.LastTransitionTime.IsZero() {
 	// 	t.Errorf("Unexpected: last transition time not set")
 	// }
@@ -227,8 +226,8 @@ func TestChangedStatusUpdatesLastTransitionTime(t *testing.T) {
 	verifyUpdates(t, syncer, 1)
 	// newStatus := expectAssemblyStatus(t, syncer, assembly)
 
-	// oldReadyCondition := assemblyutil.GetAssemblyReadyCondition(oldStatus)
-	// newReadyCondition := assemblyutil.GetAssemblyReadyCondition(newStatus)
+	// oldReadyCondition := oldStatus.GetAssemblyReadyCondition()
+	// newReadyCondition := newStatus.GetAssemblyReadyCondition()
 	// if newReadyCondition.LastTransitionTime.IsZero() {
 	// 	t.Errorf("Unexpected: last transition time not set")
 	// }
@@ -266,8 +265,8 @@ func TestUnchangedStatusPreservesLastTransitionTime(t *testing.T) {
 	verifyUpdates(t, syncer, 0)
 	// newStatus := expectAssemblyStatus(t, syncer, assembly)
 
-	// oldReadyCondition := assemblyutil.GetAssemblyReadyCondition(oldStatus)
-	// newReadyCondition := assemblyutil.GetAssemblyReadyCondition(newStatus)
+	// oldReadyCondition := oldStatus.GetAssemblyReadyCondition()
+	// newReadyCondition := newStatus.GetAssemblyReadyCondition()
 	// if newReadyCondition.LastTransitionTime.IsZero() {
 	// 	t.Errorf("Unexpected: last transition time not set")
 	// }

@@ -672,10 +672,25 @@ const (
 	// PodPending means the pod has been accepted by the system, but one or more of the containers
 	// has not been started. This includes time before being bound to a node, as well as time spent
 	// pulling images onto the host.
-	AssemblyFactoryPending AssemblyFactoryPhase = "pending"
+	AssemblyFactoryPending AssemblyFactoryPhase = "Pending"
 
-	AssemblyFactoryInitializing AssemblyFactoryPhase = "initializing"
-	AssemblyFactoryInitializied AssemblyFactoryPhase = "initializied"
+	AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
+
+	AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
+
+	AssemblyFactoryReady AssemblyFactoryPhase = "Ready"
+
+	ReasonEveryChildAssemblyReady = "EveryChildAssemblyReady"
+)
+
+type AssemblyFactoryConditionType string
+
+// These are valid conditions of pod.
+const (
+	AssemblyFactoryReplicaFailure AssemblyFactoryConditionType = "ReplicaFailure"
+	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
+	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	AssemblyFactoryReasonUnschedulable = "Unschedulable"
 )
 
 // PodPhase is a label for the condition of a pod at the current time.
@@ -803,24 +818,6 @@ type AssemblyLogOptions struct {
 	// +optional
 	LimitBytes *int64 `json:"limitBytes,omitempty" protobuf:"varint,8,opt,name=limitBytes"`
 }
-
-type AssemblyFactoryConditionType string
-
-// These are valid conditions of pod.
-const (
-	// AssemblyScheduled represents status of the scheduling process for this pod.
-	AssemblyFactoryScheduled AssemblyFactoryConditionType = "Scheduled"
-	// PodReady means the pod is able to service requests and should be added to the
-	// load balancing pools of all matching services.
-	AssemblyFactoryReady AssemblyFactoryConditionType = "Ready"
-	// PodInitialized means that all init containers in the pod have started successfully.
-	AssemblyFactoryInitialized AssemblyFactoryConditionType = "Initialized"
-
-	AssemblyFactoryReplicaFailure AssemblyFactoryConditionType = "ReplicaFailure"
-	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
-	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
-	AssemblyFactoryReasonUnschedulable = "Unschedulable"
-)
 
 type AssemblyCondition struct {
 	ConditionType AssemblyConditionType `json:"condition_type"`

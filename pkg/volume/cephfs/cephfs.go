@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storages/v1"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -27,17 +28,13 @@ type cephfsPlugin struct {
 
 var _ volume.VolumePlugin = &cephfsPlugin{}
 
-const (
-	cephfsPluginName = "rioos_sh/cephfs"
-)
-
 func (plugin *cephfsPlugin) Init(host volume.VolumeHost) error {
 	plugin.host = host
 	return nil
 }
 
 func (plugin *cephfsPlugin) GetPluginName() string {
-	return cephfsPluginName
+	return sv1.CephFS
 }
 
 func (plugin *cephfsPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -247,8 +244,7 @@ func (cephfsVolume *cephfsUnmounter) TearDownAt(dir string) error {
 
 // GatePath creates global mount path
 func (cephfsVolume *cephfs) GetPath() string {
-	name := cephfsPluginName
-	return cephfsVolume.plugin.host.GetPodVolumeDir(cephfsVolume.assemblyUID, utilstrings.EscapeQualifiedNameForDisk(name), cephfsVolume.volName)
+	return cephfsVolume.plugin.host.GetPodVolumeDir(cephfsVolume.assemblyUID, utilstrings.EscapeQualifiedNameForDisk(sv1.CephFS), cephfsVolume.volName)
 }
 
 func (cephfsVolume *cephfs) execMount(mountpoint string) error {
