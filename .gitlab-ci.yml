@@ -5,7 +5,7 @@ cache:
     - vendor/
 
 before_script:
-  - mkdir -p /go/src/gitlab.com/beedi/
+  - mkdir -p /go/src/gitlab.com/rioos/beedi/
   - ln -s $PWD ${APP_PATH}
   - mkdir -p ${APP_PATH}/vendor
   - cd ${APP_PATH}
@@ -21,7 +21,7 @@ variables:
   CONTAINER_IMAGE_LATEST: ${CI_REGISTRY}/${CI_PROJECT_PATH}:latest
   DOCKER_DRIVER: overlay2
 
-  APP_PATH: /go/src/gitlab.com/beedi
+  APP_PATH: /go/src/gitlab.com/rioos/beedi
 
 build:
   stage: build
