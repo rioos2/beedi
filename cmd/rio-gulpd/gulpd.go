@@ -34,7 +34,7 @@ func init() {
 }
 
 func main() {
-	s := options.NewCMServer()
+	s := options.NewGMServer()
 	s.AddFlags(pflag.CommandLine, app.KnownControllers(), app.ControllersDisabledByDefault.List())
 	s.SecurityOptions.AddFlags(pflag.CommandLine)
 	flag.InitFlags()

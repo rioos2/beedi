@@ -119,9 +119,8 @@ func NewAssemblyFactoryController(
 		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyfactory_controller", client.Core().RESTClient().GetRateLimiter())
 	}
 	dc := &AssemblyFactoryController{
-		client: client,
-		// burstReplicas:    burstReplicas,
-		// assemblyControl:       assemblyControl,
+		client:        client,
+		burstReplicas: BurstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyfactory"),

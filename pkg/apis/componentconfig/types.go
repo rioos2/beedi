@@ -741,6 +741,58 @@ type GroupResource struct {
 	Resource string
 }
 
+type RioGulpdManagerConfiguration struct {
+	metav1.TypeMeta
+	// first item for a particular name wins
+	Controllers []string
+	// port is the port that the controller-manager's http service runs on.
+	Port int32
+	// address is the IP address to serve on (set to 0.0.0.0 for all interfaces).
+	Address string
+
+	// resourceQuotaSyncPeriod is the period for syncing quota usage status
+	// in the system.
+	ResourceQuotaSyncPeriod metav1.Duration
+	// minResyncPeriod is the resync period in reflectors; will be random between
+	// minResyncPeriod and 2*minResyncPeriod.
+	MinResyncPeriod metav1.Duration
+	// clusterName is the instance prefix for the cluster.
+	ClusterName string
+	// contentType is contentType of requests sent to apiserver.
+	ContentType string
+	// rioosAPIQPS is the QPS to use while talking with rioos apiserver.
+	RioosAPIQPS float32
+	// rioosAPIBurst is the burst to use while talking with rioos apiserver.
+	RioosAPIBurst int32
+	// leaderElection defines the configuration of leader election client.
+	LeaderElection LeaderElectionConfiguration
+
+	// How long to wait between starting controller managers
+	ControllerStartInterval metav1.Duration
+	// clusterSigningCertFile is the filename containing a PEM-encoded
+	// X509 CA certificate used to issue cluster-scoped certificates
+	ClusterSigningCertFile string
+	// clusterSigningCertFile is the filename containing a PEM-encoded
+	// RSA or ECDSA private key used to issue cluster-scoped certificates
+	ClusterSigningKeyFile string
+	// ReconcilerSyncLoopPeriod is the amount of time the reconciler sync states loop
+	// wait between successive executions. Is set to 5 sec by default.
+	ReconcilerSyncLoopPeriod metav1.Duration
+	// serviceAccountKeyFile is the filename containing a PEM-encoded private RSA key
+	// used to sign service account tokens.
+	ServiceAccountKeyFile string
+	// clusterSigningDuration is the length of duration signed certificates
+	// will be given.
+	ClusterSigningDuration metav1.Duration
+	// rootCAFile is the root certificate authority will be included in service
+	// account's token secret. This must be a valid PEM-encoded CA bundle.
+	RootCAFile string
+	// enableProfiling enables profiling via web interface host:port/debug/pprof/
+	EnableProfiling bool
+	// enableContentionProfiling enables lock contention profiling, if enableProfiling is true.
+	EnableContentionProfiling bool
+}
+
 type RioControllerManagerConfiguration struct {
 	metav1.TypeMeta
 
@@ -850,17 +902,17 @@ type RioControllerManagerConfiguration struct {
 	// minResyncPeriod is the resync period in reflectors; will be random between
 	// minResyncPeriod and 2*minResyncPeriod.
 	MinResyncPeriod metav1.Duration
-	// terminatedPodGCThreshold is the number of terminated pods that can exist
+	// TerminatedAssemblyGCThreshold is the number of terminated pods that can exist
 	// before the terminated pod garbage collector starts deleting terminated pods.
 	// If <= 0, the terminated pod garbage collector is disabled.
-	TerminatedPodGCThreshold int32
-	// horizontalPodAutoscalerSyncPeriod is the period for syncing the number of
+	TerminatedAssemblyGCThreshold int32
+	// HorizontalAutoscalerSyncPeriod is the period for syncing the number of
 	// pods in horizontal pod autoscaler.
-	HorizontalPodAutoscalerSyncPeriod metav1.Duration
-	// horizontalPodAutoscalerUpscaleForbiddenWindow is a period after which next upscale allowed.
-	HorizontalPodAutoscalerUpscaleForbiddenWindow metav1.Duration
-	// horizontalPodAutoscalerDownscaleForbiddenWindow is a period after which next downscale allowed.
-	HorizontalPodAutoscalerDownscaleForbiddenWindow metav1.Duration
+	HorizontalAutoscalerSyncPeriod metav1.Duration
+	// HorizontalAutoscalerUpscaleForbiddenWindow is a period after which next upscale allowed.
+	HorizontalAutoscalerUpscaleForbiddenWindow metav1.Duration
+	// HorizontalAutoscalerDownscaleForbiddenWindow is a period after which next downscale allowed.
+	HorizontalAutoscalerDownscaleForbiddenWindow metav1.Duration
 	// verticalPodAutoscalerSyncPeriod is the period for syncing the number of
 	// pods in vertical pod autoscaler.
 	VerticalPodAutoscalerSyncPeriod metav1.Duration
