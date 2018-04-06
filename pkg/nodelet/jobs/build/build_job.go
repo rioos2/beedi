@@ -218,7 +218,6 @@ func (bj *BuildJob) CreateImageMark(build *buildv1.Build) error {
 	imk := &buildv1.ImageMark{
 		ObjectMeta: obj,
 	}
-	imk.TypeMeta = buildv1.TypeMeta(imk)
 	imk.Image = img
 	imk.Tag = tg
 	_, err = bj.aranClient.BuildV1().ImageMarks("").Create(imk)
