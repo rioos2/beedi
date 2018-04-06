@@ -19,7 +19,7 @@ const (
 	PlanDockerContainer       = "docker:container"
 	PlanLibvirtImage          = "libvirt:virtualmachine"
 	PlanBlockchainImage       = "blockchain"
-	RioOSMarketImageExtension = "rioos_sh_market_image_extention"
+	RioOSMarketImageExtension = "rioos_sh_market_image_extension"
 )
 
 type PlanFactory struct {
@@ -155,8 +155,8 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 
 func (pf *PlanFactory) ImageNameWithExtension() (result string) {
 	result = pf.ImageName()
-	if extention := pf.ImageExtention(); extention != "" {
-		result = result + "." + extention
+	if extension := pf.ImageExtension(); extension != "" {
+		result = result + "." + extension
 	}
 	return
 }
@@ -186,8 +186,8 @@ func (pf *PlanFactory) version() string {
 	return pf.Version
 }
 
-func (pf *PlanFactory) ImageExtention() string {
-	extn := pf.Match("extension")
+func (pf *PlanFactory) ImageExtension() string {
+	extn := pf.Match(RioOSImageExtension)
 	if len(extn) > 0 {
 		return extn
 	}

@@ -492,9 +492,9 @@ func (af *AssemblyFactory) Ports() []Port {
 	return []Port{}
 }
 
-func (af *AssemblyFactory) ImageExtention() string {
-	if af.Spec.Plan != nil && len(af.Spec.Plan.Match("extension")) > 0 {
-		return af.Spec.Plan.Match("extension")
+func (af *AssemblyFactory) ImageExtension() string {
+	if af.Spec.Plan != nil && len(af.Spec.Plan.Match(RioOSImageExtension)) > 0 {
+		return af.Spec.Plan.Match(RioOSImageExtension)
 	}
 	return "img"
 }
