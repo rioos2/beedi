@@ -676,7 +676,7 @@ const (
 
 	AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
 
-	AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
+	AssemblyFactoryInitialized AssemblyFactoryPhase = "Initialized"
 
 	AssemblyFactoryReady AssemblyFactoryPhase = "Ready"
 

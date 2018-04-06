@@ -33,8 +33,6 @@ const (
 
 	defaultRootStorDir = "storages"
 
-	defaultAPIServer = "https://localhost:7443"
-
 	AutoDetectCloudProvider = "auto-detect"
 
 	defaultIPTablesMasqueradeBit = 14
@@ -44,7 +42,7 @@ const (
 var (
 	zeroDuration = metav1.Duration{}
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
-	defaultNodeAllocatableEnforcement = []string{"pods"}
+	defaultNodeAllocatableEnforcement = []string{"assemblys"}
 )
 
 func SetDefaults_RioProxyConfiguration(obj *RioProxyConfiguration) {

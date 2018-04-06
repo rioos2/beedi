@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -15,7 +16,6 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -56,7 +56,7 @@ func NewAssemblyController(
 	as := &AssemblyController{
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assembly-controller"),
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 	}
 
@@ -93,8 +93,8 @@ func (as *AssemblyController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer as.queue.ShutDown()
 
-	glog.Infof("Starting replica set controller")
-	defer glog.Infof("Shutting down replica set Controller")
+	glog.Infof("Starting assembly controller")
+	defer glog.Infof("Shutting down assembly Controller")
 
 	if !controller.WaitForCacheSync("assembly", stopCh, as.assemblyListerSynced) {
 		return
@@ -114,7 +114,7 @@ func (as *AssemblyController) updateAssembly(old, cur interface{}) {
 func (as *AssemblyController) enqueueAssembly(obj interface{}) {
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
 		return
 	}
 	as.queue.Add(key)
@@ -138,7 +138,7 @@ func (as *AssemblyController) processNextWorkItem() bool {
 		return true
 	}
 
-	utilruntime.HandleError(fmt.Errorf("Sync %q failed with %v", key, err))
+	utilruntime.HandleError(fmt.Errorf("Failed to sync assembly (%s) err: %v", key, err))
 	as.queue.AddRateLimited(key)
 
 	return true
@@ -147,7 +147,7 @@ func (as *AssemblyController) processNextWorkItem() bool {
 func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
 	defer func() {
-		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
+		glog.V(4).Infof("Finished syncing assembly %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)
@@ -156,7 +156,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	}
 	assembly, err := as.assemblyLister.Assemblys(namespace).Get(name)
 	if errors.IsNotFound(err) {
-		glog.V(4).Infof(" %v has been deleted", key)
+		glog.V(4).Infof("Assembly (%v) has been deleted", key)
 		return nil
 	}
 	if err != nil {
@@ -191,33 +191,34 @@ func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
 func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
 	if !found {
-		glog.V(1).Infof("unknown assembly phase state : [%v] so direct to failure check", assembly.Status.Phase)
+		glog.V(1).Infof("Unknown assembly phase state(%v). Redirecting to handle this failure.", assembly.Status.Phase)
 		return as.handleFailure(assembly)
 	}
 	return fn(assembly)
 }
 
+// Nothing to handle here
 func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
 	if assembly.Status.Phase == corev1.AssemblyInitializing ||
 		assembly.Status.Phase == corev1.AssemblyPending {
-		// handle state
+		// Nothing to handle here
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyInitialized {
-		// handle state
+		// Nothing to handle here
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyScheduled {
-		// handle state
+		// Nothing to handle here
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyBooting {
-		// handle state
+		// Nothing to handle here
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyRunning {
-		// handle state
+		// Nothing to handle here
 	}
 	return nil
 }
@@ -230,23 +231,26 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 
 	if needToDeploy {
 		if err := as.redeploy(assembly); err != nil {
-			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
+			glog.V(4).Infof("Failed to re-deploy assembly (%s) err: %v", assembly.Name, err)
+			return err
 		}
 	}
 
 	if needToschedule {
 		if err := as.reschedule(assembly); err != nil {
-			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
+			glog.V(4).Infof("Failed to re-schedule assembly (%s) err: %v", assembly.Name, err)
+			return err
 		}
 	}
 
 	if needToreboot {
 		if err := as.allocateJob(assembly, jobv1.ActionRestart); err != nil {
-			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
+			glog.V(4).Infof("Failed to re-boot assembly (%s) err: %v", assembly.Name, err)
+			return err
 		}
 	}
 
-	glog.V(4).Infof("unable to handle error %s", assembly.Name)
+	glog.V(4).Infof("Unable to handle error %s", assembly.Name)
 	return nil
 }
 
@@ -254,7 +258,7 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 	as.expectations.DeleteExpectations(key)
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
 	if erro != nil {
-		glog.V(1).Infof("Failed to create job for : %v/%v", assembly.Name, assembly.Status.Phase)
+		glog.V(1).Infof("Failed to create assembly (%s) delete job %v/%v err : %v", assembly.Name, assembly.Status.Phase)
 	}
 	return erro
 }
@@ -276,7 +280,7 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 			redeploy = true
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("could not handle this error by the controller: report to admin")
+			glog.V(4).Infof("Could not find image err: [%v] . Refer", c.Message, apihelpers.RioOSAdminReferenceURL)
 			// trigger admin report event
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
@@ -301,7 +305,7 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 	}
 
 	if status.Phase == corev1.AssemblyFailed {
-		glog.V(1).Infof("unknown error phase condition : [%v] %v", status.Phase, status.Reason)
+		glog.V(1).Infof("Unknown assembly phase (%s) condition : [%v] %v", status.Phase, status.Reason)
 		redeploy = true
 		return
 	}
@@ -313,17 +317,19 @@ func assemblyKey(assembly *corev1.Assembly) string {
 }
 
 func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv1.ActionType) error {
-	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
-	if erro != nil {
-		glog.V(1).Infof("Failed to create new job : %v/%v", assembly.Name, action)
-		return erro
+	_, err := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
+	if err != nil {
+		glog.V(1).Infof("Failed to create assembly (%s) lifecycle job (%v) err : %v ", assembly.Name, action, err)
 	}
-	return erro
+	return err
 }
 
 func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
-	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
-	return erro
+	_, err := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
+	if err != nil {
+		glog.V(1).Infof("Failed to create assembly (%s) job (%v) err : %v ", assembly.Name, jobv1.ActionDeploy, err)
+	}
+	return err
 }
 
 func (as *AssemblyController) reschedule(assembly *corev1.Assembly) error {
@@ -335,20 +341,16 @@ func (as *AssemblyController) reschedule(assembly *corev1.Assembly) error {
 
 func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
+		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
 		ObjectMeta: assembly.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector: map[string]string{"assembly_name": assembly.Name},
-			Group:    jobv1.AssemblyJob,
-			Action:   action,
-			NodeID:   assembly.NodeName(),
+			Group:  jobv1.AssemblyJob,
+			Action: action,
+			NodeID: assembly.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
+			Message: fmt.Sprintf("Lifecycle job is initializing for (%s)", assembly.Name),
 			Conditions: []jobv1.JobCondition{
 				{
 					Type:   "",

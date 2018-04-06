@@ -22,6 +22,7 @@ import (
 	imagelister "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/build/common"
 	"gitlab.com/rioos/beedi/pkg/build/policy"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
@@ -817,7 +818,7 @@ func (bc *BuildController) GetBuildConfig(id string) (*buildapi.BuildConfig, err
 }
 
 func (bc *BuildController) UpdateImageReference(imgref *buildapi.ImageReference, mapMarks map[string]string) error {
-	imgref.TypeMeta = buildapi.TypeMeta(imgref)
+	imgref.TypeMeta = apihelpers.TypeMeta(imgref)
 	imgref.Spec.MapMarks = mapMarks
 
 	_, err := bc.aranClient.BuildV1().ImageReferences("").Update(imgref)
