@@ -85,7 +85,7 @@ type Status struct {
 
 const (
 	// Uer visible keys for managing node allocatable enforcement on the node.
-	NodeAllocatableEnforcementKey = "pods"
+	NodeAllocatableEnforcementKey = "assemblys"
 	SystemReservedEnforcementKey  = "system-reserved"
 	RioReservedEnforcementKey     = "rio-reserved"
 )
