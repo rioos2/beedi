@@ -9,7 +9,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storages/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
