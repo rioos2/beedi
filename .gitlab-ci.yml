@@ -30,7 +30,7 @@ build:
   script:
     - apt-get update
     - apt-get install librbd-dev -y
-    #libguestfs-dev libvirt-dev librbd-dev -y
+    - DEBIAN_FRONTEND=noninteractive apt-get install libvirt-dev librbd-dev -y
     - cd ${APP_PATH}
     - echo ${APP_PATH}
     - make clean
