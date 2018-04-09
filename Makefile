@@ -63,7 +63,7 @@ endef
 
 .PHONY: all check-path hg git bzr pre-commit test #  get-code get
 
-all: check-path _out_dir _go_clean build pre-commit
+all: check-path _out_dir _go_clean build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
