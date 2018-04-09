@@ -4,7 +4,6 @@ package storlet
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/golang/glog"
@@ -129,6 +128,24 @@ func (jb *JobManager) Run(stopCh <-chan struct{}) {
 	<-stopCh
 }
 
+func (jb *JobManager) IsValidStorageJob(job *jobv1.Job) bool {
+	var err []string
+  if job.Status.Phase != jobv1.JobPending {
+		err = append(err , "wrong state (%s) to sync", job.Status.Phase)
+	}
+	if !containsValue(jb.apiStorageConnectorIds, job.Spec.NodeID) {
+		err = append(err , "job not belongs this storage (%s) to sync", jb.apiStorageConnectorIds)
+	}
+
+	if !job.IsValid() {
+		err = append(err , "job data invalid", jb.apiStorageConnectorIds)
+	}
+	if len(err) > 0 {
+		return fmt.Errorf(strings.Join(err, "; "))
+	}
+	return nil
+}
+
 func (jb *JobManager) syncStorageJob(key string) error {
 
 	glog.V(4).Infof("sync storage job  (%s) for storage job manager", key)
@@ -137,12 +154,13 @@ func (jb *JobManager) syncStorageJob(key string) error {
 		return err
 	}
 
-	if job.Status.Phase == jobv1.JobPending && containsValue(jb.apiStorageConnectorIds, job.Spec.NodeID) {
-		err = jb.handleJob(job)
-	} else {
-		err = fmt.Errorf("Sync storlet job skip for wrong state %v ", job.Status.Phase)
+	if err := jb.IsValidStorageJob(job) err != nil {
+		golg.V(4).Infof("Sync storlet job (%s) skip for invalid job [%v]", job.Name, err )
+		return nil
 	}
 
+	err = jb.handleJob(job)
+	
 	if err != nil {
 		job.Status.Phase = jobv1.JobFailed
 		job.Status.Reason = err.Error()
@@ -167,7 +185,7 @@ func (jb *JobManager) handleJob(job *jobv1.Job) error {
 	owner := job.GetOwnerReference("PlanFactory")
 	if owner == nil {
 		_, kind := job.Ref()
-		return fmt.Errorf("Unsupported job kind %s for storlet, supported jobs [%v]. Refer %s ", strings.ToLower(kind), jobv1.StorletGroups, apihelpers.RioOSAdminReferenceURL)
+		return fmt.Errorf("Unsupported job owner kind %s for storlet, supported jobs [%v]. Refer %s ", kind, jobv1.StorletGroups, apihelpers.RioOSAdminReferenceURL)
 	}
 	return jb.handlePlanJob(job.NodeID(), owner.UID)
 }
