@@ -313,7 +313,7 @@ func (v *VirtletManager) filerStoragePools(storageId, requireSize string, stype 
 	// 	return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
 	// }
 	if stype == sv1.LocalStorage && len(stroagePools.Items) < 1 {
-		glog.V(4).Infof("local storage (%s) doesn't have any pools : ", storageId)
+		glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", storageId)
 		spool := &sv1.StoragePool{
 			ConnectorId: storageId,
 			Id:          sv1.DefaultPoolDir,

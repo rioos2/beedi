@@ -38,6 +38,7 @@ const (
 	RioosLBContainerMemory = "rioos_sh_loadbalancer_memory"
 	RioosLBContainerDisk   = "rioos_sh_loadbalancer_disk"
 	RioosServiceInstanceId = "rioos_sh_service_instance_id"
+	RioOSMarketImageExtension = "rioos_sh_market_image_extension"
 
 	DefaultAPIVersion = "v1"
 	//AssemblyFailure some standard reasons

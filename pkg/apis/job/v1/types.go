@@ -4,7 +4,6 @@ package v1
 
 import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // +genclient=true
@@ -46,8 +45,9 @@ const (
 
 // Nodelet job config update jobs to channel based on this list
 // we can able to add groups at runtime
-var SupportedGroups []JobGroupType = []JobGroupType{AssemblyJob, ServiceJob, BackupJob, SnapshotJob, PlanJob, BuildJob}
+var NodeletSupportedGroups []JobGroupType = []JobGroupType{AssemblyJob, ServiceJob, BackupJob, SnapshotJob, BuildJob}
 
+var StorletGroups []JobGroupType = []JobGroupType{PlanJob}
 type ActionType string
 
 const (

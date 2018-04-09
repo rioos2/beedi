@@ -105,6 +105,8 @@ const (
 	RioosCephAdminSecret = "rioos_sh_ceph_admin_secret_id"
 )
 
+var SupportedStorages []string = []string{NFS, LOCAL, RBD, CephFS}
+
 var (
 	StorageISCSI StorageType = ISCSI
 
