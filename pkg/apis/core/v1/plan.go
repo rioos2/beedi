@@ -16,9 +16,9 @@ const (
 type PlanCategory string
 
 const (
-	PlanDockerContainer  PlanCategory     = "container"
-	PlanLibvirtImage     PlanCategory      = "machine"
-	PlanBlockchainImage  PlanCategory      = "blockchain_template"
+	PlanDockerContainer PlanCategory = "container"
+	PlanLibvirtImage    PlanCategory = "machine"
+	PlanBlockchainImage PlanCategory = "blockchain_template"
 )
 
 var SupportedPlanCategory []PlanCategory = []PlanCategory{PlanDockerContainer, PlanLibvirtImage}
