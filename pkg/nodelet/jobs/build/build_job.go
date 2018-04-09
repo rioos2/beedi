@@ -13,6 +13,7 @@ import (
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	builderclient "gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd"
@@ -233,7 +234,7 @@ func (bj *BuildJob) handleDeleteBuild(id string) error {
 func (bj *BuildJob) serve(job *v1.Job) {
 	var err error
 	action := job.Spec.Action
-	ref := job.Ref()
+	ref, _ := job.Ref()
 
 	switch action {
 	case v1.ActionCreate, v1.ActionDelete:

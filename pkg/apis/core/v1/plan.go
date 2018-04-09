@@ -16,11 +16,12 @@ const (
 type PlanCategory string
 
 const (
-	PlanDockerContainer       = "docker:container"
-	PlanLibvirtImage          = "libvirt:virtualmachine"
-	PlanBlockchainImage       = "blockchain"
-	RioOSMarketImageExtension = "rioos_sh_market_image_extension"
+	PlanDockerContainer  PlanCategory     = "container"
+	PlanLibvirtImage     PlanCategory      = "machine"
+	PlanBlockchainImage  PlanCategory      = "blockchain_template"
 )
+
+var SupportedPlanCategory []PlanCategory = []PlanCategory{PlanDockerContainer, PlanLibvirtImage}
 
 type PlanFactory struct {
 	metav1.TypeMeta `json:"type_meta"`

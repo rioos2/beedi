@@ -2,11 +2,14 @@
 
 package v1
 
-import ()
+import (
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+)
 
 func (j *Job) IsValid() bool {
 	if j.Spec != nil && j.Status != nil {
-		return len(j.Spec.NodeID) > 0 && len(j.Ref()) > 0
+		owner, kind := j.Ref()
+		return len(j.Spec.NodeID) > 0 && len(owner) > 0 && len(kind) > 0
 	}
 	return false
 }
@@ -18,10 +21,21 @@ func (j *Job) NodeID() string {
 	return ""
 }
 
-func (j *Job) Ref() string {
-	owners := j.GetOwnerReferences()
-	if len(owners) <= 0 {
-		return ""
+func (j *Job) GetOwnerReference(kind string) *metav1.OwnerReference {
+	for _, owner := range j.GetOwnerReferences() {
+		if owner.Kind == kind {
+			return &owner
+		}
 	}
-	return owners[0].UID
+	return nil
+}
+
+func (j *Job) Ref() (string, string) {
+	owners := j.GetOwnerReferences()
+	for i, owner := range j.GetOwnerReferences() {
+		if owner.Kind != "" && owner.UID != "" {
+			return owners[i].UID, owners[i].Kind
+		}
+	}
+	return "", ""
 }

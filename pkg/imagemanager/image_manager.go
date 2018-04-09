@@ -16,7 +16,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	// dockertypes "github.com/docker/docker/api/types"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
 	wget "gitlab.com/rioos/beedi/pkg/util/godownload"
@@ -133,7 +133,7 @@ func (im *imageManager) findImageService(driver corev1.PlanCategory) (ImageServi
 	if service, found := im.services[driver]; found {
 		return service, nil
 	}
-	return nil, fmt.Errorf("unable to find image service (%s) ", driver)
+	return nil, fmt.Errorf("Unable to find image service (%s) supported services [%v]. Refer %s", driver, corev1.SupportedPlanCategory ,apihelpers.RioOSAdminReferenceURL)
 }
 
 func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error {
@@ -157,7 +157,18 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 			}
 			pools, err := im.getStoragePools(img.StorageConnectorId)
 			if err != nil {
-				return err
+				// // temp fix until error message parsing
+				// strings.Contains(err.Error(), NoRecordFoundError)
+				if storage.Type == sv1.LocalStorage && len(pools.Items) <= 0  {
+						glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", img.StorageConnectorId)
+						spool := sv1.StoragePool{
+							ConnectorId: img.StorageConnectorId,
+							Id:          sv1.DefaultPoolDir,
+						}
+						pools.Items = append(pools.Items, spool)
+				} else {
+					return err
+				}
 			}
 			destName := img.Plan.ImageNameWithExtension()
 			for _, pool := range pools.Items {
@@ -169,10 +180,10 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 				glog.V(4).Infof("plan factory image created successfully %s", destPath)
 			}
 		} else {
-			return fmt.Errorf("un supported image format %s", corev1.DeviceType(srcPath))
+			return fmt.Errorf("Unsupported image format %s", corev1.DeviceType(srcPath))
 		}
 	} else {
-		return fmt.Errorf("source tar has more than one files")
+		return fmt.Errorf("Source tar has more than one files")
 	}
 
 	if len(errs) <= 0 {
@@ -207,7 +218,7 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 
 	err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
 	if err != nil {
-		return opt.Outpath, fmt.Errorf("failed to downloading image %q: %v", plan.Name, err)
+		return opt.Outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
 	}
 
 	return opt.Outpath, nil
@@ -217,10 +228,7 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 func (im *imageManager) createImageStore(srcPath, imageName string, stg *sv1.Storage, stgPool *sv1.StoragePool) (string, error) {
 	plugin, err := im.findProvisionablePlugin(stg.Type)
 	if err != nil {
-		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
-		// The controller will retry provisioning the volume in every
-		// syncVolume() call.
-		return "", fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
+		return "", fmt.Errorf("Unsupported storage plugin (%s), supported [%v], Refer %s", storageToStorageKey(stg), sv1.SupportedStorages ,apihelpers.RioOSAdminReferenceURL)
 	}
 	imager, err := plugin.NewImageStore(&vol.Spec{Storage: stg, StoragePool: stgPool})
 	if err != nil {
@@ -228,26 +236,22 @@ func (im *imageManager) createImageStore(srcPath, imageName string, stg *sv1.Sto
 	}
 	var filePath string
 	var createErr error
-	for i := 0; i < im.createRetryCount; i++ {
+	run := func() (bool, error) {
 		filePath, createErr = imager.CreateImage(srcPath, imageName)
 		if createErr == nil {
-			// Delete succeeded
-			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return filePath, nil
+			glog.V(4).Infof("Image pushed to storage [%s]: successfully", storageToStorageKey(stg), stg.Name)
+			return true, nil
 		}
-		if len(filePath) <= 0 {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
-			glog.Errorf("Error finding internal imager for volume plugin %q", plugin.GetPluginName())
-			break
-		}
-		// Push image failed, try again after a while.
-		glog.V(3).Infof("failed to push image to storage %q: %v", stg.Name, createErr)
-		time.Sleep(im.createRetryInterval)
+		glog.V(4).Infof("Failed to push image to storage err : %v", err)
+		return false, err
 	}
 
-	return filePath, fmt.Errorf("failed to push image to storage %q: %v", stg.Name, createErr)
+	err = utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
+	if err != nil {
+		return filePath, fmt.Errorf("Failed to push image to storage max retries exceeds err: %v", err)
+	}
+
+	return filePath, nil
 }
 
 func (im *imageManager) getStorage(id string) (*sv1.Storage, error) {
@@ -260,12 +264,11 @@ func (im *imageManager) getStoragePools(connector_id string) (*sv1.StoragePoolLi
 
 func (im *imageManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
-	stype := stgtype.String()
-	plugin, err := im.volumePluginMgr.FindStoragePluginByName(stype)
+	plugin, err := im.volumePluginMgr.FindStoragePluginByName(stgtype.String())
 	if err != nil {
-		if !strings.HasPrefix(stype, "rioos.sh/") {
+		if !strings.HasPrefix(stgtype.String(), "rioos_sh/") {
 			// External provisioner is requested, do not report error
-			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
+			return nil, fmt.Errorf("Storage type doesn't have prefix rioos_sh/")
 		}
 		return nil, err
 	}
@@ -273,13 +276,13 @@ func (im *imageManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.Pr
 }
 
 func (im *imageManager) Cleanup(path string) error {
-	glog.V(4).Infof("  cleanup tar (%s) OK\n", path)
+	glog.V(4).Infof("Cleanup tar (%s) OK\n", path)
 	if _, err := os.Stat(path); err == nil {
 		if err = os.Remove(path); err != nil {
 			return err
 		}
 	}
-	glog.V(4).Infof("  cleanup tar (%s) OK\n", path)
+	glog.V(4).Infof("Cleanup tar (%s) OK\n", path)
 	return nil
 }
 
