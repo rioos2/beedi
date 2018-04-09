@@ -66,6 +66,8 @@ const (
 
 	PlanSyncInProgress PlanPhase = "SyncInProgress"
 
+	PlanJobInitialized PlanPhase = "JobInitialized"
+
 	PlanReady PlanPhase = "Ready"
 )
 

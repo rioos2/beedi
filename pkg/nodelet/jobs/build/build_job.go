@@ -9,6 +9,7 @@ import (
 	docker "github.com/fsouza/go-dockerclient"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
