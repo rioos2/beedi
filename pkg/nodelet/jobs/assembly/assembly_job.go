@@ -193,7 +193,7 @@ func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
-	ref,_ := job.Ref()
+	ref, _ := job.Ref()
 	glog.V(4).Infof("serve job %s  reference : %s", job.Name, ref)
 	var err error
 	action := job.Spec.Action

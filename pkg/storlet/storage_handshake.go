@@ -275,7 +275,7 @@ func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
 
 	stgPools, err := shm.getStoragePools(dc.Storage)
 	if err != nil {
-		// TODO: handle by error message 
+		// TODO: handle by error message
 		// strings.Contains(err.Error(), apihelpers.NoRecordFoundError)
 		if storage.Type == sv1.LocalStorage && len(stgPools.Items) <= 0 {
 			glog.V(4).Infof("Local storage (%s) doesn't have any pools : No operation needed ", dc.Storage)

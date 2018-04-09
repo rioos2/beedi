@@ -30,8 +30,8 @@ GIT_PRE_COMMIT := ./.git/hooks
 
 GO           := GO15VENDOREXPERIMENT=1 go
 # Remove FIRST_GOPATH
-# FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
-PROMU   := $(HOME)/.go/bin/promu
+FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
+PROMU   := $(FIRST_GOPATH)/bin/promu
 PREFIX  ?= $(shell pwd)
 
 define HG_ERROR
@@ -63,11 +63,11 @@ endef
 
 .PHONY: all check-path hg git bzr pre-commit test #  get-code get
 
-all: check-path _out_dir _go_clean build pre-commit
+all: check-path _out_dir _go_clean build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_storlet _rio_gulpd _rio_prometheus
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_storlet _rio_gulpd _rio_nodelet _rio_prometheus
 
 clean: _go_clean _out_dir_clean
 
