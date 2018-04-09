@@ -155,7 +155,7 @@ func (s *jobStorage) Merge(source string, change interface{}) error {
 func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupType]*nodetypes.JobUpdate {
 	s.jobLock.Lock()
 	defer s.jobLock.Unlock()
-	allGroup := make(map[v1.JobGroupType]*nodetypes.JobUpdate, len(v1.SupportedGroups))
+	allGroup := make(map[v1.JobGroupType]*nodetypes.JobUpdate, len(v1.NodeletSupportedGroups))
 	type jobList []*v1.Job
 	allJobs := make(map[v1.JobGroupType]jobList, 0)
 	unknownJobs := []*v1.Job{}
@@ -167,7 +167,7 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 
 	add := func(ref *v1.Job) {
 		var ok bool
-		for _, group := range v1.SupportedGroups {
+		for _, group := range v1.NodeletSupportedGroups {
 			if ref.Spec.Group == group {
 				ok = true
 				allJobs[group] = append(allJobs[group], ref)
@@ -235,10 +235,11 @@ func (s *jobStorage) seenSources(sources ...string) bool {
 func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecorder) (filtered []*v1.Job) {
 	names := sets.String{}
 	for i, job := range jobs {
-		glog.Infof("validating Job[%d] (%s) for %s : %v", i+1, job.Id, job.Ref(), source)
+		ref, kind := job.Ref()
+		glog.Infof("validating Job[%d] (%s) for %s : %v", i+1, job.Id, ref, source)
 		var errlist field.ErrorList
 
-		if job.Spec == nil || len(string(job.Ref())) == 0 {
+		if job.Spec == nil || len(string(ref)) == 0 && len(string(kind)) == 0 {
 			glog.V(4).Infof("unable to process job without target reference id")
 			continue
 		}

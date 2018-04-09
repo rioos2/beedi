@@ -5,6 +5,7 @@ package storlet
 import (
 	"fmt"
 	"time"
+	"strings"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -15,7 +16,7 @@ import (
 	jobv1listers "gitlab.com/rioos/beedi/pkg/client/listers/job/v1"
 
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-
+  "gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
@@ -135,31 +136,41 @@ func (jb *JobManager) syncStorageJob(key string) error {
 	if err != nil {
 		return err
 	}
-	if job.Status.Phase == "pending" && containsValue(jb.apiStorageConnectorIds, job.Spec.NodeID) {
-		// !jb.isStoragePoolCreated(stgPool)
-		glog.V(4).Infof("creating plan factory (%s) storage : %v ", job.Name)
-		return nil
+
+	if job.Status.Phase == jobv1.JobPending && containsValue(jb.apiStorageConnectorIds, job.Spec.NodeID) {
+		err = jb.handleJob(job)
 	} else {
-		glog.V(4).Infof("sync storlet job skip for wrong state %v ", job.Status.Phase)
+		err = fmt.Errorf("Sync storlet job skip for wrong state %v ", job.Status.Phase)
 	}
 
+	if err != nil {
+		job.Status.Phase = jobv1.JobFailed
+		job.Status.Reason = err.Error()
+		ownerId, _ := job.Ref()
+		glog.V(4).Infof("Error on process planjob (%v) job (%v) action (%v) : ERROR : %v", ownerId, job.Id, job.Spec.Action, err)
+	} else {
+		job.Status.Phase = jobv1.JobDone
+	}
+
+	if err := jb.updateJobStatus(job); err != nil {
+		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
+	}
 	return nil
 }
 
+func (jm *JobManager) updateJobStatus(job *jobv1.Job) error {
+	_, err := jm.aranClient.JobV1().Jobs().UpdateStatus(job)
+	return err
+}
+
+
 func (jb *JobManager) handleJob(job *jobv1.Job) error {
-	// gets first ownerkind
-	for _, owner := range job.GetOwnerReferences() {
-		kind := owner.Kind
-		switch kind {
-		case "PlanFactory":
-			if err := jb.handlePlanJob(job.NodeID(), owner.UID); err != nil {
-				return err
-			}
-		default:
-			glog.V(4).Infof("unkown job kind %s ", kind)
-		}
+	owner := job.GetOwnerReference("PlanFactory")
+	if owner == nil {
+		_, kind := job.Ref()
+		return fmt.Errorf("Unsupported job kind %s for storlet, supported jobs [%v]. Refer %s ", strings.ToLower(kind), jobv1.StorletGroups, apihelpers.RioOSAdminReferenceURL)
 	}
-	return fmt.Errorf("unkown job kind ")
+	return  jb.handlePlanJob(job.NodeID(), owner.UID)
 }
 
 func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
@@ -167,7 +178,7 @@ func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
 	if err != nil {
 		return err
 	}
-	//
+
 	if plan.IsPhaseTrue(corev1.PlanSyncPending) && !plan.IsConditionTrue(corev1.PlanImageReady) {
 		img := &imageserver.ImageCreateRequest{
 			Plan:    plan,
@@ -191,16 +202,10 @@ func (jb *JobManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (jb *JobManager) enqueueJob(obj interface{}) {
-	/*key, err := controller.KeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
-		return
-	}*/
-
 	if sp, ok := obj.(*jobv1.Job); ok && sp.IsValid() {
 		jb.queue.Add(sp.Name)
 	} else {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v", obj))
 		return
 	}
 
@@ -210,7 +215,7 @@ func (jb *JobManager) enqueueJob(obj interface{}) {
 // It enforces that the syncHandler is never invoked concurrently with the same key.
 func (jb *JobManager) worker() {
 	if len(jb.apiStorageConnectorIds) == 0 {
-		glog.V(4).Infof("wait until storage connector cache sync")
+		glog.V(4).Infof("Wait until storage connector cache sync")
 		return
 	}
 	for jb.processNextWorkItem() {
@@ -261,7 +266,7 @@ func (jb *JobManager) SetStorageId(stype sv1.StorageType, id string) {
 		jb.apiStorageConnectorIds = make(map[sv1.StorageType]string, 0)
 	}
 	if oldid := jb.getStorageId(stype); oldid != "" {
-		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+		glog.V(4).Infof("Storage plugin %q was registered more than once", stype)
 	}
 	jb.apiStorageConnectorIds[stype] = id
 }
