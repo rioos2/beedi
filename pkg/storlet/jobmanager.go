@@ -4,8 +4,8 @@ package storlet
 
 import (
 	"fmt"
-	"time"
 	"strings"
+	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -131,18 +131,18 @@ func (jb *JobManager) Run(stopCh <-chan struct{}) {
 
 func (jb *JobManager) IsValidStorageJob(job *jobv1.Job) error {
 	var err []string
-  if job.Status.Phase != jobv1.JobPending {
-		err = append(err , fmt.Sprintf("wrong state (%v) to sync", job.Status.Phase))
+	if job.Status.Phase != jobv1.JobPending {
+		err = append(err, fmt.Sprintf("wrong state (%v) to sync", job.Status.Phase))
 	}
 	if !containsValue(jb.apiStorageConnectorIds, job.Spec.NodeID) {
-		err = append(err , fmt.Sprintf("job does not belongs this storlet connectors [%v]", jb.apiStorageConnectorIds))
+		err = append(err, fmt.Sprintf("job does not belongs this storlet connectors [%v]", jb.apiStorageConnectorIds))
 	}
 
 	if !job.IsValid() {
-		err = append(err , "job data invalid")
+		err = append(err, "job data invalid")
 	}
 	if len(err) > 0 {
-		return fmt.Errorf("%v",strings.Join(err, "; "))
+		return fmt.Errorf("%v", strings.Join(err, "; "))
 	}
 	return nil
 }
@@ -155,7 +155,7 @@ func (jb *JobManager) syncStorageJob(key string) error {
 	}
 
 	if err := jb.IsValidStorageJob(job); err != nil {
-		glog.V(4).Infof("Sync storlet job (%s) skip for invalid job [%v]", job.Name, err )
+		glog.V(4).Infof("Sync storlet job (%s) skip for invalid job [%v]", job.Name, err)
 		return nil
 	}
 
