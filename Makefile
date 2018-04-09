@@ -30,8 +30,8 @@ GIT_PRE_COMMIT := ./.git/hooks
 
 GO           := GO15VENDOREXPERIMENT=1 go
 # Remove FIRST_GOPATH
-# FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
-PROMU   := $(HOME)/.go/bin/promu
+FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
+PROMU   := $(FIRST_GOPATH)/bin/promu
 PREFIX  ?= $(shell pwd)
 
 define HG_ERROR
