@@ -143,11 +143,18 @@ func (pc *PlanController) syncPlan(key string) error {
 		}
 		for _, storageId := range storageIds {
 			job = pc.newPlanJob(storageId, plan, jobv1.ActionDeploy)
-			_, erro := pc.aranClient.JobV1().Jobs().SyncJobCreate(job, serviceAccountName)
+			job, erro := pc.aranClient.JobV1().Jobs().SyncJobCreate(job, serviceAccountName)
 			if erro != nil {
 				glog.V(1).Infof("Failed to create sync job: %v/%v", job.Name, job.Status.Phase)
 				return erro
 			}
+			glog.V(1).Infof("Plan job action (%s/%v) created successfully for planfactory (%s)", job.Id, job.Spec.Action, plan.Name)
+			plan.Status.Phase = corev1.PlanJobInitialized
+			plan, err := pc.aranClient.CoreV1().Plans().UpdateStatus(plan)
+			if err != nil {
+				return fmt.Errorf("Failed to update plan status", err)
+			}
+			glog.V(1).Infof("Plan status successfully updated ", plan.Id)
 		}
 
 	default:
