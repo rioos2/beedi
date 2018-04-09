@@ -13,7 +13,6 @@ import (
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	builderclient "gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd"

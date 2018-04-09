@@ -4,8 +4,8 @@ package storlet
 
 import (
 	"fmt"
-	"time"
 	"strings"
+	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -15,12 +15,12 @@ import (
 	corev1listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	jobv1listers "gitlab.com/rioos/beedi/pkg/client/listers/job/v1"
 
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
-  "gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -163,14 +163,13 @@ func (jm *JobManager) updateJobStatus(job *jobv1.Job) error {
 	return err
 }
 
-
 func (jb *JobManager) handleJob(job *jobv1.Job) error {
 	owner := job.GetOwnerReference("PlanFactory")
 	if owner == nil {
 		_, kind := job.Ref()
 		return fmt.Errorf("Unsupported job kind %s for storlet, supported jobs [%v]. Refer %s ", strings.ToLower(kind), jobv1.StorletGroups, apihelpers.RioOSAdminReferenceURL)
 	}
-	return  jb.handlePlanJob(job.NodeID(), owner.UID)
+	return jb.handlePlanJob(job.NodeID(), owner.UID)
 }
 
 func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {

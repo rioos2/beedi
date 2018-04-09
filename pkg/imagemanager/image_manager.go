@@ -11,18 +11,18 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
 	wget "gitlab.com/rioos/beedi/pkg/util/godownload"
 	pkgtorr "gitlab.com/rioos/beedi/pkg/util/torr"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 type ImageManager interface {
@@ -133,7 +133,7 @@ func (im *imageManager) findImageService(driver corev1.PlanCategory) (ImageServi
 	if service, found := im.services[driver]; found {
 		return service, nil
 	}
-	return nil, fmt.Errorf("Unable to find image service (%s) supported services [%v]. Refer %s", driver, corev1.SupportedPlanCategory ,apihelpers.RioOSAdminReferenceURL)
+	return nil, fmt.Errorf("Unable to find image service (%s) supported services [%v]. Refer %s", driver, corev1.SupportedPlanCategory, apihelpers.RioOSAdminReferenceURL)
 }
 
 func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error {
@@ -159,13 +159,13 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 			if err != nil {
 				// // temp fix until error message parsing
 				// strings.Contains(err.Error(), NoRecordFoundError)
-				if storage.Type == sv1.LocalStorage && len(pools.Items) <= 0  {
-						glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", img.StorageConnectorId)
-						spool := sv1.StoragePool{
-							ConnectorId: img.StorageConnectorId,
-							Id:          sv1.DefaultPoolDir,
-						}
-						pools.Items = append(pools.Items, spool)
+				if storage.Type == sv1.LocalStorage && len(pools.Items) <= 0 {
+					glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", img.StorageConnectorId)
+					spool := sv1.StoragePool{
+						ConnectorId: img.StorageConnectorId,
+						Id:          sv1.DefaultPoolDir,
+					}
+					pools.Items = append(pools.Items, spool)
 				} else {
 					return err
 				}
@@ -228,7 +228,7 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 func (im *imageManager) createImageStore(srcPath, imageName string, stg *sv1.Storage, stgPool *sv1.StoragePool) (string, error) {
 	plugin, err := im.findProvisionablePlugin(stg.Type)
 	if err != nil {
-		return "", fmt.Errorf("Unsupported storage plugin (%s), supported [%v], Refer %s", storageToStorageKey(stg), sv1.SupportedStorages ,apihelpers.RioOSAdminReferenceURL)
+		return "", fmt.Errorf("Unsupported storage plugin (%s), supported [%v], Refer %s", storageToStorageKey(stg), sv1.SupportedStorages, apihelpers.RioOSAdminReferenceURL)
 	}
 	imager, err := plugin.NewImageStore(&vol.Spec{Storage: stg, StoragePool: stgPool})
 	if err != nil {

@@ -32,12 +32,12 @@ const (
 	RioosCephSecretId          = "rioos_sh_ceph_secret_id"
 
 	// Labels used for Loadbalance container
-	RioosLBImageName       = "rioos_sh_loadbalancer_imagename"
-	RioosLBImageCategory   = "rioos_sh_loadbalancer_imagein"
-	RioosLBContainerCPU    = "rioos_sh_loadbalancer_cpu"
-	RioosLBContainerMemory = "rioos_sh_loadbalancer_memory"
-	RioosLBContainerDisk   = "rioos_sh_loadbalancer_disk"
-	RioosServiceInstanceId = "rioos_sh_service_instance_id"
+	RioosLBImageName          = "rioos_sh_loadbalancer_imagename"
+	RioosLBImageCategory      = "rioos_sh_loadbalancer_imagein"
+	RioosLBContainerCPU       = "rioos_sh_loadbalancer_cpu"
+	RioosLBContainerMemory    = "rioos_sh_loadbalancer_memory"
+	RioosLBContainerDisk      = "rioos_sh_loadbalancer_disk"
+	RioosServiceInstanceId    = "rioos_sh_service_instance_id"
 	RioOSMarketImageExtension = "rioos_sh_market_image_extension"
 
 	DefaultAPIVersion = "v1"

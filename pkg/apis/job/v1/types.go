@@ -48,6 +48,7 @@ const (
 var NodeletSupportedGroups []JobGroupType = []JobGroupType{AssemblyJob, ServiceJob, BackupJob, SnapshotJob, BuildJob}
 
 var StorletGroups []JobGroupType = []JobGroupType{PlanJob}
+
 type ActionType string
 
 const (
