@@ -61,11 +61,9 @@ FATAL: you need bazaar (bzr) to download vertice dependencies.
        Check README.md for details
 endef
 
-.PHONY: all check-path hg git bzr pre-commit test #  get-code get
+.PHONY: all check-path hg git bzr pre-commit test
 
 all: check-path _out_dir _go_clean build
-
-# build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
 build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_storlet _rio_gulpd _rio_nodelet _rio_prometheus
 

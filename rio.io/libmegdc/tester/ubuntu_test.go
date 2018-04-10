@@ -4,7 +4,7 @@ package tester
 import (
 	"bytes"
 	"errors"
-	"gitlab.com/rioos/beedi/rio.io/libgo/cmd"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/rio.io/megdc/handler"
 	"gopkg.in/check.v1"
 	"io"
@@ -22,22 +22,22 @@ type HostSuite struct {
 }
 
 type Temp struct {
-	All              bool        `json:"all"`
-	LvmInstall       bool        `json:"lvminstall"`
-	FormatPartitions bool        `json:"formatfartiontions"`
-	DeletePartitions bool        `json:"deletepartitions"`
-	NetworkInfo      bool        `json:"networkinfo"`
-	ParseExistLvm    bool        `json:"parseexistlvm"`
-	RemoveLvm        bool        `json:"removelvm"`
-	Host             string      `json:"ipaddress"`
-	Disks            cmd.MapFlag `json:"osds"`
-	Mount            cmd.MapFlag `json:"mount"`
-	LvPaths          cmd.MapFlag `json:"lvpaths"`
-	VgName           string      `json:"vgname"`
-	PvName           string      `json:"pvname"`
-	Username         string      `json:"username"`
-	Password         string      `json:"password"`
-	UserMail         string      `json:"email"`
+	All              bool               `json:"all"`
+	LvmInstall       bool               `json:"lvminstall"`
+	FormatPartitions bool               `json:"formatfartiontions"`
+	DeletePartitions bool               `json:"deletepartitions"`
+	NetworkInfo      bool               `json:"networkinfo"`
+	ParseExistLvm    bool               `json:"parseexistlvm"`
+	RemoveLvm        bool               `json:"removelvm"`
+	Host             string             `json:"ipaddress"`
+	Disks            apihelpers.MapFlag `json:"osds"`
+	Mount            apihelpers.MapFlag `json:"mount"`
+	LvPaths          apihelpers.MapFlag `json:"lvpaths"`
+	VgName           string             `json:"vgname"`
+	PvName           string             `json:"pvname"`
+	Username         string             `json:"username"`
+	Password         string             `json:"password"`
+	UserMail         string             `json:"email"`
 }
 
 func (s *HostSuite) TestSetConf(c *check.C) {

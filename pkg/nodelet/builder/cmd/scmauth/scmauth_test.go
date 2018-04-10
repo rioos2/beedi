@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/rioos/beedi/pkg/build/util/file"
+	file "gitlab.com/rioos/beedi/pkg/util/io"
 )
 
 func secretDir(t *testing.T, files ...string) string {
