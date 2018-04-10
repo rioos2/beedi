@@ -63,11 +63,6 @@ type AssemblyFactoryController struct {
 	// To allow injection of syncAssembly for testing.
 	syncAssemblyHandler func(aKey string) error
 	// used for unit testing
-	enqueueAssemblyFactory func(assemblyfactory *v1.AssemblyFactory)
-
-	enqueueAssembly func(assembly *v1.Assembly)
-
-	enqueueService func(service *v1.Service)
 
 	// factorLister can list/get assemblyfactorys from the shared informer's store
 	factorLister corelisters.AssemblyFactoryLister
@@ -137,10 +132,6 @@ func NewAssemblyFactoryController(
 	})
 
 	dc.syncHandler = dc.syncAssemblyFactory
-	dc.enqueueAssemblyFactory = dc.enqueueAssemblyFactory
-
-	dc.syncAssemblyHandler = dc.syncAssembly
-	dc.enqueueAssembly = dc.enqueueAssembly
 
 	dc.factorLister = factoryInformer.Lister()
 	dc.assemblyLister = rsInformer.Lister()
@@ -171,9 +162,21 @@ func (dc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 }
 
 func (dc *AssemblyFactoryController) addAssemblyFactory(obj interface{}) {
-	d := obj.(*v1.AssemblyFactory)
+	d, ok := obj.(*v1.AssemblyFactory)
+	if !ok {
+		return
+	}
 	glog.V(4).Infof("Adding assemblyfactory %s", d.Name)
 	dc.enqueueAssemblyFactory(d)
+}
+
+func (as *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
+	key, err := controller.KeyFunc(obj)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
+		return
+	}
+	as.queue.Add(key)
 }
 
 func (dc *AssemblyFactoryController) updateAssemblyFactory(old, cur interface{}) {
