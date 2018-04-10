@@ -69,9 +69,10 @@ func Run(s *options.StorletServer) error {
 	}
 
 	ctx.informerFactory.Start(nil)
-	time.Sleep(wait.Jitter(30*time.Second, 1))
+	time.Sleep(wait.Jitter(5*time.Second, 1))
 
 	if s.HealthzPort > 0 {
+		glog.Infof("Starting healthz server")
 		healthz.DefaultHealthz()
 		go wait.Until(func() {
 			err := http.ListenAndServe(net.JoinHostPort(s.HealthzBindAddress, strconv.Itoa(int(s.HealthzPort))), nil)
