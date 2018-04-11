@@ -146,11 +146,11 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
-			APIVersion:         a.APIVersion,
-			BlockOwnerDeletion: &BlockOwnerDeletion,
-			Kind:               a.Kind,
+			APIVersion:         apiVersion,
+			Kind:               KindPlanFactory,
 			UID:                a.Id,
 			Name:               a.Name,
+			BlockOwnerDeletion: &BlockOwnerDeletion,
 		},
 	})
 	return *obj

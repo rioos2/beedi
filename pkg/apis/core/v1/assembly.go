@@ -5,6 +5,7 @@ Copyright (c) 2018 Rio Advancement Inc.
 package v1
 
 import (
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -17,7 +18,6 @@ import (
 const (
 	// defaultCpu throttle value is 100%
 	defaultThrottle = 100
-	apiVersion      = "v1"
 )
 
 // Returns the CPU limit if specified.
@@ -658,20 +658,16 @@ func (i InstanceType) Instance() string {
 
 func (a *Assembly) NewAssemblyJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
+		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
 		ObjectMeta: a.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector: map[string]string{"rioos_sh/assembly_name": a.Name},
-			Group:    jobv1.AssemblyJob,
-			Action:   action,
-			NodeID:   a.NodeName(),
+			Group:  jobv1.AssemblyJob,
+			Action: action,
+			NodeID: a.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
+			Message: fmt.Sprintf("New assembly job is initialzing for (%s)", a.Name),
 			Conditions: []jobv1.JobCondition{
 				{
 					Type:   "",

@@ -758,11 +758,11 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 	if err != nil {
 		return nil, err
 	}
-	assemblyList, err := bc.getBuildAssemblys()
+	assemblyList, err := bc.getBuildAssemblys(build)
 	if err != nil {
 		return nil, err
 	}
-	err = initiateBuildAssembly(assemblyList)
+	err = bc.initiateBuildAssembly(build, assemblyList)
 	if err != nil {
 		return nil, err
 	}
@@ -838,7 +838,7 @@ func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assembly
 		if assembly.Status.Phase == corev1.AssemblyStandStill {
 			assembly.Status.Phase = corev1.AssemblyPending
 			assembly.Status.Reason = corev1.CustomBuildCompleted
-			if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStaus(&assembly); err != nil {
+			if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
 				errs = append(errs, err.Error())
 			}
 		}

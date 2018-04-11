@@ -346,10 +346,9 @@ func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
 		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
 		ObjectMeta: b.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector: map[string]string{"rioos_sh/build_name": b.Name},
-			Group:    jobv1.BuildJob,
-			Action:   action,
-			NodeID:   b.NodeName(),
+			Group:  jobv1.BuildJob,
+			Action: action,
+			NodeID: b.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

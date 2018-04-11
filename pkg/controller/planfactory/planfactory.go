@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -198,20 +199,16 @@ func (pc *PlanController) affinityCheckOK(plan *corev1.PlanFactory, stg *sv1.Sto
 
 func (pc *PlanController) newPlanJob(nodeId string, plan *corev1.PlanFactory, action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
+		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
 		ObjectMeta: plan.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector: map[string]string{"plan_name": plan.Name},
-			Group:    jobv1.PlanJob,
-			Action:   action,
-			NodeID:   nodeId,
+			Group:  jobv1.PlanJob,
+			Action: action,
+			NodeID: nodeId,
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
+			Message: fmt.Sprintf("New plan job is initialzing for (%s)", plan.Name),
 			Conditions: []jobv1.JobCondition{
 				{
 					Type:   "",

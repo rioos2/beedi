@@ -741,6 +741,10 @@ const (
 	AssemblyStandStill AssemblyPhase = "StandStill"
 )
 
+const (
+	CustomBuildCompleted = "CustomBuildCompleted"
+)
+
 type AssemblyConditionType string
 
 // These are valid conditions of pod.
