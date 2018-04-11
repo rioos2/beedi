@@ -273,7 +273,10 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Failed to handshake with storage server (%s) ", err)
 	}
 
-	if err := ac.dockerNetworksCreate(node, dc); err != nil {
+	// TODO - when we found solution for docker container network create
+	// then we will open this condition
+
+	/*if err := ac.dockerNetworksCreate(node, dc); err != nil {
 		glog.V(4).Infof("Error Docker networks create on node (%s) storage : %v ", node.Name, err)
 		ncond.Status = v1.ConditionFalse
 		ncond.Reason = err.Error()
@@ -282,7 +285,7 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		ncond.Status = v1.ConditionTrue
 		ncond.Reason = fmt.Sprintf("Docker networks created on node (%s)", node.Name)
 		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
-	}
+	}*/
 	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
 		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, ncond.Type, err)
 		//  return err
