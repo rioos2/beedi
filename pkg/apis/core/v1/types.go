@@ -737,6 +737,8 @@ const (
 	AssemblyTerminating AssemblyPhase = "Terminating"
 
 	AssemblyDestroyed AssemblyPhase = "Terminated"
+
+	AssemblyStandStill AssemblyPhase = "StandStill"
 )
 
 type AssemblyConditionType string

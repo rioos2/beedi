@@ -61,7 +61,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	if err != nil {
 		fmt.Printf("unparsable storage size format : %s", stg)
 	}
-
+	labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
 	labels[riotypes.RioosAssemblyName] = assembly.Name
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name

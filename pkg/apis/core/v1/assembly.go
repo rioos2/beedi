@@ -5,6 +5,7 @@ Copyright (c) 2018 Rio Advancement Inc.
 package v1
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 const (
 	// defaultCpu throttle value is 100%
 	defaultThrottle = 100
+	apiVersion      = "v1"
 )
 
 // Returns the CPU limit if specified.
@@ -285,8 +287,8 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
-			APIVersion:         a.APIVersion,
-			Kind:               a.Kind,
+			APIVersion:         apiVersion,
+			Kind:               KindAssembly,
 			UID:                a.Id,
 			Name:               a.Name,
 			BlockOwnerDeletion: &block,
@@ -336,8 +338,8 @@ func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
-			APIVersion: "v1",
-			Kind:       "AssemblyFactory",
+			APIVersion: apiVersion,
+			Kind:       KindAssemblyFactory,
 			UID:        a.Id,
 			Name:       a.Name,
 		},
