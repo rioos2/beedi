@@ -235,12 +235,13 @@ func (s *jobStorage) seenSources(sources ...string) bool {
 func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecorder) (filtered []*v1.Job) {
 	names := sets.String{}
 	for i, job := range jobs {
-		ref, kind := job.Ref()
+		ref, _ := job.Ref()
 		glog.Infof("validating Job[%d] (%s) for %s : %v", i+1, job.Id, ref, source)
 		var errlist field.ErrorList
 
-		if job.Spec == nil || len(string(ref)) == 0 && len(string(kind)) == 0 {
-			glog.V(4).Infof("unable to process job without target reference id")
+		if job.Spec == nil || len(string(ref)) == 0 {
+			glog.Warningf("Deprecation:RIO_OS > Missing kind for JOB (%s).", job.Id)
+			glog.Warningf("Job (%s) doesn't have parent reference uid. Can't process Job.", job.Name)
 			continue
 		}
 

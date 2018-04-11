@@ -69,10 +69,9 @@ const (
 )
 
 type Spec struct {
-	Group    JobGroupType      `json:"group"`
-	Action   ActionType        `json:"action"`
-	NodeID   string            `json:"node_id"`
-	Selector map[string]string `json:"selector"`
+	Group  JobGroupType `json:"group"`
+	Action ActionType   `json:"action"`
+	NodeID string       `json:"node_id"`
 }
 
 type JobPhase string

@@ -54,14 +54,14 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	stg := assembly.Storage()
 	memBytes, err := bytefmt.ParseBytes(mem)
 	if err != nil {
-		return nil, fmt.Errorf("unparsable memory size format : %s", mem)
+		return nil, fmt.Errorf("Failed to parse the memory size, expected unit size pattern (\"5 GiB\"), found (%s)", mem)
 	}
 	memKBytes := bytefmt.BinarySINumber(memBytes, bytefmt.KiB)
 	stgBytes, err := bytefmt.ParseBytes(stg)
 	if err != nil {
-		fmt.Printf("unparsable storage size format : %s", stg)
+		return nil, fmt.Errorf("Failed to parse the storage size, expected unit size pattern (\"5 GiB\"), found (%s)", stg)
 	}
-
+	labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
 	labels[riotypes.RioosAssemblyName] = assembly.Name
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name

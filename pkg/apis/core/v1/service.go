@@ -3,6 +3,8 @@
 package v1
 
 import (
+	"fmt"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"strconv"
@@ -86,20 +88,16 @@ func (s *Service) NewObject() metav1.ObjectMeta {
 
 func (s *Service) NewServiceJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Jobs",
-			APIVersion: "v1",
-		},
+		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
 		ObjectMeta: s.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector: map[string]string{"rioos_sh/service_name": s.Name},
-			Group:    jobv1.ServiceJob,
-			Action:   action,
-			NodeID:   s.NodeName(),
+			Group:  jobv1.ServiceJob,
+			Action: action,
+			NodeID: s.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
-			Message: "new job process initialzing",
+			Message: fmt.Sprintf("New service job is initialzing for (%s)", s.Name),
 			Conditions: []jobv1.JobCondition{
 				{
 					Type:   "",

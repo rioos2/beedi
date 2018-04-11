@@ -105,7 +105,7 @@ func NewJobManager(
 	sp.jobListerSynced = jobInformer.Informer().HasSynced
 
 	sp.syncHandler = sp.syncStorageJob
-	// sp.init()
+
 	return sp, nil
 }
 

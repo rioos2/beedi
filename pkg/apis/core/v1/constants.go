@@ -54,6 +54,11 @@ const (
 	RioOSContainer  = "container"
 	RioOSMachine    = "machine"
 	RioOSBlockchain = "blockchain"
+
+	KindAssemblyFactory = "AssemblyFactory"
+	KindPlanFactory     = "PlanFactory"
+	KindAssembly        = "Assembly"
+	KindService         = "Service"
 )
 
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}
