@@ -73,7 +73,7 @@ type imageManager struct {
 const (
 	// createRetry specifies how many times storlet retries when posting new image storage failed.
 	createImageRetry        = 5
-	createRetryInterval     = 15 * time.Second
+	createRetryInterval     = 5 * time.Second
 	DOCKER                  = "docker"
 	RKT                     = "rkt"
 	LIBVIRT                 = "libvirt"
@@ -88,9 +88,10 @@ func NewImageServer(
 ) (ImageManager, error) {
 
 	im := &imageManager{
-		aranClient:       aranClient,
-		createRetryCount: createImageRetry,
-		tempImageStore:   tempImageStore,
+		aranClient:          aranClient,
+		createRetryCount:    createImageRetry,
+		createRetryInterval: createRetryInterval,
+		tempImageStore:      tempImageStore,
 	}
 
 	if err := im.volumePluginMgr.InitPlugins(volumePlugins, im); err != nil {

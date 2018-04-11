@@ -737,6 +737,12 @@ const (
 	AssemblyTerminating AssemblyPhase = "Terminating"
 
 	AssemblyDestroyed AssemblyPhase = "Terminated"
+
+	AssemblyStandStill AssemblyPhase = "StandStill"
+)
+
+const (
+	CustomBuildCompleted = "CustomBuildCompleted"
 )
 
 type AssemblyConditionType string

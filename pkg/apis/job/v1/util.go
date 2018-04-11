@@ -33,7 +33,7 @@ func (j *Job) GetOwnerReference(kind string) *metav1.OwnerReference {
 func (j *Job) Ref() (string, string) {
 	owners := j.GetOwnerReferences()
 	for i, owner := range j.GetOwnerReferences() {
-		if owner.Kind != "" && owner.UID != "" {
+		if owner.UID != "" {
 			return owners[i].UID, owners[i].Kind
 		}
 	}

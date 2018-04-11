@@ -424,12 +424,6 @@ func (bc *BuildController) handleNewBuild(build *buildapi.Build, assembly *corev
 		return nil, err
 	}
 
-	return bc.createBuildAssembly(build)
-}
-
-// TODO: MVIJ we use new api for createBuildAssembly instead of build here
-func (bc *BuildController) createBuildAssembly(build *buildapi.Build) (*buildUpdate, error) {
-	// TODO: have to call new assembly create api
 	bu := &buildUpdate{}
 	return bu, nil
 }
@@ -761,7 +755,17 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 		mapMarks[item.Tag.Name] = item.Id
 	}
 	err = bc.UpdateImageReference(marksRef, mapMarks)
-
+	if err != nil {
+		return nil, err
+	}
+	assemblyList, err := bc.getBuildAssemblys(build)
+	if err != nil {
+		return nil, err
+	}
+	err = bc.initiateBuildAssembly(build, assemblyList)
+	if err != nil {
+		return nil, err
+	}
 	return update, err
 }
 
@@ -813,8 +817,36 @@ func (bc *BuildController) TriggerHook(build *buildapi.Build, bcg *buildapi.Buil
 	}
 	return nil
 }
+
 func (bc *BuildController) GetBuildConfig(id string) (*buildapi.BuildConfig, error) {
 	return bc.aranClient.BuildV1().BuildConfigs().Get(id)
+}
+
+// getBuildAssemblyName get assemblys of this build assemblyfactory
+func (bc *BuildController) getBuildAssemblys(build *buildapi.Build) (*corev1.AssemblyList, error) {
+	id := build.OwnerID(corev1.KindAssemblyFactory)
+	if id != "" {
+		return nil, fmt.Errorf("Missing %s reference id", corev1.KindAssemblyFactory)
+	}
+
+	return bc.aranClient.CoreV1().AssemblyFactorys().Describe(id)
+}
+
+func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assemblyList *corev1.AssemblyList) error {
+	var errs []string
+	for _, assembly := range assemblyList.Items {
+		if assembly.Status.Phase == corev1.AssemblyStandStill {
+			assembly.Status.Phase = corev1.AssemblyPending
+			assembly.Status.Reason = corev1.CustomBuildCompleted
+			if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
+				errs = append(errs, err.Error())
+			}
+		}
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("%v", strings.Join(errs, "; "))
+	}
+	return nil
 }
 
 func (bc *BuildController) UpdateImageReference(imgref *buildapi.ImageReference, mapMarks map[string]string) error {
