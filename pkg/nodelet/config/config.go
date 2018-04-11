@@ -240,7 +240,8 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 		var errlist field.ErrorList
 
 		if job.Spec == nil || len(string(ref)) == 0 {
-			glog.V(4).Infof("unable to process job without target reference id")
+			glog.Warningf("Deprecation:RIO_OS > Missing kind for JOB (%s).", job.Id)
+			glog.Warningf("Job (%s) doesn't have parent reference uid. Can't process Job.", job.Name)
 			continue
 		}
 
