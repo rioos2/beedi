@@ -194,7 +194,7 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 			}
 			destName := img.Plan.ImageNameWithExtension()
 			for _, pool := range pools.Items {
-				destPath, err := im.createImageStore(srcPath, destName, storage, &pool)
+				_, err = im.createImageStore(srcPath, destName, storage, &pool)
 				if err != nil {
 					errs = append(errs, err)
 				}
