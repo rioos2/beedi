@@ -3,7 +3,6 @@
 package assembly
 
 import (
-	"encoding/json"
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"

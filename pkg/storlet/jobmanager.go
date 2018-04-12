@@ -19,9 +19,9 @@ import (
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
-	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	// libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
+	// vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -58,8 +58,6 @@ type JobManager struct {
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 
-	volumePluginMgr vol.VolumePluginMgr
-
 	apiStorageConnectorIds map[sv1.StorageType]string
 
 	hostIP string
@@ -68,26 +66,15 @@ type JobManager struct {
 // NewJobManager configures a replica set controller with the specified event recorder
 func NewJobManager(
 	jobInformer jobinformers.JobInformer,
-	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	dockerClient libdocker.Interface,
 	hostIP string,
-	tempImageStore string) (*JobManager, error) {
+	imageManager imageserver.ImageManager) (*JobManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storlet_job_manager", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&coreclient.EventSinkImpl{Interface: coreclient.New(aranClient.Core().RESTClient()).Events("")})
-	imageManager, err := imageserver.NewImageServer(
-		aranClient,
-		volumePlugins,
-		dockerClient,
-		tempImageStore,
-	)
-	if err != nil {
-		return nil, err
-	}
 	sp := &JobManager{
 		aranClient:   aranClient,
 		hostIP:       hostIP,
@@ -111,16 +98,15 @@ func NewJobManager(
 
 // Run begins watching and syncing.
 func (jb *JobManager) Run(stopCh <-chan struct{}) {
-	glog.V(4).Infof("starting storage pool manager...")
+	glog.V(4).Infof("Starting storlet job manager...")
 	defer utilruntime.HandleCrash()
 	defer jb.queue.ShutDown()
-	defer glog.Infof("Shutting down  storagepool controller")
+	defer glog.Infof("Shutting down  storlet job manager")
 
-	glog.Infof("Starting storage pool server")
 	// wait for some time to register update
 	time.Sleep(5 * time.Second)
 
-	if !WaitForCacheSync("storagejob", stopCh, jb.jobListerSynced) {
+	if !WaitForCacheSync("storletjob", stopCh, jb.jobListerSynced) {
 		return
 	}
 
@@ -132,14 +118,14 @@ func (jb *JobManager) Run(stopCh <-chan struct{}) {
 func (jb *JobManager) IsValidStorageJob(job *jobv1.Job) error {
 	var err []string
 	if job.Status.Phase != jobv1.JobPending {
-		err = append(err, fmt.Sprintf("wrong state (%v) to sync", job.Status.Phase))
+		err = append(err, fmt.Sprintf("Wrong state (%v) to sync", job.Status.Phase))
 	}
 	if !containsValue(jb.apiStorageConnectorIds, job.Spec.NodeID) {
-		err = append(err, fmt.Sprintf("job does not belongs this storlet connectors [%v]", jb.apiStorageConnectorIds))
+		err = append(err, fmt.Sprintf("Job does not belongs this storlet connectors [%v]", jb.apiStorageConnectorIds))
 	}
 
 	if !job.IsValid() {
-		err = append(err, "job data invalid")
+		err = append(err, "Job data invalid spec or parent reference id missing")
 	}
 	if len(err) > 0 {
 		return fmt.Errorf("%v", strings.Join(err, "; "))

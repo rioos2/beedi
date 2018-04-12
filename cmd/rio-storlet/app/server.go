@@ -11,6 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/storlet"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
@@ -41,6 +42,7 @@ type storageContext struct {
 	informerFactory       informers.SharedInformerFactory
 	volumePlugins         []vol.VolumePlugin
 	aranClient            clientset.Interface
+	clientBuilder         clientbuilder.ControllerClientBuilder
 	registerStorage       bool
 	nodeIP                string
 	statusUpdateFrequency time.Duration
@@ -101,6 +103,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 		temporaryImageStore:   s.TemporaryImageStore,
 		enableOsd:             s.CephOsd,
+		clientBuilder:         clientBuilder,
 	}
 
 	if s.EnableContainer {
@@ -180,13 +183,22 @@ func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorSer
 }
 
 func newJobManager(s *storageContext) (*storlet.JobManager, error) {
+	imageManager, err := imageserver.NewImageServer(
+		s.aranClient,
+		s.volumePlugins,
+		s.dockerClient,
+		s.temporaryImageStore,
+		s.clientBuilder.GetConfig(),
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	return storlet.NewJobManager(
 		s.informerFactory.Job().V1().Jobs(),
-		s.volumePlugins,
 		s.aranClient,
-		s.dockerClient,
 		s.nodeIP,
-		s.temporaryImageStore,
+		imageManager,
 	)
 }
 

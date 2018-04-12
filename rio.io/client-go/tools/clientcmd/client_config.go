@@ -113,7 +113,6 @@ func (config *DirectClientConfig) RawConfig() (clientcmdapi.Config, error) {
 
 // ClientConfig implements ClientConfig
 func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
-	userdata := clientcmdapi.AuthInfo{}
 	// check that getAuthInfo, getContext, and getCluster do not return an error.
 	// Do this before checking if the curent config is usable in the event that an
 	// AuthInfo, Context, or Cluster config with user-defined names are not found.
@@ -167,19 +166,15 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 			Extra:    configAuthInfo.ImpersonateUserExtra,
 		}
 	}
-	for _, user_info := range config.config.AuthInfos {
-		userdata.Email = user_info.Email
-		userdata.Password = user_info.Password
-	}
 
 	//Add assembly id to config object
 	clientConfig.AssemblyId = config.config.AssemblyId
-	//Add secret name to config object
+	// Add secret name to config object
 	clientConfig.SecretName = config.config.SecretName
 	//Add username to config object
-	clientConfig.UserAccountEmail = userdata.Email
+	clientConfig.UserAccountEmail = config.config.UserEmail
 	//Add password to config object
-	clientConfig.Password = userdata.Password
+	clientConfig.Password = config.config.UserToken
 	// Add notifies authentication information
 	notifiers := make(map[string]restclient.Notifier, 0)
 	for name, auth := range authMap {

@@ -129,6 +129,10 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 	if assembly.Spec == nil {
 		return nil, fmt.Errorf("assembly endpoints empty")
 	}
+	err := vn.Get()
+	if err != nil {
+		return nil, err
+	}
 	netList, macMap, err := vn.getNetworks(assembly.Spec.Endpoints.Subsets)
 	if err != nil {
 		return nil, err
@@ -175,7 +179,7 @@ func (v *VirtualNetworks) getNetworks(endpoints corev1.EndpointSubset) (map[stri
 		}
 	}
 	if len(ns) == 0 {
-		return ns, macAddress, fmt.Errorf("no network available for assembly")
+		return ns, macAddress, fmt.Errorf("No network available for endpoints")
 	}
 	return ns, macAddress, nil
 }
