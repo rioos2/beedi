@@ -385,15 +385,15 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	}
 
 	if err := aj.removeContextISO(assembly.Id); err != nil {
-		glog.V(4).Infof("Failed to remove machine context iso (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to remove context iso (%s) err: %v", assembly.Name, err)
 	}
 
 	if err := aj.removeVolumes(assembly, config); err != nil {
-		glog.V(4).Infof("Failed to remove machine volume (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to storage volumes (%s) err: %v", assembly.Name, err)
 	}
 
 	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
-		glog.V(4).Infof("Failed to remove network (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to remove network (%s)  err: %v", assembly.Name, err)
 	}
 
 	provisioner, err := aj.ProvisionableMachine()

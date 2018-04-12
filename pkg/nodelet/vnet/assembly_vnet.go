@@ -113,7 +113,6 @@ func (am assemblyNetworkManager) MatchAndRemove(networks []rioruntime.Network) (
 			networkBits[network.Id] = append(networkBits[network.Id], offset)
 		}
 	}
-
 	return am.removeNetworkBits(networkBits)
 }
 

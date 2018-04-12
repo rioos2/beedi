@@ -186,15 +186,33 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 }
 
 func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
-	glog.V(4).Infof("--- remove volumes from storage pool \n")
+	glog.V(4).Infof("Remove volumes from storage pool \n")
 	task := acs.REMOVE_VOLUME
 	for _, volum := range volumes {
 		volume := &volum
-		glog.V(4).Infof("--- remove volume (%s) from storage pool \n", volume.Target)
+		glog.V(4).Infof("Remove volume (%s) from storage pool \n", volume.Target)
 		// TODO: temporary fix for get storage pool data
 		// have to get from api directly
 		poolID := volume.OwnerId("StoragePool")
-		stgList, err := v.getStoragePools(volume.OwnerId("StorageConnector"))
+		connectorID := volume.OwnerId("StorageConnector")
+		stgList, err := v.getStoragePools(connectorID)
+
+		storage, err := v.getStorage(connectorID)
+		if err != nil {
+			return err
+		}
+		// TODO temporary fix for local storage checking
+		if storage.Type == sv1.LocalStorage && len(stgList.Items) <= 0 {
+			glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", connectorID)
+			spool := sv1.StoragePool{
+				ConnectorId: connectorID,
+				Id:          sv1.DefaultPoolDir,
+			}
+			stgList.Items = append(stgList.Items, spool)
+		} else {
+			return err
+		}
+
 		if err != nil {
 			return err
 		}
@@ -204,11 +222,6 @@ func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
 				stgPool = &pool
 				break
 			}
-		}
-
-		storage, err := v.getStorage(stgPool.ConnectorId)
-		if err != nil {
-			return err
 		}
 
 		plugin, err := v.findProvisionablePlugin(storage.Type)
@@ -231,19 +244,19 @@ func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
 			Recorder:    v.eventRecorder,
 		}
 
-		glog.V(4).Infof("--- remove volume from storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
+		glog.V(4).Infof("Remove volume from storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
 		err = pipeline.Execute(args)
 		if err != nil {
-			glog.V(4).Infof("--- remove volume from storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+			glog.V(4).Infof("Remove volume from storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 			return err
 		}
 		if err := v.removeVolume(volume.Id); err != nil {
-			glog.V(4).Infof("--- remove volume from api server (%s) \n --> %s", volume.Id, err)
+			glog.V(4).Infof("Remove volume from api server (%s) \n --> %s", volume.Id, err)
 		}
-		glog.V(4).Infof("--- remove volume from storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+		glog.V(4).Infof("Remove volume from storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 
 	}
-	return fmt.Errorf("not yet implemented")
+	return nil
 }
 
 func (v *VirtletManager) RemoveContextISO(assemblyId string) error {

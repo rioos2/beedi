@@ -4,7 +4,6 @@ package vnet
 import (
 	"fmt"
 	"net"
-	"strconv"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -78,7 +77,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 					})
 					break
 				} else {
-					return nil, fmt.Errorf("requested network (%s) doesn't support by node bridge network", c)
+					return nil, fmt.Errorf("Requested network type (%s) doesn't support by node bridge network", c)
 				}
 			}
 		}
@@ -97,12 +96,11 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 		return nil
 	}
 
-	for i, network := range anm.NetworkMappings {
-
-		prefix_no := strconv.Itoa(i)
+	for _, network := range anm.NetworkMappings {
 		network := rioruntime.Network{
-			Id:          prefix_no,
+			Id:          network.Name,
 			Bridge:      network.Bridge,
+			SubnetIP:    network.SubnetIPRange,
 			IP:          network.IP.String(),
 			NetworkType: network.NetworkType,
 			Netmask:     network.Netmask,

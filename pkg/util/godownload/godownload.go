@@ -79,6 +79,8 @@ type Options struct {
 	//Specify archive format for downloaded file
 	Archive string
 
+	Transport http.RoundTripper
+
 	//TODO
 	TimeLimit time.Time
 }
@@ -188,7 +190,7 @@ func (gd *GoDownload) fileDownload(path string, opt *Options) {
 	}
 	log.Printf(fmt.Sprintf("Start to download from %s", path))
 	starttime := time.Now()
-	resp, err := downloadGeneral(retry, path, useragent, auth)
+	resp, err := downloadGeneral(retry, path, useragent, auth, opt)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -243,11 +245,14 @@ func createTargetFile(path string) {
 }
 
 //Main inner method for downloading
-func download(url, useragent, auth string) (*http.Response, error) {
-	client := http.Client{}
+func download(url, useragent, auth string, opts *Options) (*http.Response, error) {
+	client := &http.Client{}
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, err
+	}
+	if opts.Transport != http.DefaultTransport {
+		client = &http.Client{Transport: opts.Transport}
 	}
 
 	if auth != "" {
@@ -278,10 +283,10 @@ func timer(num int) {
 	}()
 }
 
-func downloadGeneral(retry int, url, useragent, auth string) (*http.Response, error) {
+func downloadGeneral(retry int, url, useragent, auth string, opts *Options) (*http.Response, error) {
 	retrynums := 0
 	for {
-		res, err := download(url, useragent, auth)
+		res, err := download(url, useragent, auth, opts)
 		if err == nil {
 			return res, nil
 		} else if retry == 0 {

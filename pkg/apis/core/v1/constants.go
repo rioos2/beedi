@@ -45,7 +45,7 @@ const (
 	NetworkFull        = "selected subnet full"
 	CloningFailed      = "failed while pull source image"
 	StorageUnavailable = "selected storage full"
-	FailureReschedule  = "rescheduling asssembly cause of failure"
+	FailureReschedule  = "rescheduling assembly cause of failure"
 
 	AssemblyInfraContainerName = "ASSEMBLY"
 	RepositoryToken            = "rioos_sh_git_repository_token"
@@ -59,8 +59,7 @@ const (
 	KindPlanFactory     = "PlanFactory"
 	KindAssembly        = "Assembly"
 	KindService         = "Service"
-
-	NetworkFullReason = "Ip not available"
+	NetworkFullReason   = "Ip not available"
 )
 
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}
