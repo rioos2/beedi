@@ -45,7 +45,7 @@ const (
 	NetworkFull        = "selected subnet full"
 	CloningFailed      = "failed while pull source image"
 	StorageUnavailable = "selected storage full"
-	FailureReschedule  = "rescheduling asssembly cause of failure"
+	FailureReschedule  = "rescheduling assembly cause of failure"
 
 	AssemblyInfraContainerName = "ASSEMBLY"
 	RepositoryToken            = "rioos_sh_git_repository_token"

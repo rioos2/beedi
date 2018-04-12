@@ -4,6 +4,7 @@ package imagemanager
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
@@ -68,6 +70,8 @@ type imageManager struct {
 	tempImageStore      string
 	createRetryCount    int
 	createRetryInterval time.Duration
+	clientConfig        restclient.Config
+	httpClient          *http.Client
 }
 
 const (
@@ -85,6 +89,7 @@ func NewImageServer(
 	volumePlugins []vol.VolumePlugin,
 	dockerClient libdocker.Interface,
 	tempImageStore string,
+	clientConfig restclient.Config,
 ) (ImageManager, error) {
 
 	im := &imageManager{
@@ -92,7 +97,23 @@ func NewImageServer(
 		createRetryCount:    createImageRetry,
 		createRetryInterval: createRetryInterval,
 		tempImageStore:      tempImageStore,
+		clientConfig:        clientConfig,
 	}
+
+	transport, err := restclient.TransportFor(&im.clientConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	var httpClient *http.Client
+	if transport != http.DefaultTransport {
+		httpClient = &http.Client{Transport: transport}
+		if im.clientConfig.Timeout > 0 {
+			httpClient.Timeout = im.clientConfig.Timeout
+		}
+	}
+
+	im.httpClient = httpClient
 
 	if err := im.volumePluginMgr.InitPlugins(volumePlugins, im); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for Storage Job Manager: %v", err)
@@ -176,9 +197,7 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 				destPath, err := im.createImageStore(srcPath, destName, storage, &pool)
 				if err != nil {
 					errs = append(errs, err)
-					// return destPath, err
 				}
-				glog.V(4).Infof("plan factory image created successfully %s", destPath)
 			}
 		} else {
 			return fmt.Errorf("Unsupported image format %s", corev1.DeviceType(srcPath))
@@ -191,7 +210,7 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 		return nil
 	}
 
-	return fmt.Errorf("error while creating plan factory image : %v", errs)
+	return fmt.Errorf("Errors while creating plan factory image : %v", errs)
 }
 
 func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error) {

@@ -367,10 +367,10 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 }
 
 func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) error {
-	glog.V(4).Infof("machine remove process start (%s) ", assembly.Name)
+	glog.V(4).Infof("Machine remove process start (%s) ", assembly.Name)
 	if !force {
 		if err := aj.machineLifeCycle(assembly, v1.ActionStop); err != nil {
-			glog.V(4).Infof("failed to stop machine : %v", err)
+			glog.V(4).Infof("Failed to stop machine : %v", err)
 		}
 	}
 	netLabels, err := aj.assemblyToNetworkMap(assembly)
@@ -384,15 +384,15 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	}
 
 	if err := aj.removeContextISO(assembly.Id); err != nil {
-		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to remove context iso (%s) err: %v", assembly.Name, err)
 	}
 
 	if err := aj.removeVolumes(assembly, config); err != nil {
-		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to storage volumes (%s) err: %v", assembly.Name, err)
 	}
 
 	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
-		glog.V(4).Infof("error remove network (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to remove network (%s)  err: %v", assembly.Name, err)
 	}
 
 	provisioner, err := aj.ProvisionableMachine()

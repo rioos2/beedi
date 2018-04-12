@@ -54,6 +54,12 @@ type Config struct {
 	AssemblyId string `json:"assemblyId"`
 	// config load for Gulpd
 	SecretName string `json:"secret_name"`
+	// Email is the email for basic authentication to the rioos cluster.
+	// +optional
+	UserEmail string `json:"user_email,omitempty"`
+	// Password is the password for basic authentication to the rioos cluster.
+	// +optional
+	UserToken string `json:"user_token,omitempty"`
 }
 
 // IMPORTANT if you add fields to this struct, please update IsConfigEmpty()
