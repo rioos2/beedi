@@ -30,17 +30,19 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 		//handle error
 		cond.Status = v1.ConditionFalse
 		_ = aj.updateAssemblyStatus(assembly, cond)
-		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+		glog.V(4).Infof("Cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 		return networkMap, err
 	} else {
 		cond.Status = v1.ConditionTrue
+		cond.Reason = v1.NetworkFullReason
+		cond.Message = "No IPs available for the digitalcloud. Hence rescheduling to a different node."
 		erro := aj.updateAssemblyStatus(assembly, cond)
-		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, erro)
+		glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, erro)
 		networkMap = networks
 	}
 
 	if err := aj.updateAssembly(assembly); err != nil {
-		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
 	}
 	return networkMap, nil
 }
@@ -58,7 +60,7 @@ func (aj *AssemblyJob) removeEndpoints(id string) error {
 }
 
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
-	glog.V(4).Infof("allocat newvnc port assembly (%s) ", assembly.Name)
+	glog.V(4).Infof("Allocate newvnc port for assembly (%s) ", assembly.Name)
 
 	var port int
 	var err error
@@ -73,14 +75,14 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 			if port != 0 && !aj.checkIsLivePort(port) {
 				break
 			}
-			glog.V(4).Infof("port already inprogress assembly (%s/%d) ", assembly.Name, port)
+			glog.V(4).Infof("Port already inprogress assembly (%s/%d) ", assembly.Name, port)
 			continue
 		} else {
-			glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
+			glog.V(4).Infof("Cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 		}
 	}
 	if port == 0 {
-		err = fmt.Errorf("maximum retry exceeds for fetching vnc port ")
+		err = fmt.Errorf("Maximum retry exceeds for fetching vnc port ")
 		return err
 	}
 
@@ -89,7 +91,7 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 	assembly.Metadata[v1.RioosMachineVNCHost] = aj.nodeIP
 
 	if err = aj.updateAssembly(assembly); err != nil {
-		glog.V(4).Infof("failed to update assembly %s  VNC port %d : %v", assembly.Name, port, err)
+		glog.V(4).Infof("Failed to update assembly %s  VNC port %d : %v", assembly.Name, port, err)
 	}
 	return nil
 }

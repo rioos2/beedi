@@ -3,9 +3,8 @@
 package assembly
 
 import (
+	"encoding/json"
 	"fmt"
-	"time"
-
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -21,6 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+	"time"
 )
 
 const (
@@ -256,6 +256,7 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 
 func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key string) error {
 	as.expectations.DeleteExpectations(key)
+
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
 	if erro != nil {
 		glog.V(1).Infof("Failed to create assembly (%s) delete job %v/%v err : %v", assembly.Name, assembly.Status.Phase)
