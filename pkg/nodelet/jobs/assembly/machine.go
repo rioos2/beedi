@@ -36,7 +36,7 @@ func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface,
 }
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
-	glog.V(4).Infof("deploying machine for assembly (%s)", assembly.Name)
+	glog.V(4).Infof("Deploying machine for assembly (%s)", assembly.Name)
 	var err error
 	networkMap := make([]rioruntime.Network, 0)
 	labels := make(map[string]string, 0)
@@ -46,7 +46,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		if err != nil {
 			return err
 		}
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.AddNewNetwork, "New endpoint added for assembly %s", assembly.Name)
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.AddNewNetwork, "An ipaddress %s added for digital cloud %s", networkMap[0].IP, assembly.Name)
 
 	}
 
@@ -72,7 +72,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.createContextISO(assembly, config); err != nil {
-		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to create machine context iso (%s) : %v", assembly.Name, err)
 	}
 	scond := &corev1.AssemblyCondition{
 		ConditionType: corev1.AssemblyStorageReady,
@@ -82,20 +82,20 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Spec.Volumes) == 0 {
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PullingImage, "New endpoint added for assembly %s", assembly.Name)
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PullingImage, "A copy of %s image created in the storage for %s", assembly.GetImageName(), assembly.Name)
 		err = aj.createPrimaryVolume(assembly, config)
 		if err != nil {
 			scond.Status = corev1.ConditionFalse
 			if err := aj.updateAssemblyStatus(assembly, scond); err != nil {
-				glog.V(4).Infof("failed to update assembly %s condition %v : %v", assembly.Name, scond.ConditionType, err)
+				glog.V(4).Infof("Failed to update assembly %s condition %v : %v", assembly.Name, scond.ConditionType, err)
 			}
 			return err
 		}
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PulledImage, "New endpoint added for assembly %s", assembly.Name)
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PulledImage, "Copied %s image to the storage %s successfully.", assembly.GetImageName(), assembly.Name)
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, scond); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, scond.ConditionType, err)
+		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, scond.ConditionType, err)
 	}
 
 	finalCond := &corev1.AssemblyCondition{
@@ -103,35 +103,36 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		Status:        corev1.ConditionTrue,
 	}
 
+	aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {
-		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Reason = err.Error()
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "New endpoint added for assembly %s", assembly.Name)
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "Digital cloud (%s) is deploying in (%s)", assembly.Name, assembly.Region())
 
 	} else {
 		finalCond.Status = corev1.ConditionTrue
 		aj.instanceIDs[assembly.Id] = vmid
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
-		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreated, "New endpoint added for assembly %s", assembly.Name)
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreated, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.NodeName(), err)
 	}
 
 	if vmid != "" {
 		// update vmid assembly instance_id field
 		if err := aj.updateAssembly(assembly); err != nil {
-			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, vmid, err)
+			glog.V(4).Infof("Failed to update assembly %s  internalID %s : %v", assembly.Name, vmid, err)
 		}
 	}
 	cachedAssembly, _ := aj.getAssembly(assembly.Id)
-	glog.V(4).Infof("failed to get assembly from api server : %#v", cachedAssembly)
+	glog.V(4).Infof("Failed to get assembly from api server : %#v", cachedAssembly)
 
 	if err := aj.updateAssemblyStatus(assembly, finalCond); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
+		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 	cachedAssembly, _ = aj.getAssembly(assembly.Id)
-	glog.V(4).Infof("failed to get assembly from api server : %#v", cachedAssembly)
+	glog.V(4).Infof("Failed to get assembly from api server : %#v", cachedAssembly)
 
 	return err
 }
@@ -143,7 +144,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		return err
 	}
 
-	glog.V(4).Infof("primary disk creating for assembly (%s)", assembly.Name)
+	glog.V(4).Infof("Primary disk creating for assembly (%s)", assembly.Name)
 	cond := &corev1.AssemblyCondition{
 		ConditionType: corev1.ImageNotCloned,
 		Status:        corev1.ConditionFalse,
@@ -161,27 +162,27 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	}
 
 	if volErr != nil {
-		glog.V(4).Infof("primary disks create failed : %v", volErr)
+		glog.V(4).Infof("Primary disks create failed : %v", volErr)
 		cond.Reason = volErr.Error()
-		cond.Message = "primary storage failed"
+		cond.Message = "Primary storage failed"
 	} else {
-		glog.V(4).Infof("assembly primary storage created successfully")
-		cond.Reason = "storage ready"
-		cond.Message = "storage created successfully"
+		glog.V(4).Infof("Assembly primary storage created successfully")
+		cond.Reason = "Storage ready"
+		cond.Message = "Storage created successfully"
 		cond.Status = corev1.ConditionTrue
 		cond.LastTransitionTime = metav1.Now().String()
 		cond.LastProbeTime = metav1.Now().String()
 		assembly.Status.Phase = corev1.AssemblyInitialized
-		assembly.Status.Reason = "assembly primary storage created successfully"
+		assembly.Status.Reason = "Assembly primary storage created successfully"
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
-		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
+		glog.V(4).Infof("Failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
 	}
 
 	if vol == nil {
-		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
-		return fmt.Errorf("cloud not create assembly primary volumes : %v", volErr)
+		glog.V(4).Infof("Primary disk not available for assembly (%s)", assembly.Name)
+		return fmt.Errorf("Cloud not create assembly primary volumes : %v", volErr)
 	}
 	diskDriver := assembly.DiskDriver()
 	if diskDriver != "" {
@@ -200,7 +201,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	newvolume, err := aj.createVolume(volume)
 	if err != nil {
-		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to update assembly %s  : %v", assembly.Name, err)
 		return err
 	}
 
@@ -210,7 +211,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 }
 
 func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
-	glog.V(4).Infof("remove volumes for assembly (%s)", assembly.Name)
+	glog.V(4).Infof("Remove volumes for assembly (%s)", assembly.Name)
 	provisioner, err := aj.ProvisionableMachineVolume()
 	if err != nil {
 		return err
@@ -221,55 +222,55 @@ func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *riorunti
 	}
 	volErr := provisioner.RemoveVolumes(assembly.Volumes())
 	if volErr != nil {
-		glog.V(4).Infof("volumes[%d] remove failed failed : %v", len(assembly.Volumes()), volErr)
+		glog.V(4).Infof("Volumes[%d] remove failed failed : %v", len(assembly.Volumes()), volErr)
 		cond.Reason = volErr.Error()
-		cond.Message = "failed to remove volumes from storage"
+		cond.Message = "Failed to remove volumes from storage"
 	} else {
-		glog.V(4).Infof("assembly primary storage created successfully")
-		cond.Reason = "storage ready"
-		cond.Message = "storage volumes removed successfully"
+		glog.V(4).Infof("Assembly primary storage created successfully")
+		cond.Reason = "Storage ready"
+		cond.Message = "Storage volumes removed successfully"
 		cond.Status = corev1.ConditionTrue
 		cond.LastTransitionTime = metav1.Now().String()
 		cond.LastProbeTime = metav1.Now().String()
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
-		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageClean)
+		glog.V(4).Infof("Failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageClean)
 	}
 	return nil
 }
 
 func (aj *AssemblyJob) removeContextISO(assemblyId string) error {
-	glog.V(4).Infof("remove context for assembly (%s)", assemblyId)
+	glog.V(4).Infof("Remove context for assembly (%s)", assemblyId)
 	provisioner, err := aj.ProvisionableMachineVolume()
 	if err != nil {
 		return err
 	}
 	volErr := provisioner.RemoveContextISO(assemblyId)
 	if volErr != nil {
-		glog.V(4).Infof("remove context iso failed : %v", volErr)
+		glog.V(4).Infof("Remove context iso failed : %v", volErr)
 		return err
 	}
-	glog.V(4).Infof("assembly context storage removed successfully")
+	glog.V(4).Infof("Assembly context storage removed successfully")
 	return nil
 }
 
 func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
-	glog.V(4).Infof("create new context for assembly (%s)", assembly.Name)
+	glog.V(4).Infof("Create new context for assembly (%s)", assembly.Name)
 	provisioner, err := aj.ProvisionableMachineVolume()
 	if err != nil {
 		return err
 	}
 	vol, volErr := provisioner.CreateContextISO(config)
 	if volErr != nil {
-		glog.V(4).Infof("create new context iso failed : %v", volErr)
+		glog.V(4).Infof("Create new context iso failed : %v", volErr)
 	} else {
-		glog.V(4).Infof("assembly context storage created successfully")
+		glog.V(4).Infof("Assembly context storage created successfully")
 	}
 
 	if vol == nil {
-		glog.V(4).Infof("context iso available for assembly (%s)", assembly.Name)
-		return fmt.Errorf("cloud not context iso  assembly (%s) : %v", assembly.Name, volErr)
+		glog.V(4).Infof("Context iso available for assembly (%s)", assembly.Name)
+		return fmt.Errorf("Cloud not context iso  assembly (%s) : %v", assembly.Name, volErr)
 	}
 
 	volume := corev1.Volume{
@@ -292,7 +293,7 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 	// update vmid assembly instance_id field
 	glog.V(4).Infof("[createContextISO][call] **** assembly update %v ", assembly.Metadata)
 	if err := aj.updateAssembly(assembly); err != nil {
-		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to update assembly %s  : %v", assembly.Name, err)
 	}
 	tempvolumes := rioruntime.Volumes{}
 	for _, volm := range config.Volumes {
@@ -308,11 +309,11 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 }
 
 func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
-	glog.V(4).Infof("requested to perform action %v assembly %s ", action, assembly.Name)
+	glog.V(4).Infof("Requested to perform action %v assembly %s ", action, assembly.Name)
 
 	instanceid := assembly.InstanceID()
 	if instanceid == "" {
-		return fmt.Errorf("cloud not process with empty instanceid")
+		return fmt.Errorf("Cloud not process with empty instanceid")
 	}
 	in := rioruntime.InstanceID{
 		ID:   instanceid,
@@ -341,7 +342,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 		config.Object.BackOff = &flowcontrol.Backoff{}
 
 		if err := aj.createContextISO(assembly, config); err != nil {
-			glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+			glog.V(4).Infof("Error create machine context iso (%s) : %v", assembly.Name, err)
 		}
 		err = provisioner.Start(in)
 	case v1.ActionRestart:
@@ -349,18 +350,18 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	case v1.ActionForceStop:
 		err = provisioner.ForceStop(in)
 	default:
-		return fmt.Errorf("unknown action type (%v)", action)
+		return fmt.Errorf("Unknown action type (%v)", action)
 	}
 
 	if err != nil {
-		glog.V(4).Infof("failed to perform action %v assembly %s : %v", action, assembly.Name, err)
+		glog.V(4).Infof("Failed to perform action %v assembly %s : %v", action, assembly.Name, err)
 		return err
 	}
 
 	assembly.Status.Phase = actionStatusMap[action]
-	assembly.Status.Reason = fmt.Sprintf("assembly %v action success", action)
+	assembly.Status.Reason = fmt.Sprintf("Assembly %v action success", action)
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
+		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 
 	return nil

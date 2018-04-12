@@ -59,6 +59,7 @@ const (
 	KindPlanFactory     = "PlanFactory"
 	KindAssembly        = "Assembly"
 	KindService         = "Service"
+	NetworkFullReason   = "Ip not available"
 )
 
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}
