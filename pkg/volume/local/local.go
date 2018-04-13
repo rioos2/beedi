@@ -27,6 +27,10 @@ import (
 )
 
 const (
+	labelInfo  = "[VOLUME][LOCAL][✔]"
+	labelError = "[VOLUME][LOCAL][✘]"
+	labelWarn  = "[VOLUME][LOCAL][⚠]"
+
 	dockerDefaultPath = "/var/lib/docker"
 )
 
@@ -181,7 +185,7 @@ func (plugin *localVolumePlugin) CanSupportServer() bool {
 	case "linux":
 		out, err := exe.Command("df", "-h", plugin.globalPath).CombinedOutput()
 		if err != nil {
-			glog.V(4).Infof("failed to find size %v", err)
+			glog.V(4).Infof("%s: Failed to find size %v", labelError, err)
 			return false
 		}
 		size := parseSize(strings.Split(string(out), "\n"))
@@ -243,7 +247,7 @@ func (m *localVolumeMounter) SetUp(fsGroup *int64) error {
 // SetUpAt bind mounts the directory to the volume path and sets up volume ownership
 func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	if m.plugin.globalPath == "" {
-		err := fmt.Errorf("LocalVolume volume %q path is empty", m.volName)
+		err := fmt.Errorf("%s: Volume %q path is empty", labelError, m.volName)
 		return err
 	}
 
@@ -253,9 +257,9 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	notMnt, err := m.mounter.IsLikelyNotMountPoint(dir)
-	glog.V(4).Infof("LocalVolume mount setup: PodDir(%s) VolDir(%s) Mounted(%t) Error(%v), ReadOnly(%t)", dir, m.plugin.globalPath, !notMnt, err, m.readOnly)
+	glog.V(4).Infof("%s: Mount setup: AssemblyDir(%s) VolDir(%s) Mounted(%t) Error(%v), ReadOnly(%t)", labelError, dir, m.plugin.globalPath, !notMnt, err, m.readOnly)
 	if err != nil && !os.IsNotExist(err) {
-		glog.Errorf("cannot validate mount point: %s %v", dir, err)
+		glog.Errorf("%s: Cannot validate mount point: %s %v", labelError, dir, err)
 		return err
 	}
 	if !notMnt {
@@ -263,7 +267,7 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	if err := os.MkdirAll(dir, 0750); err != nil {
-		glog.Errorf("mkdir failed on disk %s (%v)", dir, err)
+		glog.Errorf("%s: Failed to make directory on disk %s (%v)", labelError, dir, err)
 		return err
 	}
 
@@ -273,28 +277,28 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		options = append(options, "ro")
 	}
 
-	glog.V(4).Infof("attempting to mount %s", dir)
+	glog.V(4).Infof("%s: Attempting to mount %s", labelInfo, dir)
 	err = m.mounter.Mount(m.plugin.globalPath, dir, "", options)
 	if err != nil {
-		glog.Errorf("Mount of volume %s failed: %v", dir, err)
+		glog.Errorf("%s: Mount of volume %s failed: %v", labelError, dir, err)
 		notMnt, mntErr := m.mounter.IsLikelyNotMountPoint(dir)
 		if mntErr != nil {
-			glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+			glog.Errorf("%s: IsLikelyNotMountPoint check failed: %v", labelError, mntErr)
 			return err
 		}
 		if !notMnt {
 			if mntErr = m.mounter.Unmount(dir); mntErr != nil {
-				glog.Errorf("Failed to unmount: %v", mntErr)
+				glog.Errorf("%s: Failed to unmount: %v", labelError, mntErr)
 				return err
 			}
 			notMnt, mntErr = m.mounter.IsLikelyNotMountPoint(dir)
 			if mntErr != nil {
-				glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+				glog.Errorf("%s: IsLikelyNotMountPoint check failed: %v", labelError, mntErr)
 				return err
 			}
 			if !notMnt {
 				// This is very odd, we don't expect it.  We'll try again next sync loop.
-				glog.Errorf("%s is still mounted, despite call to unmount().  Will try again next sync loop.", dir)
+				glog.Errorf("%s: %s is still mounted, despite call to unmount().  Will try again next sync loop.", labelWarn, dir)
 				return err
 			}
 		}
@@ -322,7 +326,7 @@ func (u *localVolumeUnmounter) TearDown() error {
 
 // TearDownAt unmounts the bind mount
 func (u *localVolumeUnmounter) TearDownAt(dir string) error {
-	glog.V(4).Infof("Unmounting volume %q at path %q\n", u.volName, dir)
+	glog.V(4).Infof("%s: Unmounting volume %q at path %q\n", labelInfo, u.volName, dir)
 	return util.UnmountPath(dir, u.mounter)
 }
 
@@ -417,14 +421,14 @@ func (n *localVolumeMounter) Resize(path, size string) (string, error) {
 	exe := exec.New()
 	size = strings.Replace(size, " ", "", -1)
 	if _, err := exe.Command("qemu-img", "resize", path, size).CombinedOutput(); err != nil {
-		glog.V(4).Infof("failed resize images %s %v", path, err)
+		glog.V(4).Infof("%s: Failed resize images %s %v", labelError, path, err)
 		return "", err
 	}
 	return path, nil
 }
 
 func (n *localVolumeMounter) Remove(source string) error {
-	fmt.Printf("remove source %s ", source)
+	fmt.Printf("%s: Remove source %s ", labelInfo, source)
 	return os.Remove(source)
 }
 
@@ -432,7 +436,7 @@ func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	//TODO:  it should be based on RioOS binary user permission
 	// for now assumed nodelet and storlet run as root
 	// so no action need
-	glog.V(4).Infof("Local storage (%s) No operation needed ", n.storage.Id)
+	glog.V(4).Infof("%s: (%s) No operation needed ", labelInfo, n.storage.Id)
 	return nil
 }
 
@@ -440,7 +444,7 @@ func (n *localVolumeMounter) RemoveAccess(hostIPs []string) error {
 	//TODO:  it should be based on RioOS binary user permission
 	// for now assumed nodelet and storlet run as root
 	// so no action need
-	glog.V(4).Infof("Local storage (%s) No operation needed ", dc.Storage)
+	glog.V(4).Infof("%s: (%s) No operation needed ", labelInfo, n.storage.Id)
 
 	return nil
 }
@@ -452,7 +456,7 @@ func (c *localVolumePlugin) State() (bool, string) {
 	case "linux":
 		_, err := exe.Command("df", "-h", c.globalPath).CombinedOutput()
 		if err != nil {
-			glog.V(4).Infof("failed to find size %v", err)
+			glog.V(4).Infof("%s: Failed to find size %v", labelError, err)
 			return false, err.Error()
 		}
 	}
@@ -466,7 +470,7 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 	case "linux":
 		_, err := exe.Command("df", "-h", filepath.Join(lvm.plugin.globalPath, lvm.poolId)).CombinedOutput()
 		if err != nil {
-			glog.V(4).Infof("failed to find size %v", err)
+			glog.V(4).Infof("%s: Failed to find size %v", labelError, err)
 			return false, err.Error()
 		}
 	}
@@ -489,7 +493,7 @@ func (n *localVolumeMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
 	path := filepath.Join(n.plugin.globalPath, n.poolId, v1.VmPathSuffix+id)
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
-		glog.V(4).Infof("failed create dir %s %v", id, err)
+		glog.V(4).Infof("%s: Failed create dir (%s) %v", labelWarn, id, err)
 		return ""
 	}
 	return filepath.Join(path, v1.DefaultDiskPrefix+volCount)
@@ -499,7 +503,7 @@ func (n *localVolumeMounter) IsExist(sourceName string) error {
 	srcPath := n.getSourcePath(sourceName)
 	_, err := os.Stat(srcPath)
 	if os.IsNotExist(err) {
-		return fmt.Errorf("local storage (%s) doesn't have source file (%s)", n.poolId, srcPath)
+		return fmt.Errorf("%s: storage (%s) doesn't have source file (%s)", labelWarn, n.poolId, srcPath)
 	}
 	return err
 }
@@ -520,12 +524,12 @@ func (lvm *localVolumeMounter) filterDisks() []string {
 func (lvm *localVolumeMounter) DiskCluster() error {
 	disks := lvm.filterDisks()
 	if len(disks) < 1 {
-		return fmt.Errorf("no free disk avail in pool")
+		return fmt.Errorf("%s: No free disk avail in pool", labelError)
 	}
 	mountPath := filepath.Join(lvm.plugin.globalPath, lvm.poolId)
 	notMnt, err := lvm.mounter.IsLikelyNotMountPoint(mountPath)
 	if !notMnt {
-		glog.V(4).Infof("NFS mount set up: %s %v %v", mountPath, !notMnt, err)
+		glog.V(4).Infof("%s: Mount set up: %s %v %v", labelError, mountPath, !notMnt, err)
 		return nil
 	}
 
@@ -550,22 +554,22 @@ func (lvm *localVolumeMounter) DiskCluster() error {
 	if err != nil {
 		notMnt, mntErr := lvm.mounter.IsLikelyNotMountPoint(mountPath)
 		if mntErr != nil {
-			glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+			glog.Errorf("%s: IsLikelyNotMountPoint check failed: %v", labelError, mntErr)
 			return err
 		}
 		if !notMnt {
 			if mntErr = lvm.mounter.Unmount(mountPath); mntErr != nil {
-				glog.Errorf("Failed to unmount: %v", mntErr)
+				glog.Errorf("%s: Failed to unmount: %v", labelError, mntErr)
 				return err
 			}
 			notMnt, mntErr := lvm.mounter.IsLikelyNotMountPoint(mountPath)
 			if mntErr != nil {
-				glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+				glog.Errorf("%s: IsLikelyNotMountPoint check failed: %v", labelError, mntErr)
 				return err
 			}
 			if !notMnt {
 				// This is very odd, we don't expect it.  We'll try again next sync loop.
-				glog.Errorf("%s is still mounted, despite call to unmount().  Will try again next sync loop.", mountPath)
+				glog.Errorf("%s: %s is still mounted, despite call to unmount().  Will try again next sync loop.", labelError, mountPath)
 				return err
 			}
 		}

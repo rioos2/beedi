@@ -17,6 +17,7 @@ import (
 
 	"github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
@@ -517,14 +518,14 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 		glog.V(4).Infof("No such %v storage connector register in cache", plugin)
 	}
 	disks := []sv1.Disk{}
-	pool := sv1.StoragePool{
+	pool := &sv1.StoragePool{
 		ObjectMeta: storage.NewObject("default"),
 		TypeMeta:   apihelpers.TypeMeta(sv1.StoragePool{}),
-		StorageInfo: sv1.StorageSettings{
+		StorageInfo: &sv1.StorageSettings{
 			Disks: append(disks, storage.GetRootDisk()),
 		},
 		ConnectorId: storage.Id,
-		Status: sv1.Status{
+		Status: &sv1.Status{
 			Phase: sv1.StoragePoolReady,
 			Conditions: []sv1.Condition{
 				{
@@ -538,7 +539,7 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 	}
 	step := 2 * time.Second
 	run := func() (bool, error) {
-		_, err := scs.aranClient.StorageV1.StoragePool().Create(pool)
+		_, err := scs.aranClient.StorageV1().StoragePools().Create(pool)
 		if err == nil {
 			glog.V(4).Infof("Storage pool create succeeded")
 			return true, nil
@@ -546,7 +547,7 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 		glog.Errorf("Error storage pool create err :%v", err)
 		return false, err
 	}
-	err := utilwait.Poll(step, (step * time.Duration(r.retryCount)), run)
+	err := wait.Poll(step, (step * time.Duration(storageStatusUpdateRetry)), run)
 	if err != nil {
 		glog.Errorf("Failed to create default storage pool max tries exceeds : %v", err)
 	}
