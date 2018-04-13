@@ -3,12 +3,15 @@ package godownload
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"fmt"
+	log "github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gopkg.in/yaml.v2"
 	"io"
 	"io/ioutil"
-	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -90,7 +93,8 @@ func (gd *GoDownload) Download(path string, opt *Options) error {
 	if gd.Configpath != "" {
 		opta, err := loadConfig(gd.Configpath)
 		if err != nil {
-			log.Fatal(err)
+			log.Errorf("%v", err)
+			return err
 		}
 		gd = opta
 	}
@@ -109,7 +113,7 @@ func (gd *GoDownload) Download(path string, opt *Options) error {
 	if opt.Page {
 		result, err := gd.pageDownload(path, opt)
 		if err != nil {
-			log.Fatal(err)
+			log.Errorf("%v", err)
 			return err
 		}
 
@@ -118,41 +122,61 @@ func (gd *GoDownload) Download(path string, opt *Options) error {
 		starttime := time.Now()
 		errwrite := ioutil.WriteFile(opt.Outpath, []byte(result), 0777)
 		if errwrite != nil {
-			log.Fatal(errwrite)
+			log.Errorf("%v", errwrite)
 			return errwrite
 		}
-		log.Printf(fmt.Sprintf("Finish to download from %s in %s.", path,
+		log.Infof(fmt.Sprintf("Finish to download from %s in %s.", path,
 			time.Since(starttime)))
 
 	} else {
-		gd.fileDownload(path, opt)
+		if err := gd.fileDownload(path, opt); err != nil {
+			log.Errorf("%v", err)
+			return err
+		}
 	}
 	return nil
 }
 
 //DownloadMany provides downloading several files
-func (gd *GoDownload) DownloadMany(items []*Options) {
+func (gd *GoDownload) DownloadMany(items []*Options) error {
 	runtime.GOMAXPROCS(runtime.NumCPU())
 	var wg sync.WaitGroup
+	var err error
 	for _, item := range items {
 		wg.Add(1)
 		go func(it *Options) {
-			if err := gd.Download(it.Url, it); err != nil {
-				log.Fatal(err)
+			if err = gd.Download(it.Url, it); err != nil {
+				log.Errorf("%v", err)
+				return
 			}
 			wg.Done()
 		}(item)
 	}
 	wg.Wait()
+	return err
 }
 
 //DownloadManySimple is identical for DownloadMany, but as arguments is slice of url
-func (gd *GoDownload) DownloadManySimple(items []string) {
+func (gd *GoDownload) DownloadManySimple(items []string) error {
 	result := []*Options{}
+	var errs []error
 	for _, item := range items {
-		result = append(result, &Options{Url: item, Outpath: getFileNameFromUrl(item)})
+		if outupt, err := getFileNameFromUrl(item); err != nil {
+			errs = append(errs, err)
+			log.Errorf("Error get file name from url err :%v", err)
+		} else {
+			result = append(result, &Options{Url: item, Outpath: outupt})
+		}
 	}
-	gd.DownloadMany(result)
+	if err := gd.DownloadMany(result); err != nil {
+		errs = append(errs, err)
+		log.Errorf("DownloadMany err :%v", err)
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("%v", errs)
+	}
+	return nil
+
 }
 
 //FromFile provides getting links from file and download
@@ -162,9 +186,11 @@ func (gd *GoDownload) FromFile(path string) {
 }
 
 //fileDownload method provides downloading files
-func (gd *GoDownload) fileDownload(path string, opt *Options) {
+func (gd *GoDownload) fileDownload(path string, opt *Options) error {
 	if gd.Outdir != "" {
-		createDir(gd.Outdir)
+		if err := createDir(gd.Outdir); err != nil {
+			return err
+		}
 		if opt.Outpath != "" {
 			opt.Outpath = fmt.Sprintf("%s/%s", gd.Outdir, opt.Outpath)
 		} else {
@@ -172,11 +198,15 @@ func (gd *GoDownload) fileDownload(path string, opt *Options) {
 		}
 	}
 
-	outpath := outpathResolver(path, opt)
+	outpath, err := outpathResolver(path, opt)
+	if err != nil {
+		return err
+	}
 
 	//Last chance to check if outpath is not empty
 	if outpath == "" {
-		log.Fatal("Something wen wrong and outpath is empty")
+		log.Warningf("Something went wrong and outpath is empty")
+		return fmt.Errorf("Something went wrong and outpath is empty")
 	}
 
 	createTargetFile(outpath)
@@ -188,24 +218,29 @@ func (gd *GoDownload) fileDownload(path string, opt *Options) {
 		useragent = opt.UserAgent
 		auth = opt.Auth
 	}
-	log.Printf(fmt.Sprintf("Start to download from %s", path))
+	log.Infof(fmt.Sprintf("Start to download from %s", path))
 	starttime := time.Now()
 	resp, err := downloadGeneral(retry, path, useragent, auth, opt)
 	if err != nil {
-		log.Fatal(err)
+		log.Errorf("Download failed err: %v", err)
+		return err
 	}
 	defer resp.Body.Close()
-	transfered := copyToFile(resp.Body, outpath)
-	log.Printf(fmt.Sprintf("Finish to download from %s in %s. Transfered bytes: %d", path,
+	transfered, err := copyToFile(resp.Body, outpath)
+	if err != nil {
+		return err
+	}
+	log.Infof(fmt.Sprintf("Finish to download from %s in %s. Transfered bytes: %d", path,
 		time.Since(starttime), transfered))
 	if opt != nil && opt.Archive == "zip" {
 		err := zipPack(outpath)
 		if err != nil {
-			log.Printf("Error to create zeip archive")
-			return
+			log.Errorf("Error to create zeip archive err: %v", err)
+			return err
 		}
 		os.Remove(outpath)
 	}
+	return nil
 }
 
 func (gd *GoDownload) pageDownload(path string, opt *Options) (string, error) {
@@ -251,8 +286,14 @@ func download(url, useragent, auth string, opts *Options) (*http.Response, error
 	if err != nil {
 		return nil, err
 	}
+
 	if opts.Transport != http.DefaultTransport {
 		client = &http.Client{Transport: opts.Transport}
+	} else {
+		tr := &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		}
+		client = &http.Client{Transport: tr}
 	}
 
 	if auth != "" {
@@ -270,7 +311,26 @@ func download(url, useragent, auth string, opts *Options) (*http.Response, error
 	if err != nil {
 		return nil, err
 	}
+	if err := IsErrorResponse(resp); err != nil {
+		return nil, err
+	}
 	return resp, nil
+}
+
+func IsErrorResponse(resp *http.Response) error {
+	if resp.StatusCode != 200 || resp.StatusCode != 202 {
+		eres := &apihelpers.Error{}
+		body, err := ioutil.ReadAll(resp.Body)
+		if err != nil {
+			log.Errorf("Http response body parse error : %v", err.Error())
+		}
+		if err := json.Unmarshal(body, eres); err != nil {
+			log.Errorf("Json Parse error : %v", err.Error())
+			return fmt.Errorf("%v", string(body))
+		}
+		return fmt.Errorf("Download failed because (%s) err: %s", eres.Reason, eres.Message)
+	}
+	return nil
 }
 
 //Set timer for checking
@@ -296,41 +356,44 @@ func downloadGeneral(retry int, url, useragent, auth string, opts *Options) (*ht
 				return nil, err
 			}
 		}
-		log.Printf(fmt.Sprintf("Tried again to download from %s", url))
+		log.Infof(fmt.Sprintf("Tried again to download from %s", url))
 		retrynums += 1
 		time.Sleep(100 * time.Millisecond)
 	}
 }
 
 //copy to file
-func copyToFile(resp io.Reader, outpath string) int {
+func copyToFile(resp io.Reader, outpath string) (int, error) {
 	dst := &bytes.Buffer{}
 
 	_, err := io.Copy(dst, resp)
 	if err != nil {
-		panic(err)
+		log.Errorf("%v", err)
+		return 0, err
 	}
 
 	errwrite := ioutil.WriteFile(outpath, dst.Bytes(), 0777)
 	if errwrite != nil {
-		log.Fatal(errwrite)
+		log.Errorf("%v", errwrite)
+		return 0, errwrite
 	}
-	return dst.Len()
+	return dst.Len(), nil
 }
 
-func getFileNameFromUrl(urlitem string) string {
+func getFileNameFromUrl(urlitem string) (string, error) {
 	res, err := url.Parse(urlitem)
 	if err != nil {
-		panic(err)
+		log.Errorf("%v", err)
+		return "", err
 	}
 
 	items := strings.Split(res.Path, "/")
-	return items[len(items)-1]
+	return items[len(items)-1], nil
 }
 
 //outpathResolver provides correct outpath for downloaded file
 //It's done for better view of the Download method
-func outpathResolver(path string, item *Options) (outpath string) {
+func outpathResolver(path string, item *Options) (outpath string, err error) {
 	if item != nil {
 		//Default value for outpath
 		outpath = item.Outpath
@@ -343,8 +406,9 @@ func outpathResolver(path string, item *Options) (outpath string) {
 
 				//In this case, outpath is directory
 				if ext == "" {
-					name := getFileNameFromUrl(path)
-					outpath = outpath + "/" + name
+					if name, err := getFileNameFromUrl(path); err == nil {
+						outpath = outpath + "/" + name
+					}
 				}
 				//dupcount always returns non-zero value
 				dupcount := fileCount(outpath)
@@ -360,30 +424,42 @@ func outpathResolver(path string, item *Options) (outpath string) {
 				}
 				//outpath = filepath.Dir(outpath) + "/" + newname
 			} else if !item.Overwrite {
-				log.Fatal(fmt.Sprintf("File %s already exist. You can set Options.Overwrite = true for overwrite this file", item.Outpath))
+				err = fmt.Errorf("File %s already exist. You can set Options.Overwrite = true for overwrite this file", path)
+				log.Errorf("%v", err)
+				return outpath, err
 			}
 		} else {
 			if item.Outpath != "" {
-				return outpath
+				return outpath, nil
 			}
 
-			outpath = getFileNameFromUrl(path)
+			if path, err := getFileNameFromUrl(path); err == nil {
+				outpath = path
+			}
+
 			if item.Overwrite {
-				return outpath
+				return outpath, nil
 			}
 
 			if checkExist(outpath) {
-				log.Fatal(fmt.Sprintf("File %s already exist. You can set Options.Overwrite = true for overwrite this file", path))
+				err = fmt.Errorf("File %s already exist. You can set Options.Overwrite = true for overwrite this file", path)
+				log.Errorf("%v", err)
+				return outpath, err
 			}
 		}
 	} else {
-		outpath = getFileNameFromUrl(path)
+		outpath, err = getFileNameFromUrl(path)
+		if err != nil {
+			return outpath, err
+		}
 		if checkExist(outpath) {
-			log.Fatal(fmt.Sprintf("File %s already exist. You can set Options.Overwrite = true for overwrite this file", path))
+			err = fmt.Errorf("File %s already exist. You can set Options.Overwrite = true for overwrite this file", path)
+			log.Errorf("%v", err)
+			return outpath, err
 		}
 	}
 
-	return outpath
+	return outpath, nil
 }
 
 //Pack output files to zip archive
@@ -415,7 +491,7 @@ func zipPack(path string) error {
 		return err
 	}
 	_, err = io.Copy(writer, zipfile)
-	log.Printf(fmt.Sprintf("Output as %s", path+".zip"))
+	log.Infof(fmt.Sprintf("Output as %s", path+".zip"))
 	return err
 }
 
@@ -434,12 +510,13 @@ func loadConfig(path string) (*GoDownload, error) {
 }
 
 //create dir for downloading
-func createDir(dirname string) {
+func createDir(dirname string) error {
 	if _, err := os.Stat(dirname); os.IsNotExist(err) {
 		errmk := os.Mkdir(dirname, 0777)
 		if errmk != nil {
-			log.Fatal(errmk)
+			log.Errorf("%v", errmk)
+			return errmk
 		}
 	}
-	return
+	return nil
 }

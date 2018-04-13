@@ -58,7 +58,7 @@ type storageContext struct {
 func Run(s *options.StorletServer) error {
 	ctx, err := newStorageContext(s)
 	if err != nil {
-		return fmt.Errorf("failed to initialize storage context : %v", err)
+		return fmt.Errorf("Failed to initialize storage context : %v", err)
 	}
 
 	var stop <-chan struct{} = nil
@@ -89,7 +89,7 @@ func Run(s *options.StorletServer) error {
 func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 	_, clientBuilder, err := getAranClient(s)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get api server client: %v", err)
+		return nil, fmt.Errorf("Failed to get api server client: %v", err)
 	}
 
 	versionedClient := clientBuilder.ClientOrDie("storlet-shared-informers")
@@ -128,34 +128,34 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		ctx.storletManagers["poolmanager"] = spm
 		ctx.broadCaster["poolmanager"] = spm
 	} else {
-		return ctx, fmt.Errorf("failed to bootstrap storage pool server: %v", err)
+		return ctx, fmt.Errorf("Failed to bootstrap storage pool server: %v", err)
 	}
 
 	if shm, err := newStorletHanshakeManager(ctx); err == nil {
 		ctx.storletManagers["handshakemanager"] = shm
 		ctx.broadCaster["handshakemanager"] = shm
 	} else {
-		return ctx, fmt.Errorf("failed to bootstrap handshake server: %v", err)
+		return ctx, fmt.Errorf("Failed to bootstrap handshake server: %v", err)
 	}
 
 	if scm, err := newStorletConnectorManager(ctx); err == nil {
 		ctx.storletManagers["connectormanager"] = scm
 	} else {
-		return ctx, fmt.Errorf("failed to bootstrap storage connector server: %v", err)
+		return ctx, fmt.Errorf("Failed to bootstrap storage connector server: %v", err)
 	}
 
 	if jb, err := newJobManager(ctx); err == nil {
 		ctx.storletManagers["storlet-jobmanager"] = jb
 		ctx.broadCaster["storlet-jobmanager"] = jb
 	} else {
-		return ctx, fmt.Errorf("failed to bootstrap storage job manager: %v", err)
+		return ctx, fmt.Errorf("Failed to bootstrap storage job manager: %v", err)
 	}
 
 	return ctx, nil
 }
 
 func newStorletPoolManager(s *storageContext) (*storlet.StorletPoolManager, error) {
-	glog.V(4).Infof("storage pool manager initializing....  ")
+	glog.V(4).Infof("Storage pool manager initializing....  ")
 	return storlet.NewStorletPoolManager(
 		s.informerFactory.Storage().V1().StoragePools(),
 		s.volumePlugins,
@@ -183,6 +183,10 @@ func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorSer
 }
 
 func newJobManager(s *storageContext) (*storlet.JobManager, error) {
+	glog.V(4).Infof("Storage job manager initializing....  ")
+	defer func() {
+		glog.V(4).Infof("Storage job manager initialized OK")
+	}()
 	imageManager, err := imageserver.NewImageServer(
 		s.aranClient,
 		s.volumePlugins,
@@ -203,7 +207,7 @@ func newJobManager(s *storageContext) (*storlet.JobManager, error) {
 }
 
 func newStorletHanshakeManager(s *storageContext) (*storlet.StorletHanshakeManager, error) {
-	glog.V(4).Infof("storage handshake manager initializing....  ")
+	glog.V(4).Infof("Storage handshake manager initializing....  ")
 	return storlet.NewStorletHanshakeManager(
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,

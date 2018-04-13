@@ -100,11 +100,11 @@ func NewImageServer(
 		clientConfig:        clientConfig,
 	}
 
-	transport, err := restclient.TransportFor(&im.clientConfig)
+	tlsconfig, err := restclient.TLSConfigFor(&im.clientConfig)
 	if err != nil {
 		return nil, err
 	}
-
+	transport := &http.Transport{TLSClientConfig: tlsconfig}
 	var httpClient *http.Client
 	if transport != http.DefaultTransport {
 		httpClient = &http.Client{Transport: transport}
@@ -207,13 +207,21 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 	var url, image, extn string
 	url = plan.DownloadUrl()
 	image = plan.ImageName()
+	if len(url) <= 0 {
+		return "", fmt.Errorf("Download url is empty for plan (%s)", image)
+	}
+
 	gd := &wget.GoDownload{}
 	extn = plan.MarketImageExtension()
 	opt := &wget.Options{
 		Outpath:   filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn)),
 		Alwaysnew: true,
 	}
-
+	if im.httpClient != nil {
+		opt.Transport = im.httpClient.Transport
+	}
+	// TODO: temporary fix for Auth header error
+	opt.Auth = "Authorization: Bearer Q24KtaMr6UUxuRzaCW"
 	run := func() (bool, error) {
 		downloadErr := gd.Download(url, opt)
 		downloaded, _ := pkgutil.FileExists(opt.Outpath)
