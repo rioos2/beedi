@@ -183,6 +183,7 @@ func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorSer
 }
 
 func newJobManager(s *storageContext) (*storlet.JobManager, error) {
+	cofig := s.clientBuilder.GetConfig()
 	imageManager, err := imageserver.NewImageServer(
 		s.aranClient,
 		s.volumePlugins,

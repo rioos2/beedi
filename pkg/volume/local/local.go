@@ -432,6 +432,7 @@ func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	//TODO:  it should be based on RioOS binary user permission
 	// for now assumed nodelet and storlet run as root
 	// so no action need
+	glog.V(4).Infof("Local storage (%s) No operation needed ", n.storage.Id)
 	return nil
 }
 
@@ -439,6 +440,8 @@ func (n *localVolumeMounter) RemoveAccess(hostIPs []string) error {
 	//TODO:  it should be based on RioOS binary user permission
 	// for now assumed nodelet and storlet run as root
 	// so no action need
+	glog.V(4).Infof("Local storage (%s) No operation needed ", dc.Storage)
+
 	return nil
 }
 
