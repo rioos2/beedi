@@ -61,11 +61,13 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 		cond.LastTransitionTime = currentTime
 		cond.LastHeartbeatTime = currentTime
 		// To fix bridge field null register issue at api-server
-		emptyBridges := append(emptyBridges, v1.Bridge{
-			Type:         "rioos_sh/noop",
-			NetworkTypes: []string{},
-			Interfaces:   []string{},
-		})
+		emptyBridges := []v1.Bridge{
+			{
+				Type:         "rioos_sh/noop",
+				NetworkTypes: []string{},
+				Interfaces:   []string{},
+			},
+		}
 		node.SetBridges(emptyBridges)
 	}
 	node.RemoveCondition(v1.NodeNetworkReady)
