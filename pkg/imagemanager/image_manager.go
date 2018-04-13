@@ -179,18 +179,8 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 			}
 			pools, err := im.getStoragePools(img.StorageConnectorId)
 			if err != nil {
-				// // temp fix until error message parsing
-				// strings.Contains(err.Error(), NoRecordFoundError)
-				if storage.Type == sv1.LocalStorage && len(pools.Items) <= 0 {
-					glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", img.StorageConnectorId)
-					spool := sv1.StoragePool{
-						ConnectorId: img.StorageConnectorId,
-						Id:          sv1.DefaultPoolDir,
-					}
-					pools.Items = append(pools.Items, spool)
-				} else {
-					return err
-				}
+				glog.V(4).Infof("Storage (%s) doesn't have any pools :", img.StorageConnectorId)
+				return err
 			}
 			destName := img.Plan.ImageNameWithExtension()
 			for _, pool := range pools.Items {

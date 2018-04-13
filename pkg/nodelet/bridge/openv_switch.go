@@ -16,7 +16,7 @@ type ovsBridge struct {
 }
 
 const (
-	OpenVSwitchPluginName = "rioos.sh/openvswitch"
+	OpenVSwitchPluginName = "rioos_sh/openvswitch"
 )
 
 func ProbeOVSBridgePlugin() BridgePlugin {
