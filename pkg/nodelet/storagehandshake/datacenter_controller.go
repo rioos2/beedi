@@ -306,11 +306,6 @@ func (ac *StorageHandshakeManager) storageServerHandshake(dc *dcv1.Datacenter, n
 		return err
 	}
 
-	if storage.Type == sv1.LocalStorage && len(stgPools.Items) == 0 {
-		stgPools = ac.getDefaultLocalPoolList(storage)
-		glog.V(4).Infof("local storage (%s) doesn't have pool use default pool: ", dc.Storage)
-	}
-
 	var errorList []error
 	var errorStr string
 	var dockerMigrate bool
@@ -463,19 +458,6 @@ func storageToStorageKey(stg *sv1.Storage) string {
 
 func toKey(host, name string) string {
 	return fmt.Sprintf("%s/%s", host, name)
-}
-
-func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
-	return &sv1.StoragePoolList{
-		Items: []sv1.StoragePool{
-			{Id: "default",
-				ConnectorId: stg.Id,
-				Status: &sv1.Status{
-					Conditions: []sv1.Condition{},
-				},
-			},
-		},
-	}
 }
 
 func (shm *StorageHandshakeManager) pickMaxStorage(pools []sv1.StoragePool) sv1.StoragePool {

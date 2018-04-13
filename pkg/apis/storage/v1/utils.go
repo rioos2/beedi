@@ -111,6 +111,18 @@ func (s *Storage) TotalFreeSizeMB() uint64 {
 	return total
 }
 
+func (s *Storage) GetRootDisk() Disk {
+	var rootDisk Disk
+	if s.StorageInfo != nil && len(s.StorageInfo.Disks) > 0 {
+		for _, disk := range s.StorageInfo.Disks {
+			if disk.Mounted == "/" {
+				return disk
+			}
+		}
+	}
+	return rootDisk
+}
+
 func (s *StoragePool) TotalFreeSizeMB() uint64 {
 	total := uint64(0)
 	if s.StorageInfo == nil {

@@ -196,26 +196,14 @@ func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
 		poolID := volume.OwnerId("StoragePool")
 		connectorID := volume.OwnerId("StorageConnector")
 		stgList, err := v.getStoragePools(connectorID)
-
+		if err != nil {
+			return err
+		}
 		storage, err := v.getStorage(connectorID)
 		if err != nil {
 			return err
 		}
-		// TODO temporary fix for local storage checking
-		if storage.Type == sv1.LocalStorage && len(stgList.Items) <= 0 {
-			glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", connectorID)
-			spool := sv1.StoragePool{
-				ConnectorId: connectorID,
-				Id:          sv1.DefaultPoolDir,
-			}
-			stgList.Items = append(stgList.Items, spool)
-		} else {
-			return err
-		}
 
-		if err != nil {
-			return err
-		}
 		stgPool := &sv1.StoragePool{}
 		for _, pool := range stgList.Items {
 			if pool.Id == poolID {
@@ -322,16 +310,8 @@ func (v *VirtletManager) filerStoragePools(storageId, requireSize string, stype 
 	if err != nil && !strings.Contains(err.Error(), "the server could not find the requested resource") {
 		return nil, err
 	}
-	// if len(stroagePools.Items) < 1 {
-	// 	return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
-	// }
-	if stype == sv1.LocalStorage && len(stroagePools.Items) < 1 {
-		glog.V(4).Infof("Local storage (%s) doesn't have any pools : Use default pool ", storageId)
-		spool := &sv1.StoragePool{
-			ConnectorId: storageId,
-			Id:          sv1.DefaultPoolDir,
-		}
-		return spool, nil
+	if len(stroagePools.Items) < 1 {
+		return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
 	}
 
 	for _, item := range stroagePools.Items {

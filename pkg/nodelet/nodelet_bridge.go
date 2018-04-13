@@ -60,6 +60,15 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 		cond.Reason = "Network Bridge Unavailable"
 		cond.LastTransitionTime = currentTime
 		cond.LastHeartbeatTime = currentTime
+		// To fix bridge field null register issue at api-server
+		emptyBridges := []v1.Bridge{
+			{
+				Type:         "rioos_sh/noop",
+				NetworkTypes: []string{},
+				Interfaces:   []string{},
+			},
+		}
+		node.SetBridges(emptyBridges)
 	}
 	node.RemoveCondition(v1.NodeNetworkReady)
 	node.Status.Conditions = append(node.Status.Conditions, cond)
