@@ -20,7 +20,6 @@ import (
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
-	wget "gitlab.com/rioos/beedi/pkg/util/godownload"
 	pkgtorr "gitlab.com/rioos/beedi/pkg/util/torr"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -210,24 +209,15 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 	if len(url) <= 0 {
 		return "", fmt.Errorf("Download url is empty for plan (%s)", image)
 	}
-
-	gd := &wget.GoDownload{}
 	extn = plan.MarketImageExtension()
-	opt := &wget.Options{
-		Outpath:   filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn)),
-		Alwaysnew: true,
-	}
-	if im.httpClient != nil {
-		opt.Transport = im.httpClient.Transport
-	}
-	// TODO: temporary fix for Auth header error
-	opt.Auth = "Authorization: Bearer Q24KtaMr6UUxuRzaCW"
+	outpath := filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn))
+
 	run := func() (bool, error) {
-		downloadErr := gd.Download(url, opt)
-		downloaded, _ := pkgutil.FileExists(opt.Outpath)
+		downloadErr := im.aranClient.CoreV1().Downloaders().WGet(url, outpath)
+		downloaded, _ := pkgutil.FileExists(outpath)
 		if downloadErr == nil && downloaded {
 			// Download succeeded
-			glog.V(4).Infof("Download image [%s]: %s succeeded", image, opt.Outpath)
+			glog.V(4).Infof("Download image [%s]: %s succeeded", image, outpath)
 			return downloaded, nil
 		}
 		glog.Errorf("Error downloading image %s from %s : %v", image, url, downloadErr)
@@ -236,10 +226,10 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 
 	err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
 	if err != nil {
-		return opt.Outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
+		return outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
 	}
 
-	return opt.Outpath, nil
+	return outpath, nil
 
 }
 
