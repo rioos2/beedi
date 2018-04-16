@@ -185,9 +185,10 @@ type StoragePool struct {
 	// Parameters holds the parameters for the provisioner that should
 	// create volumes of this storage class.
 	// +optional
-	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
+	//TODO temp fix 'remove omitempty' unitl  https://gitlab.com/rioos/aran/issues/126
+	Parameters map[string]string `json:"parameters" protobuf:"bytes,3,rep,name=parameters"`
 
-	RemoteStorageDisks map[string][]string `json:"remote_storage_disks",omitempty`
+	RemoteStorageDisks map[string][]string `json:"remote_storage_disks,omitempty"`
 
 	Id string `json:"id"`
 

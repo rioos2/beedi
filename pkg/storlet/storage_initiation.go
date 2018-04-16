@@ -369,6 +369,7 @@ func (scs *StorletConnectorServer) tryRegisterWithApiServer(storage *sv1.Storage
 	resp, err := scs.aranClient.StorageV1().Storages().Create(storage)
 	if err == nil {
 		scs.setNewStorageChannel(NewStorageUpdate(resp))
+		scs.setStorage(resp)
 		return resp.Id, true
 	}
 
@@ -525,6 +526,8 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 			Disks: append(disks, storage.GetRootDisk()),
 		},
 		ConnectorId: storage.Id,
+		//TODO temp fix 'remove omitempty' unitl  https://gitlab.com/rioos/aran/issues/126
+		Parameters: make(map[string]string, 0),
 		Status: &sv1.Status{
 			Phase: sv1.StoragePoolReady,
 			Conditions: []sv1.Condition{
@@ -539,6 +542,8 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 	}
 	step := 2 * time.Second
 	run := func() (bool, error) {
+		sjson, errr := json.Marshal(pool)
+		fmt.Printf("\nTry to register pool %s   :  err %s ", string(sjson), errr)
 		_, err := scs.aranClient.StorageV1().StoragePools().Create(pool)
 		if err == nil {
 			glog.V(4).Infof("Storage pool create succeeded")

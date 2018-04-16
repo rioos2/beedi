@@ -4,7 +4,6 @@ package imagemanager
 
 import (
 	"fmt"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -20,7 +19,6 @@ import (
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
-	wget "gitlab.com/rioos/beedi/pkg/util/godownload"
 	pkgtorr "gitlab.com/rioos/beedi/pkg/util/torr"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -71,7 +69,6 @@ type imageManager struct {
 	createRetryCount    int
 	createRetryInterval time.Duration
 	clientConfig        restclient.Config
-	httpClient          *http.Client
 }
 
 const (
@@ -99,21 +96,6 @@ func NewImageServer(
 		tempImageStore:      tempImageStore,
 		clientConfig:        clientConfig,
 	}
-
-	transport, err := restclient.TransportFor(&im.clientConfig)
-	if err != nil {
-		return nil, err
-	}
-
-	var httpClient *http.Client
-	if transport != http.DefaultTransport {
-		httpClient = &http.Client{Transport: transport}
-		if im.clientConfig.Timeout > 0 {
-			httpClient.Timeout = im.clientConfig.Timeout
-		}
-	}
-
-	im.httpClient = httpClient
 
 	if err := im.volumePluginMgr.InitPlugins(volumePlugins, im); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for Storage Job Manager: %v", err)
@@ -207,19 +189,18 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 	var url, image, extn string
 	url = plan.DownloadUrl()
 	image = plan.ImageName()
-	gd := &wget.GoDownload{}
-	extn = plan.MarketImageExtension()
-	opt := &wget.Options{
-		Outpath:   filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn)),
-		Alwaysnew: true,
+	if len(url) <= 0 {
+		return "", fmt.Errorf("Download url is empty for plan (%s)", image)
 	}
+	extn = plan.MarketImageExtension()
+	outpath := filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn))
 
 	run := func() (bool, error) {
-		downloadErr := gd.Download(url, opt)
-		downloaded, _ := pkgutil.FileExists(opt.Outpath)
+		downloadErr := im.aranClient.CoreV1().Downloaders().WGet(url, outpath)
+		downloaded, _ := pkgutil.FileExists(outpath)
 		if downloadErr == nil && downloaded {
 			// Download succeeded
-			glog.V(4).Infof("Download image [%s]: %s succeeded", image, opt.Outpath)
+			glog.V(4).Infof("Download image [%s]: %s succeeded", image, outpath)
 			return downloaded, nil
 		}
 		glog.Errorf("Error downloading image %s from %s : %v", image, url, downloadErr)
@@ -228,10 +209,10 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 
 	err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
 	if err != nil {
-		return opt.Outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
+		return outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
 	}
 
-	return opt.Outpath, nil
+	return outpath, nil
 
 }
 
