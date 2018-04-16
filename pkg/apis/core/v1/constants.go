@@ -60,6 +60,7 @@ const (
 	KindAssembly        = "Assembly"
 	KindService         = "Service"
 	NetworkFullReason   = "Ip not available"
+	NoOperation         = "rioos_sh/noop"
 )
 
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}

@@ -15,12 +15,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/ioutil"
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"reflect"
 	"strconv"
@@ -28,8 +30,11 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
+	"gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
@@ -42,8 +47,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/metrics"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-
-	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	//"golang.org/x/net/http2"
 )
 
@@ -962,6 +965,134 @@ func (r *Request) Do() Result {
 	}
 
 	return result
+}
+
+// DownloadFile will download a url to a local file. It's efficient because it will
+// write as it downloads and not load the whole file into memory. We pass an io.TeeReader
+// into Copy() to report progress on the download.
+func (r *Request) WGet(gUrl, filepath string) error {
+	finalURL, err := url.Parse(gUrl)
+	if err != nil {
+		return err
+	}
+	//Metrics for total request latency
+	start := time.Now()
+	defer func() {
+		metrics.RequestLatency.Observe(r.verb, r.finalURLTemplate(), time.Since(start))
+	}()
+
+	if r.err != nil {
+		glog.V(4).Infof("Error in request: %v", r.err)
+		return r.err
+	}
+
+	client := r.client
+	if client == nil {
+		client = http.DefaultClient
+	}
+
+	url := finalURL.String()
+
+	req, err := http.NewRequest(r.verb, url, r.body)
+	if err != nil {
+		return err
+	}
+
+	if r.ctx != nil {
+		req = req.WithContext(r.ctx)
+	}
+
+	req.Header = r.headers
+
+	//** RioOS ** api server request url
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("<==> (S)Request [ %s ]   +=======>  %s", r.verb, url), "green", "", "bold"))
+
+	for k, v := range req.Header {
+		glog.V(4).Infof("     Header  %s=%s", k, v)
+	}
+	glog.V(4).Infof("<==> ˚∆˚Request [ %s ]   +=======>  %s", r.verb, url)
+
+	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(finalURL))
+
+	resp, err := client.Do(req)
+	updateURLMetrics(r, resp, err)
+	if err != nil {
+		r.backoffMgr.UpdateBackoff(finalURL, err, 0)
+	} else {
+		r.backoffMgr.UpdateBackoff(finalURL, err, resp.StatusCode)
+	}
+	if resp == nil {
+		return err
+	}
+
+	if err := IsErrorResponse(resp); err != nil {
+		return err
+	}
+
+	// Create the file, but give it a tmp file extension, this means we won't overwrite a
+	// file until it's downloaded, but we'll remove the tmp extension once downloaded.
+	out, err := os.Create(filepath + ".tmp")
+	if err != nil {
+		return err
+	}
+
+	defer out.Close()
+	// defer resp.Body.Close()
+
+	// Create our progress reporter and pass it to be used alongside our writer
+	counter := &WriteCounter{}
+	_, err = io.Copy(out, io.TeeReader(resp.Body, counter))
+	if err != nil {
+		return err
+	}
+
+	// The progress use the same line so print a new line once it's finished downloading
+	fmt.Print("\n")
+
+	err = os.Rename(filepath+".tmp", filepath)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func IsErrorResponse(resp *http.Response) error {
+	if resp.StatusCode != 200 || resp.StatusCode != 202 {
+		eres := &apihelpers.Error{}
+		body, err := ioutil.ReadAll(resp.Body)
+		if err != nil {
+			glog.Errorf("Http response body parse error : %v", err.Error())
+		}
+		if err := json.Unmarshal(body, eres); err != nil {
+			glog.Errorf("Json Parse error : %v", err.Error())
+			return fmt.Errorf("%v", string(body))
+		}
+		return fmt.Errorf("Reqeust failed because (%s) err: %s", eres.Reason, eres.Message)
+	}
+	return nil
+}
+
+// WriteCounter counts the number of bytes written to it. It implements to the io.Writer
+// interface and we can pass this into io.TeeReader() which will report progress on each
+// write cycle.
+type WriteCounter struct {
+	Total uint64
+}
+
+func (wc *WriteCounter) Write(p []byte) (int, error) {
+	n := len(p)
+	wc.Total += uint64(n)
+	wc.PrintProgress()
+	return n, nil
+}
+
+func (wc WriteCounter) PrintProgress() {
+	// Clear the line by using a character return to go back to the start and remove
+	// the remaining characters by filling it with spaces
+	// fmt.Printf("\r%s", strings.Repeat(" ", 35))
+	// Return again and print current status of download
+	// We use the humanize package to print the bytes in a meaningful way (e.g. 10 MB)
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("\rDownloading... %s complete", humanize.Bytes(wc.Total)), "green", "", "bold"))
 }
 
 // DoRaw executes the request but does not process the response body.

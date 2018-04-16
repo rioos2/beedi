@@ -63,7 +63,7 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 		// To fix bridge field null register issue at api-server
 		emptyBridges := []v1.Bridge{
 			{
-				Type:         "rioos_sh/noop",
+				Type:         v1.NoOperation,
 				NetworkTypes: []string{},
 				Interfaces:   []string{},
 			},

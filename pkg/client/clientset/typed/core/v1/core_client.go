@@ -32,6 +32,7 @@ type CoreV1Interface interface {
 	SecretsGetter
 	ServicesGetter
 	ServiceAccountsGetter
+	DownloadersGetter
 }
 
 // CoreV1Client is used to interact with features provided by the  group.
@@ -69,6 +70,10 @@ func (c *CoreV1Client) Nodes() NodeInterface {
 
 func (c *CoreV1Client) Assemblys() AssemblyInterface {
 	return newAssemblys(c)
+}
+
+func (c *CoreV1Client) Downloaders() DownloaderInterface {
+	return newDownloader(c)
 }
 
 func (c *CoreV1Client) Accounts() AccountInterface {

@@ -14,6 +14,13 @@ const (
 
 type MapFlag map[string]string
 
+type Error struct {
+	Status  string `json:"status"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Reason  string `json:"reason"`
+}
+
 type Installers struct {
 	Installers []Installer `json:"hosts"`
 }
