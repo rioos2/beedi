@@ -4,7 +4,6 @@ package imagemanager
 
 import (
 	"fmt"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -70,7 +69,6 @@ type imageManager struct {
 	createRetryCount    int
 	createRetryInterval time.Duration
 	clientConfig        restclient.Config
-	httpClient          *http.Client
 }
 
 const (
@@ -98,21 +96,6 @@ func NewImageServer(
 		tempImageStore:      tempImageStore,
 		clientConfig:        clientConfig,
 	}
-
-	tlsconfig, err := restclient.TLSConfigFor(&im.clientConfig)
-	if err != nil {
-		return nil, err
-	}
-	transport := &http.Transport{TLSClientConfig: tlsconfig}
-	var httpClient *http.Client
-	if transport != http.DefaultTransport {
-		httpClient = &http.Client{Transport: transport}
-		if im.clientConfig.Timeout > 0 {
-			httpClient.Timeout = im.clientConfig.Timeout
-		}
-	}
-
-	im.httpClient = httpClient
 
 	if err := im.volumePluginMgr.InitPlugins(volumePlugins, im); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for Storage Job Manager: %v", err)
