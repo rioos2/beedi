@@ -35,7 +35,7 @@ func (bm *BridgeManager) InitPlugins(plugins []BridgePlugin) error {
 	allErrs := []error{}
 	for _, plugin := range plugins {
 		name := plugin.GetPluginName()
-		if errs := validation.IsQualifiedName(name); len(errs) != 0 {
+		if errs := validation.IsQualifiedVolumeName(name); len(errs) != 0 {
 			allErrs = append(allErrs, fmt.Errorf("bridge plugin has invalid name: %q: %s", name, strings.Join(errs, "; ")))
 			continue
 		}
