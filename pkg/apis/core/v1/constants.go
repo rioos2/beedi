@@ -42,6 +42,7 @@ const (
 
 	DefaultAPIVersion = "v1"
 	//AssemblyFailure some standard reasons
+	NetworkReady       = "Ready"
 	NetworkFull        = "selected subnet full"
 	CloningFailed      = "failed while pull source image"
 	StorageUnavailable = "selected storage full"
