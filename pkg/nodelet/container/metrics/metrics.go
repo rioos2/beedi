@@ -232,6 +232,7 @@ func newPodAndContainerCollector(containerCache riocontainer.RuntimeCache, cadvi
 	nodemetrics.RegisterCollector("diskstats", defaultEnabled, nodemetrics.NewDiskstatsCollector)
 	nodemetrics.RegisterCollector("meminfo", defaultEnabled, nodemetrics.NewMeminfoCollector)
 	nodemetrics.RegisterCollector("filesystem", defaultEnabled, nodemetrics.NewFilesystemCollector)
+	nodemetrics.RegisterCollector("netdev", defaultEnabled, nodemetrics.NewNetDevCollector)
 
 	nc, err := nodemetrics.NewNodeCollector()
 	if err != nil {
