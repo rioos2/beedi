@@ -78,6 +78,11 @@ func (v *MockLibvirt) ResizeMachine(config *rioruntime.MachineConfig) error {
 	return nil
 }
 
+func (v *MockLibvirt) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
+	assemblys := make([]*rioruntime.Assembly, 0)
+	return assemblys, nil
+}
+
 func (v *MockLibvirt) ForceDeleteMachine() error {
 	return fmt.Errorf("not yet implemented")
 }

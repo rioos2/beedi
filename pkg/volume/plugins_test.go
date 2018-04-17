@@ -72,7 +72,7 @@ func (plugin *testPlugins) SupportsBulkVolumeVerification() bool {
 	return false
 }
 
-func (plugin *testPlugins) NewMounter(spec *Spec, podRef *v1.Pod, opts VolumeOptions) (Mounter, error) {
+func (plugin *testPlugins) NewMounter(spec *Spec, assemblyRef *v1.Assembly, opts VolumeOptions) (Mounter, error) {
 	return nil, nil
 }
 

@@ -16,6 +16,11 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
+func (kl *Nodelet) ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool) {
+	volumesToReturn := make(map[string]volume.Volume)
+	return volumesToReturn, len(volumesToReturn) > 0
+}
+
 // ListVolumesForPod returns a map of the mounted volumes for the given pod.
 // The key in the map is the OuterVolumeSpecName (i.e. pod.Spec.Volumes[x].Name)
 func (kl *Nodelet) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
@@ -62,12 +67,12 @@ func (kl *Nodelet) assemblyVolumesExist(podUID string) bool {
 // newVolumeMounterFromPlugins attempts to find a plugin by volume spec, pod
 // and volume options and then creates a Mounter.
 // Returns a valid mounter or an error.
-func (kl *Nodelet) newVolumeMounterFromPlugins(spec *volume.Spec, pod *v1.Pod, opts volume.VolumeOptions) (volume.Mounter, error) {
+func (kl *Nodelet) newVolumeMounterFromPlugins(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
 	plugin, err := kl.volumePluginMgr.FindPluginBySpec(spec)
 	if err != nil {
 		return nil, fmt.Errorf("can't use volume plugins for %s: %v", spec.Name(), err)
 	}
-	physicalMounter, err := plugin.NewMounter(spec, pod, opts)
+	physicalMounter, err := plugin.NewMounter(spec, assembly, opts)
 	if err != nil {
 		return nil, fmt.Errorf("failed to instantiate mounter for volume: %s using plugin: %s with a root cause: %v", spec.Name(), plugin.GetPluginName(), err)
 	}
@@ -86,7 +91,7 @@ func (kl *Nodelet) cleanupOrphanedPodDirs(pods []*v1.Pod, runningPods []*riocont
 		allPods.Insert(string(pod.ID))
 	}
 
-	found, err := kl.listPodsFromDisk()
+	found, err := kl.listAssemblysFromDisk()
 	if err != nil {
 		return err
 	}
@@ -105,7 +110,7 @@ func (kl *Nodelet) cleanupOrphanedPodDirs(pods []*v1.Pod, runningPods []*riocont
 			continue
 		}
 		// If there are still volume directories, do not delete directory
-		volumePaths, err := kl.getPodVolumePathListFromDisk(uid)
+		volumePaths, err := kl.getAssemblyVolumePathListFromDisk(uid)
 		if err != nil {
 			orphanVolumeErrors = append(orphanVolumeErrors, fmt.Errorf("Orphaned pod %q found, but error %v occurred during reading volume dir from disk", uid, err))
 			continue
@@ -115,7 +120,7 @@ func (kl *Nodelet) cleanupOrphanedPodDirs(pods []*v1.Pod, runningPods []*riocont
 			continue
 		}
 		glog.V(3).Infof("Orphaned pod %q found, removing", uid)
-		if err := removeall.RemoveAllOneFilesystem(kl.mounter, kl.getPodDir(uid)); err != nil {
+		if err := removeall.RemoveAllOneFilesystem(kl.mounter, kl.getAssemblyDir(uid)); err != nil {
 			glog.Errorf("Failed to remove orphaned pod %q dir; err: %v", uid, err)
 			orphanRemovalErrors = append(orphanRemovalErrors, err)
 		}

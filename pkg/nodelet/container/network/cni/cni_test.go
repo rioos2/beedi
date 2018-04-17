@@ -28,8 +28,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	networktest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
@@ -106,21 +106,21 @@ func tearDownPlugin(tmpDir string) {
 type fakeNetworkHost struct {
 	networktest.FakePortMappingGetter
 	rioClient clientset.Interface
-	runtime   riocontainer.Runtime
+	runtime   riocontainer.Containers
 }
 
-func NewFakeHost(rioClient clientset.Interface, pods []*containertest.FakePod, ports map[string][]*hostport.PortMapping) *fakeNetworkHost {
+func NewFakeHost(rioClient clientset.Interface, pods []*containertest.FakeAssembly, ports map[string][]*hostport.PortMapping) *fakeNetworkHost {
 	host := &fakeNetworkHost{
 		networktest.FakePortMappingGetter{PortMaps: ports},
 		rioClient,
 		&containertest.FakeRuntime{
-			AllPodList: pods,
+			AllAssemblyList: pods,
 		},
 	}
 	return host
 }
 
-func (fnh *fakeNetworkHost) GetPodByName(name, namespace string) (*v1.Pod, bool) {
+func (fnh *fakeNetworkHost) GetAssemblyByName(name, namespace string) (*v1.Assembly, bool) {
 	return nil, false
 }
 
@@ -128,12 +128,13 @@ func (fnh *fakeNetworkHost) GetAranClient() clientset.Interface {
 	return fnh.rioClient
 }
 
-func (fnh *fakeNetworkHost) GetRuntime() riocontainer.Runtime {
+func (fnh *fakeNetworkHost) GetRuntime() riocontainer.Containers {
 	return fnh.runtime
 }
 
 func (fnh *fakeNetworkHost) GetNetNS(containerID string) (string, error) {
-	return fnh.GetRuntime().GetNetNS(riocontainer.ContainerID{Type: "test", ID: containerID})
+	// return fnh.GetRuntime().GetNetNS(riocontainer.InstanceID{Type: "test", ID: containerID})
+	return "", fmt.Errorf("not supported")
 }
 
 func (fnh *fakeNetworkHost) SupportsLegacyFeatures() bool {
@@ -176,8 +177,8 @@ func TestCNIPlugin(t *testing.T) {
 	installPluginUnderTest(t, testVendorCNIDirPrefix, testNetworkConfigPath, vendorName, pluginName)
 
 	containerID := riocontainer.ContainerID{Type: "test", ID: "test_infra_container"}
-	pods := []*containertest.FakePod{{
-		Pod: &riocontainer.Pod{
+	pods := []*containertest.FakeAssembly{{
+		Assembly: &riocontainer.Assembly{
 			Containers: []*riocontainer.Container{
 				{ID: containerID},
 			},
@@ -221,7 +222,7 @@ func TestCNIPlugin(t *testing.T) {
 	}
 
 	// Set up the pod
-	err = plug.SetUpPod("podNamespace", "podName", containerID, map[string]string{})
+	err = plug.SetUpAssembly("podNamespace", "podName", containerID, map[string]string{})
 	if err != nil {
 		t.Errorf("Expected nil: %v", err)
 	}
@@ -259,7 +260,7 @@ func TestCNIPlugin(t *testing.T) {
 	}
 
 	// Get its IP address
-	status, err := plug.GetPodNetworkStatus("podNamespace", "podName", containerID)
+	status, err := plug.GetAssemblyNetworkStatus("podNamespace", "podName", containerID)
 	if err != nil {
 		t.Errorf("Failed to read pod network status: %v", err)
 	}
@@ -268,7 +269,7 @@ func TestCNIPlugin(t *testing.T) {
 	}
 
 	// Tear it down
-	err = plug.TearDownPod("podNamespace", "podName", containerID)
+	err = plug.TearDownAssembly("podNamespace", "podName", containerID)
 	if err != nil {
 		t.Errorf("Expected nil: %v", err)
 	}

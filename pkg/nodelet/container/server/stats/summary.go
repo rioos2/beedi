@@ -158,8 +158,8 @@ func (sb *summaryBuilder) build() (*stats.Summary, error) {
 	}
 
 	summary := stats.Summary{
-		Node: nodeStats,
-		Pods: sb.buildSummaryPods(),
+		Node:      nodeStats,
+		Assemblys: sb.buildSummaryAssemblys(),
 	}
 	return &summary, nil
 }
@@ -227,11 +227,11 @@ func (sb *summaryBuilder) latestContainerStats(info *cadvisorapiv2.ContainerInfo
 	return latest, true
 }
 
-// buildSummaryPods aggregates and returns the container stats in cinfos by the Pod managing the container.
-// Containers not managed by a Pod are omitted.
-func (sb *summaryBuilder) buildSummaryPods() []stats.PodStats {
-	// Map each container to a pod and update the PodStats with container data
-	podToStats := map[stats.PodReference]*stats.PodStats{}
+// buildSummaryAssemblys aggregates and returns the container stats in cinfos by the Assembly managing the container.
+// Containers not managed by a Assembly are omitted.
+func (sb *summaryBuilder) buildSummaryAssemblys() []stats.AssemblyStats {
+	// Map each container to a assembly and update the AssemblyStats with container data
+	assemblyToStats := map[stats.AssemblyReference]*stats.AssemblyStats{}
 	for key, cinfo := range sb.infos {
 		// on systemd using devicemapper each mount into the container has an associated cgroup.
 		// we ignore them to ensure we do not get duplicate entries in our summary.
@@ -239,60 +239,60 @@ func (sb *summaryBuilder) buildSummaryPods() []stats.PodStats {
 		if strings.HasSuffix(key, ".mount") {
 			continue
 		}
-		// Build the Pod key if this container is managed by a Pod
-		if !sb.isPodManagedContainer(&cinfo) {
+		// Build the Assembly key if this container is managed by a Assembly
+		if !sb.isAssemblyManagedContainer(&cinfo) {
 			continue
 		}
-		ref := sb.buildPodRef(&cinfo)
+		ref := sb.buildAssemblyRef(&cinfo)
 
-		// Lookup the PodStats for the pod using the PodRef.  If none exists, initialize a new entry.
-		podStats, found := podToStats[ref]
+		// Lookup the AssemblyStats for the assembly using the AssemblyRef.  If none exists, initialize a new entry.
+		assemblyStats, found := assemblyToStats[ref]
 		if !found {
-			podStats = &stats.PodStats{PodRef: ref}
-			podToStats[ref] = podStats
+			assemblyStats = &stats.AssemblyStats{AssemblyRef: ref}
+			assemblyToStats[ref] = assemblyStats
 		}
 
-		// Update the PodStats entry with the stats from the container by adding it to stats.Containers
+		// Update the AssemblyStats entry with the stats from the container by adding it to stats.Containers
 		containerName := types.GetContainerName(cinfo.Spec.Labels)
 		if containerName == v1.AssemblyInfraContainerName {
 			// Special case for infrastructure container which is hidden from the user and has network stats
-			podStats.Network = sb.containerInfoV2ToNetworkStats("pod:"+ref.Namespace+"_"+ref.Name, &cinfo)
-			podStats.StartTime = metav1.NewTime(cinfo.Spec.CreationTime)
+			assemblyStats.Network = sb.containerInfoV2ToNetworkStats("assembly:"+ref.Namespace+"_"+ref.Name, &cinfo)
+			assemblyStats.StartTime = metav1.NewTime(cinfo.Spec.CreationTime)
 		} else {
-			podStats.Containers = append(podStats.Containers, sb.containerInfoV2ToStats(containerName, &cinfo))
+			assemblyStats.Containers = append(assemblyStats.Containers, sb.containerInfoV2ToStats(containerName, &cinfo))
 		}
 	}
 
-	// Add each PodStats to the result
-	result := make([]stats.PodStats, 0, len(podToStats))
-	for _, podStats := range podToStats {
-		// Lookup the volume stats for each pod
-		podUID := podStats.PodRef.UID
-		if vstats, found := sb.fsResourceAnalyzer.GetPodVolumeStats(podUID); found {
-			podStats.VolumeStats = vstats.Volumes
+	// Add each AssemblyStats to the result
+	result := make([]stats.AssemblyStats, 0, len(assemblyToStats))
+	for _, assemblyStats := range assemblyToStats {
+		// Lookup the volume stats for each assembly
+		assemblyUID := assemblyStats.AssemblyRef.UID
+		if vstats, found := sb.fsResourceAnalyzer.GetAssemblyVolumeStats(assemblyUID); found {
+			assemblyStats.VolumeStats = vstats.Volumes
 		}
-		result = append(result, *podStats)
+		result = append(result, *assemblyStats)
 	}
 	return result
 }
 
-// buildPodRef returns a PodReference that identifies the Pod managing cinfo
-func (sb *summaryBuilder) buildPodRef(cinfo *cadvisorapiv2.ContainerInfo) stats.PodReference {
-	podName := types.GetPodName(cinfo.Spec.Labels)
-	podNamespace := types.GetPodNamespace(cinfo.Spec.Labels)
-	podUID := types.GetPodUID(cinfo.Spec.Labels)
-	return stats.PodReference{Name: podName, Namespace: podNamespace, UID: podUID}
+// buildAssemblyRef returns a AssemblyReference that identifies the Assembly managing cinfo
+func (sb *summaryBuilder) buildAssemblyRef(cinfo *cadvisorapiv2.ContainerInfo) stats.AssemblyReference {
+	assemblyName := types.GetAssemblyName(cinfo.Spec.Labels)
+	assemblyNamespace := types.GetAssemblyNamespace(cinfo.Spec.Labels)
+	assemblyUID := types.GetAssemblyUID(cinfo.Spec.Labels)
+	return stats.AssemblyReference{Name: assemblyName, Namespace: assemblyNamespace, UID: assemblyUID}
 }
 
-// isPodManagedContainer returns true if the cinfo container is managed by a Pod
-func (sb *summaryBuilder) isPodManagedContainer(cinfo *cadvisorapiv2.ContainerInfo) bool {
-	podName := types.GetPodName(cinfo.Spec.Labels)
-	podNamespace := types.GetPodNamespace(cinfo.Spec.Labels)
-	managed := podName != "" && podNamespace != ""
-	if !managed && podName != podNamespace {
+// isAssemblyManagedContainer returns true if the cinfo container is managed by a Assembly
+func (sb *summaryBuilder) isAssemblyManagedContainer(cinfo *cadvisorapiv2.ContainerInfo) bool {
+	assemblyName := types.GetAssemblyName(cinfo.Spec.Labels)
+	assemblyNamespace := types.GetAssemblyNamespace(cinfo.Spec.Labels)
+	managed := assemblyName != "" && assemblyNamespace != ""
+	if !managed && assemblyName != assemblyNamespace {
 		glog.Warningf(
-			"Expect container to have either both podName (%s) and podNamespace (%s) labels, or neither.",
-			podName, podNamespace)
+			"Expect container to have either both assemblyName (%s) and assemblyNamespace (%s) labels, or neither.",
+			assemblyName, assemblyNamespace)
 	}
 	return managed
 }

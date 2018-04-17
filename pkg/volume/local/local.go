@@ -84,7 +84,7 @@ func (plugin *localVolumePlugin) SupportsBulkVolumeVerification() bool {
 }
 
 func (plugin *localVolumePlugin) GetAccessModes() []corev1.PersistentVolumeAccessMode {
-	// The current meaning of AccessMode is how many nodes can attach to it, not how many pods can mount it
+	// The current meaning of AccessMode is how many nodes can attach to it, not how many assemblys can mount it
 	return []corev1.PersistentVolumeAccessMode{
 		corev1.ReadWriteOnce,
 	}
@@ -98,7 +98,7 @@ func getVolumeSource(spec *volume.Spec) (*corev1.LocalVolumeSource, bool, error)
 	return nil, false, fmt.Errorf("Spec does not reference a Local volume type")
 }
 
-func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *corev1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
+func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, assembly *corev1.Assembly, _ volume.VolumeOptions) (volume.Mounter, error) {
 	// volumeSource, readOnly, err := getVolumeSource(spec)
 	// if err != nil {
 	// 	return nil, err
@@ -106,10 +106,10 @@ func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *corev1.Pod, 
 
 	return &localVolumeMounter{
 		localVolume: &localVolume{
-			podUID:  pod.UID,
-			volName: spec.Name(),
-			mounter: plugin.host.GetMounter(),
-			plugin:  plugin,
+			assemblyUID: assembly.UID,
+			volName:     spec.Name(),
+			mounter:     plugin.host.GetMounter(),
+			plugin:      plugin,
 			// globalPath: volumeSource.Path,
 		},
 		readOnly: false,
@@ -117,13 +117,13 @@ func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *corev1.Pod, 
 
 }
 
-func (plugin *localVolumePlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
+func (plugin *localVolumePlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
 	return &localVolumeUnmounter{
 		localVolume: &localVolume{
-			podUID:  podUID,
-			volName: volName,
-			mounter: plugin.host.GetMounter(),
-			plugin:  plugin,
+			assemblyUID: assemblyUID,
+			volName:     volName,
+			mounter:     plugin.host.GetMounter(),
+			plugin:      plugin,
 		},
 	}, nil
 }
@@ -195,10 +195,10 @@ func (plugin *localVolumePlugin) CanSupportServer() bool {
 }
 
 // Local volumes represent a local directory on a node.
-// The directory at the globalPath will be bind-mounted to the pod's directory
+// The directory at the globalPath will be bind-mounted to the assembly's directory
 type localVolume struct {
-	volName string
-	podUID  string
+	volName     string
+	assemblyUID string
 	// Mounter interface that provides system calls to mount the global path to the pool local path.
 	mounter mount.Interface
 	plugin  *localVolumePlugin
@@ -212,7 +212,7 @@ type localVolume struct {
 }
 
 func (l *localVolume) GetPath() string {
-	return l.plugin.host.GetPodVolumeDir(l.podUID, utilstrings.EscapeQualifiedNameForDisk(v1.LOCAL), l.volName)
+	return l.plugin.host.GetAssemblyVolumeDir(l.assemblyUID, utilstrings.EscapeQualifiedNameForDisk(v1.LOCAL), l.volName)
 }
 
 type localVolumeMounter struct {

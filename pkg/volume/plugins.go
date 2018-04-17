@@ -81,13 +81,13 @@ type VolumePlugin interface {
 	// NewMounter creates a new volume.Mounter from an API specification.
 	// Ownership of the spec pointer in *not* transferred.
 	// - spec: The v1.Volume spec
-	// - pod: The enclosing pod
-	NewMounter(spec *Spec, podRef *v1.Pod, opts VolumeOptions) (Mounter, error)
+	// - assembly: The enclosing assembly
+	NewMounter(spec *Spec, assemblyRef *v1.Assembly, opts VolumeOptions) (Mounter, error)
 
 	// NewUnmounter creates a new volume.Unmounter from recoverable state.
 	// - name: The volume name, as per the v1.Volume spec.
-	// - podUID: The UID of the enclosing pod
-	NewUnmounter(name string, podUID string) (Unmounter, error)
+	// - assemblyUID: The UID of the enclosing pod
+	NewUnmounter(name string, assemblyUID string) (Unmounter, error)
 
 	// ConstructVolumeSpec constructs a volume spec based on the given volume name
 	// and mountPath. The spec may have incomplete information due to limited
@@ -195,20 +195,20 @@ type VolumeHost interface {
 	// GetPluginDir returns the absolute path to a directory under which
 	// a given plugin may store data.  This directory might not actually
 	// exist on disk yet.  For plugin data that is per-pod, see
-	// GetPodPluginDir().
+	// GetAssemblyPluginDir().
 	GetPluginDir(pluginName string) string
 
-	// GetPodVolumeDir returns the absolute path a directory which
+	// GetAssemblyVolumeDir returns the absolute path a directory which
 	// represents the named volume under the named plugin for the given
 	// pod.  If the specified pod does not exist, the result of this call
 	// might not exist.
-	GetPodVolumeDir(podUID string, pluginName string, volumeName string) string
+	GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string
 
-	// GetPodPluginDir returns the absolute path to a directory under which
+	// GetAssemblyPluginDir returns the absolute path to a directory under which
 	// a given plugin may store data for a given pod.  If the specified pod
 	// does not exist, the result of this call might not exist.  This
 	// directory might not actually exist on disk yet.
-	GetPodPluginDir(podUID string, pluginName string) string
+	GetAssemblyPluginDir(assemblyUID string, pluginName string) string
 
 	// GetAranClient returns a client interface
 	GetAranClient() clientset.Interface
@@ -217,12 +217,12 @@ type VolumeHost interface {
 	// the provided spec.  This is used to implement volume plugins which
 	// "wrap" other plugins.  For example, the "secret" volume is
 	// implemented in terms of the "emptyDir" volume.
-	NewWrapperMounter(volName string, spec Spec, pod *v1.Pod, opts VolumeOptions) (Mounter, error)
+	NewWrapperMounter(volName string, spec Spec, assembly *v1.Assembly, opts VolumeOptions) (Mounter, error)
 
 	// NewWrapperUnmounter finds an appropriate plugin with which to handle
 	// the provided spec.  See comments on NewWrapperMounter for more
 	// context.
-	NewWrapperUnmounter(volName string, spec Spec, podUID string) (Unmounter, error)
+	NewWrapperUnmounter(volName string, spec Spec, assemblyUID string) (Unmounter, error)
 
 	// Get cloud provider from nodelet.
 	GetCloudProvider() cloudprovider.Interface
@@ -307,12 +307,12 @@ func (spec *Spec) Name() string {
 // typing for this value when binding CLI values before they are passed as
 // strings in OtherAttributes.
 type VolumeConfig struct {
-	// RecyclerPodTemplate is pod template that understands how to scrub clean
+	// RecyclerAssemblyTemplate is pod template that understands how to scrub clean
 	// a persistent volume after its release. The template is used by plugins
 	// which override specific properties of the pod in accordance with that
-	// plugin. See NewPersistentVolumeRecyclerPodTemplate for the properties
+	// plugin. See NewPersistentVolumeRecyclerAssemblyTemplate for the properties
 	// that are expected to be overridden.
-	RecyclerPodTemplate *v1.Pod
+	RecyclerAssemblyTemplate *v1.Assembly
 
 	// RecyclerMinimumTimeout is the minimum amount of time in seconds for the
 	// recycler pod's ActiveDeadlineSeconds attribute. Added to the minimum
@@ -538,7 +538,7 @@ func (pm *VolumePluginMgr) FindAttachablePluginByName(name string) (AttachableVo
 	return nil, nil
 }
 
-// NewPersistentVolumeRecyclerPodTemplate creates a template for a recycler
+// NewPersistentVolumeRecyclerAssemblyTemplate creates a template for a recycler
 // pod.  By default, a recycler pod simply runs "rm -rf" on a volume and tests
 // for emptiness.  Most attributes of the template will be correct for most
 // plugin implementations.  The following attributes can be overridden per
@@ -552,42 +552,42 @@ func (pm *VolumePluginMgr) FindAttachablePluginByName(name string) (AttachableVo
 //     before failing.  Recommended.  Default is 60 seconds.
 //
 // See HostPath and NFS for working recycler examples
-func NewPersistentVolumeRecyclerPodTemplate() *v1.Pod {
-	timeout := int64(60)
-	pod := &v1.Pod{
+func NewPersistentVolumeRecyclerAssemblyTemplate() *v1.Assembly {
+	// timeout := int64(60)
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			GenerateName: "pv-recycler-",
 			Namespace:    metav1.NamespaceDefault,
 		},
-		Spec: v1.PodSpec{
-			ActiveDeadlineSeconds: &timeout,
-			RestartPolicy:         v1.RestartPolicyNever,
-			Volumes: []v1.Volume{
-				{
-					ObjectMeta: metav1.ObjectMeta{Name: "vol"},
-					// IMPORTANT!  All plugins using this template MUST
-					// override pod.Spec.Volumes[0].VolumeSource Recycler
-					// implementations without a valid VolumeSource will fail.
-					VolumeSource: v1.VolumeSource{},
-				},
-			},
-			Containers: []v1.Container{
-				{
-					Name:    "pv-recycler",
-					Image:   "gcr.io/google_containers/busybox",
-					Command: []string{"/bin/sh"},
-					Args:    []string{"-c", "test -e /scrub && rm -rf /scrub/..?* /scrub/.[!.]* /scrub/*  && test -z \"$(ls -A /scrub)\" || exit 1"},
-					VolumeMounts: []v1.VolumeMount{
-						{
-							Name:      "vol",
-							MountPath: "/scrub",
-						},
-					},
-				},
-			},
+		Spec: &v1.AssemblySpec{
+			// ActiveDeadlineSeconds: &timeout,
+			// RestartPolicy:         v1.RestartPolicyNever,
+			// Volumes: []v1.Volume{
+			// 	{
+			// 		ObjectMeta: metav1.ObjectMeta{Name: "vol"},
+			// 		// IMPORTANT!  All plugins using this template MUST
+			// 		// override pod.Spec.Volumes[0].VolumeSource Recycler
+			// 		// implementations without a valid VolumeSource will fail.
+			// 		VolumeSource: v1.VolumeSource{},
+			// 	},
+			// },
+			// // Containers: []v1.Container{
+			// // 	{
+			// // 		Name:    "pv-recycler",
+			// // 		Image:   "gcr.io/google_containers/busybox",
+			// // 		Command: []string{"/bin/sh"},
+			// // 		Args:    []string{"-c", "test -e /scrub && rm -rf /scrub/..?* /scrub/.[!.]* /scrub/*  && test -z \"$(ls -A /scrub)\" || exit 1"},
+			// // 		VolumeMounts: []v1.VolumeMount{
+			// // 			{
+			// // 				Name:      "vol",
+			// // 				MountPath: "/scrub",
+			// // 			},
+			// // 		},
+			// // 	},
+			// // },
 		},
 	}
-	return pod
+	return assembly
 }
 
 // Check validity of recycle pod template
@@ -595,7 +595,7 @@ func NewPersistentVolumeRecyclerPodTemplate() *v1.Pod {
 // - at least one volume is defined in the recycle pod template
 // If successful, returns nil
 // if unsuccessful, returns an error.
-func ValidateRecyclerPodTemplate(pod *v1.Pod) error {
+func ValidateRecyclerAssemblyTemplate(pod *v1.Assembly) error {
 	if len(pod.Spec.Volumes) < 1 {
 		return fmt.Errorf("does not contain any volume(s)")
 	}

@@ -136,8 +136,8 @@ func (f *FakeRuntime) ClearCalls() {
 	f.StatusErr = nil
 }
 
-// UpdatePodCIDR fulfills the cri interface.
-func (f *FakeRuntime) UpdatePodCIDR(c string) error {
+// UpdateAssemblyCIDR fulfills the cri interface.
+func (f *FakeRuntime) UpdateAssemblyCIDR(c string) error {
 	return nil
 }
 

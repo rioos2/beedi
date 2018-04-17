@@ -13,13 +13,13 @@ import (
 	"github.com/golang/glog"
 )
 
-// Map to PodVolumeStats pointers since the addresses for map values are not constant and can cause pain
+// Map to AssemblyVolumeStats pointers since the addresses for map values are not constant and can cause pain
 // if we need ever to get a pointer to one of the values (e.g. you can't)
 type Cache map[string]*volumeStatCalculator
 
 // fsResourceAnalyzerInterface is for embedding fs functions into ResourceAnalyzer
 type fsResourceAnalyzerInterface interface {
-	GetPodVolumeStats(uid string) (PodVolumeStats, bool)
+	GetAssemblyVolumeStats(uid string) (AssemblyVolumeStats, bool)
 }
 
 // diskResourceAnalyzer provider stats about fs resource usage
@@ -50,17 +50,17 @@ func (s *fsResourceAnalyzer) Start() {
 			return
 		}
 		glog.Info("Starting FS ResourceAnalyzer")
-		go wait.Forever(func() { s.updateCachedPodVolumeStats() }, s.calcPeriod)
+		go wait.Forever(func() { s.updateCachedAssemblyVolumeStats() }, s.calcPeriod)
 	})
 }
 
-// updateCachedPodVolumeStats calculates and caches the PodVolumeStats for every Pod known to the nodelet.
-func (s *fsResourceAnalyzer) updateCachedPodVolumeStats() {
+// updateCachedAssemblyVolumeStats calculates and caches the AssemblyVolumeStats for every Assembly known to the nodelet.
+func (s *fsResourceAnalyzer) updateCachedAssemblyVolumeStats() {
 	oldCache := s.cachedVolumeStats.Load().(Cache)
 	newCache := make(Cache)
 
 	// Copy existing entries to new map, creating/starting new entries for pods missing from the cache
-	for _, pod := range s.statsProvider.GetPods() {
+	for _, pod := range s.statsProvider.GetAssemblys() {
 		if value, found := oldCache[pod.GetUID()]; !found {
 			newCache[pod.GetUID()] = newVolumeStatCalculator(s.statsProvider, s.calcPeriod, pod).StartOnce()
 		} else {
@@ -79,14 +79,14 @@ func (s *fsResourceAnalyzer) updateCachedPodVolumeStats() {
 	s.cachedVolumeStats.Store(newCache)
 }
 
-// GetPodVolumeStats returns the PodVolumeStats for a given pod.  Results are looked up from a cache that
+// GetAssemblyVolumeStats returns the AssemblyVolumeStats for a given pod.  Results are looked up from a cache that
 // is eagerly populated in the background, and never calculated on the fly.
-func (s *fsResourceAnalyzer) GetPodVolumeStats(uid string) (PodVolumeStats, bool) {
+func (s *fsResourceAnalyzer) GetAssemblyVolumeStats(uid string) (AssemblyVolumeStats, bool) {
 	cache := s.cachedVolumeStats.Load().(Cache)
 	if statCalc, found := cache[uid]; !found {
 		// TODO: Differentiate between stats being empty
 		// See issue #20679
-		return PodVolumeStats{}, false
+		return AssemblyVolumeStats{}, false
 	} else {
 		return statCalc.GetLatest()
 	}

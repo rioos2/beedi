@@ -207,7 +207,7 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 			return
 		}
 		if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
-			glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
+			glog.Warningf("Failed to remove domain (%s) err: %v", settings.domainUUID, err)
 		}
 	}()
 
@@ -217,10 +217,7 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	}
 
 	glog.V(4).Infof("domain state response domainConf:  %#v, ", domainConf)
-	// bridge := "virbr0"
-	// vncPort := 5902
-	// ram := "10240"
-	// cpu := "1"
+
 	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
 		glog.V(4).Infof("domain define , err %v ", err)
 		return "", err
@@ -231,11 +228,11 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 		// FIXME: do we really need this?
 		// (this causes an GetInfo() call on the domain in case of libvirt)
 		res, err := domain.State()
-		glog.V(4).Infof("domain state response %#v, err %v ", res, err)
+		glog.V(4).Infof("Domain state response (%#v) err: %v ", res, err)
 	}
 
 	if err = domain.Create(); err != nil {
-		return settings.domainUUID, fmt.Errorf("failed to create domain %q: %v", settings.domainUUID, err)
+		return settings.domainUUID, fmt.Errorf("Failed to create domain (%s) err: %v", settings.domainUUID, err)
 	}
 
 	// if err == nil {
@@ -265,18 +262,18 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 func (v *VirtualizationTool) startMachine(vmId string) error {
 	domain, err := v.domainConn.LookupDomainByUUIDString(vmId)
 	if err != nil {
-		return fmt.Errorf("failed to look up domain %q: %v", vmId, err)
+		return fmt.Errorf("Failed to look up domain (%s) err: %v", vmId, err)
 	}
 
 	state, err := domain.State()
 	if err != nil {
-		return fmt.Errorf("failed to get state of the domain %q: %v", vmId, err)
+		return fmt.Errorf("Failed to get state of the domain (%s) err: %v", vmId, err)
 	}
 	if state != virt.DOMAIN_SHUTOFF {
-		return fmt.Errorf("domain %q: bad state %v upon StartContainer()", vmId, state)
+		return fmt.Errorf("Domain %s: bad state %v upon StartContainer()", vmId, state)
 	}
 	if err = domain.Create(); err != nil {
-		return fmt.Errorf("failed to create domain %q: %v", vmId, err)
+		return fmt.Errorf("Failed to create domain (%s) err: %v", vmId, err)
 	}
 	// // XXX: maybe we don't really have to wait here but I couldn't
 	// // find it in libvirt docs.
@@ -336,7 +333,7 @@ func (v *VirtualizationTool) RebootMachine(machineId string, timeout time.Durati
 			return true, nil
 		}
 		if err != nil {
-			return false, fmt.Errorf("failed to look up the domain %q: %v", machineId, err)
+			return false, fmt.Errorf("Failed to look up the domain (%s) err: %v", machineId, err)
 		}
 
 		// domain.Reboot() may return libvirt.DOMAIN_REBOOT_DEFAULT
@@ -347,7 +344,7 @@ func (v *VirtualizationTool) RebootMachine(machineId string, timeout time.Durati
 
 		state, err := domain.State()
 		if err != nil {
-			return false, fmt.Errorf("failed to get state of the domain %q: %v", machineId, err)
+			return false, fmt.Errorf("Failed to get state of the domain (%s) err: %v", machineId, err)
 		}
 
 		if state == virt.DOMAIN_RUNNING {
@@ -357,13 +354,17 @@ func (v *VirtualizationTool) RebootMachine(machineId string, timeout time.Durati
 		if domainRebootErr != nil {
 			// The domain is not in 'DOMAIN_RUNNING' state and domain.Reboot() failed,
 			// so we need to return the error that happened during Reboot()
-			return false, fmt.Errorf("failed to reboot domain %q: %v", machineId, err)
+			return false, fmt.Errorf("Failed to reboot domain (%s) err: %v", machineId, err)
 		}
 
 		return false, nil
 	}, domainRebootRetryInterval, timeout, v.clock)
 
 	return err
+}
+
+func (v *VirtualizationTool) ListMachines() ([]*rioruntime.Assembly, error) {
+	return nil, fmt.Errorf("Not implemented yet")
 }
 
 func (v *VirtualizationTool) StopMachine(machineId string, timeout time.Duration) error {

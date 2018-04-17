@@ -610,7 +610,7 @@ func (kl *Nodelet) killPod(pod *v1.Pod, runningPod *riocontainer.Pod, status *ri
 // makePodDataDirs creates the dirs for the pod datas.
 func (kl *Nodelet) makePodDataDirs(pod *v1.Pod) error {
 	uid := pod.UID
-	if err := os.MkdirAll(kl.getPodDir(uid), 0750); err != nil && !os.IsExist(err) {
+	if err := os.MkdirAll(kl.getAssemblyDir(uid), 0750); err != nil && !os.IsExist(err) {
 		return err
 	}
 	if err := os.MkdirAll(kl.getPodVolumesDir(uid), 0750); err != nil && !os.IsExist(err) {
@@ -894,7 +894,7 @@ func (kl *Nodelet) GetNodeletContainerLogs(podFullName, containerName string, lo
 		return fmt.Errorf("unable to parse pod full name %q: %v", podFullName, err)
 	}
 
-	pod, ok := kl.GetPodByName(namespace, name)
+	pod, ok := kl.GetAssemblyByName(namespace, name)
 	if !ok {
 		return fmt.Errorf("pod %q cannot be found - no logs available", name)
 	}

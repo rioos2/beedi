@@ -436,7 +436,7 @@ func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume,
 
 	volumeMounter, newMounterErr := plugin.NewMounter(
 		volumeSpec,
-		pod,
+		&v1.Assembly{},
 		volumepkg.VolumeOptions{})
 	if newMounterErr != nil {
 		return nil, fmt.Errorf(

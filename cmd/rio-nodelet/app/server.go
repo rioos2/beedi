@@ -182,6 +182,8 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 }
 
 func (ns *nodeServer) startNodeletServe(nodeCfg *componentconfig.NodeletConfiguration) {
+	fmt.Printf("\n*********************  ns.nodeDeps.TLSOptions %#v  ", ns.nodeDeps.TLSOptions)
+	fmt.Printf("\n*********************  ns.nodeDeps.Auth %#v  ", ns.nodeDeps.Auth)
 	// start the nodelet server
 	go wait.Until(func() {
 		ns.bootstrap.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), ns.nodeDeps.TLSOptions, ns.nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)

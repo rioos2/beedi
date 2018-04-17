@@ -102,7 +102,7 @@ func validateResourceName(value string, fldPath *field.Path) field.ErrorList {
 	return field.ErrorList{}
 }
 
-func ValidatePodLogOptions(opts *v1.PodLogOptions) field.ErrorList {
+func ValidateAssemblyLogOptions(opts *v1.AssemblyLogOptions) field.ErrorList {
 	allErrs := field.ErrorList{}
 	if opts.TailLines != nil && *opts.TailLines < 0 {
 		allErrs = append(allErrs, field.Invalid(field.NewPath("tailLines"), *opts.TailLines, isNegativeErrorMsg))

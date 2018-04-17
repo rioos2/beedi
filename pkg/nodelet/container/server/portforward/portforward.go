@@ -13,9 +13,9 @@ import (
 )
 
 // PortForwarder knows how to forward content from a data stream to/from a port
-// in a pod.
+// in a assembly.
 type PortForwarder interface {
-	// PortForwarder copies data between a data stream and a port in a pod.
+	// PortForwarder copies data between a data stream and a port in a assembly.
 	PortForward(name string, uid string, port int32, stream io.ReadWriteCloser) error
 }
 
@@ -24,12 +24,12 @@ type PortForwarder interface {
 // been timed out due to idleness. This function handles multiple forwarded
 // connections; i.e., multiple `curl http://localhost:8888/` requests will be
 // handled by a single invocation of ServePortForward.
-func ServePortForward(w http.ResponseWriter, req *http.Request, portForwarder PortForwarder, podName string, uid string, portForwardOptions *V4Options, idleTimeout time.Duration, streamCreationTimeout time.Duration, supportedProtocols []string) {
+func ServePortForward(w http.ResponseWriter, req *http.Request, portForwarder PortForwarder, assemblyName string, uid string, portForwardOptions *V4Options, idleTimeout time.Duration, streamCreationTimeout time.Duration, supportedProtocols []string) {
 	var err error
 	if wsstream.IsWebSocketRequest(req) {
-		err = handleWebSocketStreams(req, w, portForwarder, podName, uid, portForwardOptions, supportedProtocols, idleTimeout, streamCreationTimeout)
+		err = handleWebSocketStreams(req, w, portForwarder, assemblyName, uid, portForwardOptions, supportedProtocols, idleTimeout, streamCreationTimeout)
 	} else {
-		err = handleHttpStreams(req, w, portForwarder, podName, uid, supportedProtocols, idleTimeout, streamCreationTimeout)
+		err = handleHttpStreams(req, w, portForwarder, assemblyName, uid, supportedProtocols, idleTimeout, streamCreationTimeout)
 	}
 
 	if err != nil {

@@ -58,12 +58,12 @@ type nodeletVolumeHost struct {
 	configMapManager configmap.Manager
 }
 
-func (kvh *nodeletVolumeHost) GetPodVolumeDir(podUID string, pluginName string, volumeName string) string {
-	return kvh.nodelet.getPodVolumeDir(podUID, pluginName, volumeName)
+func (kvh *nodeletVolumeHost) GetAssemblyVolumeDir(podUID string, pluginName string, volumeName string) string {
+	return kvh.nodelet.getAssemblyVolumeDir(podUID, pluginName, volumeName)
 }
 
-func (kvh *nodeletVolumeHost) GetPodPluginDir(podUID string, pluginName string) string {
-	return kvh.nodelet.getPodPluginDir(podUID, pluginName)
+func (kvh *nodeletVolumeHost) GetAssemblyPluginDir(podUID string, pluginName string) string {
+	return kvh.nodelet.getAssemblyPluginDir(podUID, pluginName)
 }
 
 func (kvh *nodeletVolumeHost) GetAranClient() clientset.Interface {
@@ -73,7 +73,7 @@ func (kvh *nodeletVolumeHost) GetAranClient() clientset.Interface {
 func (kvh *nodeletVolumeHost) NewWrapperMounter(
 	volName string,
 	spec volume.Spec,
-	pod *v1.Pod,
+	assembly *v1.Assembly,
 	opts volume.VolumeOptions) (volume.Mounter, error) {
 	// The name of wrapper volume is set to "wrapped_{wrapped_volume_name}"
 	wrapperVolumeName := "wrapped_" + volName
@@ -81,7 +81,7 @@ func (kvh *nodeletVolumeHost) NewWrapperMounter(
 		spec.Volume.Name = wrapperVolumeName
 	}
 
-	return kvh.nodelet.newVolumeMounterFromPlugins(&spec, pod, opts)
+	return kvh.nodelet.newVolumeMounterFromPlugins(&spec, assembly, opts)
 }
 
 func (kvh *nodeletVolumeHost) NewWrapperUnmounter(volName string, spec volume.Spec, podUID string) (volume.Unmounter, error) {

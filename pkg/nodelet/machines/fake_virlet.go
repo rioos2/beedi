@@ -51,6 +51,11 @@ func (v *FakeVirtManager) Reboot(in rioruntime.InstanceID) error {
 	return nil
 }
 
+func (v *FakeVirtManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
+	assemblys := make([]*rioruntime.Assembly, 0)
+	return assemblys, nil
+}
+
 func (v *FakeVirtManager) ForceStop(in rioruntime.InstanceID) error {
 	return nil
 }

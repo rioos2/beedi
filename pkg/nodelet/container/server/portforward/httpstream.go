@@ -19,7 +19,7 @@ import (
 	"github.com/golang/glog"
 )
 
-func handleHttpStreams(req *http.Request, w http.ResponseWriter, portForwarder PortForwarder, podName string, uid string, supportedPortForwardProtocols []string, idleTimeout, streamCreationTimeout time.Duration) error {
+func handleHttpStreams(req *http.Request, w http.ResponseWriter, portForwarder PortForwarder, assemblyName string, uid string, supportedPortForwardProtocols []string, idleTimeout, streamCreationTimeout time.Duration) error {
 	_, err := httpstream.Handshake(req, w, supportedPortForwardProtocols)
 	// negotiated protocol isn't currently used server side, but could be in the future
 	if err != nil {
@@ -44,9 +44,9 @@ func handleHttpStreams(req *http.Request, w http.ResponseWriter, portForwarder P
 		streamChan:            streamChan,
 		streamPairs:           make(map[string]*httpStreamPair),
 		streamCreationTimeout: streamCreationTimeout,
-		pod:       podName,
-		uid:       uid,
-		forwarder: portForwarder,
+		assembly:              assemblyName,
+		uid:                   uid,
+		forwarder:             portForwarder,
 	}
 	h.run()
 
@@ -94,7 +94,7 @@ type httpStreamHandler struct {
 	streamPairsLock       sync.RWMutex
 	streamPairs           map[string]*httpStreamPair
 	streamCreationTimeout time.Duration
-	pod                   string
+	assembly              string
 	uid                   string
 	forwarder             PortForwarder
 }
@@ -229,11 +229,11 @@ func (h *httpStreamHandler) portForward(p *httpStreamPair) {
 	port, _ := strconv.ParseInt(portString, 10, 32)
 
 	glog.V(5).Infof("(conn=%p, request=%s) invoking forwarder.PortForward for port %s", h.conn, p.requestID, portString)
-	err := h.forwarder.PortForward(h.pod, h.uid, int32(port), p.dataStream)
+	err := h.forwarder.PortForward(h.assembly, h.uid, int32(port), p.dataStream)
 	glog.V(5).Infof("(conn=%p, request=%s) done invoking forwarder.PortForward for port %s", h.conn, p.requestID, portString)
 
 	if err != nil {
-		msg := fmt.Errorf("error forwarding port %d to pod %s, uid %v: %v", port, h.pod, h.uid, err)
+		msg := fmt.Errorf("error forwarding port %d to assembly %s, uid %v: %v", port, h.assembly, h.uid, err)
 		utilruntime.HandleError(msg)
 		fmt.Fprint(p.errorStream, msg.Error())
 	}

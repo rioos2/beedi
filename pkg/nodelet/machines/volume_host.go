@@ -32,19 +32,11 @@ func (ctrl *VirtletManager) GetAssemblyPluginDir(assemblyUID string, pluginName 
 	return ""
 }
 
-func (ctrl *VirtletManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return ""
-}
-
-func (ctrl *VirtletManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
-	return ""
-}
-
 func (ctrl *VirtletManager) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *VirtletManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+func (ctrl *VirtletManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Assembly, opts vol.VolumeOptions) (vol.Mounter, error) {
 	return nil, fmt.Errorf("VirtletManager.NewWrapperMounter is not implemented")
 }
 

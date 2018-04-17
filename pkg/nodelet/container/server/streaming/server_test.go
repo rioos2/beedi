@@ -39,9 +39,9 @@ import (
 )
 
 const (
-	testAddr         = "localhost:12345"
-	testContainerID  = "container789"
-	testPodSandboxID = "pod0987"
+	testAddr              = "localhost:12345"
+	testContainerID       = "container789"
+	testAssemblySandboxID = "assembly0987"
 )
 
 func TestGetExec(t *testing.T) {
@@ -180,10 +180,10 @@ func TestGetAttach(t *testing.T) {
 }
 
 func TestGetPortForward(t *testing.T) {
-	podSandboxID := testPodSandboxID
+	assemblySandboxID := testAssemblySandboxID
 	request := &runtimeapi.PortForwardRequest{
-		PodSandboxId: podSandboxID,
-		Port:         []int32{1, 2, 3, 4},
+		AssemblySandboxId: assemblySandboxID,
+		Port:              []int32{1, 2, 3, 4},
 	}
 
 	{ // Non-TLS
@@ -198,7 +198,7 @@ func TestGetPortForward(t *testing.T) {
 		token := strings.TrimPrefix(resp.Url, expectedURL)
 		req, ok := serv.(*server).cache.Consume(token)
 		require.True(t, ok, "token %s not found!", token)
-		assert.Equal(t, testPodSandboxID, req.(*runtimeapi.PortForwardRequest).PodSandboxId)
+		assert.Equal(t, testAssemblySandboxID, req.(*runtimeapi.PortForwardRequest).AssemblySandboxId)
 	}
 
 	{ // TLS
@@ -214,7 +214,7 @@ func TestGetPortForward(t *testing.T) {
 		token := strings.TrimPrefix(resp.Url, expectedURL)
 		req, ok := tlsServer.(*server).cache.Consume(token)
 		require.True(t, ok, "token %s not found!", token)
-		assert.Equal(t, testPodSandboxID, req.(*runtimeapi.PortForwardRequest).PodSandboxId)
+		assert.Equal(t, testAssemblySandboxID, req.(*runtimeapi.PortForwardRequest).AssemblySandboxId)
 	}
 }
 
@@ -231,7 +231,7 @@ func TestServePortForward(t *testing.T) {
 	defer testServer.Close()
 
 	resp, err := s.GetPortForward(&runtimeapi.PortForwardRequest{
-		PodSandboxId: testPodSandboxID,
+		AssemblySandboxId: testAssemblySandboxID,
 	})
 	require.NoError(t, err)
 	reqURL, err := url.Parse(resp.Url)
@@ -377,8 +377,8 @@ func (f *fakeRuntime) Attach(containerID string, stdin io.Reader, stdout, stderr
 	return nil
 }
 
-func (f *fakeRuntime) PortForward(podSandboxID string, port int32, stream io.ReadWriteCloser) error {
-	assert.Equal(f.t, testPodSandboxID, podSandboxID)
+func (f *fakeRuntime) PortForward(assemblySandboxID string, port int32, stream io.ReadWriteCloser) error {
+	assert.Equal(f.t, testAssemblySandboxID, assemblySandboxID)
 	assert.EqualValues(f.t, testPort, port)
 	doServerStreams(f.t, "portforward", stream, stream, nil)
 	return nil

@@ -30,7 +30,7 @@ import (
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/util/limitwriter"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -62,7 +62,7 @@ type Server struct {
 	host             HostInterface
 	restfulCont      containerInterface
 	resourceAnalyzer stats.ResourceAnalyzer
-	runtime          riocontainer.Runtime
+	runtime          riocontainer.Containers
 }
 
 type TLSOptions struct {
@@ -109,7 +109,7 @@ func ListenAndServeNodeletServer(
 	auth AuthInterface,
 	enableDebuggingHandlers,
 	enableContentionProfiling bool,
-	runtime riocontainer.Runtime,
+	runtime riocontainer.Containers,
 	criHandler http.Handler) {
 	glog.Infof("Starting to listen on %s:%d", address, port)
 	handler := NewServer(host, resourceAnalyzer, auth, enableDebuggingHandlers, enableContentionProfiling, runtime, criHandler)
@@ -121,15 +121,15 @@ func ListenAndServeNodeletServer(
 
 	// TODO: RioOS TLS config open with right security
 
-	// if tlsOptions != nil {
-	// 	s.TLSConfig = tlsOptions.Config
-	// 	// Passing empty strings as the cert and key files means no
-	// 	// cert/keys are specified and GetCertificate in the TLSConfig
-	// 	// should be called instead.
-	// 	glog.Fatal(s.ListenAndServeTLS(tlsOptions.CertFile, tlsOptions.KeyFile))
-	// } else {
-	glog.Fatal(s.ListenAndServe())
-	// }
+	if tlsOptions != nil {
+		s.TLSConfig = tlsOptions.Config
+		// Passing empty strings as the cert and key files means no
+		// cert/keys are specified and GetCertificate in the TLSConfig
+		// should be called instead.
+		glog.Fatal(s.ListenAndServeTLS(tlsOptions.CertFile, tlsOptions.KeyFile))
+	} else {
+		glog.Fatal(s.ListenAndServe())
+	}
 }
 
 // AuthInterface contains all methods required by the auth filters
@@ -142,17 +142,17 @@ type AuthInterface interface {
 // HostInterface contains all the nodelet methods required by the server.
 // For testability.
 type HostInterface interface {
-	GetContainerInfo(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
+	GetContainerInfo(assemblyFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
 	GetContainerInfoV2(name string, options cadvisorapiv2.RequestOptions) (map[string]cadvisorapiv2.ContainerInfo, error)
 	GetRawContainerInfo(containerName string, req *cadvisorapi.ContainerInfoRequest, subcontainers bool) (map[string]*cadvisorapi.ContainerInfo, error)
 	GetCachedMachineInfo() (*cadvisorapi.MachineInfo, error)
-	GetPods() []*v1.Pod
-	GetRunningPods() ([]*v1.Pod, error)
-	GetPodByName(namespace, name string) (*v1.Pod, bool)
+	GetAssemblys() []*v1.Assembly
+	GetRunningAssemblys() ([]*v1.Assembly, error)
+	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
 	RunInContainer(name string, uid string, container string, cmd []string) ([]byte, error)
 	ExecInContainer(name string, uid string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error
 	AttachContainer(name string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error
-	GetNodeletContainerLogs(podFullName, containerName string, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error
+	GetNodeletContainerLogs(assemblyFullName, containerName string, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) error
 	ServeLogs(w http.ResponseWriter, req *http.Request)
 	PortForward(name string, uid string, port int32, stream io.ReadWriteCloser) error
 	StreamingConnectionIdleTimeout() time.Duration
@@ -163,10 +163,10 @@ type HostInterface interface {
 	LatestLoopEntryTime() time.Time
 	ImagesFsInfo() (cadvisorapiv2.FsInfo, error)
 	RootFsInfo() (cadvisorapiv2.FsInfo, error)
-	ListVolumesForPod(podUID string) (map[string]volume.Volume, bool)
-	GetExec(podFullName string, podUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error)
-	GetAttach(podFullName string, podUID string, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error)
-	GetPortForward(podName, podNamespace string, podUID string, portForwardOpts portforward.V4Options) (*url.URL, error)
+	ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool)
+	GetExec(assemblyFullName string, assemblyUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error)
+	GetAttach(assemblyFullName string, assemblyUID string, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error)
+	GetPortForward(assemblyName, assemblyNamespace string, assemblyUID string, portForwardOpts portforward.V4Options) (*url.URL, error)
 }
 
 // NewServer initializes and configures a nodelet.Server object to handle HTTP requests.
@@ -176,7 +176,7 @@ func NewServer(
 	auth AuthInterface,
 	enableDebuggingHandlers,
 	enableContentionProfiling bool,
-	runtime riocontainer.Runtime,
+	runtime riocontainer.Containers,
 	criHandler http.Handler) Server {
 	server := Server{
 		host:             host,
@@ -245,11 +245,11 @@ func (s *Server) InstallDefaultHandlers() {
 	)
 	ws := new(restful.WebService)
 	ws.
-		Path("/pods").
+		Path("/assemblys").
 		Produces(restful.MIME_JSON)
 	ws.Route(ws.GET("").
-		To(s.getPods).
-		Operation("getPods"))
+		To(s.getAssemblys).
+		Operation("getAssemblys"))
 	s.restfulCont.Add(ws)
 
 	s.restfulCont.Add(stats.CreateHandlers(statsPath, s.host, s.resourceAnalyzer))
@@ -274,28 +274,28 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 
 	ws := new(restful.WebService)
 	ws.
-		Path("/run")
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{containerName}").
+		Path("/run/assemblys")
+	ws.Route(ws.POST("/{assemblyID}").
 		To(s.getRun).
 		Operation("getRun"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{uid}/{containerName}").
+	ws.Route(ws.POST("/{assemblyID}/{containerName}").
 		To(s.getRun).
 		Operation("getRun"))
 	s.restfulCont.Add(ws)
 
 	ws = new(restful.WebService)
 	ws.
-		Path("/exec")
-	ws.Route(ws.GET("/{podNamespace}/{podID}/{containerName}").
+		Path("/exec/assemblys")
+	ws.Route(ws.GET("/{assemblyID}").
 		To(s.getExec).
 		Operation("getExec"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{containerName}").
+	ws.Route(ws.POST("/{assemblyID}").
 		To(s.getExec).
 		Operation("getExec"))
-	ws.Route(ws.GET("/{podNamespace}/{podID}/{uid}/{containerName}").
+	ws.Route(ws.GET("/{assemblyID}/{containerName}").
 		To(s.getExec).
 		Operation("getExec"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{uid}/{containerName}").
+	ws.Route(ws.POST("/{assemblyID}/{containerName}").
 		To(s.getExec).
 		Operation("getExec"))
 	s.restfulCont.Add(ws)
@@ -303,16 +303,16 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws = new(restful.WebService)
 	ws.
 		Path("/attach")
-	ws.Route(ws.GET("/{podNamespace}/{podID}/{containerName}").
+	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{containerName}").
+	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
-	ws.Route(ws.GET("/{podNamespace}/{podID}/{uid}/{containerName}").
+	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}/{uid}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{uid}/{containerName}").
+	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}/{uid}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
 	s.restfulCont.Add(ws)
@@ -320,16 +320,16 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws = new(restful.WebService)
 	ws.
 		Path("/portForward")
-	ws.Route(ws.GET("/{podNamespace}/{podID}").
+	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}").
+	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
-	ws.Route(ws.GET("/{podNamespace}/{podID}/{uid}").
+	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}/{uid}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
-	ws.Route(ws.POST("/{podNamespace}/{podID}/{uid}").
+	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}/{uid}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
 	s.restfulCont.Add(ws)
@@ -349,7 +349,7 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws = new(restful.WebService)
 	ws.
 		Path("/containerLogs")
-	ws.Route(ws.GET("/{podNamespace}/{podID}/{containerName}").
+	ws.Route(ws.GET("/{assemblyID}/{containerName}").
 		To(s.getContainerLogs).
 		Operation("getContainerLogs"))
 	s.restfulCont.Add(ws)
@@ -379,14 +379,14 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	})).Doc("pprof endpoint")
 	s.restfulCont.Add(ws)
 
-	// The /runningpods endpoint is used for testing only.
+	// The /runningassemblys endpoint is used for testing only.
 	ws = new(restful.WebService)
 	ws.
-		Path("/runningpods/").
+		Path("/runningassemblys/").
 		Produces(restful.MIME_JSON)
 	ws.Route(ws.GET("").
-		To(s.getRunningPods).
-		Operation("getRunningPods"))
+		To(s.getRunningAssemblys).
+		Operation("getRunningAssemblys"))
 	s.restfulCont.Add(ws)
 
 	if criHandler != nil {
@@ -410,14 +410,14 @@ func (s *Server) syncLoopHealthCheck(req *http.Request) error {
 
 // getContainerLogs handles containerLogs request against the Nodelet
 func (s *Server) getContainerLogs(request *restful.Request, response *restful.Response) {
-	podNamespace := request.PathParameter("podNamespace")
-	podID := request.PathParameter("podID")
+	assemblyNamespace := request.PathParameter("assemblyNamespace")
+	assemblyID := request.PathParameter("assemblyID")
 	containerName := request.PathParameter("containerName")
 
-	if len(podID) == 0 {
+	if len(assemblyID) == 0 {
 		// TODO: Why return JSON when the rest return plaintext errors?
 		// TODO: Why return plaintext errors?
-		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing podID."}`))
+		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing assemblyID."}`))
 		return
 	}
 	if len(containerName) == 0 {
@@ -425,9 +425,9 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing container name."}`))
 		return
 	}
-	if len(podNamespace) == 0 {
+	if len(assemblyNamespace) == 0 {
 		// TODO: Why return JSON when the rest return plaintext errors?
-		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing podNamespace."}`))
+		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing assemblyNamespace."}`))
 		return
 	}
 
@@ -440,41 +440,31 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 			delete(query, "tailLines")
 		}
 	}
-	// container logs on the nodelet are locked to the v1 API version of PodLogOptions
-	logOptions := &v1.PodLogOptions{}
+	// container logs on the nodelet are locked to the v1 API version of AssemblyLogOptions
+	logOptions := &v1.AssemblyLogOptions{}
 	if err := api.ParameterCodec.DecodeParameters(query, v1.SchemeGroupVersion, logOptions); err != nil {
 		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Unable to decode query."}`))
 		return
 	}
 	logOptions.TypeMeta = metav1.TypeMeta{}
-	if errs := validation.ValidatePodLogOptions(logOptions); len(errs) > 0 {
+	if errs := validation.ValidateAssemblyLogOptions(logOptions); len(errs) > 0 {
 		response.WriteError(apierrs.StatusUnprocessableEntity, fmt.Errorf(`{"message": "Invalid request."}`))
 		return
 	}
 
-	pod, ok := s.host.GetPodByName(podNamespace, podID)
+	assembly, ok := s.host.GetAssemblyByName(assemblyNamespace, assemblyID)
 	if !ok {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("pod %q does not exist\n", podID))
+		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly %q does not exist\n", assemblyID))
 		return
 	}
 	// Check if containerName is valid.
 	containerExists := false
-	for _, container := range pod.Spec.Containers {
-		if container.Name == containerName {
-			containerExists = true
-			break
-		}
+	if containerName == assembly.Name {
+		containerExists = true
 	}
+
 	if !containerExists {
-		for _, container := range pod.Spec.InitContainers {
-			if container.Name == containerName {
-				containerExists = true
-				break
-			}
-		}
-	}
-	if !containerExists {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("container %q not found in pod %q\n", containerName, podID))
+		response.WriteError(http.StatusNotFound, fmt.Errorf("container %q not found in assembly %q\n", containerName, assemblyID))
 		return
 	}
 
@@ -490,7 +480,7 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		fw = limitwriter.New(fw, *logOptions.LimitBytes)
 	}
 	response.Header().Set("Transfer-Encoding", "chunked")
-	if err := s.host.GetNodeletContainerLogs(riocontainer.GetPodFullName(pod), containerName, logOptions, fw, fw); err != nil {
+	if err := s.host.GetNodeletContainerLogs(riocontainer.GetAssemblyFullName(assembly), containerName, logOptions, fw, fw); err != nil {
 		if err != limitwriter.ErrMaximumWrite {
 			response.WriteError(http.StatusBadRequest, err)
 		}
@@ -498,24 +488,24 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 	}
 }
 
-// encodePods creates an v1.PodList object from pods and returns the encoded
-// PodList.
-func encodePods(pods []*v1.Pod) (data []byte, err error) {
-	podList := new(v1.PodList)
-	for _, pod := range pods {
-		podList.Items = append(podList.Items, *pod)
+// encodeAssemblys creates an v1.AssemblyList object from assemblys and returns the encoded
+// AssemblyList.
+func encodeAssemblys(assemblys []*v1.Assembly) (data []byte, err error) {
+	assemblyList := new(v1.AssemblyList)
+	for _, assembly := range assemblys {
+		assemblyList.Items = append(assemblyList.Items, *assembly)
 	}
 	// TODO: this needs to be parameterized to the nodelet, not hardcoded. Depends on Nodelet
 	//   as API server refactor.
 	// TODO: Locked to v1, needs to be made generic
 	codec := api.Codecs.LegacyCodec(schema.GroupVersion{Group: v1.GroupName, Version: "v1"})
-	return runtime.Encode(codec, podList)
+	return runtime.Encode(codec, assemblyList)
 }
 
-// getPods returns a list of pods bound to the Nodelet and their spec.
-func (s *Server) getPods(request *restful.Request, response *restful.Response) {
-	pods := s.host.GetPods()
-	data, err := encodePods(pods)
+// getAssemblys returns a list of assemblys bound to the Nodelet and their spec.
+func (s *Server) getAssemblys(request *restful.Request, response *restful.Response) {
+	assemblys := s.host.GetAssemblys()
+	data, err := encodeAssemblys(assemblys)
 	if err != nil {
 		response.WriteError(http.StatusInternalServerError, err)
 		return
@@ -523,16 +513,16 @@ func (s *Server) getPods(request *restful.Request, response *restful.Response) {
 	writeJsonResponse(response, data)
 }
 
-// getRunningPods returns a list of pods running on Nodelet. The list is
+// getRunningAssemblys returns a list of assemblys running on Nodelet. The list is
 // provided by the container runtime, and is different from the list returned
-// by getPods, which is a set of desired pods to run.
-func (s *Server) getRunningPods(request *restful.Request, response *restful.Response) {
-	pods, err := s.host.GetRunningPods()
+// by getAssemblys, which is a set of desired assemblys to run.
+func (s *Server) getRunningAssemblys(request *restful.Request, response *restful.Response) {
+	assemblys, err := s.host.GetRunningAssemblys()
 	if err != nil {
 		response.WriteError(http.StatusInternalServerError, err)
 		return
 	}
-	data, err := encodePods(pods)
+	data, err := encodeAssemblys(assemblys)
 	if err != nil {
 		response.WriteError(http.StatusInternalServerError, err)
 		return
@@ -556,34 +546,34 @@ func (s *Server) getSpec(request *restful.Request, response *restful.Response) {
 }
 
 type execRequestParams struct {
-	podNamespace  string
-	podName       string
-	podUID        string
-	containerName string
-	cmd           []string
+	assemblyNamespace string
+	assemblyName      string
+	assemblyUID       string
+	containerName     string
+	cmd               []string
 }
 
 func getExecRequestParams(req *restful.Request) execRequestParams {
 	return execRequestParams{
-		podNamespace:  req.PathParameter("podNamespace"),
-		podName:       req.PathParameter("podID"),
-		podUID:        string(req.PathParameter("uid")),
-		containerName: req.PathParameter("containerName"),
-		cmd:           req.Request.URL.Query()[api.ExecCommandParamm],
+		assemblyNamespace: req.PathParameter("assemblyNamespace"),
+		assemblyName:      req.PathParameter("assemblyID"),
+		assemblyUID:       string(req.PathParameter("assemblyID")),
+		containerName:     req.PathParameter("containerName"),
+		cmd:               req.Request.URL.Query()[api.ExecCommandParamm],
 	}
 }
 
 type portForwardRequestParams struct {
-	podNamespace string
-	podName      string
-	podUID       string
+	assemblyNamespace string
+	assemblyName      string
+	assemblyUID       string
 }
 
 func getPortForwardRequestParams(req *restful.Request) portForwardRequestParams {
 	return portForwardRequestParams{
-		podNamespace: req.PathParameter("podNamespace"),
-		podName:      req.PathParameter("podID"),
-		podUID:       string(req.PathParameter("uid")),
+		assemblyNamespace: req.PathParameter("assemblyNamespace"),
+		assemblyName:      req.PathParameter("assemblyID"),
+		assemblyUID:       string(req.PathParameter("uid")),
 	}
 }
 
@@ -596,14 +586,14 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	pod, ok := s.host.GetPodByName(params.podNamespace, params.podName)
+	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
 	if !ok {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("pod does not exist"))
+		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
 
-	podFullName := riocontainer.GetPodFullName(pod)
-	redirect, err := s.host.GetAttach(podFullName, params.podUID, params.containerName, *streamOpts)
+	assemblyFullName := riocontainer.GetAssemblyFullName(assembly)
+	redirect, err := s.host.GetAttach(assemblyFullName, params.assemblyUID, params.containerName, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return
@@ -616,8 +606,8 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 	remotecommandserver.ServeAttach(response.ResponseWriter,
 		request.Request,
 		s.host,
-		podFullName,
-		params.podUID,
+		assemblyFullName,
+		params.assemblyUID,
 		params.containerName,
 		streamOpts,
 		s.host.StreamingConnectionIdleTimeout(),
@@ -634,14 +624,14 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	pod, ok := s.host.GetPodByName(params.podNamespace, params.podName)
+	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
 	if !ok {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("pod does not exist"))
+		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
 
-	podFullName := riocontainer.GetPodFullName(pod)
-	redirect, err := s.host.GetExec(podFullName, params.podUID, params.containerName, params.cmd, *streamOpts)
+	assemblyFullName := riocontainer.GetAssemblyFullName(assembly)
+	redirect, err := s.host.GetExec(assemblyFullName, params.assemblyUID, params.containerName, params.cmd, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return
@@ -654,8 +644,8 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 	remotecommandserver.ServeExec(response.ResponseWriter,
 		request.Request,
 		s.host,
-		podFullName,
-		params.podUID,
+		assemblyFullName,
+		params.assemblyUID,
 		params.containerName,
 		params.cmd,
 		streamOpts,
@@ -667,15 +657,15 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 // getRun handles requests to run a command inside a container.
 func (s *Server) getRun(request *restful.Request, response *restful.Response) {
 	params := getExecRequestParams(request)
-	pod, ok := s.host.GetPodByName(params.podNamespace, params.podName)
+	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
 	if !ok {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("pod does not exist"))
+		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
 
 	// For legacy reasons, run uses different query param than exec.
 	params.cmd = strings.Split(request.QueryParameter("cmd"), " ")
-	data, err := s.host.RunInContainer(riocontainer.GetPodFullName(pod), params.podUID, params.containerName, params.cmd)
+	data, err := s.host.RunInContainer(riocontainer.GetAssemblyFullName(assembly), params.assemblyUID, params.containerName, params.cmd)
 	if err != nil {
 		response.WriteError(http.StatusInternalServerError, err)
 		return
@@ -698,7 +688,7 @@ func writeJsonResponse(response *restful.Response, data []byte) {
 }
 
 // getPortForward handles a new restful port forward request. It determines the
-// pod name and uid and then calls ServePortForward.
+// assembly name and uid and then calls ServePortForward.
 func (s *Server) getPortForward(request *restful.Request, response *restful.Response) {
 	params := getPortForwardRequestParams(request)
 
@@ -708,17 +698,17 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	pod, ok := s.host.GetPodByName(params.podNamespace, params.podName)
+	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
 	if !ok {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("pod does not exist"))
+		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
-	if len(params.podUID) > 0 && pod.UID != params.podUID {
-		response.WriteError(http.StatusNotFound, fmt.Errorf("pod not found"))
+	if len(params.assemblyUID) > 0 && assembly.UID != params.assemblyUID {
+		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly not found"))
 		return
 	}
 
-	redirect, err := s.host.GetPortForward(pod.Name, pod.Namespace, pod.UID, *portForwardOptions)
+	redirect, err := s.host.GetPortForward(assembly.Name, assembly.Namespace, assembly.UID, *portForwardOptions)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return
@@ -731,8 +721,8 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 	portforward.ServePortForward(response.ResponseWriter,
 		request.Request,
 		s.host,
-		riocontainer.GetPodFullName(pod),
-		params.podUID,
+		riocontainer.GetAssemblyFullName(assembly),
+		params.assemblyUID,
 		portForwardOptions,
 		s.host.StreamingConnectionIdleTimeout(),
 		remotecommandconsts.DefaultStreamCreationTimeout,

@@ -105,11 +105,11 @@ func (plugin *nfsPlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
 	}
 }
 
-func (plugin *nfsPlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
-	return plugin.newMounterInternal(spec, pod, plugin.host.GetMounter())
+func (plugin *nfsPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, _ volume.VolumeOptions) (volume.Mounter, error) {
+	return plugin.newMounterInternal(spec, assembly, plugin.host.GetMounter())
 }
 
-func (plugin *nfsPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, mounter mount.Interface) (volume.Mounter, error) {
+func (plugin *nfsPlugin) newMounterInternal(spec *volume.Spec, assembly *v1.Assembly, mounter mount.Interface) (volume.Mounter, error) {
 	source, readOnly, err := getVolumeSource(spec)
 	if err != nil {
 		return nil, err
@@ -117,10 +117,10 @@ func (plugin *nfsPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, moun
 
 	return &nfsMounter{
 		nfs: &nfs{
-			volName: spec.Name(),
-			mounter: mounter,
-			pod:     pod,
-			plugin:  plugin,
+			volName:  spec.Name(),
+			mounter:  mounter,
+			assembly: assembly,
+			plugin:   plugin,
 		},
 		server:       source.Server,
 		exportPath:   source.Path,
@@ -129,38 +129,38 @@ func (plugin *nfsPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, moun
 	}, nil
 }
 
-func (plugin *nfsPlugin) newUnmounterInternal(volName string, podUID string, mounter mount.Interface) (volume.Unmounter, error) {
+func (plugin *nfsPlugin) newUnmounterInternal(volName string, assemblyUID string, mounter mount.Interface) (volume.Unmounter, error) {
 	return &nfsUnmounter{&nfs{
-		volName: volName,
-		mounter: mounter,
-		pod:     &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string(podUID)}},
-		plugin:  plugin,
+		volName:  volName,
+		mounter:  mounter,
+		assembly: &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string(assemblyUID)}},
+		plugin:   plugin,
 	}}, nil
 }
 
-func (plugin *nfsPlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
-	return plugin.newUnmounterInternal(volName, podUID, plugin.host.GetMounter())
+func (plugin *nfsPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
+	return plugin.newUnmounterInternal(volName, assemblyUID, plugin.host.GetMounter())
 }
 
 // Recycle recycles/scrubs clean an NFS volume.
-// Recycle blocks until the pod has completed or any error occurs.
+// Recycle blocks until the assembly has completed or any error occurs.
 func (plugin *nfsPlugin) Recycle(pvName string, spec *volume.Spec, eventRecorder volume.RecycleEventRecorder) error {
 	if spec.PersistentVolume == nil || spec.PersistentVolume.Spec.NFS == nil {
 		return fmt.Errorf("spec.PersistentVolumeSource.NFS is nil")
 	}
 
-	pod := plugin.config.RecyclerPodTemplate
-	timeout := volume.CalculateTimeoutForVolume(plugin.config.RecyclerMinimumTimeout, plugin.config.RecyclerTimeoutIncrement, spec.PersistentVolume)
+	assembly := plugin.config.RecyclerAssemblyTemplate
+	// timeout := volume.CalculateTimeoutForVolume(plugin.config.RecyclerMinimumTimeout, plugin.config.RecyclerTimeoutIncrement, spec.PersistentVolume)
 	// overrides
-	pod.Spec.ActiveDeadlineSeconds = &timeout
-	pod.GenerateName = "pv-recycler-nfs-"
-	pod.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
-		NFS: &v1.NFSVolumeSource{
-			Server: spec.PersistentVolume.Spec.NFS.Server,
-			Path:   spec.PersistentVolume.Spec.NFS.Path,
-		},
-	}
-	return volume.RecycleVolumeByWatchingPodUntilCompletion(pvName, pod, plugin.host.GetAranClient(), eventRecorder)
+	// assembly.Spec.ActiveDeadlineSeconds = &timeout
+	// assembly.GenerateName = "pv-recycler-nfs-"
+	// assembly.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
+	// 	NFS: &v1.NFSVolumeSource{
+	// 		Server: spec.PersistentVolume.Spec.NFS.Server,
+	// 		Path:   spec.PersistentVolume.Spec.NFS.Path,
+	// 	},
+	// }
+	return volume.RecycleVolumeByWatchingAssemblyUntilCompletion(pvName, assembly, plugin.host.GetAranClient(), eventRecorder)
 }
 
 func (plugin *nfsPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*volume.Spec, error) {
@@ -255,7 +255,7 @@ func (c *nfsPlugin) State() (bool, string) {
 // NFS volumes represent a bare host file or directory mount of an NFS export.
 type nfs struct {
 	volName     string
-	pod         *v1.Pod
+	assembly    *v1.Assembly
 	storage     *sv1.Storage
 	storagePool *sv1.StoragePool
 	mounter     mount.Interface
@@ -265,7 +265,7 @@ type nfs struct {
 }
 
 func (nfsVolume *nfs) GetPath() string {
-	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NFS), nfsVolume.volName)
+	return nfsVolume.plugin.host.GetAssemblyVolumeDir(nfsVolume.assembly.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NFS), nfsVolume.volName)
 }
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)

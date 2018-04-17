@@ -35,19 +35,11 @@ func (im *imageManager) GetAssemblyPluginDir(assemblyUID string, pluginName stri
 	return ""
 }
 
-func (im *imageManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return ""
-}
-
-func (im *imageManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
-	return ""
-}
-
 func (im *imageManager) GetAranClient() clientset.Interface {
 	return im.aranClient
 }
 
-func (im *imageManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+func (im *imageManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Assembly, opts vol.VolumeOptions) (vol.Mounter, error) {
 	return nil, fmt.Errorf("imageManager.NewWrapperMounter is not implemented")
 }
 

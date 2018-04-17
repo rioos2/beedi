@@ -35,19 +35,11 @@ func (ctrl *StorageHandshakeManager) GetAssemblyPluginDir(assemblyUID string, pl
 	return ""
 }
 
-func (ctrl *StorageHandshakeManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return ""
-}
-
-func (ctrl *StorageHandshakeManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
-	return ""
-}
-
 func (ctrl *StorageHandshakeManager) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *StorageHandshakeManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+func (ctrl *StorageHandshakeManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Assembly, opts vol.VolumeOptions) (vol.Mounter, error) {
 	return nil, fmt.Errorf("StorageHandshakeManager.NewWrapperMounter is not implemented")
 }
 
