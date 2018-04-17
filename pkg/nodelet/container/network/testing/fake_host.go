@@ -40,7 +40,7 @@ func NewFakeHost(rioClient clientset.Interface) *fakeNetworkHost {
 	return host
 }
 
-func (fnh *fakeNetworkHost) GetPodByName(name, namespace string) (*v1.Pod, bool) {
+func (fnh *fakeNetworkHost) GetAssemblyByName(name, namespace string) (*v1.Pod, bool) {
 	return nil, false
 }
 

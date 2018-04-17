@@ -35,19 +35,11 @@ func (ctrl *StorletPoolManager) GetAssemblyPluginDir(assemblyUID string, pluginN
 	return ""
 }
 
-func (ctrl *StorletPoolManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return ""
-}
-
-func (ctrl *StorletPoolManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
-	return ""
-}
-
 func (ctrl *StorletPoolManager) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *StorletPoolManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+func (ctrl *StorletPoolManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Assembly, opts vol.VolumeOptions) (vol.Mounter, error) {
 	return nil, fmt.Errorf("StorletPoolManager.NewWrapperMounter is not implemented")
 }
 
@@ -113,19 +105,11 @@ func (ctrl *StorletHanshakeManager) GetAssemblyPluginDir(assemblyUID string, plu
 	return ""
 }
 
-func (ctrl *StorletHanshakeManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return ""
-}
-
-func (ctrl *StorletHanshakeManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
-	return ""
-}
-
 func (ctrl *StorletHanshakeManager) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *StorletHanshakeManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+func (ctrl *StorletHanshakeManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Assembly, opts vol.VolumeOptions) (vol.Mounter, error) {
 	return nil, fmt.Errorf("StorletHanshakeManager.NewWrapperMounter is not implemented")
 }
 
@@ -189,19 +173,11 @@ func (ctrl *StorletConnectorServer) GetAssemblyPluginDir(assemblyUID string, plu
 	return ""
 }
 
-func (ctrl *StorletConnectorServer) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return ""
-}
-
-func (ctrl *StorletConnectorServer) GetPodPluginDir(assemblyUID string, pluginName string) string {
-	return ""
-}
-
 func (ctrl *StorletConnectorServer) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *StorletConnectorServer) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+func (ctrl *StorletConnectorServer) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Assembly, opts vol.VolumeOptions) (vol.Mounter, error) {
 	return nil, fmt.Errorf("StorletConnectorServer.NewWrapperMounter is not implemented")
 }
 

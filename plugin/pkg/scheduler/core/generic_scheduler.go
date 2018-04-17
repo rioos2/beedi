@@ -13,6 +13,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	networkv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
@@ -124,6 +125,23 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 		}
 	}
 
+	networks, err := g.getNetworks()
+	if err != nil {
+		return "", err
+	}
+
+	filteredNetworks, err := findNetworkThatFitWithDcNodes(assemblyfactory, dcList.Items, networks.Items, filteredNodes)
+	if err != nil {
+		return "", err
+	}
+
+	if len(filteredNetworks) == 0 {
+		return "", &FitError{
+			AssemblyFactory:  assemblyfactory,
+			FailedPredicates: failedPredicateMap,
+		}
+	}
+
 	trace.Step("Prioritizing")
 	metaPrioritiesInterface := g.priorityMetaProducer(assemblyfactory, g.cachedNodeInfoMap)
 	priorityList, err := PrioritizeNodes(assemblyfactory, g.cachedNodeInfoMap, metaPrioritiesInterface, g.prioritizers, filteredNodes, g.extenders)
@@ -172,6 +190,58 @@ func (g *genericScheduler) getDatacenters() (*dcv1.DatacenterList, error) {
 		return nil, err
 	}
 	return dcList, err
+}
+
+func (g *genericScheduler) getNetworks() (*networkv1.NetworkList, error) {
+	nwList, err := g.apiclient.NetworkingV1().Network().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return nwList, err
+}
+
+// Filters the nodes to find the ones that fit based on the given datacenter
+func findNetworkThatFitWithDcNodes(
+	assemblyfactory *v1.AssemblyFactory,
+	datacenters []dcv1.Datacenter,
+	networks []networkv1.Network,
+	nodes []*v1.Node) ([]*networkv1.Network, error) {
+	filterd := make([]*networkv1.Network, 0)
+	filterdNet := make([]*networkv1.Network, 0)
+	dc := &dcv1.Datacenter{}
+	var requestNet, availNet []string
+	region := assemblyfactory.Region()
+	for _, item := range datacenters {
+		if item.Name == region || item.Id == region {
+			dc = &item
+			break
+		}
+	}
+
+	for _, net := range networks {
+		if slice.HasElem(dc.Networks, net.Id) && !net.IsConditionTrue(networkv1.NetworkIPsFull) {
+			availNet = append(availNet, net.NetworkType)
+			filterdNet = append(filterdNet, &net)
+		}
+	}
+
+	if len(filterdNet) <= 0 {
+		return nil, fmt.Errorf("All network IPs filled in the region (%s)", dc.Name)
+	}
+
+	for _, net := range filterdNet {
+		if strings.EqualFold(assemblyfactory.Resources[net.NetworkType], "true") {
+			requestNet = append(requestNet, net.NetworkType)
+			filterd = append(filterd, net)
+		}
+	}
+
+	if len(filterd) <= 0 {
+		return nil, fmt.Errorf("Requested network(s) [%v] not available in the region (%s), available networks are [%v]", requestNet, dc.Name, availNet)
+	}
+
+	return filterd, nil
+
 }
 
 // Filters the nodes to find the ones that fit based on the given datacenter

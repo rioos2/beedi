@@ -4,7 +4,7 @@ package dns
 
 import (
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/api/service"
+	"gitlab.com/rioos/beedi/pkg/api/v1/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )

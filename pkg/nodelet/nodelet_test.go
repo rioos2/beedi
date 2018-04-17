@@ -45,12 +45,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	probetest "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/testing"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	probetest "gitlab.com/rioos/beedi/pkg/nodelet/prober/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
+	"gitlab.com/rioos/beedi/pkg/nodelet/status"
+	statustest "gitlab.com/rioos/beedi/pkg/nodelet/status/testing"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 	nodeletvolume "gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
@@ -1383,14 +1383,14 @@ func TestDeletePodDirsForDeletedPods(t *testing.T) {
 	// Sync to create pod directories.
 	kl.HandlePodSyncs(kl.assemblyManager.GetPods())
 	for i := range pods {
-		assert.True(t, dirExists(kl.getPodDir(pods[i].UID)), "Expected directory to exist for pod %d", i)
+		assert.True(t, dirExists(kl.getAssemblyDir(pods[i].UID)), "Expected directory to exist for pod %d", i)
 	}
 
 	// Pod 1 has been deleted and no longer exists.
 	kl.assemblyManager.SetPods([]*v1.Pod{pods[0]})
 	kl.HandlePodCleanups()
-	assert.True(t, dirExists(kl.getPodDir(pods[0].UID)), "Expected directory to exist for pod 0")
-	assert.False(t, dirExists(kl.getPodDir(pods[1].UID)), "Expected directory to be deleted for pod 1")
+	assert.True(t, dirExists(kl.getAssemblyDir(pods[0].UID)), "Expected directory to exist for pod 0")
+	assert.False(t, dirExists(kl.getAssemblyDir(pods[1].UID)), "Expected directory to be deleted for pod 1")
 }
 
 func syncAndVerifyPodDir(t *testing.T, testNodelet *TestNodelet, pods []*v1.Pod, podsToCheck []*v1.Pod, shouldExist bool) {
@@ -1400,7 +1400,7 @@ func syncAndVerifyPodDir(t *testing.T, testNodelet *TestNodelet, pods []*v1.Pod,
 	kl.HandlePodSyncs(pods)
 	kl.HandlePodCleanups()
 	for i, pod := range podsToCheck {
-		exist := dirExists(kl.getPodDir(pod.UID))
+		exist := dirExists(kl.getAssemblyDir(pod.UID))
 		assert.Equal(t, shouldExist, exist, "directory of pod %d", i)
 	}
 }

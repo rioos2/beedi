@@ -12,7 +12,7 @@ func TestNetworkHostGetsPodNotFound(t *testing.T) {
 	defer testNodelet.Cleanup()
 	nh := networkHost{testNodelet.nodelet}
 
-	actualPod, _ := nh.GetPodByName("", "")
+	actualPod, _ := nh.GetAssemblyByName("", "")
 	if actualPod != nil {
 		t.Fatalf("Was expected nil, received %v instead", actualPod)
 	}
@@ -50,7 +50,7 @@ func TestNetworkHostSupportsLegacyFeatures(t *testing.T) {
 
 func TestNoOpHostGetsName(t *testing.T) {
 	nh := NoOpLegacyHost{}
-	pod, err := nh.GetPodByName("", "")
+	pod, err := nh.GetAssemblyByName("", "")
 	if pod != nil && err != true {
 		t.Fatalf("noOpLegacyHost getpodbyname expected to be nil and true")
 	}

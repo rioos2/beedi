@@ -36,12 +36,12 @@ func (bm *BridgeManager) InitPlugins(plugins []BridgePlugin) error {
 	for _, plugin := range plugins {
 		name := plugin.GetPluginName()
 		if errs := validation.IsQualifiedVolumeName(name); len(errs) != 0 {
-			allErrs = append(allErrs, fmt.Errorf("bridge plugin has invalid name: %q: %s", name, strings.Join(errs, "; ")))
+			allErrs = append(allErrs, fmt.Errorf("Bridge name (%s) has invalid characters. Allowed (%s)", name, strings.Join(errs, "; ")))
 			continue
 		}
 
 		if _, found := bm.plugins[name]; found {
-			allErrs = append(allErrs, fmt.Errorf("bridge plugin %q was registered more than once", name))
+			allErrs = append(allErrs, fmt.Errorf("Bridge name %q was registered more than once", name))
 			continue
 		}
 
@@ -62,7 +62,7 @@ func (br *BridgeManager) GetPluginByName(name string) (BridgePlugin, error) {
 	if plugin, ok := br.plugins[name]; ok {
 		return plugin, nil
 	}
-	return nil, fmt.Errorf("plugin not initialized or supported")
+	return nil, fmt.Errorf("Plugin not initialized or supported")
 }
 
 func (br *BridgeManager) GetProvisionablePluginByName(name string) (BridgeProvisionable, error) {

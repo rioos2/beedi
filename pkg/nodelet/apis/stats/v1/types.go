@@ -6,12 +6,12 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// Summary is a top-level container for holding NodeStats and PodStats.
+// Summary is a top-level container for holding NodeStats and AssemblyStats.
 type Summary struct {
 	// Overall node stats.
 	Node NodeStats `json:"node"`
 	// Per-pod stats.
-	Pods []PodStats `json:"pods"`
+	Assemblys []AssemblyStats `json:"assemblys"`
 }
 
 // NodeStats holds node-level unprocessed sample stats.
@@ -62,30 +62,9 @@ const (
 	SystemContainerMisc = "misc"
 )
 
-// PodStats holds pod-level unprocessed sample stats.
-type PodStats struct {
-	// Reference to the measured Pod.
-	PodRef PodReference `json:"podRef"`
-	// The time at which data collection for the pod-scoped (e.g. network) stats was (re)started.
-	StartTime metav1.Time `json:"startTime"`
-	// Stats of containers in the measured pod.
-	// +patchMergeKey=name
-	// +patchStrategy=merge
-	Containers []ContainerStats `json:"containers" patchStrategy:"merge" patchMergeKey:"name"`
-	// Stats pertaining to network resources.
-	// +optional
-	Network *NetworkStats `json:"network,omitempty"`
-	// Stats pertaining to volume usage of filesystem resources.
-	// VolumeStats.UsedBytes is the number of bytes used by the Volume
-	// +optional
-	// +patchMergeKey=name
-	// +patchStrategy=merge
-	VolumeStats []VolumeStats `json:"volume,omitempty" patchStrategy:"merge" patchMergeKey:"name"`
-}
-
 // AssemblyStats holds pod-level unprocessed sample stats.
 type AssemblyStats struct {
-	// Reference to the measured Pod.
+	// Reference to the measured Assembly.
 	AssemblyRef AssemblyReference `json:"podRef"`
 	// The time at which data collection for the pod-scoped (e.g. network) stats was (re)started.
 	StartTime metav1.Time `json:"startTime"`
@@ -128,13 +107,6 @@ type ContainerStats struct {
 	// +patchMergeKey=name
 	// +patchStrategy=merge
 	UserDefinedMetrics []UserDefinedMetric `json:"userDefinedMetrics,omitmepty" patchStrategy:"merge" patchMergeKey:"name"`
-}
-
-// PodReference contains enough information to locate the referenced pod.
-type PodReference struct {
-	Name      string `json:"name"`
-	Namespace string `json:"namespace"`
-	UID       string `json:"uid"`
 }
 
 // AssemblyReference contains enough information to locate the referenced pod.

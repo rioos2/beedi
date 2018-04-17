@@ -4,7 +4,7 @@ package loadbalancer
 
 import (
 	"github.com/golang/glog"
-	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/v1/service"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 

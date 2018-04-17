@@ -19,7 +19,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
-	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
+	apiservice "gitlab.com/rioos/beedi/pkg/api/v1/service"
 	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	//	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"

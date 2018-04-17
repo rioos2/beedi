@@ -89,7 +89,7 @@ func resolvePort(portReference intstr.IntOrString, container *v1.Container) (int
 func (hr *HandlerRunner) runHTTPHandler(assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
 	host := handler.HTTPGet.Host
 	if len(host) == 0 {
-		status, err := hr.containerManager.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
+		status, err := hr.containerManager.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
 		if err != nil {
 			glog.Errorf("Unable to get pod info, event handlers may be invalid.")
 			return "", err

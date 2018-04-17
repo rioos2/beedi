@@ -137,7 +137,7 @@ func (m *manager) Start() {
 func (m *manager) GetAssemblyStatus(uid string) (*v1.AssemblyStatus, bool) {
 	m.assemblyStatusesLock.RLock()
 	defer m.assemblyStatusesLock.RUnlock()
-	status, ok := m.assemblyStatuses[m.assemblyManager.TranslateAssemblyUID(uid)]
+	status, ok := m.assemblyStatuses[uid]
 	return status.status, ok
 }
 
@@ -165,7 +165,7 @@ func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioconta
 		return
 	}
 
-	oldStatus, found := m.assemblyStatuses[assembly.UID]
+	oldStatus, found := m.assemblyStatuses[assembly.Id]
 	if !found {
 		glog.Warningf("Container readiness changed before assembly has synced: %q - %q",
 			format.Assembly(assembly), containerID.String())
@@ -235,7 +235,7 @@ func (m *manager) TerminateAssembly(assembly *v1.Assembly) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 	oldStatus := assembly.Status
-	if cachedStatus, ok := m.assemblyStatuses[assembly.UID]; ok {
+	if cachedStatus, ok := m.assemblyStatuses[assembly.Id]; ok {
 		oldStatus = cachedStatus.status
 	}
 	status, err := copyStatus(oldStatus)
@@ -260,7 +260,7 @@ func (m *manager) TerminateAssembly(assembly *v1.Assembly) {
 // This method IS NOT THREAD SAFE and must be called from a locked function.
 func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.AssemblyStatus, forceUpdate bool) bool {
 	var oldStatus *v1.AssemblyStatus
-	cachedStatus, isCached := m.assemblyStatuses[assembly.UID]
+	cachedStatus, isCached := m.assemblyStatuses[assembly.Id]
 	if isCached {
 		oldStatus = cachedStatus.status
 	} else {
@@ -270,23 +270,23 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.Assembl
 	// Set ReadyCondition.LastTransitionTime.
 	if _, readyCondition := status.GetAssemblyCondition(v1.AssemblyReady); readyCondition != nil {
 		// Need to set LastTransitionTime.
-		// lastTransitionTime := metav1.Now()
+		lastTransitionTime := metav1.Now().String()
 		_, oldReadyCondition := oldStatus.GetAssemblyCondition(v1.AssemblyReady)
 		if oldReadyCondition != nil && readyCondition.Status == oldReadyCondition.Status {
-			// lastTransitionTime = oldReadyCondition.LastTransitionTime
+			lastTransitionTime = oldReadyCondition.LastTransitionTime
 		}
-		readyCondition.LastTransitionTime = "" //lastTransitionTime
+		readyCondition.LastTransitionTime = lastTransitionTime
 	}
 
 	// Set InitializedCondition.LastTransitionTime.
 	if _, initCondition := status.GetAssemblyCondition(v1.AssemblyConditionInitialized); initCondition != nil {
 		// Need to set LastTransitionTime.
-		// lastTransitionTime := metav1.Now()
+		lastTransitionTime := metav1.Now().String()
 		_, oldInitCondition := oldStatus.GetAssemblyCondition(v1.AssemblyConditionInitialized)
 		if oldInitCondition != nil && initCondition.Status == oldInitCondition.Status {
-			// lastTransitionTime = oldInitCondition.LastTransitionTime
+			lastTransitionTime = oldInitCondition.LastTransitionTime
 		}
-		initCondition.LastTransitionTime = "" //lastTransitionTime
+		initCondition.LastTransitionTime = lastTransitionTime
 	}
 
 	// // ensure that the start time does not change across updates.
@@ -312,12 +312,12 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.Assembl
 		assemblyName:      assembly.Name,
 		assemblyNamespace: assembly.Namespace,
 	}
-	m.assemblyStatuses[assembly.UID] = newStatus
+	m.assemblyStatuses[assembly.Id] = newStatus
 
 	select {
-	case m.assemblyStatusChannel <- assemblyStatusSyncRequest{assembly.UID, newStatus}:
+	case m.assemblyStatusChannel <- assemblyStatusSyncRequest{assembly.Id, newStatus}:
 		glog.V(5).Infof("Status Manager: adding assembly: %q, with status: (%q, %v) to assemblyStatusChannel",
-			assembly.UID, newStatus.version, newStatus.status)
+			assembly.Id, newStatus.version, newStatus.status)
 		return true
 	default:
 		// Let the periodic syncBatch handle the update if the channel is full.
@@ -412,7 +412,7 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 		return
 	}
 
-	translatedUID := m.assemblyManager.TranslateAssemblyUID(assembly.UID)
+	translatedUID := m.assemblyManager.TranslateAssemblyUID(assembly.Id)
 	if len(translatedUID) > 0 && translatedUID != uid {
 		glog.V(2).Infof("Assembly %q was deleted and then recreated, skipping status update; old UID %q, new UID %q", format.Assembly(assembly), uid, translatedUID)
 		m.deleteAssemblyStatus(uid)
@@ -428,13 +428,13 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 	assembly = newAssembly
 
 	glog.V(3).Infof("Status for assembly %q updated successfully: (%d, %+v)", format.Assembly(assembly), status.version, status.status)
-	m.apiStatusVersions[assembly.UID] = status.version
+	m.apiStatusVersions[assembly.Id] = status.version
 
 	// We don't handle graceful deletion of mirror assemblys.
 	if m.canBeDeleted(assembly, status.status) {
 		deleteOptions := metav1.NewDeleteOptions(0)
 		// Use the assembly UID as the precondition for deletion to prevent deleting a newly created assembly with the same name and namespace.
-		deleteOptions.Preconditions = metav1.NewUIDPreconditions(string(assembly.UID))
+		deleteOptions.Preconditions = metav1.NewUIDPreconditions(string(assembly.Id))
 		err = m.rioClient.Core().Assemblys().Delete(assembly.Name, deleteOptions)
 		if err != nil {
 			glog.Warningf("Failed to delete status for assembly %q: %v", format.Assembly(assembly), err)

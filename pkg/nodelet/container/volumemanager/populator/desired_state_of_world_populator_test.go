@@ -29,8 +29,8 @@ import (
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
+	"gitlab.com/rioos/beedi/pkg/nodelet/status"
+	statustest "gitlab.com/rioos/beedi/pkg/nodelet/status/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
 	volumetesting "gitlab.com/rioos/beedi/pkg/volume/testing"
 	"gitlab.com/rioos/beedi/pkg/volume/util/types"
@@ -120,7 +120,7 @@ func TestFindAndAddNewPods_FindAndRemoveDeletedPods(t *testing.T) {
 		t, v1.UniqueVolumeName(generatedVolumeName), false , fakesDSW)
 
 	//let the pod be terminated
-	podGet, exist := fakePodManager.GetPodByName(pod.Namespace, pod.Name)
+	podGet, exist := fakePodManager.GetAssemblyByName(pod.Namespace, pod.Name)
 	if !exist {
 		t.Fatalf("Failed to get pod by pod name: %s and namespace: %s", pod.Name, pod.Namespace)
 	}

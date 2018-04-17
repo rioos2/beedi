@@ -35,7 +35,7 @@ type Containers interface {
 	RuntimeContainer
 
 	LifeCycle
-	// GetAssemblys(all bool) ([]*Assembly, error)
+	GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
 	// If allSourcesReady is not true, it means that nodelet doesn't have the
 	// complete list of assemblys from all avialble sources (e.g., apiserver, http,
@@ -437,7 +437,7 @@ func (p *Assembly) FindSandboxByID(id InstanceID) *Container {
 // corresponding field in Assembly, the field would not be populated.
 func (p *Assembly) ToAPIAssembly() *v1.Assembly {
 	var assembly v1.Assembly
-	assembly.UID = p.ID
+	assembly.Id = p.ID
 	assembly.Name = p.Name
 	assembly.Namespace = p.Namespace
 

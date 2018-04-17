@@ -107,10 +107,10 @@ type Runtime interface {
 	DeleteContainer(containerID ContainerID) error
 	// ImageService provides methods to image-related methods.
 	ImageService
-	// UpdatePodCIDR sends a new podCIDR to the runtime.
+	// UpdateAssemblyCIDR sends a new podCIDR to the runtime.
 	// This method just proxies a new runtimeConfig with the updated
 	// CIDR value down to the runtime shim.
-	UpdatePodCIDR(podCIDR string) error
+	UpdateAssemblyCIDR(podCIDR string) error
 }
 
 // DirectStreamingRuntime is the interface implemented by runtimes for which the streaming calls

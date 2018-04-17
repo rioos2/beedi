@@ -70,7 +70,7 @@ func (plugin *cephfsPlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
 	}
 }
 
-func (plugin *cephfsPlugin) NewMounter(spec *volume.Spec, assembly *v1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
+func (plugin *cephfsPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, _ volume.VolumeOptions) (volume.Mounter, error) {
 	cephvs, _, err := getVolumeSource(spec)
 	if err != nil {
 		return nil, err
@@ -244,7 +244,7 @@ func (cephfsVolume *cephfsUnmounter) TearDownAt(dir string) error {
 
 // GatePath creates global mount path
 func (cephfsVolume *cephfs) GetPath() string {
-	return cephfsVolume.plugin.host.GetPodVolumeDir(cephfsVolume.assemblyUID, utilstrings.EscapeQualifiedNameForDisk(sv1.CephFS), cephfsVolume.volName)
+	return cephfsVolume.plugin.host.GetAssemblyVolumeDir(cephfsVolume.assemblyUID, utilstrings.EscapeQualifiedNameForDisk(sv1.CephFS), cephfsVolume.volName)
 }
 
 func (cephfsVolume *cephfs) execMount(mountpoint string) error {

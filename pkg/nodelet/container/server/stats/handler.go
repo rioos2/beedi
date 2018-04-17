@@ -17,7 +17,7 @@ import (
 	"github.com/emicklei/go-restful"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -25,16 +25,16 @@ import (
 
 // Host methods required by stats handlers.
 type StatsProvider interface {
-	GetContainerInfo(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
+	GetContainerInfo(assemblyFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
 	GetContainerInfoV2(name string, options cadvisorapiv2.RequestOptions) (map[string]cadvisorapiv2.ContainerInfo, error)
 	GetRawContainerInfo(containerName string, req *cadvisorapi.ContainerInfoRequest, subcontainers bool) (map[string]*cadvisorapi.ContainerInfo, error)
-	GetPodByName(namespace, name string) (*v1.Pod, bool)
+	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
 	GetNode() (*v1.Node, error)
 	GetNodeConfig() cm.NodeConfig
 	ImagesFsInfo() (cadvisorapiv2.FsInfo, error)
 	RootFsInfo() (cadvisorapiv2.FsInfo, error)
-	ListVolumesForPod(podUID string) (map[string]volume.Volume, bool)
-	GetPods() []*v1.Pod
+	ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool)
+	GetAssemblys() []*v1.Assembly
 }
 
 type handler struct {
@@ -56,8 +56,8 @@ func CreateHandlers(rootPath string, provider StatsProvider, summaryProvider Sum
 		{"", h.handleStats},
 		{"/summary", h.handleSummary},
 		{"/container", h.handleSystemContainer},
-		{"/{podName}/{containerName}", h.handlePodContainer},
-		{"/{namespace}/{podName}/{uid}/{containerName}", h.handlePodContainer},
+		{"/{assemblyName}/{containerName}", h.handleAssemblyContainer},
+		{"/{namespace}/{assemblyName}/{uid}/{containerName}", h.handleAssemblyContainer},
 	}
 
 	for _, e := range endpoints {
@@ -172,10 +172,10 @@ func (h *handler) handleSystemContainer(request *restful.Request, response *rest
 	writeResponse(response, stats)
 }
 
-// Handles rioos pod/container stats requests to:
-// /stats/<pod name>/<container name>
-// /stats/<namespace>/<pod name>/<uid>/<container name>
-func (h *handler) handlePodContainer(request *restful.Request, response *restful.Response) {
+// Handles rioos assembly/container stats requests to:
+// /stats/<assembly name>/<container name>
+// /stats/<namespace>/<assembly name>/<uid>/<container name>
+func (h *handler) handleAssemblyContainer(request *restful.Request, response *restful.Response) {
 	query, err := parseStatsRequest(request)
 	if err != nil {
 		handleError(response, request.Request.URL.String(), err)
@@ -191,20 +191,20 @@ func (h *handler) handlePodContainer(request *restful.Request, response *restful
 		params[k] = v
 	}
 
-	if params["podName"] == "" || params["containerName"] == "" {
+	if params["assemblyName"] == "" || params["containerName"] == "" {
 		response.WriteErrorString(http.StatusBadRequest,
-			fmt.Sprintf("Invalid pod container request: %v", params))
+			fmt.Sprintf("Invalid assembly container request: %v", params))
 		return
 	}
 
-	pod, ok := h.provider.GetPodByName(params["namespace"], params["podName"])
+	assembly, ok := h.provider.GetAssemblyByName(params["namespace"], params["assemblyName"])
 	if !ok {
 		glog.V(4).Infof("Container not found: %v", params)
 		response.WriteError(http.StatusNotFound, riocontainer.ErrContainerNotFound)
 		return
 	}
 	stats, err := h.provider.GetContainerInfo(
-		riocontainer.GetPodFullName(pod),
+		riocontainer.GetAssemblyFullName(assembly),
 		string(params["uid"]),
 		params["containerName"],
 		query.cadvisorRequest())

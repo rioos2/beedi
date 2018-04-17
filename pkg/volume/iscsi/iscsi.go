@@ -79,7 +79,7 @@ func (plugin *iscsiPlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
 	}
 }
 
-func (plugin *iscsiPlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
+func (plugin *iscsiPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, _ volume.VolumeOptions) (volume.Mounter, error) {
 	// Inject real implementations here, test through the internal function.
 	var secret map[string]string
 	source, _, err := getVolumeSource(spec)
@@ -88,17 +88,17 @@ func (plugin *iscsiPlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ volume.V
 	}
 
 	if source.SecretRef != nil {
-		if secret, err = ioutil.GetSecretForPod(pod, source.SecretRef.Name, plugin.host.GetAranClient()); err != nil {
-			glog.Errorf("Couldn't get secret from %v/%v", pod.Namespace, source.SecretRef)
+		if secret, err = ioutil.GetSecretForAssembly(assembly, source.SecretRef.Name, plugin.host.GetAranClient()); err != nil {
+			glog.Errorf("Couldn't get secret from %v/%v", assembly.Namespace, source.SecretRef)
 			return nil, err
 		}
 	}
 
-	return plugin.newMounterInternal(spec, pod.UID, &ISCSIUtil{}, plugin.host.GetMounter(), secret)
+	return plugin.newMounterInternal(spec, assembly.UID, &ISCSIUtil{}, plugin.host.GetMounter(), secret)
 }
 
-func (plugin *iscsiPlugin) newMounterInternal(spec *volume.Spec, podUID string, manager diskManager, mounter mount.Interface, secret map[string]string) (volume.Mounter, error) {
-	// iscsi volumes used directly in a pod have a ReadOnly flag set by the pod author.
+func (plugin *iscsiPlugin) newMounterInternal(spec *volume.Spec, assemblyUID string, manager diskManager, mounter mount.Interface, secret map[string]string) (volume.Mounter, error) {
+	// iscsi volumes used directly in a assembly have a ReadOnly flag set by the assembly author.
 	// iscsi volumes used as a PersistentVolume gets the ReadOnly flag indirectly through the persistent-claim volume used to mount the PV
 	iscsi, readOnly, err := getVolumeSource(spec)
 	if err != nil {
@@ -116,7 +116,7 @@ func (plugin *iscsiPlugin) newMounterInternal(spec *volume.Spec, podUID string, 
 
 	return &iscsiDiskMounter{
 		iscsiDisk: &iscsiDisk{
-			podUID:         podUID,
+			assemblyUID:    assemblyUID,
 			volName:        spec.Name(),
 			Portals:        bkportal,
 			Iqn:            iscsi.IQN,
@@ -135,18 +135,18 @@ func (plugin *iscsiPlugin) newMounterInternal(spec *volume.Spec, podUID string, 
 	}, nil
 }
 
-func (plugin *iscsiPlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
+func (plugin *iscsiPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
 	// Inject real implementations here, test through the internal function.
-	return plugin.newUnmounterInternal(volName, podUID, &ISCSIUtil{}, plugin.host.GetMounter())
+	return plugin.newUnmounterInternal(volName, assemblyUID, &ISCSIUtil{}, plugin.host.GetMounter())
 }
 
-func (plugin *iscsiPlugin) newUnmounterInternal(volName string, podUID string, manager diskManager, mounter mount.Interface) (volume.Unmounter, error) {
+func (plugin *iscsiPlugin) newUnmounterInternal(volName string, assemblyUID string, manager diskManager, mounter mount.Interface) (volume.Unmounter, error) {
 	return &iscsiDiskUnmounter{
 		iscsiDisk: &iscsiDisk{
-			podUID:  podUID,
-			volName: volName,
-			manager: manager,
-			plugin:  plugin,
+			assemblyUID: assemblyUID,
+			volName:     volName,
+			manager:     manager,
+			plugin:      plugin,
 		},
 		mounter: mounter,
 	}, nil
@@ -172,7 +172,7 @@ func (plugin *iscsiPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*v
 
 type iscsiDisk struct {
 	volName        string
-	podUID         string
+	assemblyUID    string
 	Portals        []string
 	Iqn            string
 	lun            string
@@ -187,8 +187,8 @@ type iscsiDisk struct {
 }
 
 func (iscsi *iscsiDisk) GetPath() string {
-	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
-	return iscsi.plugin.host.GetPodVolumeDir(iscsi.podUID, utilstrings.EscapeQualifiedNameForDisk(sv1.ISCSI), iscsi.volName)
+	// safe to use AssemblyVolumeDir now: volume teardown occurs before assembly is cleaned up
+	return iscsi.plugin.host.GetAssemblyVolumeDir(iscsi.assemblyUID, utilstrings.EscapeQualifiedNameForDisk(sv1.ISCSI), iscsi.volName)
 }
 
 type iscsiDiskMounter struct {

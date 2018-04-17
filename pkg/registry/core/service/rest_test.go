@@ -21,7 +21,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/rest"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/service"
+	"gitlab.com/rioos/beedi/pkg/api/v1/service"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"

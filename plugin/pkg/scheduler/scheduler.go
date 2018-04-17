@@ -278,7 +278,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	if err != nil {
 		glog.V(4).Infof("Error in scheduler %v", err)
 		assembly.Status.Phase = v1.AssemblyFailed
-		assembly.Status.Message = fmt.Sprintf("assembly [%s] failed to schedule : %s", assembly.Name, err)
+		assembly.Status.Message = fmt.Sprintf("Assembly [%s] failed to schedule. err: %s", assembly.Name, err)
 		_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
 		return
 	}

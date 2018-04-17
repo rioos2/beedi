@@ -4,7 +4,7 @@ package vnet
 
 import (
 	"fmt"
-	ser "gitlab.com/rioos/beedi/pkg/api/service"
+	ser "gitlab.com/rioos/beedi/pkg/api/v1/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"

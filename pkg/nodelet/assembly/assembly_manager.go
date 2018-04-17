@@ -147,16 +147,16 @@ func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
 		// }
 		assemblyFullName := assembly.GetFullName()
 		// if IsMirrorAssembly(assembly) {
-		// 	pm.mirrorAssemblyByUID[assembly.UID] = assembly
+		// 	pm.mirrorAssemblyByUID[assembly.Id] = assembly
 		// 	pm.mirrorAssemblyByFullName[assemblyFullName] = assembly
 		// 	if p, ok := pm.assemblyByFullName[assemblyFullName]; ok {
-		// 		pm.translationByUID[assembly.UID] = p.UID
+		// 		pm.translationByUID[assembly.Id] = p.UID
 		// 	}
 		// } else {
-		pm.assemblyByUID[assembly.UID] = assembly
+		pm.assemblyByUID[assembly.Id] = assembly
 		pm.assemblyByFullName[assemblyFullName] = assembly
 		// if mirror, ok := pm.mirrorAssemblyByFullName[assemblyFullName]; ok {
-		pm.translationByUID[assembly.UID] = assembly.UID
+		pm.translationByUID[assembly.Id] = assembly.Id
 		// }
 		//	}
 	}
@@ -172,14 +172,9 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// 	pm.configMapManager.UnregisterAssembly(assembly)
 	// }
 	assemblyFullName := assembly.GetFullName()
-	// if IsMirrorAssembly(assembly) {
-	// 	delete(pm.mirrorAssemblyByUID, assembly.UID)
-	// 	delete(pm.mirrorAssemblyByFullName, assemblyFullName)
-	delete(pm.translationByUID, assembly.UID)
-	// } else {
-	delete(pm.assemblyByUID, assembly.UID)
+	delete(pm.assemblyByUID, assembly.Id)
 	delete(pm.assemblyByFullName, assemblyFullName)
-	//	}
+
 }
 
 func (pm *basicManager) GetAssemblys() []*v1.Assembly {

@@ -102,11 +102,11 @@ func (plugin *openIOPlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
 	}
 }
 
-func (plugin *openIOPlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
-	return plugin.newMounterInternal(spec, pod, plugin.host.GetMounter())
+func (plugin *openIOPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, _ volume.VolumeOptions) (volume.Mounter, error) {
+	return plugin.newMounterInternal(spec, assembly, plugin.host.GetMounter())
 }
 
-func (plugin *openIOPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, mounter mount.Interface) (volume.Mounter, error) {
+func (plugin *openIOPlugin) newMounterInternal(spec *volume.Spec, assembly *v1.Assembly, mounter mount.Interface) (volume.Mounter, error) {
 	// source, readOnly, err := getVolumeSource(spec)
 	// if err != nil {
 	// 	return nil, err
@@ -116,7 +116,7 @@ func (plugin *openIOPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, m
 	// 	openIO: &openIO{
 	// 		volName: spec.Name(),
 	// 		mounter: mounter,
-	// 		pod:     pod,
+	// 		assembly:     assembly,
 	// 		plugin:  plugin,
 	// 	},
 	// 	server:       source.Server,
@@ -127,38 +127,38 @@ func (plugin *openIOPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, m
 	return nil, fmt.Errorf("not yet implemented")
 }
 
-func (plugin *openIOPlugin) newUnmounterInternal(volName string, podUID string, mounter mount.Interface) (volume.Unmounter, error) {
+func (plugin *openIOPlugin) newUnmounterInternal(volName string, assemblyUID string, mounter mount.Interface) (volume.Unmounter, error) {
 	return &openIOUnmounter{&openIO{
-		volName: volName,
-		mounter: mounter,
-		pod:     &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string(podUID)}},
-		plugin:  plugin,
+		volName:  volName,
+		mounter:  mounter,
+		assembly: &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string(assemblyUID)}},
+		plugin:   plugin,
 	}}, nil
 }
 
-func (plugin *openIOPlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
-	return plugin.newUnmounterInternal(volName, podUID, plugin.host.GetMounter())
+func (plugin *openIOPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
+	return plugin.newUnmounterInternal(volName, assemblyUID, plugin.host.GetMounter())
 }
 
 // Recycle recycles/scrubs clean an OpenIO volume.
-// Recycle blocks until the pod has completed or any error occurs.
+// Recycle blocks until the assembly has completed or any error occurs.
 func (plugin *openIOPlugin) Recycle(pvName string, spec *volume.Spec, eventRecorder volume.RecycleEventRecorder) error {
 	// if spec.PersistentVolume == nil || spec.PersistentVolume.Spec.OpenIO == nil {
 	// 	return fmt.Errorf("spec.PersistentVolumeSource.OpenIO is nil")
 	// }
 	//
-	// pod := plugin.config.RecyclerPodTemplate
+	// assembly := plugin.config.RecyclerAssemblyTemplate
 	// timeout := volume.CalculateTimeoutForVolume(plugin.config.RecyclerMinimumTimeout, plugin.config.RecyclerTimeoutIncrement, spec.PersistentVolume)
 	// // overrides
-	// pod.Spec.ActiveDeadlineSeconds = &timeout
-	// pod.GenerateName = "pv-recycler-openIO-"
-	// pod.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
+	// assembly.Spec.ActiveDeadlineSeconds = &timeout
+	// assembly.GenerateName = "pv-recycler-openIO-"
+	// assembly.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
 	// 	OpenIO: &v1.OpenIOVolumeSource{
 	// 		Server: spec.PersistentVolume.Spec.OpenIO.Server,
 	// 		Path:   spec.PersistentVolume.Spec.OpenIO.Path,
 	// 	},
 	// }
-	// return volume.RecycleVolumeByWatchingPodUntilCompletion(pvName, pod, plugin.host.GetAranClient(), eventRecorder)
+	// return volume.RecycleVolumeByWatchingAssemblyUntilCompletion(pvName, assembly, plugin.host.GetAranClient(), eventRecorder)
 	return fmt.Errorf("not yet implemented")
 }
 
@@ -219,7 +219,7 @@ func (plugin *openIOPlugin) CanSupportClient() bool {
 // OpenIO volumes represent a bare host file or directory mount of an OpenIO export.
 type openIO struct {
 	volName     string
-	pod         *v1.Pod
+	assembly    *v1.Assembly
 	storage     *sv1.Storage
 	storagePool *sv1.StoragePool
 	mounter     mount.Interface
@@ -229,7 +229,7 @@ type openIO struct {
 }
 
 func (openIOVolume *openIO) GetPath() string {
-	return openIOVolume.plugin.host.GetPodVolumeDir(openIOVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.OpenIO), openIOVolume.volName)
+	return openIOVolume.plugin.host.GetAssemblyVolumeDir(openIOVolume.assembly.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.OpenIO), openIOVolume.volName)
 }
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)

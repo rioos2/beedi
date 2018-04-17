@@ -33,7 +33,7 @@ func TestNodeletDirs(t *testing.T) {
 	exp = filepath.Join(root, "plugins/foobar")
 	assert.Equal(t, exp, got)
 
-	got = nodelet.getPodDir("abc123")
+	got = nodelet.getAssemblyDir("abc123")
 	exp = filepath.Join(root, "pods/abc123")
 	assert.Equal(t, exp, got)
 
@@ -75,12 +75,12 @@ func TestNodeletDirsCompat(t *testing.T) {
 	require.NoError(t, os.MkdirAll(fmt.Sprintf("%s/bothpod", root), 0750), "can't mkdir(%q)", root)
 	require.NoError(t, os.MkdirAll(fmt.Sprintf("%s/pods/bothpod", root), 0750), "can't mkdir(%q)", root)
 
-	assert.Equal(t, filepath.Join(root, "oldpod"), nodelet.getPodDir("oldpod"))
-	assert.Equal(t, filepath.Join(root, "pods/newpod"), nodelet.getPodDir("newpod"))
-	assert.Equal(t, filepath.Join(root, "pods/bothpod"), nodelet.getPodDir("bothpod"))
-	assert.Equal(t, filepath.Join(root, "pods/neitherpod"), nodelet.getPodDir("neitherpod"))
+	assert.Equal(t, filepath.Join(root, "oldpod"), nodelet.getAssemblyDir("oldpod"))
+	assert.Equal(t, filepath.Join(root, "pods/newpod"), nodelet.getAssemblyDir("newpod"))
+	assert.Equal(t, filepath.Join(root, "pods/bothpod"), nodelet.getAssemblyDir("bothpod"))
+	assert.Equal(t, filepath.Join(root, "pods/neitherpod"), nodelet.getAssemblyDir("neitherpod"))
 
-	root = nodelet.getPodDir("newpod")
+	root = nodelet.getAssemblyDir("newpod")
 
 	// Old-style container dir.
 	require.NoError(t, os.MkdirAll(fmt.Sprintf("%s/oldctr", root), 0750), "can't mkdir(%q)", root)

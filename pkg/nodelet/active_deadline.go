@@ -7,7 +7,7 @@ import (
 	// "time"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"

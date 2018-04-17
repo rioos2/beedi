@@ -2,7 +2,6 @@
 
 package status
 
-/*
 import (
 	"fmt"
 	"math/rand"
@@ -20,10 +19,10 @@ import (
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	// assemblytest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
 	rioconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riosecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	statustest "gitlab.com/rioos/beedi/pkg/nodelet/status/testing"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -296,7 +295,7 @@ func TestSyncAssembly(t *testing.T) {
 func TestSyncAssemblyChecksMismatchedUID(t *testing.T) {
 	syncer := newTestManager(&fake.Clientset{})
 	assembly := getTestAssembly()
-	assembly.UID = "first"
+	assembly.Id = "first"
 	syncer.assemblyManager.AddAssembly(assembly)
 	differentAssembly := getTestAssembly()
 	differentAssembly.UID = "second"
@@ -388,7 +387,7 @@ func TestStaleUpdates(t *testing.T) {
 	verifyUpdates(t, m, 0)
 
 	t.Log("... unless it's stale.")
-	m.apiStatusVersions[assembly.UID] = m.apiStatusVersions[assembly.UID] - 1
+	m.apiStatusVersions[assembly.Id] = m.apiStatusVersions[assembly.Id] - 1
 
 	m.SetAssemblyStatus(assembly, status)
 	m.syncBatch()
@@ -499,8 +498,7 @@ func TestStaticAssembly(t *testing.T) {
 
 	t.Logf("Create the mirror assembly")
 	m.assemblyManager.AddAssembly(testAssembly)
-	// assert.True(t, rioassembly.IsMirrorAssembly(testAssembly), "SetUp error: testAssembly")
-	assert.Equal(t, m.assemblyManager.TranslateAssemblyUID(testAssembly.UID), staticAssembly.UID)
+	assert.Equal(t, testAssembly.UID, staticAssembly.UID)
 
 	t.Logf("Should be able to get the mirror assembly status from status manager")
 	retrieveStatus, _ := m.GetAssemblyStatus(testAssembly.UID)
@@ -569,8 +567,8 @@ func TestSetContainerReadiness(t *testing.T) {
 	status := &v1.AssemblyStatus{
 		// ContainerStatuses: containerStatuses,
 		Conditions: []v1.AssemblyCondition{{
-			ConditionType:   v1.AssemblyReady,
-			Status: v1.ConditionFalse,
+			ConditionType: v1.AssemblyReady,
+			Status:        v1.ConditionFalse,
 		}},
 	}
 	assembly := getTestAssembly()
@@ -604,9 +602,9 @@ func TestSetContainerReadiness(t *testing.T) {
 	m.assemblyManager.AddAssembly(assembly)
 
 	t.Log("Setting readiness before status should fail.")
-	m.SetContainerReadiness(assembly.UID, cID1, true)
+	m.SetContainerReadiness(assembly.Id, cID1, true)
 	verifyUpdates(t, m, 0)
-	if status, ok := m.GetAssemblyStatus(assembly.UID); ok {
+	if status, ok := m.GetAssemblyStatus(assembly.Id); ok {
 		t.Errorf("Unexpected AssemblyStatus: %+v", status)
 	}
 
@@ -617,25 +615,25 @@ func TestSetContainerReadiness(t *testing.T) {
 	verifyReadiness("initial", status, false, false, false)
 
 	t.Log("Setting unchanged readiness should do nothing.")
-	m.SetContainerReadiness(assembly.UID, cID1, false)
+	m.SetContainerReadiness(assembly.Id, cID1, false)
 	verifyUpdates(t, m, 0)
 	status = expectAssemblyStatus(t, m, assembly)
 	verifyReadiness("unchanged", status, false, false, false)
 
 	t.Log("Setting container readiness should generate update but not assembly readiness.")
-	m.SetContainerReadiness(assembly.UID, cID1, true)
+	m.SetContainerReadiness(assembly.Id, cID1, true)
 	verifyUpdates(t, m, 1)
 	status = expectAssemblyStatus(t, m, assembly)
 	verifyReadiness("c1 ready", status, true, false, false)
 
 	t.Log("Setting both containers to ready should update assembly readiness.")
-	m.SetContainerReadiness(assembly.UID, cID2, true)
+	m.SetContainerReadiness(assembly.Id, cID2, true)
 	verifyUpdates(t, m, 1)
 	status = expectAssemblyStatus(t, m, assembly)
 	verifyReadiness("all ready", status, true, true, true)
 
 	t.Log("Setting non-existent container readiness should fail.")
-	m.SetContainerReadiness(assembly.UID, riocontainer.ContainerID{Type: "test", ID: "foo"}, true)
+	m.SetContainerReadiness(assembly.Id, riocontainer.ContainerID{Type: "test", ID: "foo"}, true)
 	verifyUpdates(t, m, 0)
 	status = expectAssemblyStatus(t, m, assembly)
 	verifyReadiness("ignore non-existent", status, true, true, true)
@@ -725,9 +723,9 @@ func TestReconcileAssemblyStatus(t *testing.T) {
 }
 
 func expectAssemblyStatus(t *testing.T, m *manager, assembly *v1.Assembly) *v1.AssemblyStatus {
-	status, ok := m.GetAssemblyStatus(assembly.UID)
+	status, ok := m.GetAssemblyStatus(assembly.Id)
 	if !ok {
-		t.Fatalf("Expected AssemblyStatus for %q not found", assembly.UID)
+		t.Fatalf("Expected AssemblyStatus for %q not found", assembly.Id)
 	}
 	return status
 }
@@ -787,4 +785,3 @@ func updateAction() core.UpdateAction {
 func deleteAction() core.DeleteAction {
 	return core.DeleteActionImpl{ActionImpl: core.ActionImpl{Verb: "delete", Resource: schema.GroupVersionResource{Resource: "assemblys"}}}
 }
-*/

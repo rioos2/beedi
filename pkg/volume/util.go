@@ -27,6 +27,14 @@ import (
 
 type RecycleEventRecorder func(eventtype, message string)
 
+func RecycleVolumeByWatchingAssemblyUntilCompletion(pvName string, assembly *v1.Assembly, rioClient clientset.Interface, recorder RecycleEventRecorder) error {
+	return internalRecycleVolumeByWatchingAssemblyUntilCompletion(pvName, assembly, newRecyclerClient(rioClient, recorder))
+}
+
+func internalRecycleVolumeByWatchingAssemblyUntilCompletion(pvName string, assembly *v1.Assembly, recyclerClient recyclerClient) error {
+	return fmt.Errorf("not supported")
+}
+
 // RecycleVolumeByWatchingPodUntilCompletion is intended for use with volume
 // Recyclers. This function will save the given Pod to the API and watch it
 // until it completes, fails, or the pod's ActiveDeadlineSeconds is exceeded,

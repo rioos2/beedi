@@ -410,7 +410,9 @@ func (plugin *rionetNetworkPlugin) SetUpPod(namespace string, name string, id ri
 	}()
 
 	// TODO: Entire pod object only required for bw shaping and hostport.
-	pod, ok := plugin.host.GetPodByName(namespace, name)
+	// TODO: clean up pods
+	pod := &v1.Pod{}
+	_, ok := plugin.host.GetAssemblyByName(namespace, name)
 	if !ok {
 		return fmt.Errorf("pod %q cannot be found", name)
 	}
@@ -602,10 +604,12 @@ func (plugin *rionetNetworkPlugin) checkCNIPluginInDir(dir string) bool {
 // getNonExitedPods returns a list of pods that have at least one running container.
 func (plugin *rionetNetworkPlugin) getNonExitedPods() ([]*riocontainer.Pod, error) {
 	ret := []*riocontainer.Pod{}
-	pods, err := plugin.host.GetRuntime().GetPods(true)
-	if err != nil {
-		return nil, fmt.Errorf("Failed to retrieve pods from runtime: %v", err)
-	}
+	// TODO have to implement
+	pods := []*riocontainer.Pod{}
+	// pods, err := plugin.host.GetRuntime().GetPods(true)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("Failed to retrieve pods from runtime: %v", err)
+	// }
 	for _, p := range pods {
 		if podIsExited(p) {
 			continue
@@ -622,7 +626,9 @@ func (plugin *rionetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMapp
 	}
 	activePodPortMappings := make([]*hostport.PodPortMapping, 0)
 	for _, p := range pods {
-		containerID, err := plugin.host.GetRuntime().GetPodContainerID(p)
+		// TODO have to implement container runtime as based on assembly
+		containerID := riocontainer.ContainerID{ID: p.ID}
+		// containerID, err := plugin.host.GetRuntime().GetPodContainerID(p)
 		if err != nil {
 			continue
 		}
@@ -634,7 +640,9 @@ func (plugin *rionetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMapp
 		if podIP == nil {
 			continue
 		}
-		if pod, ok := plugin.host.GetPodByName(p.Namespace, p.Name); ok {
+		// TODO: clean up pods
+		if _, ok := plugin.host.GetAssemblyByName(p.Namespace, p.Name); ok {
+			pod := &v1.Pod{}
 			activePodPortMappings = append(activePodPortMappings, hostport.ConstructPodPortMapping(pod, podIP))
 		}
 	}
@@ -680,7 +688,9 @@ func (plugin *rionetNetworkPlugin) ipamGarbageCollection() {
 		return
 	}
 	for _, pod := range pods {
-		containerID, err := plugin.host.GetRuntime().GetPodContainerID(pod)
+		// TODO have to implement container runtime as based on assembly
+		containerID := riocontainer.ContainerID{ID: pod.ID}
+		// containerID, err := plugin.host.GetRuntime().GetPodContainerID(pod)
 		if err != nil {
 			glog.Warningf("Failed to get infra containerID of %q/%q: %v", pod.Namespace, pod.Name, err)
 			continue

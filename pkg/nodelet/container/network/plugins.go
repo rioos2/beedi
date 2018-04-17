@@ -28,6 +28,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -97,7 +98,7 @@ type PodNetworkStatus struct {
 type LegacyHost interface {
 	// Get the pod structure by its name, namespace
 	// Only used for hostport management and bw shaping
-	GetPodByName(namespace, name string) (*v1.Pod, bool)
+	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
 
 	// GetAranClient returns a client interface
 	// Only used in testing
@@ -105,9 +106,9 @@ type LegacyHost interface {
 
 	// GetContainerRuntime returns the container runtime that implements the containers (e.g. docker/rkt)
 	// Only used for hostport management
-	GetRuntime() riocontainer.Runtime
+	GetRuntime() rioruntime.Containers
 
-	// SupportsLegacyFeatures returns true if the network host support GetPodByName, RioClient interface and nodelet
+	// SupportsLegacyFeatures returns true if the network host support GetAssemblyByName, RioClient interface and nodelet
 	// runtime interface. These interfaces will no longer be implemented by CRI shims.
 	// This function helps network plugins to choose their behavior based on runtime.
 	SupportsLegacyFeatures() bool

@@ -81,8 +81,8 @@ const (
 	IP4type            = "A"
 	IP6type            = "AAAA"
 
-	// NetworkScheduled represents status of the scheduling process for this pod.
-	NetworkScheduled NetworkConditionType = "NetworkScheduled"
+	// NetworkIPsFull represents no free ips available for the network range.
+	NetworkIPsFull NetworkConditionType = "IPsFull"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	NetworkReady NetworkConditionType = "Ready"
@@ -91,7 +91,8 @@ const (
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	NetworkReasonUnschedulable = "Unschedulable"
-	DockerNetworkBridgeName    = "com.docker.network.bridge.name"
+
+	DockerNetworkBridgeName = "com.docker.network.bridge.name"
 )
 
 type NetworkCondition struct {
