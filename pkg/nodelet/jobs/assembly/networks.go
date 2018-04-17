@@ -29,15 +29,19 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 	if networks, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
 		//handle error
 		cond.Status = v1.ConditionFalse
+		cond.Reason = v1.NetworkFullReason
+		cond.Message = "No IPs available for the digitalcloud. Hence rescheduling to a different node."
 		_ = aj.updateAssemblyStatus(assembly, cond)
 		glog.V(4).Infof("Cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 		return networkMap, err
 	} else {
 		cond.Status = v1.ConditionTrue
-		cond.Reason = v1.NetworkFullReason
-		cond.Message = "No IPs available for the digitalcloud. Hence rescheduling to a different node."
-		erro := aj.updateAssemblyStatus(assembly, cond)
-		glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, erro)
+		cond.Reason = v1.NetworkReady
+		cond.Message = "Network IPs available."
+		if erro := aj.updateAssemblyStatus(assembly, cond); erro != nil {
+			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, erro)
+		}
+		glog.V(4).Infof("Network successfully updated for assembly (%s)", assembly.Name)
 		networkMap = networks
 	}
 
