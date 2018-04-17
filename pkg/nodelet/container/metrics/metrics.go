@@ -11,7 +11,7 @@ import (
 	"github.com/prometheus/common/log"
 	"github.com/prometheus/common/version"
 	riocadvisor "gitlab.com/rioos/beedi/pkg/cadvisor"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodemetrics"
 	"gopkg.in/alecthomas/kingpin.v2"
 )
@@ -188,9 +188,9 @@ var (
 var registerMetrics sync.Once
 
 // Register all metrics.
-func Register(containerCache riocontainer.RuntimeCache, cadvisor riocadvisor.Interface, collectors ...prometheus.Collector) error {
+func Register(containerCache rioruntime.RuntimeCache, cadvisor riocadvisor.Interface, collectors ...prometheus.Collector) error {
 	// Register the metrics.
-	nc, err := newPodAndContainerCollector(containerCache, cadvisor)
+	nc, err := newAssemblyAndContainerCollector(containerCache, cadvisor)
 	if err != nil {
 		return err
 	}
@@ -223,7 +223,7 @@ func SinceInMicroseconds(start time.Time) float64 {
 	return float64(time.Since(start).Nanoseconds() / time.Microsecond.Nanoseconds())
 }
 
-func newPodAndContainerCollector(containerCache riocontainer.RuntimeCache, cadvisor riocadvisor.Interface) (*podAndContainerCollector, error) {
+func newAssemblyAndContainerCollector(containerCache rioruntime.RuntimeCache, cadvisor riocadvisor.Interface) (*podAndContainerCollector, error) {
 	defaultEnabled := true
 	log.AddFlags(kingpin.CommandLine)
 	log.Infoln("Starting node_exporter", version.Info())
@@ -248,7 +248,7 @@ func newPodAndContainerCollector(containerCache riocontainer.RuntimeCache, cadvi
 // Custom collector for current pod and container counts.
 type podAndContainerCollector struct {
 	// Cache for accessing information about running containers.
-	containerCache riocontainer.RuntimeCache
+	containerCache rioruntime.RuntimeCache
 	cadvisor       riocadvisor.Interface
 	nodeCollector  nodemetrics.NodeCollector
 }

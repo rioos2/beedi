@@ -184,7 +184,7 @@ func (p *assemblyWorkers) manageAssemblyLoop(assemblyUpdates <-chan UpdateAssemb
 // Update requests are ignored if a kill assembly request is pending.
 func (p *assemblyWorkers) UpdateAssembly(options *UpdateAssemblyOptions) {
 	assembly := options.Assembly
-	uid := assembly.UID
+	uid := assembly.Id
 	var assemblyUpdates chan UpdateAssemblyOptions
 	var exists bool
 	p.assemblyLock.Lock()
@@ -206,14 +206,14 @@ func (p *assemblyWorkers) UpdateAssembly(options *UpdateAssemblyOptions) {
 			p.manageAssemblyLoop(assemblyUpdates)
 		}()
 	}
-	if !p.isWorking[assembly.UID] {
-		p.isWorking[assembly.UID] = true
+	if !p.isWorking[assembly.Id] {
+		p.isWorking[assembly.Id] = true
 		assemblyUpdates <- *options
 	} else {
 		// if a request to kill a assembly is pending, we do not let anything overwrite that request.
-		update, found := p.lastUndeliveredWorkUpdate[assembly.UID]
+		update, found := p.lastUndeliveredWorkUpdate[assembly.Id]
 		if !found || update.UpdateType != nodetypes.SyncAssemblyKill {
-			p.lastUndeliveredWorkUpdate[assembly.UID] = *options
+			p.lastUndeliveredWorkUpdate[assembly.Id] = *options
 		}
 	}
 }

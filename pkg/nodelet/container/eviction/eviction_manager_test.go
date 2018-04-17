@@ -9,7 +9,7 @@ import (
 	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"

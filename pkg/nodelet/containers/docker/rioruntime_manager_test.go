@@ -264,9 +264,9 @@ func TestGetAssemblyStatus(t *testing.T) {
 	// Set fake sandbox and faked containers to fakeRuntime.
 	makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
-	assemblyStatus, err := m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
+	assemblyStatus, err := m.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
-	assert.Equal(t, assembly.UID, assemblyStatus.ID)
+	assert.Equal(t, assembly.Id, assemblyStatus.ID)
 	assert.Equal(t, assembly.Name, assemblyStatus.Name)
 	assert.Equal(t, assembly.Namespace, assemblyStatus.Namespace)
 	assert.Equal(t, apitest.FakeAssemblySandboxIP, assemblyStatus.IP)
@@ -385,7 +385,7 @@ func TestGetAssemblyInstanceID(t *testing.T) {
 	assert.NoError(t, err)
 
 	expectedAssembly := &riocontainer.Assembly{
-		ID:         assembly.UID,
+		ID:         assembly.Id,
 		Name:       assembly.Name,
 		Namespace:  assembly.Namespace,
 		Containers: []*riocontainer.Container{},
@@ -472,7 +472,7 @@ func TestKillAssembly(t *testing.T) {
 		containers[i] = c
 	}
 	runningAssembly := riocontainer.Assembly{
-		ID:         assembly.UID,
+		ID:         assembly.Id,
 		Name:       assembly.Name,
 		Namespace:  assembly.Namespace,
 		Containers: []*riocontainer.Container{containers[0], containers[1]},
@@ -565,7 +565,7 @@ func TestPruneInitContainers(t *testing.T) {
 	}
 	fakes := makeFakeContainers(t, m, templates)
 	fakeRuntime.SetFakeContainers(fakes)
-	assemblyStatus, err := m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
+	assemblyStatus, err := m.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
 
 	keep := map[riocontainer.InstanceID]int{}
@@ -614,7 +614,7 @@ func TestSyncAssemblyWithInitContainers(t *testing.T) {
 	// buildInstanceID is an internal helper function to build container id from api assembly
 	// and container with default attempt number 0.
 	buildInstanceID := func(assembly *v1.Assembly, container v1.Container) string {
-		uid := string(assembly.UID)
+		uid := string(assembly.Id)
 		sandboxID := apitest.BuildSandboxName(&runtimeapi.AssemblySandboxMetadata{
 			Name:      assembly.Name,
 			Uid:       uid,
@@ -626,7 +626,7 @@ func TestSyncAssemblyWithInitContainers(t *testing.T) {
 	backOff := flowcontrol.NewBackOff(time.Second, time.Minute)
 
 	// 1. should only create the init container.
-	assemblyStatus, err := m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
+	assemblyStatus, err := m.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
 	result := m.SyncAssembly(assembly, v1.AssemblyStatus{}, assemblyStatus, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
@@ -638,7 +638,7 @@ func TestSyncAssemblyWithInitContainers(t *testing.T) {
 	}
 
 	// 2. should not create app container because init container is still running.
-	assemblyStatus, err = m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
+	assemblyStatus, err = m.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
 	result = m.SyncAssembly(assembly, v1.AssemblyStatus{}, assemblyStatus, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
@@ -650,7 +650,7 @@ func TestSyncAssemblyWithInitContainers(t *testing.T) {
 
 	// 3. should create all app containers because init container finished.
 	fakeRuntime.StopContainer(initInstanceID, 0)
-	assemblyStatus, err = m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
+	assemblyStatus, err = m.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
 	result = m.SyncAssembly(assembly, v1.AssemblyStatus{}, assemblyStatus, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())

@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"

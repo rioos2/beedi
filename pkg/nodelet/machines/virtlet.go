@@ -422,6 +422,15 @@ func (v *VirtletManager) Reboot(in rioruntime.InstanceID) error {
 	return machine.Reboot(in)
 }
 
+func (v *VirtletManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
+	glog.V(2).Infof("Get all machine active")
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return nil, err
+	}
+	return machine.GetAssemblys(all)
+}
+
 func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
 	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {

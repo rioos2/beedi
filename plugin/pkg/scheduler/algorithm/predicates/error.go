@@ -24,6 +24,7 @@ var (
 	ErrNodeUnderMemoryPressure   = newPredicateFailureError("NodeUnderMemoryPressure")
 	ErrNodeUnderDiskPressure     = newPredicateFailureError("NodeUnderDiskPressure")
 	ErrVolumeNodeConflict        = newPredicateFailureError("NoVolumeNodeConflict")
+	ErrNetworkInSufficient       = newPredicateFailureError("NodeNetworkUnavailable")
 	// ErrFakePredicate is used for test only. The fake predicates returning false also returns error
 	// as ErrFakePredicate.
 	ErrFakePredicate = newPredicateFailureError("FakePredicateError")

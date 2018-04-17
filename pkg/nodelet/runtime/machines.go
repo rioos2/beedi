@@ -13,6 +13,7 @@ import (
 type Machines interface {
 	LifeCycle
 	Provisioner
+	GetAssemblys(all bool) ([]*Assembly, error)
 	CreateMachine(in *MachineConfig) (string, error)
 	DeleteMachine(in *MachineConfig) error
 	ForceDeleteMachine() error

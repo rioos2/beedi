@@ -69,7 +69,7 @@ func newAssemblyLabels(assembly *v1.Assembly) map[string]string {
 
 	labels[types.RioosAssemblyNameLabel] = assembly.Id
 	labels[types.RioosAssemblyNamespaceLabel] = assembly.Namespace
-	labels[types.RioosAssemblyUIDLabel] = string(assembly.UID)
+	labels[types.RioosAssemblyUIDLabel] = string(assembly.Id)
 
 	return labels
 }

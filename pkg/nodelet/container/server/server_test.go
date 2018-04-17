@@ -50,18 +50,18 @@ const (
 )
 
 type fakeNodelet struct {
-	podByNameFunc                      func(namespace, name string) (*v1.Pod, bool)
+	podByNameFunc                      func(namespace, name string) (*v1.Assembly, bool)
 	containerInfoFunc                  func(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
 	rawInfoFunc                        func(query *cadvisorapi.ContainerInfoRequest) (map[string]*cadvisorapi.ContainerInfo, error)
 	machineInfoFunc                    func() (*cadvisorapi.MachineInfo, error)
-	podsFunc                           func() []*v1.Pod
-	runningPodsFunc                    func() ([]*v1.Pod, error)
+	podsFunc                           func() []*v1.Assembly
+	runningAssemblysFunc               func() ([]*v1.Assembly, error)
 	logFunc                            func(w http.ResponseWriter, req *http.Request)
 	runFunc                            func(podFullName string, uid string, containerName string, cmd []string) ([]byte, error)
 	execFunc                           func(pod string, uid string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool) error
 	attachFunc                         func(pod string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool) error
 	portForwardFunc                    func(name string, uid string, port int32, stream io.ReadWriteCloser) error
-	containerLogsFunc                  func(podFullName, containerName string, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error
+	containerLogsFunc                  func(podFullName, containerName string, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) error
 	streamingConnectionIdleTimeoutFunc func() time.Duration
 	hostnameFunc                       func() string
 	resyncInterval                     time.Duration
@@ -78,7 +78,7 @@ func (fk *fakeNodelet) LatestLoopEntryTime() time.Time {
 	return fk.loopEntryTime
 }
 
-func (fk *fakeNodelet) GetPodByName(namespace, name string) (*v1.Pod, bool) {
+func (fk *fakeNodelet) GetAssemblyByName(namespace, name string) (*v1.Assembly, bool) {
 	return fk.podByNameFunc(namespace, name)
 }
 
@@ -94,19 +94,19 @@ func (fk *fakeNodelet) GetCachedMachineInfo() (*cadvisorapi.MachineInfo, error) 
 	return fk.machineInfoFunc()
 }
 
-func (fk *fakeNodelet) GetPods() []*v1.Pod {
+func (fk *fakeNodelet) GetAssemblys() []*v1.Assembly {
 	return fk.podsFunc()
 }
 
-func (fk *fakeNodelet) GetRunningPods() ([]*v1.Pod, error) {
-	return fk.runningPodsFunc()
+func (fk *fakeNodelet) GetRunningAssemblys() ([]*v1.Assembly, error) {
+	return fk.runningAssemblysFunc()
 }
 
 func (fk *fakeNodelet) ServeLogs(w http.ResponseWriter, req *http.Request) {
 	fk.logFunc(w, req)
 }
 
-func (fk *fakeNodelet) GetNodeletContainerLogs(podFullName, containerName string, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
+func (fk *fakeNodelet) GetNodeletContainerLogs(podFullName, containerName string, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) error {
 	return fk.containerLogsFunc(podFullName, containerName, logOptions, stdout, stderr)
 }
 
@@ -162,7 +162,7 @@ func (_ *fakeNodelet) RootFsInfo() (cadvisorapiv2.FsInfo, error) {
 func (_ *fakeNodelet) GetNode() (*v1.Node, error)   { return nil, nil }
 func (_ *fakeNodelet) GetNodeConfig() cm.NodeConfig { return cm.NodeConfig{} }
 
-func (fk *fakeNodelet) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
+func (fk *fakeNodelet) ListVolumesForAssembly(podUID string) (map[string]volume.Volume, bool) {
 	return map[string]volume.Volume{}, true
 }
 
@@ -196,8 +196,8 @@ func newServerTest() *serverTestFramework {
 		hostnameFunc: func() string {
 			return "127.0.0.1"
 		},
-		podByNameFunc: func(namespace, name string) (*v1.Pod, bool) {
-			return &v1.Pod{
+		podByNameFunc: func(namespace, name string) (*v1.Assembly, bool) {
+			return &v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{
 					Namespace: namespace,
 					Name:      name,
@@ -235,7 +235,7 @@ func newServerTest() *serverTestFramework {
 }
 
 // A helper function to return the correct pod name.
-func getPodName(name, namespace string) string {
+func getAssemblyName(name, namespace string) string {
 	if namespace == "" {
 		namespace = metav1.NamespaceDefault
 	}
@@ -247,10 +247,10 @@ func TestContainerInfo(t *testing.T) {
 	defer fw.testHTTPServer.Close()
 	expectedInfo := &cadvisorapi.ContainerInfo{}
 	podID := "somepod"
-	expectedPodID := getPodName(podID, "")
+	expectedAssemblyID := getAssemblyName(podID, "")
 	expectedContainerName := "goodcontainer"
 	fw.fakeNodelet.containerInfoFunc = func(podID string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
-		if podID != expectedPodID || containerName != expectedContainerName {
+		if podID != expectedAssemblyID || containerName != expectedContainerName {
 			return nil, fmt.Errorf("bad podID or containerName: podID=%v; containerName=%v", podID, containerName)
 		}
 		return expectedInfo, nil
@@ -277,10 +277,10 @@ func TestContainerInfoWithUidNamespace(t *testing.T) {
 	expectedInfo := &cadvisorapi.ContainerInfo{}
 	podID := "somepod"
 	expectedNamespace := "custom"
-	expectedPodID := getPodName(podID, expectedNamespace)
+	expectedAssemblyID := getAssemblyName(podID, expectedNamespace)
 	expectedContainerName := "goodcontainer"
 	fw.fakeNodelet.containerInfoFunc = func(podID string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
-		if podID != expectedPodID || string(uid) != testUID || containerName != expectedContainerName {
+		if podID != expectedAssemblyID || string(uid) != testUID || containerName != expectedContainerName {
 			return nil, fmt.Errorf("bad podID or uid or containerName: podID=%v; uid=%v; containerName=%v", podID, uid, containerName)
 		}
 		return expectedInfo, nil
@@ -456,12 +456,12 @@ func TestServeRunInContainer(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
 	expectedCommand := "ls -a"
 	fw.fakeNodelet.runFunc = func(podFullName string, uid string, containerName string, cmd []string) ([]byte, error) {
-		if podFullName != expectedPodName {
-			t.Errorf("expected %s, got %s", expectedPodName, podFullName)
+		if podFullName != expectedAssemblyName {
+			t.Errorf("expected %s, got %s", expectedAssemblyName, podFullName)
 		}
 		if containerName != expectedContainerName {
 			t.Errorf("expected %s, got %s", expectedContainerName, containerName)
@@ -497,12 +497,12 @@ func TestServeRunInContainerWithUID(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
 	expectedCommand := "ls -a"
 	fw.fakeNodelet.runFunc = func(podFullName string, uid string, containerName string, cmd []string) ([]byte, error) {
-		if podFullName != expectedPodName {
-			t.Errorf("expected %s, got %s", expectedPodName, podFullName)
+		if podFullName != expectedAssemblyName {
+			t.Errorf("expected %s, got %s", expectedAssemblyName, podFullName)
 		}
 		if string(uid) != testUID {
 			t.Errorf("expected %s, got %s", testUID, uid)
@@ -861,14 +861,14 @@ func assertHealthIsOk(t *testing.T, httpURL string) {
 	}
 }
 
-func setPodByNameFunc(fw *serverTestFramework, namespace, pod, container string) {
-	fw.fakeNodelet.podByNameFunc = func(namespace, name string) (*v1.Pod, bool) {
-		return &v1.Pod{
+func setAssemblyByNameFunc(fw *serverTestFramework, namespace, pod, container string) {
+	fw.fakeNodelet.podByNameFunc = func(namespace, name string) (*v1.Assembly, bool) {
+		return &v1.Assembly{
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: namespace,
 				Name:      pod,
 			},
-			Spec: v1.PodSpec{
+			Spec: v1.AssemblySpec{
 				Containers: []v1.Container{
 					{
 						Name: container,
@@ -879,10 +879,10 @@ func setPodByNameFunc(fw *serverTestFramework, namespace, pod, container string)
 	}
 }
 
-func setGetContainerLogsFunc(fw *serverTestFramework, t *testing.T, expectedPodName, expectedContainerName string, expectedLogOptions *v1.PodLogOptions, output string) {
-	fw.fakeNodelet.containerLogsFunc = func(podFullName, containerName string, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
-		if podFullName != expectedPodName {
-			t.Errorf("expected %s, got %s", expectedPodName, podFullName)
+func setGetContainerLogsFunc(fw *serverTestFramework, t *testing.T, expectedAssemblyName, expectedContainerName string, expectedLogOptions *v1.AssemblyLogOptions, output string) {
+	fw.fakeNodelet.containerLogsFunc = func(podFullName, containerName string, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) error {
+		if podFullName != expectedAssemblyName {
+			t.Errorf("expected %s, got %s", expectedAssemblyName, podFullName)
 		}
 		if containerName != expectedContainerName {
 			t.Errorf("expected %s, got %s", expectedContainerName, containerName)
@@ -903,10 +903,10 @@ func TestContainerLogs(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName)
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -929,11 +929,11 @@ func TestContainerLogsWithLimitBytes(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
 	bytes := int64(3)
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{LimitBytes: &bytes}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{LimitBytes: &bytes}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?limitBytes=3")
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -956,11 +956,11 @@ func TestContainerLogsWithTail(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
 	expectedTail := int64(5)
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{TailLines: &expectedTail}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{TailLines: &expectedTail}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tailLines=5")
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -983,11 +983,11 @@ func TestContainerLogsWithLegacyTail(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
 	expectedTail := int64(5)
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{TailLines: &expectedTail}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{TailLines: &expectedTail}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=5")
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -1010,10 +1010,10 @@ func TestContainerLogsWithTailAll(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=all")
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -1036,10 +1036,10 @@ func TestContainerLogsWithInvalidTail(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=-1")
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -1056,10 +1056,10 @@ func TestContainerLogsWithFollow(t *testing.T) {
 	output := "foo bar"
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 	expectedContainerName := "baz"
-	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{Follow: true}, output)
+	setAssemblyByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedAssemblyName, expectedContainerName, &v1.AssemblyLogOptions{Follow: true}, output)
 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?follow=1")
 	if err != nil {
 		t.Errorf("Got error GETing: %v", err)
@@ -1150,7 +1150,7 @@ func testExecAttach(t *testing.T, verb string) {
 
 		podNamespace := "other"
 		podName := "foo"
-		expectedPodName := getPodName(podName, podNamespace)
+		expectedAssemblyName := getAssemblyName(podName, podNamespace)
 		expectedContainerName := "baz"
 		expectedCommand := "ls -a"
 		expectedStdin := "stdin"
@@ -1165,8 +1165,8 @@ func testExecAttach(t *testing.T, verb string) {
 		testStreamFunc := func(podFullName string, uid string, containerName string, cmd []string, in io.Reader, out, stderr io.WriteCloser, tty bool, done chan struct{}) error {
 			defer close(done)
 
-			if podFullName != expectedPodName {
-				t.Fatalf("%d: podFullName: expected %s, got %s", i, expectedPodName, podFullName)
+			if podFullName != expectedAssemblyName {
+				t.Fatalf("%d: podFullName: expected %s, got %s", i, expectedAssemblyName, podFullName)
 			}
 			if test.uid && string(uid) != testUID {
 				t.Fatalf("%d: uid: expected %v, got %v", i, testUID, uid)
@@ -1458,7 +1458,7 @@ func TestServePortForward(t *testing.T) {
 
 	podNamespace := "other"
 	podName := "foo"
-	expectedPodName := getPodName(podName, podNamespace)
+	expectedAssemblyName := getAssemblyName(podName, podNamespace)
 
 	for i, test := range tests {
 		fw := newServerTest()
@@ -1479,7 +1479,7 @@ func TestServePortForward(t *testing.T) {
 		fw.fakeNodelet.portForwardFunc = func(name string, uid string, port int32, stream io.ReadWriteCloser) error {
 			defer close(portForwardFuncDone)
 
-			if e, a := expectedPodName, name; e != a {
+			if e, a := expectedAssemblyName, name; e != a {
 				t.Fatalf("%d: pod name: expected '%v', got '%v'", i, e, a)
 			}
 

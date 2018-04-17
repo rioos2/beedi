@@ -3,10 +3,11 @@
 package nodelet
 
 import (
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // This just exports required functions from nodelet proper, for use by network
@@ -20,15 +21,15 @@ type networkHost struct {
 	nodelet *Nodelet
 }
 
-func (nh *networkHost) GetPodByName(name, namespace string) (*v1.Pod, bool) {
-	return nh.nodelet.GetPodByName(name, namespace)
+func (nh *networkHost) GetAssemblyByName(name, namespace string) (*v1.Assembly, bool) {
+	return nh.nodelet.GetAssemblyByName(name, namespace)
 }
 
 func (nh *networkHost) GetAranClient() clientset.Interface {
 	return nh.nodelet.aranClient
 }
 
-func (nh *networkHost) GetRuntime() riocontainer.Runtime {
+func (nh *networkHost) GetRuntime() riocontainer.Containers {
 	return nh.nodelet.GetRuntime()
 }
 
@@ -52,7 +53,9 @@ type criNetworkHost struct {
 // Any network plugin invoked by a cri must implement NamespaceGetter
 // to talk directly to the runtime instead.
 func (c *criNetworkHost) GetNetNS(containerID string) (string, error) {
-	return c.nodelet.GetRuntime().GetNetNS(riocontainer.ContainerID{Type: "", ID: containerID})
+	// TODO: not yet implemented in dockershim
+	// return c.nodelet.GetRuntime().GetNetNS(riocontainer.ContainerID{Type: "", ID: containerID})
+	return "", fmt.Errorf("not supported")
 }
 
 // noOpLegacyHost implements the network.LegacyHost interface for the remote
@@ -60,7 +63,7 @@ func (c *criNetworkHost) GetNetNS(containerID string) (string, error) {
 // like host port and bandwidth shaping.
 type NoOpLegacyHost struct{}
 
-func (n *NoOpLegacyHost) GetPodByName(namespace, name string) (*v1.Pod, bool) {
+func (n *NoOpLegacyHost) GetAssemblyByName(namespace, name string) (*v1.Assembly, bool) {
 	return nil, true
 }
 
@@ -68,7 +71,7 @@ func (n *NoOpLegacyHost) GetAranClient() clientset.Interface {
 	return nil
 }
 
-func (n *NoOpLegacyHost) GetRuntime() riocontainer.Runtime {
+func (n *NoOpLegacyHost) GetRuntime() riocontainer.Containers {
 	return nil
 }
 

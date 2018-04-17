@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"

@@ -5,7 +5,7 @@ package loadbalancer
 import (
 	"fmt"
 
-	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/v1/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"

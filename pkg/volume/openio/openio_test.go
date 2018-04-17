@@ -105,8 +105,8 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 		t.Errorf("Can't find the plugin by name")
 	}
 	fake := &mount.FakeMounter{}
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
-	mounter, err := plug.(*openIOPlugin).newMounterInternal(spec, pod, fake)
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string("assemblyuid")}}
+	mounter, err := plug.(*openIOPlugin).newMounterInternal(spec, assembly, fake)
 	volumePath := mounter.GetPath()
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
@@ -115,7 +115,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 		t.Errorf("Got a nil Mounter")
 	}
 	path := mounter.GetPath()
-	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/rioos.sh~openIO/vol1", tmpDir)
+	expectedPath := fmt.Sprintf("%s/assemblys/assemblyuid/volumes/rioos.sh~openIO/vol1", tmpDir)
 	if path != expectedPath {
 		t.Errorf("Unexpected path, expected %q, got: %q", expectedPath, path)
 	}
@@ -141,7 +141,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 	}
 	fake.ResetLog()
 
-	unmounter, err := plug.(*openIOPlugin).newUnmounterInternal("vol1", string("poduid"), fake)
+	unmounter, err := plug.(*openIOPlugin).newUnmounterInternal("vol1", string("assemblyuid"), fake)
 	if err != nil {
 		t.Errorf("Failed to make a new Unmounter: %v", err)
 	}
@@ -232,8 +232,8 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 
 	// readOnly bool is supplied by persistent-claim volume source when its mounter creates other volumes
 	spec := volume.NewSpecFromPersistentVolume(pv, true)
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
-	mounter, _ := plug.NewMounter(spec, pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string("assemblyuid")}}
+	mounter, _ := plug.NewMounter(spec, assembly, volume.VolumeOptions{})
 
 	if !mounter.GetAttributes().ReadOnly {
 		t.Errorf("Expected true for mounter.IsReadOnly")

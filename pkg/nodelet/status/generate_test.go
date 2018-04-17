@@ -2,7 +2,7 @@
 
 package status
 
-/*
+
 import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -195,4 +195,3 @@ func getNotReadyStatus(cName string) v1.ContainerStatus {
 		Ready: false,
 	}
 }
-*/

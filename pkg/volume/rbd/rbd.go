@@ -110,24 +110,24 @@ func (plugin *rbdPlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
 	}
 }
 
-func (plugin *rbdPlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
+func (plugin *rbdPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, _ volume.VolumeOptions) (volume.Mounter, error) {
 	var secret string
 	var err error
 	source, _ := plugin.getRBDVolumeSource(spec)
 
 	if source.SecretRef != nil {
-		if secret, err = parsePodSecret(pod, source.SecretRef.Name, plugin.host.GetAranClient()); err != nil {
-			glog.Errorf("Couldn't get secret from %v/%v", pod.Namespace, source.SecretRef)
+		if secret, err = parseAssemblySecret(assembly, source.SecretRef.Name, plugin.host.GetAranClient()); err != nil {
+			glog.Errorf("Couldn't get secret from %v/%v", assembly.Namespace, source.SecretRef)
 			return nil, err
 		}
 	}
 
 	// Inject real implementations here, test through the internal function.
-	return plugin.newMounterInternal(spec, pod.Name, &RBDUtil{}, plugin.host.GetMounter(), secret)
+	return plugin.newMounterInternal(spec, assembly.Name, &RBDUtil{}, plugin.host.GetMounter(), secret)
 }
 
 func (plugin *rbdPlugin) getRBDVolumeSource(spec *volume.Spec) (*v1.RBDVolumeSource, bool) {
-	// rbd volumes used directly in a pod have a ReadOnly flag set by the pod author.
+	// rbd volumes used directly in a assembly have a ReadOnly flag set by the assembly author.
 	// rbd volumes used as a PersistentVolume gets the ReadOnly flag indirectly through the persistent-claim volume used to mount the PV
 	if spec.Volume != nil && spec.Volume.RBD != nil {
 		return spec.Volume.RBD, spec.Volume.RBD.ReadOnly
@@ -370,7 +370,7 @@ type rbdVolumeDeleter struct {
 
 func (r *rbdVolumeDeleter) GetPath() string {
 	name := sv1.RBD
-	return r.plugin.host.GetPodVolumeDir(r.assemblyUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
+	return r.plugin.host.GetAssemblyVolumeDir(r.assemblyUID, strings.EscapeQualifiedNameForDisk(name), r.volName)
 }
 
 func (r *rbdVolumeDeleter) Delete() error {
@@ -394,8 +394,8 @@ type rbd struct {
 
 func (rbd *rbd) GetPath() string {
 	name := sv1.RBD
-	// safe to use PodVolumeDir now: volume teardown occurs before pod is cleaned up
-	return rbd.plugin.host.GetPodVolumeDir(rbd.assemblyUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
+	// safe to use AssemblyVolumeDir now: volume teardown occurs before assembly is cleaned up
+	return rbd.plugin.host.GetAssemblyVolumeDir(rbd.assemblyUID, strings.EscapeQualifiedNameForDisk(name), rbd.volName)
 }
 
 type rbdMounter struct {
@@ -788,11 +788,11 @@ func getVolumeSource(
 	return nil, false, fmt.Errorf("Spec does not reference a RBD volume type")
 }
 
-func parsePodSecret(pod *v1.Pod, secretName string, aranClient clientset.Interface) (string, error) {
-	secret, err := volutil.GetSecretForPod(pod, secretName, aranClient)
+func parseAssemblySecret(assembly *v1.Assembly, secretName string, aranClient clientset.Interface) (string, error) {
+	secret, err := volutil.GetSecretForAssembly(assembly, secretName, aranClient)
 	if err != nil {
-		glog.Errorf("failed to get secret from [%q/%q]", pod.Namespace, secretName)
-		return "", fmt.Errorf("failed to get secret from [%q/%q]", pod.Namespace, secretName)
+		glog.Errorf("failed to get secret from [%q/%q]", assembly.Namespace, secretName)
+		return "", fmt.Errorf("failed to get secret from [%q/%q]", assembly.Namespace, secretName)
 	}
 	return parseSecretMap(secret)
 }

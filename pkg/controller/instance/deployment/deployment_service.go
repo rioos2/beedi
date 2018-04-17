@@ -523,7 +523,7 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 // 	return ""
 // }
 //
-// func (adc *deploymentService) GetPodPluginDir(podUID string, pluginName string) string {
+// func (adc *deploymentService) GetAssemblyPluginDir(podUID string, pluginName string) string {
 // 	return ""
 // }
 

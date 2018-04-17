@@ -32,7 +32,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
@@ -48,11 +48,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
@@ -60,8 +57,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
+	"gitlab.com/rioos/beedi/pkg/nodelet/prober"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
@@ -246,10 +246,10 @@ func NewMainNodelet(
 ) (*Nodelet, error) {
 
 	if nodeCfg.RootDirectory == "" {
-		return nil, fmt.Errorf("invalid root directory %q", nodeCfg.RootDirectory)
+		return nil, fmt.Errorf("Invalid root directory (%q)", nodeCfg.RootDirectory)
 	}
 	if nodeCfg.SyncFrequency.Duration <= 0 {
-		return nil, fmt.Errorf("invalid sync frequency %d", nodeCfg.SyncFrequency.Duration)
+		return nil, fmt.Errorf("Invalid sync frequency (%q)", nodeCfg.SyncFrequency.Duration)
 	}
 
 	if nodeCfg.MakeIPTablesUtilChains {
@@ -260,7 +260,7 @@ func NewMainNodelet(
 			return nil, fmt.Errorf("iptables-drop-bit is not valid. Must be within [0, 31]")
 		}
 		if nodeCfg.IPTablesDropBit == nodeCfg.IPTablesMasqueradeBit {
-			return nil, fmt.Errorf("iptables-masquerade-bit and iptables-drop-bit must be different")
+			return nil, fmt.Errorf("iptables-masquerade-bit (%v) and iptables-drop-bit (%v) must be different", nodeCfg.IPTablesDropBit, nodeCfg.IPTablesMasqueradeBit)
 		}
 	}
 
@@ -336,9 +336,9 @@ func NewMainNodelet(
 
 	diskSpaceManager, err := newDiskSpaceManager(nodeDeps.CAdvisorInterface, diskSpacePolicy)
 	if err != nil {
-		return nil, fmt.Errorf("failed to initialize disk manager: %v", err)
+		return nil, fmt.Errorf("Failed to initialize disk manager: %v", err)
 	}
-	containerRefManager := kuberuntime.NewRefManager()
+
 	riocontainerRefManager := rioruntime.NewRefManager()
 
 	oomWatcher := NewOOMWatcher(nodeDeps.CAdvisorInterface, nodeDeps.Recorder)
@@ -459,7 +459,7 @@ func NewMainNodelet(
 
 	nlet.assemblyCache = virtmanager.NewCache()
 	// assemblyManageris also responsible for keeping secretManager and configMapManager contents up-to-date.
-	nlet.assemblyManager = riopod.NewBasicAssemblyManager(secretManager, configMapManager)
+	nlet.assemblyManager = rioassembly.NewBasicAssemblyManager(secretManager, configMapManager)
 
 	if nodeCfg.RemoteRuntimeEndpoint != "" {
 		// nodeCfg.RemoteImageEndpoint is same as nodeCfg.RemoteRuntimeEndpoint if not explicitly specified
@@ -493,9 +493,9 @@ func NewMainNodelet(
 	// nlet.containerDeletor = newPodContainerDeletor(nlet.runtime[rioruntime.CONTAINER], integer.IntMax(containerGCPolicy.MaxPerAssemblyContainer, minDeadContainerInPod))
 	// setup imageManager
 	// imageManager, err := images.NewImageGCManager(nlet.runtime[rioruntime.CONTAINER], nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
-	if err != nil {
-		return nil, fmt.Errorf("failed to initialize image manager: %v", err)
-	}
+	// if err != nil {
+	// 	return nil, fmt.Errorf("Failed to initialize image manager: %v", err)
+	// }
 	// nlet.imageManager = imageManager
 
 	nlet.statusManager = status.NewManager(nlet.aranClient, nlet.assemblyManager, nlet)
@@ -521,22 +521,24 @@ func NewMainNodelet(
 		names := append([]string{nlet.GetHostname(), hostnameOverride}, cloudNames...)
 		nlet.serverCertificateManager, err = initializeServerCertificateManager(nlet.aranClient, nodeCfg, nlet.nodeName, ips, names)
 		if err != nil {
-			return nil, fmt.Errorf("failed to initialize certificate manager: %v", err)
+			return nil, fmt.Errorf("Failed to initialize certificate manager err: %v", err)
 		}
 		nodeDeps.TLSOptions.Config.GetCertificate = func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			cert := nlet.serverCertificateManager.Current()
 			if cert == nil {
-				return nil, fmt.Errorf("no certificate available")
+				return nil, fmt.Errorf("No certificate available")
 			}
 			return cert, nil
 		}
 	}
-	nlet.probeManager = prober.NewManager(
-		nlet.statusManager,
-		nlet.livenessManager,
-		nlet.runner,
-		containerRefManager,
-		nodeDeps.Recorder)
+	// TODO: open when enable probe manager
+	// containerRefManager := kuberuntime.NewRefManager()
+	// nlet.probeManager = prober.NewManager(
+	// 	nlet.statusManager,
+	// 	nlet.livenessManager,
+	// 	nlet.runner,
+	// 	containerRefManager,
+	// 	nodeDeps.Recorder)
 
 	nlet.volumePluginMgr, err =
 		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
@@ -568,14 +570,13 @@ func NewMainNodelet(
 	// 	nodeDeps.Recorder,
 	// 	nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
 	// 	nodeCfg.KeepTerminatedPodVolumes)
-	// runtimeCache, err := kuberuntime.NewRuntimeCache(nlet.runtime[rioruntime.CONTAINER])
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// nlet.runtimeCache = runtimeCache
+	runtimeCache, err := rioruntime.NewRuntimeCache(nlet.runtimes)
+	if err != nil {
+		return nil, err
+	}
+	nlet.runtimeCache = runtimeCache
 	nlet.reasonCache = NewReasonCache()
 	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
-	// nlet.podWorkers = newPodWorkers(nlet.syncPod, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.podCache)
 
 	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
 	nlet.podKillingCh = make(chan *kuberuntime.PodPair, podKillingChannelCapacity)
@@ -606,10 +607,6 @@ func NewMainNodelet(
 		return nil, err
 	}
 	glog.V(4).Infof("%v  %v", safeWhitelist, unsafeWhitelist)
-	// nlet.admitHandlers.AddPodAdmitHandler(runtimeSupport)
-	// nlet.admitHandlers.AddPodAdmitHandler(safeWhitelist)
-	// nlet.admitHandlers.AddPodAdmitHandler(unsafeWhitelist)
-
 	// enable active deadline handler
 	activeDeadlineHandler, err := newActiveDeadlineHandler(nodeDeps.Recorder, nlet.clock) // nlet.statusManager,
 	if err != nil {
@@ -762,6 +759,7 @@ func (nlet *Nodelet) setupContainerRuntime(
 	}
 
 	nlet.runtimes[rioruntime.CONTAINER] = server
+	nlet.runner = server.(rioruntime.ContainerCommandRunner)
 
 	return nil
 }
@@ -784,7 +782,7 @@ type Nodelet struct {
 
 	hostname      string
 	nodeName      types.NodeName
-	runtimeCache  kuberuntime.RuntimeCache
+	runtimeCache  rioruntime.RuntimeCache
 	aranClient    clientset.Interface
 	iptClient     utilipt.Interface
 	rootDirectory string
@@ -798,7 +796,7 @@ type Nodelet struct {
 
 	// assemblyManageris a facade that abstracts away the various sources of pods
 	// this Nodelet services.
-	assemblyManager riopod.Manager
+	assemblyManager rioassembly.Manager
 
 	// Needed to observe and respond to situations that could impact node stability
 	evictionManager eviction.Manager
@@ -806,7 +804,7 @@ type Nodelet struct {
 	// Optional, defaults to /logs/ from /var/log
 	logServer http.Handler
 	// Optional, defaults to simple Docker implementation
-	runner kuberuntime.ContainerCommandRunner
+	runner rioruntime.ContainerCommandRunner
 
 	// cAdvisor used for container information.
 	cadvisor cadvisor.Interface
@@ -1072,7 +1070,7 @@ func initializeServerCertificateManager(aranClient clientset.Interface, nodeCfg 
 		nodeCfg.TLSCertFile,
 		nodeCfg.TLSPrivateKeyFile)
 	if err != nil {
-		return nil, fmt.Errorf("failed to initialize certificate store: %v", err)
+		return nil, fmt.Errorf("Failed to initialize certificate store err: %v", err)
 	}
 	return certificate.NewManager(&certificate.Config{
 		CertificateSigningRequestClient: certSigningRequestClient,
@@ -1109,14 +1107,14 @@ func AllLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
 func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
 	interfaces, err := net.Interfaces()
 	if err != nil {
-		return nil, fmt.Errorf("could not list network interfaces: %v", err)
+		return nil, fmt.Errorf("Could not list network interfaces: %v", err)
 	}
 	ipsmap := make(map[string][]net.IP, 0)
 	for _, i := range interfaces {
 		var ips []net.IP
 		addresses, err := i.Addrs()
 		if err != nil {
-			return nil, fmt.Errorf("could not list the addresses for network interface %v: %v\n", i, err)
+			return nil, fmt.Errorf("Could not list the addresses for network interface %v: %v\n", i, err)
 		}
 		for _, address := range addresses {
 			switch v := address.(type) {
@@ -1140,13 +1138,13 @@ func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
 func (kl *Nodelet) setupDataDirs() error {
 	kl.rootDirectory = path.Clean(kl.rootDirectory)
 	if err := os.MkdirAll(kl.getRootDir(), 0750); err != nil {
-		return fmt.Errorf("error creating root directory: %v", err)
+		return fmt.Errorf("Faile to create root directory (%s) err: %v", kl.getRootDir(), err)
 	}
-	if err := os.MkdirAll(kl.getPodsDir(), 0750); err != nil {
-		return fmt.Errorf("error creating pods directory: %v", err)
+	if err := os.MkdirAll(kl.getAssemblysDir(), 0750); err != nil {
+		return fmt.Errorf("Failed to create assemblys directory (%s) err: %v", kl.getAssemblysDir(), err)
 	}
 	if err := os.MkdirAll(kl.getPluginsDir(), 0750); err != nil {
-		return fmt.Errorf("error creating plugins directory: %v", err)
+		return fmt.Errorf("Failed to create plugins directory (%s): %v", kl.getPluginsDir(), err)
 	}
 	return nil
 }
@@ -1543,7 +1541,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 		networkReady := s.GetRuntimeCondition(rioruntime.NetworkReady)
 		if networkReady == nil || !networkReady.Status {
 			glog.Errorf("Container runtime network not ready: %v", networkReady)
-			kl.runtimeState.setNetworkState(fmt.Errorf("runtime network not ready: %v", networkReady))
+			kl.runtimeState.setNetworkState(fmt.Errorf("Runtime network not ready: %v", networkReady))
 		} else {
 			// Set nil if the container runtime network is ready.
 			kl.runtimeState.setNetworkState(nil)
@@ -1599,7 +1597,8 @@ func (kl *Nodelet) ResyncInterval() time.Duration {
 
 // ListenAndServe runs the nodelet HTTP server.
 func (kl *Nodelet) ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool) {
-	server.ListenAndServeNodeletServer(kl, kl.resourceAnalyzer, address, port, tlsOptions, auth, enableDebuggingHandlers, enableContentionProfiling, kl.runtime[rioruntime.CONTAINER], kl.criHandler)
+	cruntime, _ := kl.GetContainerRuntime()
+	server.ListenAndServeNodeletServer(kl, kl.resourceAnalyzer, address, port, tlsOptions, auth, enableDebuggingHandlers, enableContentionProfiling, cruntime, kl.criHandler)
 }
 
 // Delete the eligible dead container instances in a pod. Depending on the configuration, the latest dead containers may be kept around.

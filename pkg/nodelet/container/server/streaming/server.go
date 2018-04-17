@@ -48,7 +48,7 @@ type Server interface {
 type Runtime interface {
 	Exec(containerID string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error
 	Attach(containerID string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error
-	PortForward(podSandboxID string, port int32, stream io.ReadWriteCloser) error
+	PortForward(assemblySandboxID string, port int32, stream io.ReadWriteCloser) error
 }
 
 // Config defines the options used for running the stream server.
@@ -166,7 +166,7 @@ func (s *server) GetAttach(req *runtimeapi.AttachRequest) (*runtimeapi.AttachRes
 
 func (s *server) GetPortForward(req *runtimeapi.PortForwardRequest) (*runtimeapi.PortForwardResponse, error) {
 	if req.PodSandboxId == "" {
-		return nil, grpc.Errorf(codes.InvalidArgument, "missing required pod_sandbox_id")
+		return nil, grpc.Errorf(codes.InvalidArgument, "missing required assembly_sandbox_id")
 	}
 	token, err := s.cache.Insert(req)
 	if err != nil {
@@ -234,8 +234,8 @@ func (s *server) serveExec(req *restful.Request, resp *restful.Response) {
 		resp.ResponseWriter,
 		req.Request,
 		s.runtime,
-		"", // unused: podName
-		"", // unusued: podUID
+		"", // unused: assemblyName
+		"", // unusued: assemblyUID
 		exec.ContainerId,
 		exec.Cmd,
 		streamOpts,
@@ -267,8 +267,8 @@ func (s *server) serveAttach(req *restful.Request, resp *restful.Response) {
 		resp.ResponseWriter,
 		req.Request,
 		s.runtime,
-		"", // unused: podName
-		"", // unusued: podUID
+		"", // unused: assemblyName
+		"", // unusued: assemblyUID
 		attach.ContainerId,
 		streamOpts,
 		s.config.StreamIdleTimeout,
@@ -300,7 +300,7 @@ func (s *server) servePortForward(req *restful.Request, resp *restful.Response) 
 		req.Request,
 		s.runtime,
 		pf.PodSandboxId,
-		"", // unused: podUID
+		"", // unused: assemblyUID
 		portForwardOptions,
 		s.config.StreamIdleTimeout,
 		s.config.StreamCreationTimeout,
@@ -308,7 +308,7 @@ func (s *server) servePortForward(req *restful.Request, resp *restful.Response) 
 }
 
 // criAdapter wraps the Runtime functions to conform to the remotecommand interfaces.
-// The adapter binds the container ID to the container name argument, and the pod sandbox ID to the pod name.
+// The adapter binds the container ID to the container name argument, and the assembly sandbox ID to the assembly name.
 type criAdapter struct {
 	Runtime
 }
@@ -317,14 +317,14 @@ var _ remotecommandserver.Executor = &criAdapter{}
 var _ remotecommandserver.Attacher = &criAdapter{}
 var _ portforward.PortForwarder = &criAdapter{}
 
-func (a *criAdapter) ExecInContainer(podName string, podUID string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
+func (a *criAdapter) ExecInContainer(assemblyName string, assemblyUID string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
 	return a.Exec(container, cmd, in, out, err, tty, resize)
 }
 
-func (a *criAdapter) AttachContainer(podName string, podUID string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
+func (a *criAdapter) AttachContainer(assemblyName string, assemblyUID string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
 	return a.Attach(container, in, out, err, tty, resize)
 }
 
-func (a *criAdapter) PortForward(podName string, podUID string, port int32, stream io.ReadWriteCloser) error {
-	return a.Runtime.PortForward(podName, port, stream)
+func (a *criAdapter) PortForward(assemblyName string, assemblyUID string, port int32, stream io.ReadWriteCloser) error {
+	return a.Runtime.PortForward(assemblyName, port, stream)
 }

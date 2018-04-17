@@ -174,6 +174,11 @@ func (v *Libvirt) Stop(in rioruntime.InstanceID) error {
 	return nil
 }
 
+func (v *Libvirt) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
+	glog.V(2).Infof("get all machine active ")
+	return nil, fmt.Errorf("Not implemented yet")
+}
+
 //
 // Reboot a virtual machine
 //

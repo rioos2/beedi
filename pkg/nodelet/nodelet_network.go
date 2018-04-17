@@ -256,12 +256,13 @@ func (kl *Nodelet) updatePodCIDR(cidr string) {
 		kl.networkPlugin.Event(network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE, details)
 	}
 
-	// nodelet -> generic runtime -> runtime shim -> network plugin
-	// docker/rkt non-cri implementations have a passthrough UpdatePodCIDR
-	if err := kl.GetRuntime().UpdatePodCIDR(cidr); err != nil {
-		glog.Errorf("Failed to update pod CIDR: %v", err)
-		return
-	}
+	// TODO Have to implement
+	// // nodelet -> generic runtime -> runtime shim -> network plugin
+	// // docker/rkt non-cri implementations have a passthrough UpdateAssemblyCIDR
+	// if err := kl.GetRuntime().UpdateAssemblyCIDR(cidr); err != nil {
+	// 	glog.Errorf("Failed to update pod CIDR: %v", err)
+	// 	return
+	// }
 
 	glog.Infof("Setting Pod CIDR: %v -> %v", podCIDR, cidr)
 	kl.runtimeState.setPodCIDR(cidr)

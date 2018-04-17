@@ -105,7 +105,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 		t.Errorf("Can't find the plugin by name")
 	}
 	fake := &mount.FakeMounter{}
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
+	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
 	mounter, err := plug.(*nfsPlugin).newMounterInternal(spec, pod, fake)
 	volumePath := mounter.GetPath()
 	if err != nil {
@@ -230,7 +230,7 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 
 	// readOnly bool is supplied by persistent-claim volume source when its mounter creates other volumes
 	spec := volume.NewSpecFromPersistentVolume(pv, true)
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
+	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
 	mounter, _ := plug.NewMounter(spec, pod, volume.VolumeOptions{})
 
 	if !mounter.GetAttributes().ReadOnly {

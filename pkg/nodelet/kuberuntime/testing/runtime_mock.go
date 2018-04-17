@@ -142,7 +142,7 @@ func (r *Mock) ImageStats() (*ImageStats, error) {
 	return args.Get(0).(*ImageStats), args.Error(1)
 }
 
-// UpdatePodCIDR fulfills the cri interface.
-func (r *Mock) UpdatePodCIDR(c string) error {
+// UpdateAssemblyCIDR fulfills the cri interface.
+func (r *Mock) UpdateAssemblyCIDR(c string) error {
 	return nil
 }

@@ -111,15 +111,6 @@ func defaultPredicates() sets.String {
 				return predicates.NewVolumeZonePredicate(args.PVInfo, args.PVCInfo)
 			},
 		),
-		// // Fit is determined by whether or not there would be too many AWS EBS volumes attached to the node
-		// factory.RegisterFitPredicateFactory(
-		// 	"MaxEBSVolumeCount",
-		// 	func(args factory.PluginFactoryArgs) algorithm.FitPredicate {
-		// 		// TODO: allow for generically parameterized scheduler predicates, because this is a bit ugly
-		// 		maxVols := getMaxVols(aws.DefaultMaxEBSVolumes)
-		// 		return predicates.NewMaxPDVolumeCountPredicate(predicates.EBSVolumeFilter, maxVols, args.PVInfo, args.PVCInfo)
-		// 	},
-		// ),
 		// Fit is determined by whether or not there would be too many GCE PD volumes attached to the node
 		factory.RegisterFitPredicateFactory(
 			"MaxGCEPDVolumeCount",

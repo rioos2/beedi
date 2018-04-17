@@ -26,7 +26,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riostats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	riostats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -65,28 +65,28 @@ func TestBuildSummary(t *testing.T) {
 		namespace2 = "test2"
 	)
 	const (
-		seedRoot           = 0
-		seedRuntime        = 100
-		seedNodelet        = 200
-		seedMisc           = 300
-		seedPod0Infra      = 1000
-		seedPod0Container0 = 2000
-		seedPod0Container1 = 2001
-		seedPod1Infra      = 3000
-		seedPod1Container  = 4000
-		seedPod2Infra      = 5000
-		seedPod2Container  = 6000
+		seedRoot                = 0
+		seedRuntime             = 100
+		seedNodelet             = 200
+		seedMisc                = 300
+		seedAssembly0Infra      = 1000
+		seedAssembly0Container0 = 2000
+		seedAssembly0Container1 = 2001
+		seedAssembly1Infra      = 3000
+		seedAssembly1Container  = 4000
+		seedAssembly2Infra      = 5000
+		seedAssembly2Container  = 6000
 	)
 	const (
-		pName0 = "pod0"
-		pName1 = "pod1"
-		pName2 = "pod0" // ensure pName2 conflicts with pName0, but is in a different namespace
+		pName0 = "assembly0"
+		pName1 = "assembly1"
+		pName2 = "assembly0" // ensure pName2 conflicts with pName0, but is in a different namespace
 	)
 	const (
 		cName00 = "c0"
 		cName01 = "c1"
-		cName10 = "c0" // ensure cName10 conflicts with cName02, but is in a different pod
-		cName20 = "c1" // ensure cName20 conflicts with cName01, but is in a different pod + namespace
+		cName10 = "c0" // ensure cName10 conflicts with cName02, but is in a different assembly
+		cName20 = "c1" // ensure cName20 conflicts with cName01, but is in a different assembly + namespace
 	)
 	const (
 		rootfsCapacity    = uint64(10000000)
@@ -99,24 +99,24 @@ func TestBuildSummary(t *testing.T) {
 		imagefsInodes     = uint64(4000)
 	)
 
-	prf0 := riostats.PodReference{Name: pName0, Namespace: namespace0, UID: "UID" + pName0}
-	prf1 := riostats.PodReference{Name: pName1, Namespace: namespace0, UID: "UID" + pName1}
-	prf2 := riostats.PodReference{Name: pName2, Namespace: namespace2, UID: "UID" + pName2}
+	prf0 := riostats.AssemblyReference{Name: pName0, Namespace: namespace0, UID: "UID" + pName0}
+	prf1 := riostats.AssemblyReference{Name: pName1, Namespace: namespace0, UID: "UID" + pName1}
+	prf2 := riostats.AssemblyReference{Name: pName2, Namespace: namespace2, UID: "UID" + pName2}
 	infos := map[string]v2.ContainerInfo{
 		"/":              summaryTestContainerInfo(seedRoot, "", "", ""),
 		"/docker-daemon": summaryTestContainerInfo(seedRuntime, "", "", ""),
 		"/nodelet":       summaryTestContainerInfo(seedNodelet, "", "", ""),
 		"/system":        summaryTestContainerInfo(seedMisc, "", "", ""),
-		// Pod0 - Namespace0
-		"/pod0-i":  summaryTestContainerInfo(seedPod0Infra, pName0, namespace0, corev1.AssemblyInfraContainerName),
-		"/pod0-c0": summaryTestContainerInfo(seedPod0Container0, pName0, namespace0, cName00),
-		"/pod0-c1": summaryTestContainerInfo(seedPod0Container1, pName0, namespace0, cName01),
-		// Pod1 - Namespace0
-		"/pod1-i":  summaryTestContainerInfo(seedPod1Infra, pName1, namespace0, corev1.AssemblyInfraContainerName),
-		"/pod1-c0": summaryTestContainerInfo(seedPod1Container, pName1, namespace0, cName10),
-		// Pod2 - Namespace2
-		"/pod2-i":  summaryTestContainerInfo(seedPod2Infra, pName2, namespace2, corev1.AssemblyInfraContainerName),
-		"/pod2-c0": summaryTestContainerInfo(seedPod2Container, pName2, namespace2, cName20),
+		// Assembly0 - Namespace0
+		"/assembly0-i":  summaryTestContainerInfo(seedAssembly0Infra, pName0, namespace0, corev1.AssemblyInfraContainerName),
+		"/assembly0-c0": summaryTestContainerInfo(seedAssembly0Container0, pName0, namespace0, cName00),
+		"/assembly0-c1": summaryTestContainerInfo(seedAssembly0Container1, pName0, namespace0, cName01),
+		// Assembly1 - Namespace0
+		"/assembly1-i":  summaryTestContainerInfo(seedAssembly1Infra, pName1, namespace0, corev1.AssemblyInfraContainerName),
+		"/assembly1-c0": summaryTestContainerInfo(seedAssembly1Container, pName1, namespace0, cName10),
+		// Assembly2 - Namespace2
+		"/assembly2-i":  summaryTestContainerInfo(seedAssembly2Infra, pName2, namespace2, corev1.AssemblyInfraContainerName),
+		"/assembly2-c0": summaryTestContainerInfo(seedAssembly2Container, pName2, namespace2, cName20),
 	}
 
 	freeRootfsInodes := rootfsInodesFree
@@ -138,8 +138,8 @@ func TestBuildSummary(t *testing.T) {
 
 	// memory limit overrides for each container (used to test available bytes if a memory limit is known)
 	memoryLimitOverrides := map[string]uint64{
-		"/":        uint64(1 << 30),
-		"/pod2-c0": uint64(1 << 15),
+		"/":             uint64(1 << 30),
+		"/assembly2-c0": uint64(1 << 15),
 	}
 	for name, memoryLimitOverride := range memoryLimitOverrides {
 		info, found := infos[name]
@@ -186,14 +186,14 @@ func TestBuildSummary(t *testing.T) {
 		assert.Nil(t, sys.Rootfs, name+".Rootfs")
 	}
 
-	assert.Equal(t, 3, len(summary.Pods))
-	indexPods := make(map[riostats.PodReference]riostats.PodStats, len(summary.Pods))
-	for _, pod := range summary.Pods {
-		indexPods[pod.PodRef] = pod
+	assert.Equal(t, 3, len(summary.Assemblys))
+	indexAssemblys := make(map[riostats.AssemblyReference]riostats.AssemblyStats, len(summary.Assemblys))
+	for _, assembly := range summary.Assemblys {
+		indexAssemblys[assembly.AssemblyRef] = assembly
 	}
 
-	// Validate Pod0 Results
-	ps, found := indexPods[prf0]
+	// Validate Assembly0 Results
+	ps, found := indexAssemblys[prf0]
 	assert.True(t, found)
 	assert.Len(t, ps.Containers, 2)
 	indexCon := make(map[string]riostats.ContainerStats, len(ps.Containers))
@@ -201,37 +201,37 @@ func TestBuildSummary(t *testing.T) {
 		indexCon[con.Name] = con
 	}
 	con := indexCon[cName00]
-	assert.EqualValues(t, testTime(creationTime, seedPod0Container0).Unix(), con.StartTime.Time.Unix())
-	checkCPUStats(t, "Pod0Container0", seedPod0Container0, con.CPU)
-	checkMemoryStats(t, "Pod0Conainer0", seedPod0Container0, infos["/pod0-c0"], con.Memory)
+	assert.EqualValues(t, testTime(creationTime, seedAssembly0Container0).Unix(), con.StartTime.Time.Unix())
+	checkCPUStats(t, "Assembly0Container0", seedAssembly0Container0, con.CPU)
+	checkMemoryStats(t, "Assembly0Conainer0", seedAssembly0Container0, infos["/assembly0-c0"], con.Memory)
 
 	con = indexCon[cName01]
-	assert.EqualValues(t, testTime(creationTime, seedPod0Container1).Unix(), con.StartTime.Time.Unix())
-	checkCPUStats(t, "Pod0Container1", seedPod0Container1, con.CPU)
-	checkMemoryStats(t, "Pod0Container1", seedPod0Container1, infos["/pod0-c1"], con.Memory)
+	assert.EqualValues(t, testTime(creationTime, seedAssembly0Container1).Unix(), con.StartTime.Time.Unix())
+	checkCPUStats(t, "Assembly0Container1", seedAssembly0Container1, con.CPU)
+	checkMemoryStats(t, "Assembly0Container1", seedAssembly0Container1, infos["/assembly0-c1"], con.Memory)
 
-	assert.EqualValues(t, testTime(creationTime, seedPod0Infra).Unix(), ps.StartTime.Time.Unix())
-	checkNetworkStats(t, "Pod0", seedPod0Infra, ps.Network)
+	assert.EqualValues(t, testTime(creationTime, seedAssembly0Infra).Unix(), ps.StartTime.Time.Unix())
+	checkNetworkStats(t, "Assembly0", seedAssembly0Infra, ps.Network)
 
-	// Validate Pod1 Results
-	ps, found = indexPods[prf1]
+	// Validate Assembly1 Results
+	ps, found = indexAssemblys[prf1]
 	assert.True(t, found)
 	assert.Len(t, ps.Containers, 1)
 	con = ps.Containers[0]
 	assert.Equal(t, cName10, con.Name)
-	checkCPUStats(t, "Pod1Container0", seedPod1Container, con.CPU)
-	checkMemoryStats(t, "Pod1Container0", seedPod1Container, infos["/pod1-c0"], con.Memory)
-	checkNetworkStats(t, "Pod1", seedPod1Infra, ps.Network)
+	checkCPUStats(t, "Assembly1Container0", seedAssembly1Container, con.CPU)
+	checkMemoryStats(t, "Assembly1Container0", seedAssembly1Container, infos["/assembly1-c0"], con.Memory)
+	checkNetworkStats(t, "Assembly1", seedAssembly1Infra, ps.Network)
 
-	// Validate Pod2 Results
-	ps, found = indexPods[prf2]
+	// Validate Assembly2 Results
+	ps, found = indexAssemblys[prf2]
 	assert.True(t, found)
 	assert.Len(t, ps.Containers, 1)
 	con = ps.Containers[0]
 	assert.Equal(t, cName20, con.Name)
-	checkCPUStats(t, "Pod2Container0", seedPod2Container, con.CPU)
-	checkMemoryStats(t, "Pod2Container0", seedPod2Container, infos["/pod2-c0"], con.Memory)
-	checkNetworkStats(t, "Pod2", seedPod2Infra, ps.Network)
+	checkCPUStats(t, "Assembly2Container0", seedAssembly2Container, con.CPU)
+	checkMemoryStats(t, "Assembly2Container0", seedAssembly2Container, infos["/assembly2-c0"], con.Memory)
+	checkNetworkStats(t, "Assembly2", seedAssembly2Infra, ps.Network)
 }
 
 func generateCustomMetricSpec() []v1.MetricSpec {
@@ -279,14 +279,14 @@ func generateCustomMetrics(spec []v1.MetricSpec) map[string][]v1.MetricVal {
 	return ret
 }
 
-func summaryTestContainerInfo(seed int, podName string, podNamespace string, containerName string) v2.ContainerInfo {
+func summaryTestContainerInfo(seed int, assemblyName string, assemblyNamespace string, containerName string) v2.ContainerInfo {
 	labels := map[string]string{}
-	if podName != "" {
+	if assemblyName != "" {
 		labels = map[string]string{
-			"io.rioos.pod.name":       podName,
-			"io.rioos.pod.uid":        "UID" + podName,
-			"io.rioos.pod.namespace":  podNamespace,
-			"io.rioos.container.name": containerName,
+			"io.rioos.assembly.name":      assemblyName,
+			"io.rioos.assembly.uid":       "UID" + assemblyName,
+			"io.rioos.assembly.namespace": assemblyNamespace,
+			"io.rioos.container.name":     containerName,
 		}
 	}
 	// by default, kernel will set memory.limit_in_bytes to 1 << 63 if not bounded

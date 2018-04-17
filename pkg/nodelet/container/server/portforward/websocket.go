@@ -75,11 +75,11 @@ func BuildV4Options(ports []int32) (*V4Options, error) {
 	return &V4Options{Ports: ports}, nil
 }
 
-// handleWebSocketStreams handles requests to forward ports to a pod via
+// handleWebSocketStreams handles requests to forward ports to a assembly via
 // a PortForwarder. A pair of streams are created per port (DATA n,
 // ERROR n+1). The associated port is written to each stream as a unsigned 16
 // bit integer in little endian format.
-func handleWebSocketStreams(req *http.Request, w http.ResponseWriter, portForwarder PortForwarder, podName string, uid string, opts *V4Options, supportedPortForwardProtocols []string, idleTimeout, streamCreationTimeout time.Duration) error {
+func handleWebSocketStreams(req *http.Request, w http.ResponseWriter, portForwarder PortForwarder, assemblyName string, uid string, opts *V4Options, supportedPortForwardProtocols []string, idleTimeout, streamCreationTimeout time.Duration) error {
 	channels := make([]wsstream.ChannelType, 0, len(opts.Ports)*2)
 	for i := 0; i < len(opts.Ports); i++ {
 		channels = append(channels, wsstream.ReadWriteChannel, wsstream.WriteChannel)
@@ -123,7 +123,7 @@ func handleWebSocketStreams(req *http.Request, w http.ResponseWriter, portForwar
 	h := &websocketStreamHandler{
 		conn:        conn,
 		streamPairs: streamPairs,
-		pod:         podName,
+		assembly:    assemblyName,
 		uid:         uid,
 		forwarder:   portForwarder,
 	}
@@ -145,7 +145,7 @@ type websocketStreamPair struct {
 type websocketStreamHandler struct {
 	conn        *wsstream.Conn
 	streamPairs []*websocketStreamPair
-	pod         string
+	assembly    string
 	uid         string
 	forwarder   PortForwarder
 }
@@ -172,11 +172,11 @@ func (h *websocketStreamHandler) portForward(p *websocketStreamPair) {
 	defer p.errorStream.Close()
 
 	glog.V(5).Infof("(conn=%p) invoking forwarder.PortForward for port %d", h.conn, p.port)
-	err := h.forwarder.PortForward(h.pod, h.uid, p.port, p.dataStream)
+	err := h.forwarder.PortForward(h.assembly, h.uid, p.port, p.dataStream)
 	glog.V(5).Infof("(conn=%p) done invoking forwarder.PortForward for port %d", h.conn, p.port)
 
 	if err != nil {
-		msg := fmt.Errorf("error forwarding port %d to pod %s, uid %v: %v", p.port, h.pod, h.uid, err)
+		msg := fmt.Errorf("error forwarding port %d to assembly %s, uid %v: %v", p.port, h.assembly, h.uid, err)
 		runtime.HandleError(msg)
 		fmt.Fprint(p.errorStream, msg.Error())
 	}

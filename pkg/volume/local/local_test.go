@@ -18,7 +18,7 @@ import (
 
 const (
 	testPVName    = "pvA"
-	testMountPath = "pods/poduid/volumes/rioos.sh~local/pvA"
+	testMountPath = "assemblys/assemblyuid/volumes/rioos.sh~local/pvA"
 	testNodeName  = "fakeNodeName"
 )
 
@@ -130,8 +130,8 @@ func TestInvalidLocalPath(t *testing.T) {
 	tmpDir, plug := getPlugin(t)
 	defer os.RemoveAll(tmpDir)
 
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
-	mounter, err := plug.NewMounter(getTestVolume(false, "/no/backsteps/allowed/.."), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string("assemblyuid")}}
+	mounter, err := plug.NewMounter(getTestVolume(false, "/no/backsteps/allowed/.."), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,8 +147,8 @@ func TestMountUnmount(t *testing.T) {
 	tmpDir, plug := getPlugin(t)
 	defer os.RemoveAll(tmpDir)
 
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: "poduid"}}
-	mounter, err := plug.NewMounter(getTestVolume(false, "/test-vol"), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: "assemblyuid"}}
+	mounter, err := plug.NewMounter(getTestVolume(false, "/test-vol"), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -172,7 +172,7 @@ func TestMountUnmount(t *testing.T) {
 		}
 	}
 
-	unmounter, err := plug.NewUnmounter(testPVName, pod.UID)
+	unmounter, err := plug.NewUnmounter(testPVName, assembly.UID)
 	if err != nil {
 		t.Errorf("Failed to make a new Unmounter: %v", err)
 	}
@@ -228,8 +228,8 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 	defer os.RemoveAll(tmpDir)
 
 	// Read only == true
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
-	mounter, err := plug.NewMounter(getTestVolume(true, "/test-vol"), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: string("assemblyuid")}}
+	mounter, err := plug.NewMounter(getTestVolume(true, "/test-vol"), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -241,7 +241,7 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 	}
 
 	// Read only == false
-	mounter, err = plug.NewMounter(getTestVolume(false, "/test-vol"), pod, volume.VolumeOptions{})
+	mounter, err = plug.NewMounter(getTestVolume(false, "/test-vol"), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}

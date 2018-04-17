@@ -112,10 +112,10 @@ func (v *runtimeManager) DeleteContainer(containerID rioruntime.ContainerID) err
 	return ErrNotYetImplemented
 }
 
-// UpdatePodCIDR sends a new podCIDR to the runtime.
+// UpdateAssemblyCIDR sends a new podCIDR to the runtime.
 // This method just proxies a new runtimeConfig with the updated
 // CIDR value down to the runtime shim.
-func (v *runtimeManager) UpdatePodCIDR(podCIDR string) error {
+func (v *runtimeManager) UpdateAssemblyCIDR(podCIDR string) error {
 	return ErrNotYetImplemented
 }
 

@@ -15,16 +15,16 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 )
 
-// Attacher knows how to attach to a running container in a pod.
+// Attacher knows how to attach to a running container in a assembly.
 type Attacher interface {
-	// AttachContainer attaches to the running container in the pod, copying data between in/out/err
+	// AttachContainer attaches to the running container in the assembly, copying data between in/out/err
 	// and the container's stdin/stdout/stderr.
 	AttachContainer(name string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error
 }
 
 // ServeAttach handles requests to attach to a container. After creating/receiving the required
 // streams, it delegates the actual attaching to attacher.
-func ServeAttach(w http.ResponseWriter, req *http.Request, attacher Attacher, podName string, uid string, container string, streamOpts *Options, idleTimeout, streamCreationTimeout time.Duration, supportedProtocols []string) {
+func ServeAttach(w http.ResponseWriter, req *http.Request, attacher Attacher, assemblyName string, uid string, container string, streamOpts *Options, idleTimeout, streamCreationTimeout time.Duration, supportedProtocols []string) {
 	ctx, ok := createStreams(req, w, streamOpts, supportedProtocols, idleTimeout, streamCreationTimeout)
 	if !ok {
 		// error is handled by createStreams
@@ -32,9 +32,9 @@ func ServeAttach(w http.ResponseWriter, req *http.Request, attacher Attacher, po
 	}
 	defer ctx.conn.Close()
 
-	err := attacher.AttachContainer(podName, uid, container, ctx.stdinStream, ctx.stdoutStream, ctx.stderrStream, ctx.tty, ctx.resizeChan)
+	err := attacher.AttachContainer(assemblyName, uid, container, ctx.stdinStream, ctx.stdoutStream, ctx.stderrStream, ctx.tty, ctx.resizeChan)
 	if err != nil {
-		err = fmt.Errorf("error attaching to container: %v", err)
+		err = fmt.Errorf("Failed to attach to container (%s). err: (%v)", assemblyName, err)
 		runtime.HandleError(err)
 		ctx.writeStatus(apierrors.NewInternalError(err))
 	} else {

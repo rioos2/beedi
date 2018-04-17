@@ -56,7 +56,7 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 	// spec := &assembly.Spec
 	// allStatus := append(append([]v1.ContainerStatus{}, s.ContainerStatuses...), s.InitContainerStatuses...)
 	// s.Phase = GetPhase(spec, allStatus)
-	// kl.probeManager.UpdateAssemblyStatus(assembly.UID, s)
+	// kl.probeManager.UpdateAssemblyStatus(assembly.Id, s)
 	// s.Conditions = append(s.Conditions, status.GenerateAssemblyInitializedCondition(spec, s.InitContainerStatuses, s.Phase))
 	// s.Conditions = append(s.Conditions, status.GenerateAssemblyReadyCondition(spec, s.ContainerStatuses, s.Phase))
 	// s (the AssemblyStatus we are creating) will not have a AssemblyScheduled condition yet, because converStatusToAPIStatus()
@@ -157,7 +157,7 @@ func (kl *Nodelet) filterOutTerminatedAssemblys(assemblys []*v1.Assembly) []*v1.
 func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
 	var status *v1.AssemblyStatus
 	// Check the cached assembly status which was set after the last sync.
-	status, ok := kl.statusManager.GetAssemblyStatus(assembly.UID)
+	status, ok := kl.statusManager.GetAssemblyStatus(assembly.Id)
 	if !ok {
 		// If there is no cached status, use the status from the
 		// apiserver. This is useful if nodelet has recently been
@@ -169,7 +169,7 @@ func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
 
 // assemblyResourcesAreReclaimed simply calls AssemblyResourcesAreReclaimed with the most up-to-date status.
 func (kl *Nodelet) assemblyResourcesAreReclaimed(assembly *v1.Assembly) bool {
-	status, ok := kl.statusManager.GetAssemblyStatus(assembly.UID)
+	status, ok := kl.statusManager.GetAssemblyStatus(assembly.Id)
 	if !ok {
 		status = assembly.Status
 	}
@@ -249,7 +249,7 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	// 	return nil, false, err
 	// }
 	//
-	// opts.Mounts, err = makeMounts(assembly, kl.getAssemblyDir(assembly.UID), container, hostname, hostDomainName, assemblyIP, volumes)
+	// opts.Mounts, err = makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes)
 	// if err != nil {
 	// 	return nil, false, err
 	// }
@@ -261,7 +261,7 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	// // Disabling adding TerminationMessagePath on Windows as these files would be mounted as docker volume and
 	// // Docker for Windows has a bug where only directories can be mounted
 	// if len(container.TerminationMessagePath) != 0 && runtime.GOOS != "windows" {
-	// 	p := kl.getAssemblyContainerDir(assembly.UID, container.Name)
+	// 	p := kl.getAssemblyContainerDir(assembly.Id, container.Name)
 	// 	if err := os.MkdirAll(p, 0750); err != nil {
 	// 		glog.Errorf("Error on creating %q: %v", p, err)
 	// 	} else {

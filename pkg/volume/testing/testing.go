@@ -46,16 +46,16 @@ func NewFakeVolumeHost(rootDir string, rioClient clientset.Interface, plugins []
 	return host
 }
 
-func (f *fakeVolumeHost) GetPluginDir(podUID string) string {
-	return path.Join(f.rootDir, "plugins", podUID)
+func (f *fakeVolumeHost) GetPluginDir(assemblyUID string) string {
+	return path.Join(f.rootDir, "plugins", assemblyUID)
 }
 
-func (f *fakeVolumeHost) GetPodVolumeDir(podUID string, pluginName, volumeName string) string {
-	return path.Join(f.rootDir, "pods", string(podUID), "volumes", pluginName, volumeName)
+func (f *fakeVolumeHost) GetAssemblyVolumeDir(assemblyUID string, pluginName, volumeName string) string {
+	return path.Join(f.rootDir, "assemblys", string(assemblyUID), "volumes", pluginName, volumeName)
 }
 
-func (f *fakeVolumeHost) GetPodPluginDir(podUID string, pluginName string) string {
-	return path.Join(f.rootDir, "pods", string(podUID), "plugins", pluginName)
+func (f *fakeVolumeHost) GetAssemblyPluginDir(assemblyUID string, pluginName string) string {
+	return path.Join(f.rootDir, "assemblys", string(assemblyUID), "plugins", pluginName)
 }
 
 func (f *fakeVolumeHost) GetAranClient() clientset.Interface {
@@ -74,7 +74,7 @@ func (f *fakeVolumeHost) GetWriter() io.Writer {
 	return f.writer
 }
 
-func (f *fakeVolumeHost) NewWrapperMounter(volName string, spec Spec, pod *v1.Pod, opts VolumeOptions) (Mounter, error) {
+func (f *fakeVolumeHost) NewWrapperMounter(volName string, spec Spec, assembly *v1.Assembly, opts VolumeOptions) (Mounter, error) {
 	// The name of wrapper volume is set to "wrapped_{wrapped_volume_name}"
 	wrapperVolumeName := "wrapped_" + volName
 	if spec.Volume != nil {
@@ -84,10 +84,10 @@ func (f *fakeVolumeHost) NewWrapperMounter(volName string, spec Spec, pod *v1.Po
 	if err != nil {
 		return nil, err
 	}
-	return plug.NewMounter(&spec, pod, opts)
+	return plug.NewMounter(&spec, assembly, opts)
 }
 
-func (f *fakeVolumeHost) NewWrapperUnmounter(volName string, spec Spec, podUID string) (Unmounter, error) {
+func (f *fakeVolumeHost) NewWrapperUnmounter(volName string, spec Spec, assemblyUID string) (Unmounter, error) {
 	// The name of wrapper volume is set to "wrapped_{wrapped_volume_name}"
 	wrapperVolumeName := "wrapped_" + volName
 	if spec.Volume != nil {
@@ -97,7 +97,7 @@ func (f *fakeVolumeHost) NewWrapperUnmounter(volName string, spec Spec, podUID s
 	if err != nil {
 		return nil, err
 	}
-	return plug.NewUnmounter(spec.Name(), podUID)
+	return plug.NewUnmounter(spec.Name(), assemblyUID)
 }
 
 // Returns the hostname of the host nodelet is running on
@@ -241,11 +241,11 @@ func (plugin *FakeVolumePlugin) SupportsBulkVolumeVerification() bool {
 	return false
 }
 
-func (plugin *FakeVolumePlugin) NewMounter(spec *Spec, pod *v1.Pod, opts VolumeOptions) (Mounter, error) {
+func (plugin *FakeVolumePlugin) NewMounter(spec *Spec, assembly *v1.Assembly, opts VolumeOptions) (Mounter, error) {
 	plugin.Lock()
 	defer plugin.Unlock()
 	volume := plugin.getFakeVolume(&plugin.Mounters)
-	volume.PodUID = pod.UID
+	volume.AssemblyUID = assembly.UID
 	volume.VolName = spec.Name()
 	volume.Plugin = plugin
 	volume.MetricsNil = MetricsNil{}
@@ -258,11 +258,11 @@ func (plugin *FakeVolumePlugin) GetMounters() (Mounters []*FakeVolume) {
 	return plugin.Mounters
 }
 
-func (plugin *FakeVolumePlugin) NewUnmounter(volName string, podUID string) (Unmounter, error) {
+func (plugin *FakeVolumePlugin) NewUnmounter(volName string, assemblyUID string) (Unmounter, error) {
 	plugin.Lock()
 	defer plugin.Unlock()
 	volume := plugin.getFakeVolume(&plugin.Unmounters)
-	volume.PodUID = podUID
+	volume.AssemblyUID = assemblyUID
 	volume.VolName = volName
 	volume.Plugin = plugin
 	volume.MetricsNil = MetricsNil{}
@@ -348,9 +348,9 @@ func (plugin *FakeVolumePlugin) GetDeviceMountRefs(deviceMountPath string) ([]st
 
 type FakeVolume struct {
 	sync.RWMutex
-	PodUID  string
-	VolName string
-	Plugin  *FakeVolumePlugin
+	AssemblyUID string
+	VolName     string
+	Plugin      *FakeVolumePlugin
 	MetricsNil
 
 	SetUpCallCount              int
@@ -399,7 +399,7 @@ func (fv *FakeVolume) GetPath() string {
 }
 
 func (fv *FakeVolume) getPath() string {
-	return path.Join(fv.Plugin.Host.GetPodVolumeDir(fv.PodUID, utilstrings.EscapeQualifiedNameForDisk(fv.Plugin.PluginName), fv.VolName))
+	return path.Join(fv.Plugin.Host.GetAssemblyVolumeDir(fv.AssemblyUID, utilstrings.EscapeQualifiedNameForDisk(fv.Plugin.PluginName), fv.VolName))
 }
 
 func (fv *FakeVolume) TearDown() error {

@@ -34,11 +34,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	docker "gitlab.com/rioos/beedi/pkg/nodelet/containers/docker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
@@ -236,7 +236,7 @@ func (v *CEngineManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.P
 	stype := stgtype.String()
 	plugin, err := v.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stype, "rioos.sh/") {
+		if !strings.HasPrefix(stype, "rioos_sh/") {
 			// External provisioner is requested, do not report error
 			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
 		}
@@ -308,6 +308,31 @@ func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 		return err
 	}
 	return provisioner.Start(instanceID)
+}
+
+// GetAssemblys returns a list of containers grouped by assemblys. The boolean parameter
+// specifies whether the runtime returns all containers including those already
+// exited and dead containers (used for garbage collection).
+func (c *CEngineManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+	return provisioner.GetAssemblys(all)
+}
+
+// RunInContainer synchronously executes the command in the container, and returns the output.
+func (c *CEngineManager) RunInContainer(id rioruntime.InstanceID, cmd []string, timeout time.Duration) ([]byte, error) {
+	prov, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+
+	provisioner, ok := prov.(rioruntime.ContainerCommandRunner)
+	if !ok {
+		return nil, fmt.Errorf("docker runtime does not support RunInContainer")
+	}
+	return provisioner.RunInContainer(id, cmd, timeout)
 }
 
 //

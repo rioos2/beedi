@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
@@ -29,11 +29,10 @@ func (kl *Nodelet) getRootDir() string {
 	return kl.rootDirectory
 }
 
-// getPodsDir returns the full path to the directory under which pod
+// getAssemblysDir returns the full path to the directory under which assembly
 // directories are created.
-func (kl *Nodelet) getPodsDir() string {
-	//return filepath.Join(kl.getRootDir(), options.DefaultNodeletPodsDirName)
-	return filepath.Join(kl.getRootDir(), "")
+func (kl *Nodelet) getAssemblysDir() string {
+	return filepath.Join(kl.getRootDir(), options.DefaultNodeletAssemblysDirName)
 }
 
 // getPluginsDir returns the full path to the directory under which plugin
@@ -46,123 +45,125 @@ func (kl *Nodelet) getPluginsDir() string {
 
 // getPluginDir returns a data directory name for a given plugin name.
 // Plugins can use these directories to store data that they need to persist.
-// For per-pod plugin data, see getPodPluginDir.
+// For per-assembly plugin data, see getAssemblyPluginDir.
 func (kl *Nodelet) getPluginDir(pluginName string) string {
 	return filepath.Join(kl.getPluginsDir(), pluginName)
 }
 
-// GetPodDir returns the full path to the per-pod data directory for the
-// specified pod. This directory may not exist if the pod does not exist.
-func (kl *Nodelet) GetPodDir(podUID string) string {
-	return kl.getPodDir(podUID)
+// GetAssemblyDir returns the full path to the per-assembly data directory for the
+// specified assembly. This directory may not exist if the assembly does not exist.
+func (kl *Nodelet) GetAssemblyDir(assemblyUID string) string {
+	return kl.getAssemblyDir(assemblyUID)
 }
 
-// getPodDir returns the full path to the per-pod directory for the pod with
+// getAssemblyDir returns the full path to the per-assembly directory for the assembly with
 // the given UID.
-func (kl *Nodelet) getPodDir(podUID string) string {
+func (kl *Nodelet) getAssemblyDir(assemblyUID string) string {
 	// Backwards compat.  The "old" stuff should be removed before 1.0
 	// release.  The thinking here is this:
 	//     !old && !new = use new
 	//     !old && new  = use new
 	//     old && !new  = use old
 	//     old && new   = use new (but warn)
-	oldPath := filepath.Join(kl.getRootDir(), string(podUID))
+	oldPath := filepath.Join(kl.getRootDir(), string(assemblyUID))
 	oldExists := dirExists(oldPath)
-	newPath := filepath.Join(kl.getPodsDir(), string(podUID))
+	newPath := filepath.Join(kl.getAssemblysDir(), string(assemblyUID))
 	newExists := dirExists(newPath)
 	if oldExists && !newExists {
 		return oldPath
 	}
 	if oldExists {
-		glog.Warningf("Data dir for pod %q exists in both old and new form, using new", podUID)
+		glog.Warningf("Data dir for assembly %q exists in both old and new form, using new", assemblyUID)
 	}
 	return newPath
 }
 
-// getPodVolumesDir returns the full path to the per-pod data directory under
-// which volumes are created for the specified pod.  This directory may not
-// exist if the pod does not exist.
-func (kl *Nodelet) getPodVolumesDir(podUID string) string {
-	return filepath.Join(kl.getPodDir(podUID), options.DefaultNodeletVolumesDirName)
+// getAssemblyVolumesDir returns the full path to the per-assembly data directory under
+// which volumes are created for the specified assembly.  This directory may not
+// exist if the assembly does not exist.
+func (kl *Nodelet) getAssemblyVolumesDir(assemblyUID string) string {
+	return filepath.Join(kl.getAssemblyDir(assemblyUID), options.DefaultNodeletVolumesDirName)
 }
 
-// getPodVolumeDir returns the full path to the directory which represents the
-// named volume under the named plugin for specified pod.  This directory may not
-// exist if the pod does not exist.
-func (kl *Nodelet) getPodVolumeDir(podUID string, pluginName string, volumeName string) string {
-	return filepath.Join(kl.getPodVolumesDir(podUID), pluginName, volumeName)
+// getAssemblyVolumeDir returns the full path to the directory which represents the
+// named volume under the named plugin for specified assembly.  This directory may not
+// exist if the assembly does not exist.
+func (kl *Nodelet) getAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
+	return filepath.Join(kl.getAssemblyVolumesDir(assemblyUID), pluginName, volumeName)
 }
 
-// getPodPluginsDir returns the full path to the per-pod data directory under
-// which plugins may store data for the specified pod.  This directory may not
-// exist if the pod does not exist.
-func (kl *Nodelet) getPodPluginsDir(podUID string) string {
-	return filepath.Join(kl.getPodDir(podUID), options.DefaultNodeletPluginsDirName)
+// getAssemblyPluginsDir returns the full path to the per-assembly data directory under
+// which plugins may store data for the specified assembly.  This directory may not
+// exist if the assembly does not exist.
+func (kl *Nodelet) getAssemblyPluginsDir(assemblyUID string) string {
+	return filepath.Join(kl.getAssemblyDir(assemblyUID), options.DefaultNodeletPluginsDirName)
 }
 
-// getPodPluginDir returns a data directory name for a given plugin name for a
-// given pod UID.  Plugins can use these directories to store data that they
-// need to persist.  For non-per-pod plugin data, see getPluginDir.
-func (kl *Nodelet) getPodPluginDir(podUID string, pluginName string) string {
-	return filepath.Join(kl.getPodPluginsDir(podUID), pluginName)
+// getAssemblyPluginDir returns a data directory name for a given plugin name for a
+// given assembly UID.  Plugins can use these directories to store data that they
+// need to persist.  For non-per-assembly plugin data, see getPluginDir.
+func (kl *Nodelet) getAssemblyPluginDir(assemblyUID string, pluginName string) string {
+	return filepath.Join(kl.getAssemblyPluginsDir(assemblyUID), pluginName)
 }
 
-// getPodContainerDir returns the full path to the per-pod data directory under
-// which container data is held for the specified pod.  This directory may not
-// exist if the pod or container does not exist.
-func (kl *Nodelet) getPodContainerDir(podUID string, ctrName string) string {
+// getAssemblyContainerDir returns the full path to the per-assembly data directory under
+// which container data is held for the specified assembly.  This directory may not
+// exist if the assembly or container does not exist.
+func (kl *Nodelet) getAssemblyContainerDir(assemblyUID string, ctrName string) string {
 	// Backwards compat.  The "old" stuff should be removed before 1.0
 	// release.  The thinking here is this:
 	//     !old && !new = use new
 	//     !old && new  = use new
 	//     old && !new  = use old
 	//     old && new   = use new (but warn)
-	oldPath := filepath.Join(kl.getPodDir(podUID), ctrName)
+	oldPath := filepath.Join(kl.getAssemblyDir(assemblyUID), ctrName)
 	oldExists := dirExists(oldPath)
-	newPath := filepath.Join(kl.getPodDir(podUID), options.DefaultNodeletContainersDirName, ctrName)
+	newPath := filepath.Join(kl.getAssemblyDir(assemblyUID), options.DefaultNodeletContainersDirName, ctrName)
 	newExists := dirExists(newPath)
 	if oldExists && !newExists {
 		return oldPath
 	}
 	if oldExists {
-		glog.Warningf("Data dir for pod %q, container %q exists in both old and new form, using new", podUID, ctrName)
+		glog.Warningf("Data dir for assembly %q, container %q exists in both old and new form, using new", assemblyUID, ctrName)
 	}
 	return newPath
 }
 
-// GetPods returns all pods bound to the nodelet and their spec, and the mirror
-// pods.
-func (kl *Nodelet) GetPods() []*v1.Pod {
-	return []*v1.Pod{} // kl.assemblyManager.GetPods()
+// GetAssemblys returns all assemblys bound to the nodelet and their spec, and the mirror
+// assemblys.
+func (kl *Nodelet) GetAssemblys() []*v1.Assembly {
+	return kl.assemblyManager.GetAssemblys()
 }
 
-// GetRunningPods returns all pods running on nodelet from looking at the
-// container runtime cache. This function converts riocontainer.Pod to
-// v1.Pod, so only the fields that exist in both riocontainer.Pod and
-// v1.Pod are considered meaningful.
-func (kl *Nodelet) GetRunningPods() ([]*v1.Pod, error) {
-	pods, err := kl.runtimeCache.GetPods()
-	if err != nil {
-		return nil, err
+// GetRunningAssemblys returns all assemblys running on nodelet from looking at the
+// container runtime cache. This function converts riocontainer.Assembly to
+// v1.Assembly, so only the fields that exist in both riocontainer.Assembly and
+// v1.Assembly are considered meaningful.
+func (kl *Nodelet) GetRunningAssemblys() ([]*v1.Assembly, error) {
+	// TODO: nodelet server runtime Getters have to implement
+	assemblys := make([]*rioruntime.Assembly, 0)
+	// assemblys, err := kl.runtimeCache.GetAssemblys()
+	// if err != nil {
+	// 	return nil, err
+	// }
+
+	apiAssemblys := make([]*v1.Assembly, 0, len(assemblys))
+	for _, assembly := range assemblys {
+		apiAssemblys = append(apiAssemblys, assembly.ToAPIAssembly())
 	}
-
-	apiPods := make([]*v1.Pod, 0, len(pods))
-	for _, pod := range pods {
-		apiPods = append(apiPods, pod.ToAPIPod())
-	}
-	return apiPods, nil
+	return apiAssemblys, nil
 }
 
-// GetPodByFullName gets the pod with the given 'full' name, which
-// incorporates the namespace as well as whether the pod was found.
-func (kl *Nodelet) GetPodByFullName(podFullName string) (*v1.Pod, bool) {
-	return &v1.Pod{}, false // kl.assemblyManager.GetPodByFullName(podFullName)
+// GetAssemblyByFullName gets the assembly with the given 'full' name, which
+// incorporates the namespace as well as whether the assembly was found.
+func (kl *Nodelet) GetAssemblyByFullName(assemblyFullName string) (*v1.Assembly, bool) {
+	return kl.assemblyManager.GetAssemblyByFullName(assemblyFullName)
 }
 
-// GetPodByName provides the first pod that matches namespace and name, as well
-// as whether the pod was found.
-func (kl *Nodelet) GetPodByName(namespace, name string) (*v1.Pod, bool) {
-	return &v1.Pod{}, false // kl.assemblyManager.GetPodByName(namespace, name)
+// GetAssemblyByName provides the first assembly that matches namespace and name, as well
+// as whether the assembly was found.
+func (kl *Nodelet) GetAssemblyByName(namespace, name string) (*v1.Assembly, bool) {
+	return kl.assemblyManager.GetAssemblyByName(namespace, name)
 }
 
 // GetHostname Returns the hostname as the nodelet sees it.
@@ -172,8 +173,9 @@ func (kl *Nodelet) GetHostname() string {
 
 // GetRuntime returns the current Runtime implementation in use by the nodelet. This func
 // is exported to simplify integration with third party nodelet extensions (e.g. rioos-mesos).
-func (kl *Nodelet) GetRuntime() riocontainer.Runtime {
-	return kl.runtime[rioruntime.CONTAINER]
+func (kl *Nodelet) GetRuntime() riocontainer.Containers {
+	cruntime, _ := kl.GetContainerRuntime()
+	return cruntime
 }
 
 // GetNode returns the node info for the configured node name of this Nodelet.
@@ -193,7 +195,7 @@ func (kl *Nodelet) getNode() (*v1.Node, error) {
 // getNodeAnyWay() must return a *v1.Node which is required by RunGeneralPredicates().
 // The *v1.Node is obtained as follows:
 // Return nodelet's nodeInfo for this node, except on error or if in standalone mode,
-// in which case return a manufactured nodeInfo representing a node with no pods,
+// in which case return a manufactured nodeInfo representing a node with no assemblys,
 // zero capacity, and the default labels.
 func (kl *Nodelet) getNodeAnyWay() (*v1.Node, error) {
 	if !kl.standaloneMode {
@@ -229,34 +231,34 @@ func (kl *Nodelet) getHostIPAnyWay() (net.IP, error) {
 	return nodeutil.GetNodeHostIP(node)
 }
 
-// GetExtraSupplementalGroupsForPod returns a list of the extra
-// supplemental groups for the Pod. These extra supplemental groups come
-// from annotations on persistent volumes that the pod depends on.
-func (kl *Nodelet) GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64 {
-	return []int64{} //kl.volumeManager.GetExtraSupplementalGroupsForPod(pod)
+// GetExtraSupplementalGroupsForAssembly returns a list of the extra
+// supplemental groups for the Assembly. These extra supplemental groups come
+// from annotations on persistent volumes that the assembly depends on.
+func (kl *Nodelet) GetExtraSupplementalGroupsForAssembly(assembly *v1.Assembly) []int64 {
+	return []int64{} //kl.volumeManager.GetExtraSupplementalGroupsForAssembly(assembly)
 }
 
-// getPodVolumePathListFromDisk returns a list of the volume paths by reading the
-// volume directories for the given pod from the disk.
-func (kl *Nodelet) getPodVolumePathListFromDisk(podUID string) ([]string, error) {
+// getAssemblyVolumePathListFromDisk returns a list of the volume paths by reading the
+// volume directories for the given assembly from the disk.
+func (kl *Nodelet) getAssemblyVolumePathListFromDisk(assemblyUID string) ([]string, error) {
 	volumes := []string{}
-	podVolDir := kl.getPodVolumesDir(podUID)
+	assemblyVolDir := kl.getAssemblyVolumesDir(assemblyUID)
 
-	if pathExists, pathErr := volumeutil.PathExists(podVolDir); pathErr != nil {
-		return volumes, fmt.Errorf("Error checking if path %q exists: %v", podVolDir, pathErr)
+	if pathExists, pathErr := volumeutil.PathExists(assemblyVolDir); pathErr != nil {
+		return volumes, fmt.Errorf("Error checking if path %q exists: %v", assemblyVolDir, pathErr)
 	} else if !pathExists {
-		glog.Warningf("Warning: path %q does not exist: %q", podVolDir)
+		glog.Warningf("Warning: path %q does not exist: %q", assemblyVolDir)
 		return volumes, nil
 	}
 
-	volumePluginDirs, err := ioutil.ReadDir(podVolDir)
+	volumePluginDirs, err := ioutil.ReadDir(assemblyVolDir)
 	if err != nil {
-		glog.Errorf("Could not read directory %s: %v", podVolDir, err)
+		glog.Errorf("Could not read directory %s: %v", assemblyVolDir, err)
 		return volumes, err
 	}
 	for _, volumePluginDir := range volumePluginDirs {
 		volumePluginName := volumePluginDir.Name()
-		volumePluginPath := filepath.Join(podVolDir, volumePluginName)
+		volumePluginPath := filepath.Join(assemblyVolDir, volumePluginName)
 		volumeDirs, err := util.ReadDirNoStat(volumePluginPath)
 		if err != nil {
 			return volumes, fmt.Errorf("Could not read directory %s: %v", volumePluginPath, err)

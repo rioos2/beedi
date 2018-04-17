@@ -5,23 +5,20 @@ package nodelet
 import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // GetContainerInfo returns stats (from Cadvisor) for a container.
-func (kl *Nodelet) GetContainerInfo(podFullName string, podUID string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+func (kl *Nodelet) GetContainerInfo(assemblyFullName string, assemblyUID string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 
-	// podUID = kl.assemblyManager.TranslatePodUID(podUID)
-
-	pods, err := kl.runtimeCache.GetPods()
+	assemblys, err := kl.runtimeCache.GetAssemblys()
 	if err != nil {
 		return nil, err
 	}
-	pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
-	container := pod.FindContainerByName(containerName)
+	assembly := rioruntime.Assemblys(assemblys).FindAssembly(assemblyFullName, assemblyUID)
+	container := assembly.FindContainerByName(containerName)
 	if container == nil {
-		return nil, riocontainer.ErrContainerNotFound
+		return nil, rioruntime.ErrContainerNotFound
 	}
 
 	ci, err := kl.cadvisor.DockerContainer(container.ID.ID, req)

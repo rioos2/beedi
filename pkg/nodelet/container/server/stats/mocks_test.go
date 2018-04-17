@@ -19,13 +19,13 @@ type MockStatsProvider struct {
 	mock.Mock
 }
 
-// GetContainerInfo provides a mock function with given fields: podFullName, uid, containerName, req
-func (_m *MockStatsProvider) GetContainerInfo(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
-	ret := _m.Called(podFullName, uid, containerName, req)
+// GetContainerInfo provides a mock function with given fields: assemblyFullName, uid, containerName, req
+func (_m *MockStatsProvider) GetContainerInfo(assemblyFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+	ret := _m.Called(assemblyFullName, uid, containerName, req)
 
 	var r0 *cadvisorapi.ContainerInfo
 	if rf, ok := ret.Get(0).(func(string, string, string, *cadvisorapi.ContainerInfoRequest) *cadvisorapi.ContainerInfo); ok {
-		r0 = rf(podFullName, uid, containerName, req)
+		r0 = rf(assemblyFullName, uid, containerName, req)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*cadvisorapi.ContainerInfo)
@@ -34,7 +34,7 @@ func (_m *MockStatsProvider) GetContainerInfo(podFullName string, uid string, co
 
 	var r1 error
 	if rf, ok := ret.Get(1).(func(string, string, string, *cadvisorapi.ContainerInfoRequest) error); ok {
-		r1 = rf(podFullName, uid, containerName, req)
+		r1 = rf(assemblyFullName, uid, containerName, req)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -88,16 +88,16 @@ func (_m *MockStatsProvider) GetRawContainerInfo(containerName string, req *cadv
 	return r0, r1
 }
 
-// GetPodByName provides a mock function with given fields: namespace, name
-func (_m *MockStatsProvider) GetPodByName(namespace string, name string) (*v1.Pod, bool) {
+// GetAssemblyByName provides a mock function with given fields: namespace, name
+func (_m *MockStatsProvider) GetAssemblyByName(namespace string, name string) (*v1.Assembly, bool) {
 	ret := _m.Called(namespace, name)
 
-	var r0 *v1.Pod
-	if rf, ok := ret.Get(0).(func(string, string) *v1.Pod); ok {
+	var r0 *v1.Assembly
+	if rf, ok := ret.Get(0).(func(string, string) *v1.Assembly); ok {
 		r0 = rf(namespace, name)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Pod)
+			r0 = ret.Get(0).(*v1.Assembly)
 		}
 	}
 
@@ -190,13 +190,13 @@ func (_m *MockStatsProvider) RootFsInfo() (cadvisorapiv2.FsInfo, error) {
 	return r0, r1
 }
 
-// ListVolumesForPod provides a mock function with given fields: podUID
-func (_m *MockStatsProvider) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
-	ret := _m.Called(podUID)
+// ListVolumesForAssembly provides a mock function with given fields: assemblyUID
+func (_m *MockStatsProvider) ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool) {
+	ret := _m.Called(assemblyUID)
 
 	var r0 map[string]volume.Volume
 	if rf, ok := ret.Get(0).(func(string) map[string]volume.Volume); ok {
-		r0 = rf(podUID)
+		r0 = rf(assemblyUID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(map[string]volume.Volume)
@@ -205,7 +205,7 @@ func (_m *MockStatsProvider) ListVolumesForPod(podUID string) (map[string]volume
 
 	var r1 bool
 	if rf, ok := ret.Get(1).(func(string) bool); ok {
-		r1 = rf(podUID)
+		r1 = rf(assemblyUID)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
@@ -213,16 +213,16 @@ func (_m *MockStatsProvider) ListVolumesForPod(podUID string) (map[string]volume
 	return r0, r1
 }
 
-// GetPods provides a mock function with given fields:
-func (_m *MockStatsProvider) GetPods() []*v1.Pod {
+// GetAssemblys provides a mock function with given fields:
+func (_m *MockStatsProvider) GetAssemblys() []*v1.Assembly {
 	ret := _m.Called()
 
-	var r0 []*v1.Pod
-	if rf, ok := ret.Get(0).(func() []*v1.Pod); ok {
+	var r0 []*v1.Assembly
+	if rf, ok := ret.Get(0).(func() []*v1.Assembly); ok {
 		r0 = rf()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*v1.Pod)
+			r0 = ret.Get(0).([]*v1.Assembly)
 		}
 	}
 

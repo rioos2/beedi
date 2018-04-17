@@ -356,7 +356,7 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 
 	volumeMounter, newMounterErr := volumePlugin.NewMounter(
 		volumeToMount.VolumeSpec,
-		volumeToMount.Pod,
+		&v1.Assembly{},
 		volume.VolumeOptions{})
 	if newMounterErr != nil {
 		eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.NewMounter initialization failed", newMounterErr)
