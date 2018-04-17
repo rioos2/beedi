@@ -703,12 +703,12 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
-	if len(params.assemblyUID) > 0 && assembly.UID != params.assemblyUID {
+	if len(params.assemblyUID) > 0 && assembly.Id != params.assemblyUID {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly not found"))
 		return
 	}
 
-	redirect, err := s.host.GetPortForward(assembly.Name, assembly.Namespace, assembly.UID, *portForwardOptions)
+	redirect, err := s.host.GetPortForward(assembly.Name, assembly.Namespace, assembly.Id, *portForwardOptions)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return

@@ -28,7 +28,7 @@ func (nl *Nodelet) findContainer(assemblyFullName string, assemblyUID string, co
 	if err != nil {
 		return nil, err
 	}
-	assemblyUID = nl.assemblyManager.TranslateAssemblyUID(assemblyUID)
+
 	assembly := rioruntime.Assemblys(assemblys).FindAssembly(assemblyFullName, assemblyUID)
 	return assembly.FindContainerByName(containerName), nil
 }
@@ -51,7 +51,7 @@ func (nl *Nodelet) RunInContainer(assemblyFullName string, assemblyUID string, c
 func (nl *Nodelet) ExecInContainer(assemblyFullName string, assemblyUID string, containerName string, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
 	streamingRuntime, ok := nl.runtimes[rioruntime.CONTAINER].(rioruntime.DirectStreamingRuntime)
 	if !ok {
-		return fmt.Errorf("streaming methods not supported by runtime")
+		return fmt.Errorf("Streaming methods not supported by runtime")
 	}
 
 	container, err := nl.findContainer(assemblyFullName, assemblyUID, containerName)

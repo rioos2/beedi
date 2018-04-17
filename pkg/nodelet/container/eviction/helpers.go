@@ -26,7 +26,7 @@ import (
 	"github.com/golang/glog"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
@@ -469,7 +469,7 @@ func cachedStatsFunc(assemblyStats []statsapi.AssemblyStats) statsFunc {
 		uid2AssemblyStats[assemblyStats[i].AssemblyRef.UID] = assemblyStats[i]
 	}
 	return func(assembly *v1.Assembly) (statsapi.AssemblyStats, bool) {
-		stats, found := uid2AssemblyStats[string(assembly.UID)]
+		stats, found := uid2AssemblyStats[string(assembly.Id)]
 		return stats, found
 	}
 }

@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	//	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	"gitlab.com/rioos/beedi/pkg/features"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"

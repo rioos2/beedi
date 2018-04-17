@@ -12,7 +12,7 @@ import (
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"

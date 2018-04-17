@@ -34,7 +34,7 @@ func ServeAttach(w http.ResponseWriter, req *http.Request, attacher Attacher, as
 
 	err := attacher.AttachContainer(assemblyName, uid, container, ctx.stdinStream, ctx.stdoutStream, ctx.stderrStream, ctx.tty, ctx.resizeChan)
 	if err != nil {
-		err = fmt.Errorf("error attaching to container: %v", err)
+		err = fmt.Errorf("Failed to attach to container (%s). err: (%v)", assemblyName, err)
 		runtime.HandleError(err)
 		ctx.writeStatus(apierrors.NewInternalError(err))
 	} else {

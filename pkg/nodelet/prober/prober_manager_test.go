@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/probe"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"

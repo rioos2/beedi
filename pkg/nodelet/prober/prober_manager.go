@@ -7,9 +7,9 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"

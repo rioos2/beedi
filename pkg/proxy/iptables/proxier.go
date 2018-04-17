@@ -37,7 +37,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
-	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
+	apiservice "gitlab.com/rioos/beedi/pkg/api/v1/service"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/proxy"

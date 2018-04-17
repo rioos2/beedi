@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/removeall"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
@@ -52,9 +52,10 @@ func (kl *Nodelet) podVolumesExist(podUID string) bool {
 	return false
 }
 
+// TODO: Open when enable volume mangar for assembly
 // assemblyVolumesExist checks with the volume manager and returns true any of the
 // assemblys for the specified volume are mounted.
-func (kl *Nodelet) assemblyVolumesExist(podUID string) bool {
+func (kl *Nodelet) assemblyVolumesExist(assemblyUID string) bool {
 	// if mountedVolumes :=
 	// 	kl.volumeManager.GetMountedVolumesForPod(
 	// 		volumetypes.UniquePodName(podUID)); len(mountedVolumes) > 0 {
@@ -70,25 +71,25 @@ func (kl *Nodelet) assemblyVolumesExist(podUID string) bool {
 func (kl *Nodelet) newVolumeMounterFromPlugins(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
 	plugin, err := kl.volumePluginMgr.FindPluginBySpec(spec)
 	if err != nil {
-		return nil, fmt.Errorf("can't use volume plugins for %s: %v", spec.Name(), err)
+		return nil, fmt.Errorf("Can't use volume plugins for %s: %v", spec.Name(), err)
 	}
 	physicalMounter, err := plugin.NewMounter(spec, assembly, opts)
 	if err != nil {
-		return nil, fmt.Errorf("failed to instantiate mounter for volume: %s using plugin: %s with a root cause: %v", spec.Name(), plugin.GetPluginName(), err)
+		return nil, fmt.Errorf("Failed to instantiate mounter for volume: (%s) using plugin: (%s) with a root cause err: %v", spec.Name(), plugin.GetPluginName(), err)
 	}
-	glog.V(10).Infof("Using volume plugin %q to mount %s", plugin.GetPluginName(), spec.Name())
+	glog.V(10).Infof("Using volume plugin (%q) to mount %s", plugin.GetPluginName(), spec.Name())
 	return physicalMounter, nil
 }
 
-// cleanupOrphanedPodDirs removes the volumes of pods that should not be
+// cleanupOrphanedAssemblyDirs removes the volumes of pods that should not be
 // running and that have no containers running.  Note that we roll up logs here since it runs in the main loop.
-func (kl *Nodelet) cleanupOrphanedPodDirs(pods []*v1.Pod, runningPods []*riocontainer.Pod) error {
-	allPods := sets.NewString()
-	for _, pod := range pods {
-		allPods.Insert(string(pod.UID))
+func (kl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runningAssemblys []*rioruntime.Assembly) error {
+	allsAssemblys := sets.NewString()
+	for _, assembly := range assemblys {
+		allsAssemblys.Insert(string(assembly.Id))
 	}
-	for _, pod := range runningPods {
-		allPods.Insert(string(pod.ID))
+	for _, assembly := range runningAssemblys {
+		allsAssemblys.Insert(string(assembly.ID))
 	}
 
 	found, err := kl.listAssemblysFromDisk()
@@ -100,28 +101,28 @@ func (kl *Nodelet) cleanupOrphanedPodDirs(pods []*v1.Pod, runningPods []*riocont
 	orphanVolumeErrors := []error{}
 
 	for _, uid := range found {
-		if allPods.Has(string(uid)) {
+		if allsAssemblys.Has(string(uid)) {
 			continue
 		}
 		// If volumes have not been unmounted/detached, do not delete directory.
 		// Doing so may result in corruption of data.
-		if podVolumesExist := kl.podVolumesExist(uid); podVolumesExist {
-			glog.V(3).Infof("Orphaned pod %q found, but volumes are not cleaned up", uid)
+		if assemblyVolumesExist := kl.assemblyVolumesExist(uid); assemblyVolumesExist {
+			glog.V(3).Infof("Orphaned assembly %q found, but volumes are not cleaned up", uid)
 			continue
 		}
 		// If there are still volume directories, do not delete directory
 		volumePaths, err := kl.getAssemblyVolumePathListFromDisk(uid)
 		if err != nil {
-			orphanVolumeErrors = append(orphanVolumeErrors, fmt.Errorf("Orphaned pod %q found, but error %v occurred during reading volume dir from disk", uid, err))
+			orphanVolumeErrors = append(orphanVolumeErrors, fmt.Errorf("Orphaned assembly (%s) found, but error [%v] occurred during reading volume dir from disk", uid, err))
 			continue
 		}
 		if len(volumePaths) > 0 {
-			orphanVolumeErrors = append(orphanVolumeErrors, fmt.Errorf("Orphaned pod %q found, but volume paths are still present on disk.", uid))
+			orphanVolumeErrors = append(orphanVolumeErrors, fmt.Errorf("Orphaned assembly (%s) found, but volume paths are still present on disk.", uid))
 			continue
 		}
-		glog.V(3).Infof("Orphaned pod %q found, removing", uid)
+		glog.V(3).Infof("Orphaned assembly %q found, removing", uid)
 		if err := removeall.RemoveAllOneFilesystem(kl.mounter, kl.getAssemblyDir(uid)); err != nil {
-			glog.Errorf("Failed to remove orphaned pod %q dir; err: %v", uid, err)
+			glog.Errorf("Failed to remove orphaned assembly (%s) dir; err: %v", uid, err)
 			orphanRemovalErrors = append(orphanRemovalErrors, err)
 		}
 	}
@@ -130,7 +131,7 @@ func (kl *Nodelet) cleanupOrphanedPodDirs(pods []*v1.Pod, runningPods []*riocont
 		if len(errs) > 0 {
 			glog.Errorf("%v : There were a total of %v errors similar to this.  Turn up verbosity to see them.", errs[0], len(errs))
 			for _, err := range errs {
-				glog.V(5).Infof("Orphan pod: %v", err)
+				glog.V(5).Infof("Orphan assembly: %v", err)
 			}
 		}
 	}

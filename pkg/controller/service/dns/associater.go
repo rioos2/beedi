@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
-	"gitlab.com/rioos/beedi/pkg/api/service"
+	"gitlab.com/rioos/beedi/pkg/api/v1/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"

@@ -190,7 +190,7 @@ var registerMetrics sync.Once
 // Register all metrics.
 func Register(containerCache rioruntime.RuntimeCache, cadvisor riocadvisor.Interface, collectors ...prometheus.Collector) error {
 	// Register the metrics.
-	nc, err := newPodAndContainerCollector(containerCache, cadvisor)
+	nc, err := newAssemblyAndContainerCollector(containerCache, cadvisor)
 	if err != nil {
 		return err
 	}
@@ -223,7 +223,7 @@ func SinceInMicroseconds(start time.Time) float64 {
 	return float64(time.Since(start).Nanoseconds() / time.Microsecond.Nanoseconds())
 }
 
-func newPodAndContainerCollector(containerCache rioruntime.RuntimeCache, cadvisor riocadvisor.Interface) (*podAndContainerCollector, error) {
+func newAssemblyAndContainerCollector(containerCache rioruntime.RuntimeCache, cadvisor riocadvisor.Interface) (*podAndContainerCollector, error) {
 	defaultEnabled := true
 	log.AddFlags(kingpin.CommandLine)
 	log.Infoln("Starting node_exporter", version.Info())

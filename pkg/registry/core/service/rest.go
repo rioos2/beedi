@@ -13,7 +13,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
-	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
+	apiservice "gitlab.com/rioos/beedi/pkg/api/v1/service"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"

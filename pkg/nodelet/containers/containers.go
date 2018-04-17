@@ -34,11 +34,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	docker "gitlab.com/rioos/beedi/pkg/nodelet/containers/docker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
@@ -236,7 +236,7 @@ func (v *CEngineManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.P
 	stype := stgtype.String()
 	plugin, err := v.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stype, "rioos.sh/") {
+		if !strings.HasPrefix(stype, "rioos_sh/") {
 			// External provisioner is requested, do not report error
 			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
 		}

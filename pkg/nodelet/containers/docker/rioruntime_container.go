@@ -786,7 +786,7 @@ func (m *rioGenericRuntimeManager) GetContainerLogs(assembly *v1.Assembly, conta
 	}
 	labeledInfo := getContainerInfoFromLabels(status.Labels)
 	annotatedInfo := getContainerInfoFromAnnotations(status.Annotations)
-	path := buildFullContainerLogsPath(assembly.UID, labeledInfo.ContainerName, annotatedInfo.RestartCount)
+	path := buildFullContainerLogsPath(assembly.Id, labeledInfo.ContainerName, annotatedInfo.RestartCount)
 	return m.ReadLogs(path, containerID.ID, logOptions, stdout, stderr)
 }
 

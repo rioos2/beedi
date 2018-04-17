@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -87,7 +87,7 @@ func (s *volumeStatCalculator) GetLatest() (AssemblyVolumeStats, bool) {
 // calcAndStoreStats calculates AssemblyVolumeStats for a given assembly and writes the result to the s.latest cache.
 func (s *volumeStatCalculator) calcAndStoreStats() {
 	// Find all Volumes for the Assembly
-	volumes, found := s.statsProvider.ListVolumesForAssembly(s.assembly.UID)
+	volumes, found := s.statsProvider.ListVolumesForAssembly(s.assembly.Id)
 	if !found {
 		return
 	}

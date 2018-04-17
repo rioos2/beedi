@@ -10,7 +10,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/quota"
@@ -693,7 +693,7 @@ func newAssemblyStats(assembly *v1.Assembly, containerWorkingSetBytes int64) sta
 		AssemblyRef: statsapi.AssemblyReference{
 			Name:      assembly.Name,
 			Namespace: assembly.Namespace,
-			UID:       string(assembly.UID),
+			UID:       string(assembly.Id),
 		},
 	}
 	val := uint64(containerWorkingSetBytes)
@@ -712,7 +712,7 @@ func TestMakeSignalObservations(t *testing.T) {
 		assembly := &v1.Assembly{}
 		assembly.Name = name
 		assembly.Namespace = namespace
-		assembly.UID = string(uid)
+		assembly.Id = string(uid)
 		assembly.Spec = v1.AssemblySpec{}
 		for i := 0; i < numContainers; i++ {
 			assembly.Spec.Containers = append(assembly.Spec.Containers, v1.Container{
@@ -840,7 +840,7 @@ func TestMakeSignalObservations(t *testing.T) {
 	for _, assembly := range assemblys {
 		assemblyStats, found := statsFunc(assembly)
 		if !found {
-			t.Errorf("Assembly stats were not found for assembly %v", assembly.UID)
+			t.Errorf("Assembly stats were not found for assembly %v", assembly.Id)
 		}
 		for _, container := range assemblyStats.Containers {
 			actual := int64(*container.Memory.WorkingSetBytes)
@@ -1500,7 +1500,7 @@ func testCompareThresholdValue(t *testing.T) {
 func newAssemblyInodeStats(assembly *v1.Assembly, rootFsInodesUsed, logsInodesUsed, perLocalVolumeInodesUsed resource.Quantity) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.UID),
+			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.Id),
 		},
 	}
 	rootFsUsed := uint64(rootFsInodesUsed.Value())
@@ -1532,7 +1532,7 @@ func newAssemblyInodeStats(assembly *v1.Assembly, rootFsInodesUsed, logsInodesUs
 func newAssemblyDiskStats(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.UID),
+			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.Id),
 		},
 	}
 
@@ -1565,7 +1565,7 @@ func newAssemblyDiskStats(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalV
 func newAssemblyMemoryStats(assembly *v1.Assembly, workingSet resource.Quantity) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.UID),
+			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.Id),
 		},
 	}
 	for range assembly.Spec.Containers {

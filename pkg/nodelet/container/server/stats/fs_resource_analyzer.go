@@ -59,16 +59,16 @@ func (s *fsResourceAnalyzer) updateCachedAssemblyVolumeStats() {
 	oldCache := s.cachedVolumeStats.Load().(Cache)
 	newCache := make(Cache)
 
-	// Copy existing entries to new map, creating/starting new entries for pods missing from the cache
-	for _, pod := range s.statsProvider.GetAssemblys() {
-		if value, found := oldCache[pod.GetUID()]; !found {
-			newCache[pod.GetUID()] = newVolumeStatCalculator(s.statsProvider, s.calcPeriod, pod).StartOnce()
+	// Copy existing entries to new map, creating/starting new entries for assemblys missing from the cache
+	for _, assembly := range s.statsProvider.GetAssemblys() {
+		if value, found := oldCache[assembly.Id]; !found {
+			newCache[assembly.Id] = newVolumeStatCalculator(s.statsProvider, s.calcPeriod, assembly).StartOnce()
 		} else {
-			newCache[pod.GetUID()] = value
+			newCache[assembly.Id] = value
 		}
 	}
 
-	// Stop entries for pods that have been deleted
+	// Stop entries for assemblys that have been deleted
 	for uid, entry := range oldCache {
 		if _, found := newCache[uid]; !found {
 			entry.StopOnce()
@@ -79,7 +79,7 @@ func (s *fsResourceAnalyzer) updateCachedAssemblyVolumeStats() {
 	s.cachedVolumeStats.Store(newCache)
 }
 
-// GetAssemblyVolumeStats returns the AssemblyVolumeStats for a given pod.  Results are looked up from a cache that
+// GetAssemblyVolumeStats returns the AssemblyVolumeStats for a given assembly.  Results are looked up from a cache that
 // is eagerly populated in the background, and never calculated on the fly.
 func (s *fsResourceAnalyzer) GetAssemblyVolumeStats(uid string) (AssemblyVolumeStats, bool) {
 	cache := s.cachedVolumeStats.Load().(Cache)

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"

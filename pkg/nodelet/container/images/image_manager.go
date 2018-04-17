@@ -101,7 +101,7 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 		return imageRef, "", nil
 	}
 
-	backOffKey := fmt.Sprintf("%s_%s", assembly.UID, container.Image)
+	backOffKey := fmt.Sprintf("%s_%s", assembly.Id, container.Image)
 	if m.backOff.IsInBackOffSinceUpdate(backOffKey, m.backOff.Clock.Now()) {
 		msg := fmt.Sprintf("Back-off pulling image %q", container.Image)
 		m.logIt(ref, v1.EventTypeNormal, events.BackOffPullImage, logPrefix, msg, glog.Info)

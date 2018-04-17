@@ -24,7 +24,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	"gitlab.com/rioos/beedi/pkg/probe"

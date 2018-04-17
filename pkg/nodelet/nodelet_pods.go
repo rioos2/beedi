@@ -32,7 +32,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"

@@ -16,7 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
@@ -153,7 +153,7 @@ func (dswp *desiredStateOfWorldPopulator) populatorLoopFunc() func() {
 }
 
 func (dswp *desiredStateOfWorldPopulator) isPodTerminated(pod *v1.Pod) bool {
-	// podStatus, found := dswp.podStatusProvider.GetPodStatus(rioassembly.UID)
+	// podStatus, found := dswp.podStatusProvider.GetPodStatus(rioassembly.Id)
 	// if !found {
 	// 	podStatus = rioassembly.Status
 	// }

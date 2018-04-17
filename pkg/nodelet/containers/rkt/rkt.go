@@ -32,8 +32,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hairpin"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -623,7 +623,7 @@ func (r *Runtime) makePodManifest(assembly *v1.Assembly, assemblyIP string, pull
 	defer cancel()
 	listResp, err := r.apisvc.ListPods(ctx, &rktapi.ListPodsRequest{
 		Detail:  true,
-		Filters: rioosAssemblyFilters(assembly.UID),
+		Filters: rioosAssemblyFilters(assembly.Id),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("couldn't list assemblys: %v", err)
@@ -652,7 +652,7 @@ func (r *Runtime) makePodManifest(assembly *v1.Assembly, assemblyIP string, pull
 
 	// requiresPrivileged := false
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(k8sRktNodeletAnno), k8sRktNodeletAnnoValue)
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyUIDLabel), string(assembly.UID))
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyUIDLabel), string(assembly.Id))
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyNameLabel), assembly.Name)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyNamespaceLabel), assembly.Namespace)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosContainerNameLabel), v1.AssemblyInfraContainerName)
@@ -931,7 +931,7 @@ func newUnitOption(section, name, value string) *unit.UnitOption {
 // apiAssemblyToruntimeAssembly converts an v1.Assembly to nodelet/container.Assembly.
 func apiAssemblyToruntimeAssembly(uuid string, assembly *v1.Assembly) *rioruntime.Assembly {
 	p := &rioruntime.Assembly{
-		ID:        assembly.UID,
+		ID:        assembly.Id,
 		Name:      assembly.Name,
 		Namespace: assembly.Namespace,
 	}
@@ -1211,7 +1211,7 @@ func (r *Runtime) prepareAssembly(assembly *v1.Assembly, assemblyIP string, pull
 	// TODO handle assembly.Spec.HostIPC
 
 	// TODO per container finishedAt, not just per assembly
-	markAssemblyFinished := assemblyFinishedMarkCommand(r.touchPath, "r.runtimeHelper.GetAssemblyDir(assembly.UID)", uuid)
+	markAssemblyFinished := assemblyFinishedMarkCommand(r.touchPath, "r.runtimeHelper.GetAssemblyDir(assembly.Id)", uuid)
 
 	hostNetwork := rioruntime.IsHostNetworkAssembly(assembly)
 	units := []*unit.UnitOption{
@@ -1224,7 +1224,7 @@ func (r *Runtime) prepareAssembly(assembly *v1.Assembly, assemblyIP string, pull
 		newUnitOption("Unit", "Description", assembly.Name),
 		newUnitOption("Service", "SyslogIdentifier", constructSyslogIdentifier(assembly.GenerateName, assembly.Name)),
 		// Track assembly info for garbage collection
-		newUnitOption(unitRioosSection, unitAssemblyUID, string(assembly.UID)),
+		newUnitOption(unitRioosSection, unitAssemblyUID, string(assembly.Id)),
 		newUnitOption(unitRioosSection, unitAssemblyName, assembly.Name),
 		newUnitOption(unitRioosSection, unitAssemblyNamespace, assembly.Namespace),
 		newUnitOption(unitRioosSection, unitAssemblyHostNetwork, fmt.Sprintf("%v", hostNetwork)),

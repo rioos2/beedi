@@ -108,7 +108,7 @@ func PathExists(path string) (bool, error) {
 func GetSecretForAssembly(assembly *v1.Assembly, secretName string, rioClient clientset.Interface) (map[string]string, error) {
 	secret := make(map[string]string)
 	if rioClient == nil {
-		return secret, fmt.Errorf("Cannot get rio client")
+		return secret, fmt.Errorf("Unable to connect with api server since an empty client was sent")
 	}
 	secrets, err := rioClient.Core().Secrets(assembly.Namespace).Get(secretName, metav1.GetOptions{})
 	if err != nil {
@@ -124,7 +124,7 @@ func GetSecretForAssembly(assembly *v1.Assembly, secretName string, rioClient cl
 func GetSecretForPV(secretNamespace, secretName, volumePluginName string, rioClient clientset.Interface) (map[string]string, error) {
 	secret := make(map[string]string)
 	if rioClient == nil {
-		return secret, fmt.Errorf("Cannot get rio client")
+		return secret, fmt.Errorf("Unable to connect with api server since an empty client was sent")
 	}
 	secrets, err := rioClient.Core().Secrets(secretNamespace).Get(secretName, metav1.GetOptions{})
 	if err != nil {
@@ -186,20 +186,20 @@ func CheckNodeAffinity(pv *v1.PersistentVolume, nodeLabels map[string]string) er
 // LoadAssemblyFromFile will read, decode, and return a Assembly from a file.
 func LoadAssemblyFromFile(filePath string) (*v1.Assembly, error) {
 	if filePath == "" {
-		return nil, fmt.Errorf("file path not specified")
+		return nil, fmt.Errorf("File path not specified")
 	}
 	assemblyDef, err := ioutil.ReadFile(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read file path %s: %+v", filePath, err)
+		return nil, fmt.Errorf("Failed to read file path (%s) err: %+v", filePath, err)
 	}
 	if len(assemblyDef) == 0 {
-		return nil, fmt.Errorf("file was empty: %s", filePath)
+		return nil, fmt.Errorf("File content was empty: (%s)", filePath)
 	}
 	assembly := &v1.Assembly{}
 
 	codec := api.Codecs.LegacyCodec(api.Registry.GroupOrDie(v1.GroupName).GroupVersion)
 	if err := runtime.DecodeInto(codec, assemblyDef, assembly); err != nil {
-		return nil, fmt.Errorf("failed decoding file: %v", err)
+		return nil, fmt.Errorf("Failed to decode file (%s) err: %v", filePath, err)
 	}
 	return assembly, nil
 }

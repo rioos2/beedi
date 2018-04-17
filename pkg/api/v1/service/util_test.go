@@ -3,11 +3,11 @@
 package service
 
 import (
-	"testing"
-
 	"fmt"
 	"strings"
+	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -18,14 +18,14 @@ import (
 func TestGetLoadBalancerSourceRanges(t *testing.T) {
 	checkError := func(v string) {
 		annotations := make(map[string]string)
-		annotations[v1.AnnotationLoadBalancerSourceRangesKey] = v
-		svc := v1.Service{}
+		annotations[api.AnnotationLoadBalancerSourceRangesKey] = v
+		svc := api.Service{}
 		svc.Annotations = annotations
 		_, err := GetLoadBalancerSourceRanges(&svc)
 		if err == nil {
 			t.Errorf("Expected error parsing: %q", v)
 		}
-		svc = v1.Service{}
+		svc = api.Service{}
 		svc.Spec.LoadBalancerSourceRanges = strings.Split(v, ",")
 		_, err = GetLoadBalancerSourceRanges(&svc)
 		if err == nil {
@@ -41,14 +41,14 @@ func TestGetLoadBalancerSourceRanges(t *testing.T) {
 
 	checkOK := func(v string) netsets.IPNet {
 		annotations := make(map[string]string)
-		annotations[v1.AnnotationLoadBalancerSourceRangesKey] = v
-		svc := v1.Service{}
+		annotations[api.AnnotationLoadBalancerSourceRangesKey] = v
+		svc := api.Service{}
 		svc.Annotations = annotations
 		cidrs, err := GetLoadBalancerSourceRanges(&svc)
 		if err != nil {
 			t.Errorf("Unexpected error parsing: %q", v)
 		}
-		svc = v1.Service{}
+		svc = api.Service{}
 		svc.Spec.LoadBalancerSourceRanges = strings.Split(v, ",")
 		cidrs, err = GetLoadBalancerSourceRanges(&svc)
 		if err != nil {
@@ -73,7 +73,7 @@ func TestGetLoadBalancerSourceRanges(t *testing.T) {
 		t.Errorf("Expected two CIDRs: %v", cidrs.StringSlice())
 	}
 	// check LoadBalancerSourceRanges not specified
-	svc := v1.Service{}
+	svc := api.Service{}
 	cidrs, err := GetLoadBalancerSourceRanges(&svc)
 	if err != nil {
 		t.Errorf("Unexpected error: %v", err)
@@ -86,8 +86,8 @@ func TestGetLoadBalancerSourceRanges(t *testing.T) {
 	}
 	// check SourceRanges annotation is empty
 	annotations := make(map[string]string)
-	annotations[v1.AnnotationLoadBalancerSourceRangesKey] = ""
-	svc = v1.Service{}
+	annotations[api.AnnotationLoadBalancerSourceRangesKey] = ""
+	svc = api.Service{}
 	svc.Annotations = annotations
 	cidrs, err = GetLoadBalancerSourceRanges(&svc)
 	if err != nil {
@@ -121,7 +121,7 @@ func TestAllowAll(t *testing.T) {
 }
 
 func TestRequestsOnlyLocalTraffic(t *testing.T) {
-	checkRequestsOnlyLocalTraffic := func(requestsOnlyLocalTraffic bool, service *v1.Service) {
+	checkRequestsOnlyLocalTraffic := func(requestsOnlyLocalTraffic bool, service *api.Service) {
 		res := RequestsOnlyLocalTraffic(service)
 		if res != requestsOnlyLocalTraffic {
 			t.Errorf("Expected requests OnlyLocal traffic = %v, got %v",
@@ -129,45 +129,45 @@ func TestRequestsOnlyLocalTraffic(t *testing.T) {
 		}
 	}
 
-	checkRequestsOnlyLocalTraffic(false, &v1.Service{})
-	checkRequestsOnlyLocalTraffic(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeClusterIP,
+	checkRequestsOnlyLocalTraffic(false, &api.Service{})
+	checkRequestsOnlyLocalTraffic(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeClusterIP,
 		},
 	})
-	checkRequestsOnlyLocalTraffic(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeNodePort,
+	checkRequestsOnlyLocalTraffic(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeNodePort,
 		},
 	})
-	checkRequestsOnlyLocalTraffic(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeNodePort,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+	checkRequestsOnlyLocalTraffic(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeNodePort,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 		},
 	})
-	checkRequestsOnlyLocalTraffic(true, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeNodePort,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeLocal,
+	checkRequestsOnlyLocalTraffic(true, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeNodePort,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeLocal,
 		},
 	})
-	checkRequestsOnlyLocalTraffic(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+	checkRequestsOnlyLocalTraffic(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 		},
 	})
-	checkRequestsOnlyLocalTraffic(true, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeLocal,
+	checkRequestsOnlyLocalTraffic(true, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeLocal,
 		},
 	})
 }
 
 func TestNeedsHealthCheck(t *testing.T) {
-	checkNeedsHealthCheck := func(needsHealthCheck bool, service *v1.Service) {
+	checkNeedsHealthCheck := func(needsHealthCheck bool, service *api.Service) {
 		res := NeedsHealthCheck(service)
 		if res != needsHealthCheck {
 			t.Errorf("Expected needs health check = %v, got %v",
@@ -175,70 +175,70 @@ func TestNeedsHealthCheck(t *testing.T) {
 		}
 	}
 
-	checkNeedsHealthCheck(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeClusterIP,
+	checkNeedsHealthCheck(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeClusterIP,
 		},
 	})
-	checkNeedsHealthCheck(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeNodePort,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+	checkNeedsHealthCheck(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeNodePort,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 		},
 	})
-	checkNeedsHealthCheck(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeNodePort,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeLocal,
+	checkNeedsHealthCheck(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeNodePort,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeLocal,
 		},
 	})
-	checkNeedsHealthCheck(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+	checkNeedsHealthCheck(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 		},
 	})
-	checkNeedsHealthCheck(true, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeLocal,
+	checkNeedsHealthCheck(true, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeLocal,
 		},
 	})
 
-	checkNeedsHealthCheck(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
+	checkNeedsHealthCheck(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
 		},
 		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
-				v1.BetaAnnotationExternalTraffic: "invalid",
+				api.BetaAnnotationExternalTraffic: "invalid",
 			},
 		},
 	})
-	checkNeedsHealthCheck(false, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
+	checkNeedsHealthCheck(false, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
 		},
 		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
-				v1.BetaAnnotationExternalTraffic: v1.AnnotationValueExternalTrafficGlobal,
+				api.BetaAnnotationExternalTraffic: api.AnnotationValueExternalTrafficGlobal,
 			},
 		},
 	})
-	checkNeedsHealthCheck(true, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
+	checkNeedsHealthCheck(true, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
 		},
 		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
-				v1.BetaAnnotationExternalTraffic: v1.AnnotationValueExternalTrafficLocal,
+				api.BetaAnnotationExternalTraffic: api.AnnotationValueExternalTrafficLocal,
 			},
 		},
 	})
 }
 
 func TestGetServiceHealthCheckNodePort(t *testing.T) {
-	checkGetServiceHealthCheckNodePort := func(healthCheckNodePort int32, service *v1.Service) {
+	checkGetServiceHealthCheckNodePort := func(healthCheckNodePort int32, service *api.Service) {
 		res := GetServiceHealthCheckNodePort(service)
 		if res != healthCheckNodePort {
 			t.Errorf("Expected health check node port = %v, got %v",
@@ -246,38 +246,38 @@ func TestGetServiceHealthCheckNodePort(t *testing.T) {
 		}
 	}
 
-	checkGetServiceHealthCheckNodePort(0, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeClusterIP,
+	checkGetServiceHealthCheckNodePort(0, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeClusterIP,
 		},
 	})
-	checkGetServiceHealthCheckNodePort(0, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeNodePort,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+	checkGetServiceHealthCheckNodePort(0, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeNodePort,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 		},
 	})
-	checkGetServiceHealthCheckNodePort(0, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+	checkGetServiceHealthCheckNodePort(0, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 		},
 	})
-	checkGetServiceHealthCheckNodePort(34567, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
-			ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeLocal,
+	checkGetServiceHealthCheckNodePort(34567, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
+			ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeLocal,
 			HealthCheckNodePort:   int32(34567),
 		},
 	})
-	checkGetServiceHealthCheckNodePort(34567, &v1.Service{
-		Spec: v1.ServiceSpec{
-			Type: v1.ServiceTypeLoadBalancer,
+	checkGetServiceHealthCheckNodePort(34567, &api.Service{
+		Spec: api.ServiceSpec{
+			Type: api.ServiceTypeLoadBalancer,
 		},
 		ObjectMeta: metav1.ObjectMeta{
 			Annotations: map[string]string{
-				v1.BetaAnnotationExternalTraffic:     v1.AnnotationValueExternalTrafficLocal,
-				v1.BetaAnnotationHealthCheckNodePort: "34567",
+				api.BetaAnnotationExternalTraffic:     api.AnnotationValueExternalTrafficLocal,
+				api.BetaAnnotationHealthCheckNodePort: "34567",
 			},
 		},
 	})
@@ -285,26 +285,26 @@ func TestGetServiceHealthCheckNodePort(t *testing.T) {
 
 func TestClearExternalTrafficPolicy(t *testing.T) {
 	testCases := []struct {
-		inputService *v1.Service
+		inputService *api.Service
 	}{
 		// First class fields cases.
 		{
-			&v1.Service{
-				Spec: v1.ServiceSpec{
-					Type: v1.ServiceTypeClusterIP,
-					ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+			&api.Service{
+				Spec: api.ServiceSpec{
+					Type: api.ServiceTypeClusterIP,
+					ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 				},
 			},
 		},
 		// Beta annotations cases.
 		{
-			&v1.Service{
-				Spec: v1.ServiceSpec{
-					Type: v1.ServiceTypeClusterIP,
+			&api.Service{
+				Spec: api.ServiceSpec{
+					Type: api.ServiceTypeClusterIP,
 				},
 				ObjectMeta: metav1.ObjectMeta{
 					Annotations: map[string]string{
-						v1.BetaAnnotationExternalTraffic: v1.AnnotationValueExternalTrafficLocal,
+						api.BetaAnnotationExternalTraffic: api.AnnotationValueExternalTrafficLocal,
 					},
 				},
 			},
@@ -313,7 +313,7 @@ func TestClearExternalTrafficPolicy(t *testing.T) {
 
 	for i, tc := range testCases {
 		ClearExternalTrafficPolicy(tc.inputService)
-		if _, ok := tc.inputService.Annotations[v1.BetaAnnotationExternalTraffic]; ok ||
+		if _, ok := tc.inputService.Annotations[api.BetaAnnotationExternalTraffic]; ok ||
 			tc.inputService.Spec.ExternalTrafficPolicy != "" {
 			t.Errorf("%v: failed to clear ExternalTrafficPolicy", i)
 			spew.Dump(tc)
@@ -323,26 +323,26 @@ func TestClearExternalTrafficPolicy(t *testing.T) {
 
 func TestSetServiceHealthCheckNodePort(t *testing.T) {
 	testCases := []struct {
-		inputService *v1.Service
+		inputService *api.Service
 		hcNodePort   int32
 		beta         bool
 	}{
 		// First class fields cases.
 		{
-			&v1.Service{
-				Spec: v1.ServiceSpec{
-					Type: v1.ServiceTypeClusterIP,
-					ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+			&api.Service{
+				Spec: api.ServiceSpec{
+					Type: api.ServiceTypeClusterIP,
+					ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 				},
 			},
 			30012,
 			false,
 		},
 		{
-			&v1.Service{
-				Spec: v1.ServiceSpec{
-					Type: v1.ServiceTypeClusterIP,
-					ExternalTrafficPolicy: v1.ServiceExternalTrafficPolicyTypeCluster,
+			&api.Service{
+				Spec: api.ServiceSpec{
+					Type: api.ServiceTypeClusterIP,
+					ExternalTrafficPolicy: api.ServiceExternalTrafficPolicyTypeCluster,
 				},
 			},
 			0,
@@ -350,13 +350,13 @@ func TestSetServiceHealthCheckNodePort(t *testing.T) {
 		},
 		// Beta annotations cases.
 		{
-			&v1.Service{
-				Spec: v1.ServiceSpec{
-					Type: v1.ServiceTypeClusterIP,
+			&api.Service{
+				Spec: api.ServiceSpec{
+					Type: api.ServiceTypeClusterIP,
 				},
 				ObjectMeta: metav1.ObjectMeta{
 					Annotations: map[string]string{
-						v1.BetaAnnotationExternalTraffic: v1.AnnotationValueExternalTrafficGlobal,
+						api.BetaAnnotationExternalTraffic: api.AnnotationValueExternalTrafficGlobal,
 					},
 				},
 			},
@@ -364,13 +364,13 @@ func TestSetServiceHealthCheckNodePort(t *testing.T) {
 			true,
 		},
 		{
-			&v1.Service{
-				Spec: v1.ServiceSpec{
-					Type: v1.ServiceTypeClusterIP,
+			&api.Service{
+				Spec: api.ServiceSpec{
+					Type: api.ServiceTypeClusterIP,
 				},
 				ObjectMeta: metav1.ObjectMeta{
 					Annotations: map[string]string{
-						v1.BetaAnnotationExternalTraffic: v1.AnnotationValueExternalTrafficGlobal,
+						api.BetaAnnotationExternalTraffic: api.AnnotationValueExternalTrafficGlobal,
 					},
 				},
 			},
@@ -386,7 +386,7 @@ func TestSetServiceHealthCheckNodePort(t *testing.T) {
 				t.Errorf("%v: got HealthCheckNodePort %v, want %v", i, tc.inputService.Spec.HealthCheckNodePort, tc.hcNodePort)
 			}
 		} else {
-			l, ok := tc.inputService.Annotations[v1.BetaAnnotationHealthCheckNodePort]
+			l, ok := tc.inputService.Annotations[api.BetaAnnotationHealthCheckNodePort]
 			if tc.hcNodePort == 0 {
 				if ok {
 					t.Errorf("%v: HealthCheckNodePort set, want it to be cleared", i)
@@ -398,6 +398,50 @@ func TestSetServiceHealthCheckNodePort(t *testing.T) {
 					t.Errorf("%v: got HealthCheckNodePort %v, want %v", i, l, tc.hcNodePort)
 				}
 			}
+		}
+	}
+}
+
+func newService(now metav1.Time, ready bool, beforeSec int) *v1.Service {
+	conditionStatus := v1.ConditionFalse
+	if ready {
+		conditionStatus = v1.ConditionTrue
+	}
+	return &v1.Service{
+		Status: v1.ServiceStatus{
+			Conditions: []v1.ServiceCondition{
+				{
+					ConditionType: v1.ServiceFrontEndReady,
+					Status:        conditionStatus,
+				},
+			},
+		},
+	}
+}
+
+func TestIsFrontEndAvailable(t *testing.T) {
+	now := metav1.Now()
+	tests := []struct {
+		service         *v1.Service
+		minReadySeconds int32
+		expected        bool
+	}{
+		{
+			service:         newService(now, false, 0),
+			minReadySeconds: 0,
+			expected:        false,
+		},
+		{
+			service:         newService(now, true, 0),
+			minReadySeconds: 1,
+			expected:        false,
+		},
+	}
+
+	for i, test := range tests {
+		isAvailable := IsFrontEndAvailable(test.service)
+		if isAvailable != test.expected {
+			t.Errorf("[tc #%d] expected available service: %t, got: %t", i, test.expected, isAvailable)
 		}
 	}
 }

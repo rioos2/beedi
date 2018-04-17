@@ -258,7 +258,7 @@ func (f *FakeRuntime) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secre
 	defer f.Unlock()
 	//
 	// f.CalledFunctions = append(f.CalledFunctions, "SyncAssembly")
-	// f.StartedAssemblys = append(f.StartedAssemblys, string(assembly.UID))
+	// f.StartedAssemblys = append(f.StartedAssemblys, string(assembly.Id))
 	// for _, c := range assembly.Spec.Containers {
 	// 	f.StartedContainers = append(f.StartedContainers, c.Name)
 	// }
