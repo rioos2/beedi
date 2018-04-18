@@ -69,7 +69,7 @@ func (s configMapNamespaceLister) List(selector labels.Selector) (ret []*v1.Conf
 
 // Get retrieves the ConfigMap from the indexer for a given namespace and name.
 func (s configMapNamespaceLister) Get(name string) (*v1.ConfigMap, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
 	if err != nil {
 		return nil, err
 	}

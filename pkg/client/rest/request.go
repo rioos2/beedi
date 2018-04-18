@@ -907,6 +907,10 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			}
 		}
 
+		if err := r.IsErrorResponse(resp); err != nil {
+			return err
+		}
+
 		done := func() bool {
 			// Ensure the response body is fully read and closed
 			// before we reconnect, so that we reuse the same TCP
@@ -1025,7 +1029,7 @@ func (r *Request) WGet(gUrl, filepath string) error {
 		return err
 	}
 
-	if err := IsErrorResponse(resp); err != nil {
+	if err := r.IsErrorResponse(resp); err != nil {
 		return err
 	}
 
@@ -1056,8 +1060,9 @@ func (r *Request) WGet(gUrl, filepath string) error {
 	return nil
 }
 
-func IsErrorResponse(resp *http.Response) error {
-	if resp.StatusCode != 200 || resp.StatusCode != 202 {
+func (r *Request) IsErrorResponse(resp *http.Response) error {
+	glog.V(2).Infof("Response code[%v]", resp.StatusCode)
+	if resp.StatusCode < http.StatusOK || resp.StatusCode > http.StatusPartialContent {
 		eres := &apihelpers.Error{}
 		body, err := ioutil.ReadAll(resp.Body)
 		if err != nil {
@@ -1067,7 +1072,7 @@ func IsErrorResponse(resp *http.Response) error {
 			glog.Errorf("Json Parse error : %v", err.Error())
 			return fmt.Errorf("%v", string(body))
 		}
-		return fmt.Errorf("Reqeust failed because (%s) err: %s", eres.Reason, eres.Message)
+		return fmt.Errorf("Failed reason (%s) error message: %s", eres.Reason, eres.Message)
 	}
 	return nil
 }

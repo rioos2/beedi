@@ -69,7 +69,7 @@ func (s secretNamespaceLister) List(selector labels.Selector) (ret []*v1.Secret,
 
 // Get retrieves the Secret from the indexer for a given namespace and name.
 func (s secretNamespaceLister) Get(name string) (*v1.Secret, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
 	if err != nil {
 		return nil, err
 	}

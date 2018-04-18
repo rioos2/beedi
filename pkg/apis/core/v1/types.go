@@ -691,6 +691,12 @@ const (
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyFactoryReasonUnschedulable = "Unschedulable"
+
+	AssemblyFactoryReplicaReady AssemblyFactoryConditionType = "ReplicaReady"
+
+	ReasonReplicaInstanceReady = "ReplicaInstanceReady"
+
+	ReasonReplicaInstanceInitializing = "ReplicaInstanceInitializing"
 )
 
 // PodPhase is a label for the condition of a pod at the current time.
