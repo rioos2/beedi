@@ -429,7 +429,7 @@ func (n *localVolumeMounter) Resize(path, size string) (string, error) {
 
 func (n *localVolumeMounter) Remove(source string) error {
 	fmt.Printf("%s: Remove source %s ", labelInfo, source)
-	return os.Remove(source)
+	return os.RemoveAll(source)
 }
 
 func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {

@@ -456,7 +456,7 @@ func (n *nfsMounter) Remove(source string) error {
 		glog.V(4).Infof("File not exist")
 		return nil
 	}
-	return os.Remove(source)
+	return os.RemoveAll(source)
 }
 
 func exists(path string) (bool, error) {

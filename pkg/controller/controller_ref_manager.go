@@ -29,6 +29,17 @@ func GetControllerOf(controllee metav1.Object) *metav1.OwnerReference {
 	return nil
 }
 
+func GetOwnerOf(controllee metav1.Object) *metav1.OwnerReference {
+	ownerRefs := controllee.GetOwnerReferences()
+	for i := range ownerRefs {
+		owner := &ownerRefs[i]
+		if owner.UID != "" && owner.Kind != "" {
+			return owner
+		}
+	}
+	return nil
+}
+
 type baseControllerRefManager struct {
 	controller metav1.Object
 	selector   labels.Selector
