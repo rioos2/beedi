@@ -552,7 +552,7 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 		newStatus.Reason = v1.ReasonEveryChildAssemblyReady
 		conditions = append(conditions, v1.AssemblyFactoryCondition{
 			Type:   v1.AssemblyFactoryReplicaReady,
-			Reason: v1.ReasonReplicaInstanceReady,
+			Reason: v1.ReasonReplicasRunning,
 			Status: v1.ConditionTrue,
 		})
 	} else {
@@ -560,7 +560,7 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 		newStatus.Reason = rs.Status.Reason
 		conditions = append(conditions, v1.AssemblyFactoryCondition{
 			Type:   v1.AssemblyFactoryReplicaReady,
-			Reason: v1.ReasonReplicaInstanceInitializing,
+			Reason: v1.ReasonReplicasPending,
 			Status: v1.ConditionTrue,
 		})
 	}

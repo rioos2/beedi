@@ -694,9 +694,9 @@ const (
 
 	AssemblyFactoryReplicaReady AssemblyFactoryConditionType = "ReplicaReady"
 
-	ReasonReplicaInstanceReady = "ReplicaInstanceReady"
+	ReasonReplicasRunning = "ReplicasRunning"
 
-	ReasonReplicaInstanceInitializing = "ReplicaInstanceInitializing"
+	ReasonReplicasPending = "ReplicasPending"
 )
 
 // PodPhase is a label for the condition of a pod at the current time.
