@@ -5,8 +5,7 @@ package scheduler
 import (
 	"encoding/json"
 	"fmt"
-	"time"
-
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -24,9 +23,18 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"strings"
+	"time"
 
 	"github.com/golang/glog"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
+)
+
+const (
+	InsufficientNetwork = "All network IPs filled in the region"
+	InsufficientCPU     = "Insufficient cpu"
+	InsufficientMemory  = "Insufficient memory"
+	InsufficientGPU     = "Insufficient alpha.rioos.sh/nvidia-gpu"
 )
 
 // Binder knows how to write a binding.
@@ -241,6 +249,23 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	return nil
 }
 
+func handleResourceError(err string) []string {
+	var failedResource []string
+	if strings.Contains(err, InsufficientNetwork) {
+		failedResource = append(failedResource, "network")
+	}
+	if strings.Contains(err, InsufficientCPU) {
+		failedResource = append(failedResource, "cpu")
+	}
+	if strings.Contains(err, InsufficientMemory) {
+		failedResource = append(failedResource, "memory")
+	}
+	if strings.Contains(err, InsufficientGPU) {
+		failedResource = append(failedResource, "gpu")
+	}
+	return failedResource
+}
+
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
@@ -277,9 +302,16 @@ func (sched *Scheduler) scheduleAssembly() {
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		glog.V(4).Infof("Error in scheduler %v", err)
-		assembly.Status.Phase = v1.AssemblyFailed
-		assembly.Status.Message = fmt.Sprintf("Assembly [%s] failed to schedule. err: %s", assembly.Name, err)
-		_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
+		if failedResource := handleResourceError(err.Error()); len(failedResource) <= 0 {
+			assembly.Status.Phase = v1.AssemblyFailed
+			assembly.Status.Message = fmt.Sprintf("Resource (%s) is full capacity for location (%s). Contact admin for deploying in another location.  Refer <%s> to setup new location.", failedResource, assembly.ClusterName, apihelpers.RioOSUserReferenceURL)
+			assembly.Status.Reason = v1.InsufficientResource
+			_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
+		} else {
+			assembly.Status.Phase = v1.AssemblyFailed
+			assembly.Status.Message = fmt.Sprintf("Assembly [%s] failed to schedule. err: %s", assembly.Name, err)
+			_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
+		}
 		return
 	}
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
