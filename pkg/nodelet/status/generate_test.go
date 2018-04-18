@@ -2,7 +2,6 @@
 
 package status
 
-
 import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -61,7 +60,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getNotReadyStatus("1234"),
 			},
-			assemblyPhase: v1.AssemblyBooting
+			assemblyPhase: v1.AssemblyBooting,
 			expected:      getReadyCondition(false, AssemblyCompleted, ""),
 		},
 	}
