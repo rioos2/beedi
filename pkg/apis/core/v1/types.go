@@ -748,7 +748,8 @@ const (
 )
 
 const (
-	CustomBuildCompleted = "CustomBuildCompleted"
+	BuildCompleted              = "BuildCompleted"
+	PipelineSkipNoOperationNeed = "VoidAllocationInStages"
 )
 
 type AssemblyConditionType string
@@ -756,8 +757,6 @@ type AssemblyConditionType string
 // These are valid conditions of pod.
 const (
 	AssemblyStorageReady AssemblyConditionType = "StorageReady"
-
-	AssemblyStorageClean AssemblyConditionType = "StorageClean"
 
 	AssemblyBootstrapReady AssemblyConditionType = "BootstrapReady"
 
@@ -788,8 +787,18 @@ const (
 
 	MayBeNotReady AssemblyConditionType = "MayBeNotReady"
 
+	AssemblyStorageClean AssemblyConditionType = "VolumeRemove"
+
+	AssemblyHypervisorRemove AssemblyConditionType = "HypervisorRemove"
+
+	ReasonHypervisorRemoveOK = "HypervisorProcessRemoveOK"
+
+	NetworkAddressRemove AssemblyConditionType = "NetworkRemoveOK"
+
 	UnknownFailure AssemblyConditionType = "Unknown"
 )
+
+var DeploymentSuccessConditions []AssemblyConditionType = []AssemblyConditionType{AssemblyStorageReady, NetworkAddressReady, BluePrintReady, HypervisorReady, AssemblyStorageReady}
 
 // AssemblyLogOptions is the query options for a Pod's logs REST call.
 type AssemblyLogOptions struct {

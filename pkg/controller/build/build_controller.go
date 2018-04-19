@@ -837,7 +837,7 @@ func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assembly
 	for _, assembly := range assemblyList.Items {
 		if assembly.Status.Phase == corev1.AssemblyStandStill {
 			assembly.Status.Phase = corev1.AssemblyPending
-			assembly.Status.Reason = corev1.CustomBuildCompleted
+			assembly.Status.Reason = corev1.BuildCompleted
 			if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
 				errs = append(errs, err.Error())
 			}
