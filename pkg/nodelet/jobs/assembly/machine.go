@@ -16,7 +16,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
@@ -162,25 +161,28 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	}
 
 	if volErr != nil {
-		glog.V(4).Infof("Primary disks create failed : %v", volErr)
-		cond.Reason = volErr.Error()
-		cond.Message = "Primary storage failed"
+		msg := fmt.Sprintf("Failed to create digital cloud (%s) volume (%s) err: [%v]", assembly.Name, assembly.GetImageName(), volErr)
+		glog.V(4).Infof(msg)
+		cond.Reason = "VolumeCreateFailed"
+		cond.Message = msg
 	} else {
-		glog.V(4).Infof("Assembly primary storage created successfully")
-		cond.Reason = "Storage ready"
-		cond.Message = "Storage created successfully"
+		msg := fmt.Sprintf("Digital cloud (%s) storage volume (%s) created successfully", assembly.Name, assembly.GetImageName())
+		glog.V(4).Infof(msg)
+		cond.Reason = "Storage volume is ready"
+		cond.Message = msg
 		cond.Status = corev1.ConditionTrue
 		assembly.Status.Phase = corev1.AssemblyInitialized
-		assembly.Status.Reason = "Assembly primary storage created successfully"
+		assembly.Status.Reason = "VolumeCreateOK"
+		assembly.Status.Message = msg
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
+		glog.V(4).Infof("Failed to update assembly (%s) condition (%v) ", assembly.Name, corev1.AssemblyStorageReady)
 	}
 
 	if vol == nil {
-		glog.V(4).Infof("Primary disk not available for assembly (%s)", assembly.Name)
-		return fmt.Errorf("Cloud not create assembly primary volumes : %v", volErr)
+		glog.V(4).Infof("Primary disk not available for digitalcloud (%s)", assembly.Name)
+		return fmt.Errorf("Cloud not create digitalcloud (%s) primary volumes : %v", assembly.Name, volErr)
 	}
 	diskDriver := assembly.DiskDriver()
 	if diskDriver != "" {
@@ -224,13 +226,15 @@ func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *riorunti
 	}
 	volErr := provisioner.RemoveVolumes(assembly.Volumes())
 	if volErr != nil {
-		glog.V(4).Infof("Volumes[%d] remove failed failed : %v", len(assembly.Volumes()), volErr)
-		cond.Reason = volErr.Error()
-		cond.Message = "Failed to remove volumes from storage"
+		msg := fmt.Sprintf("Failed to remove volumes[%d] err: %v", len(assembly.Volumes()), volErr)
+		glog.V(4).Infof(msg)
+		cond.Reason = "VolumeRemoveFailed"
+		cond.Message = msg
 	} else {
-		glog.V(4).Infof("Assembly primary storage created successfully")
-		cond.Reason = "Storage ready"
-		cond.Message = "Storage volumes removed successfully"
+		msg := fmt.Sprintf("Storage volume (%s) (%s) removed successfully", assembly.GetImageName(), assembly.Name)
+		glog.V(4).Infof(msg)
+		cond.Reason = "Storage volume remove"
+		cond.Message = msg
 		cond.Status = corev1.ConditionTrue
 	}
 
@@ -407,16 +411,17 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 		ConditionType: corev1.AssemblyStorageClean,
 		Status:        corev1.ConditionFalse,
 	}
-	err := provisioner.DeleteMachine(config)
-	if err != nil {
-		glog.V(4).Infof("Hypervisor[%d] remove failed : %v", assembly.Name, volErr)
-		cond.Reason = err.Error()
-		cond.Message = "Failed to remove hypervisor machine"
+
+	if err := provisioner.DeleteMachine(config); err != nil {
+		msg := fmt.Sprintf("Failed to remove digital cloud (%s). err: (%v)", assembly.Name, err)
+		glog.V(4).Infof(msg)
+		cond.Reason = "HypervisorRemoveFailed"
+		cond.Message = msg
 
 	} else {
-		glog.V(4).Infof("Assembly fully removed successfully")
+		glog.Warningf("Digital cloud (%s) removed. There may remain volumes of the digital cloud", assembly.Name)
 		cond.Reason = corev1.ReasonHypervisorRemoveOK
-		cond.Message = "Hypervisor removed successfully"
+		cond.Message = fmt.Sprintf("Removed Digital cloud (%s)", assembly.Name)
 		cond.Status = corev1.ConditionTrue
 	}
 

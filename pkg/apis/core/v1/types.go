@@ -748,8 +748,8 @@ const (
 )
 
 const (
-	CustomBuildCompleted        = "CustomBuildCompleted"
-	PipelineSkipNoOperationNeed = "NoOperationNeedToDelete"
+	BuildCompleted              = "BuildCompleted"
+	PipelineSkipNoOperationNeed = "VoidAllocationInStages"
 )
 
 type AssemblyConditionType string
@@ -787,11 +787,11 @@ const (
 
 	MayBeNotReady AssemblyConditionType = "MayBeNotReady"
 
-	AssemblyStorageClean AssemblyConditionType = "VolumeCleanUp"
+	AssemblyStorageClean AssemblyConditionType = "VolumeRemove"
 
 	AssemblyHypervisorRemove AssemblyConditionType = "HypervisorRemove"
 
-	ReasonHypervisorRemoveOK = "HypervisorCleanupOK"
+	ReasonHypervisorRemoveOK = "HypervisorProcessRemoveOK"
 
 	NetworkAddressRemove AssemblyConditionType = "NetworkRemoveOK"
 

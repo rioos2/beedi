@@ -270,7 +270,7 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 }
 
 func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) bool {
-	return (assembly.Status.Phase == corev1.AssemblyPending && assembly.IsConditionEmpty())
+	return (assembly.Status.Phase == corev1.AssemblyPending && assembly.Status.IsConditionEmpty())
 }
 
 // Management of condition have to updated properly at both side controller and server

@@ -129,7 +129,7 @@ func (asm *Assembly) IsConditionTrue(ctype AssemblyConditionType) bool {
 // Check is all the deployment conditions are ok
 func (a *Assembly) IsDeploymentConditionsTrue() bool {
 	for _, condition := range DeploymentSuccessConditions {
-		if !a.IsConditionTrue() {
+		if !a.IsConditionTrue(condition) {
 			return false
 		}
 	}
@@ -139,7 +139,7 @@ func (a *Assembly) IsDeploymentConditionsTrue() bool {
 // Check is all the deployment conditions are ok
 func (a *Assembly) IsDeploymentConditionsFalse() bool {
 	for _, condition := range DeploymentSuccessConditions {
-		if a.IsConditionTrue() {
+		if a.IsConditionTrue(condition) {
 			return true
 		}
 	}
@@ -401,7 +401,7 @@ func (s *AssemblyStatus) RemoveCondition(asmCond AssemblyConditionType) {
 	s.Conditions = copyCond
 }
 
-func (s *AssemblyStatus) IsConditionEmpty(asmCond AssemblyConditionType) bool {
+func (s *AssemblyStatus) IsConditionEmpty() bool {
 	s.RemoveCondition(AssemblyConditionType(""))
 	return len(s.Conditions) <= 0
 }
