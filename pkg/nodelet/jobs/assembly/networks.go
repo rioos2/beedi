@@ -52,8 +52,22 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 }
 
 func (aj *AssemblyJob) removeNetworks(assembly *v1.Assembly, networks []rioruntime.Network) error {
-	err := aj.vnetMgr.RemoveNetworks(networks)
-	if err != nil {
+	if assembly.IsConditionTrue(v1.NetworkAddressReady) && !assembly.IsConditionTrue(v1.NetworkAddressRemove) {
+		cond := &v1.AssemblyCondition{
+			ConditionType: v1.NetworkAddressRemove,
+			Status:        v1.ConditionTrue,
+		}
+		err := aj.vnetMgr.RemoveNetworks(networks)
+		if err != nil {
+			cond.Message = err.Error()
+		} else {
+			cond.Status = v1.ConditionTrue
+		}
+		//TODO: network endpoints record remove
+		// removeEndpoints()
+		if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
+			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
+		}
 		return err
 	}
 	return nil
