@@ -256,11 +256,21 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key string) error {
 	as.expectations.DeleteExpectations(key)
 
-	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
-	if erro != nil {
-		glog.V(1).Infof("Failed to create assembly (%s) delete job %v/%v err : %v", assembly.Name, assembly.Status.Phase)
+	if as.deletionAvoidSatisfied(assembly) {
+		assembly.Status.Phase = corev1.AssemblyDestroyed
+		assembly.Status.Reason = corev1.PipelineSkipNoOperationNeed
+		return as.updateAssemblyStatus(assembly, nil)
 	}
-	return erro
+
+	_, err := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+	if err != nil {
+		glog.V(1).Infof("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
+	}
+	return err
+}
+
+func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) bool {
+	return (assembly.Status.Phase == corev1.AssemblyPending && assembly.IsConditionEmpty())
 }
 
 // Management of condition have to updated properly at both side controller and server
@@ -332,10 +342,18 @@ func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
 	return err
 }
 
-func (as *AssemblyController) reschedule(assembly *corev1.Assembly) error {
+func (ac *AssemblyController) reschedule(assembly *corev1.Assembly) error {
 	assembly.Status.Phase = corev1.AssemblyPending
 	assembly.Status.Reason = corev1.FailureReschedule
-	_, err := as.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
+
+	return ac.updateAssemblyStatus(assembly, nil)
+}
+
+func (v *AssemblyController) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {
+	if cond != nil {
+		assembly.Status.UpdateAssemblyCondition(cond)
+	}
+	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	return err
 }
 

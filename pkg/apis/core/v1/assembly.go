@@ -126,6 +126,26 @@ func (asm *Assembly) IsConditionTrue(ctype AssemblyConditionType) bool {
 	return false
 }
 
+// Check is all the deployment conditions are ok
+func (a *Assembly) IsDeploymentConditionsTrue() bool {
+	for _, condition := range DeploymentSuccessConditions {
+		if !a.IsConditionTrue() {
+			return false
+		}
+	}
+	return true
+}
+
+// Check is all the deployment conditions are ok
+func (a *Assembly) IsDeploymentConditionsFalse() bool {
+	for _, condition := range DeploymentSuccessConditions {
+		if a.IsConditionTrue() {
+			return true
+		}
+	}
+	return false
+}
+
 func (asm *Assembly) ContainerImageName() string {
 	af := asm.getFactory()
 	if af != nil {
@@ -379,6 +399,11 @@ func (s *AssemblyStatus) RemoveCondition(asmCond AssemblyConditionType) {
 		}
 	}
 	s.Conditions = copyCond
+}
+
+func (s *AssemblyStatus) IsConditionEmpty(asmCond AssemblyConditionType) bool {
+	s.RemoveCondition(AssemblyConditionType(""))
+	return len(s.Conditions) <= 0
 }
 
 // UpdateAssemblyCondition updates existing assembly condition or creates a new one. Sets LastTransitionTime to now if the

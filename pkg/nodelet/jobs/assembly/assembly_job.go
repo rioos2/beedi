@@ -297,6 +297,7 @@ func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *core
 	if cond != nil {
 		assembly.Status.UpdateAssemblyCondition(cond)
 	}
+
 	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	return err
 }

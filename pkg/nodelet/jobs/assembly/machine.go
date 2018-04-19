@@ -170,8 +170,6 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		cond.Reason = "Storage ready"
 		cond.Message = "Storage created successfully"
 		cond.Status = corev1.ConditionTrue
-		cond.LastTransitionTime = metav1.Now().String()
-		cond.LastProbeTime = metav1.Now().String()
 		assembly.Status.Phase = corev1.AssemblyInitialized
 		assembly.Status.Reason = "Assembly primary storage created successfully"
 	}
@@ -201,7 +199,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	newvolume, err := aj.createVolume(volume)
 	if err != nil {
-		glog.V(4).Infof("Failed to update assembly %s  : %v", assembly.Name, err)
+		glog.V(4).Infof("Failed to update assembly (%s)  err: %v", assembly.Name, err)
 		return err
 	}
 
@@ -211,6 +209,10 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 }
 
 func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || assembly.IsConditionTrue(corev1.AssemblyStorageClean) {
+		return nil
+	}
+
 	glog.V(4).Infof("Remove volumes for assembly (%s)", assembly.Name)
 	provisioner, err := aj.ProvisionableMachineVolume()
 	if err != nil {
@@ -230,8 +232,6 @@ func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *riorunti
 		cond.Reason = "Storage ready"
 		cond.Message = "Storage volumes removed successfully"
 		cond.Status = corev1.ConditionTrue
-		cond.LastTransitionTime = metav1.Now().String()
-		cond.LastProbeTime = metav1.Now().String()
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
@@ -400,8 +400,27 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	if err != nil {
 		return err
 	}
+	if !assembly.IsConditionTrue(corev1.HypervisorReady) || assembly.IsConditionTrue(corev1.AssemblyHypervisorRemove) {
+		return nil
+	}
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyStorageClean,
+		Status:        corev1.ConditionFalse,
+	}
+	err := provisioner.DeleteMachine(config)
+	if err != nil {
+		glog.V(4).Infof("Hypervisor[%d] remove failed : %v", assembly.Name, volErr)
+		cond.Reason = err.Error()
+		cond.Message = "Failed to remove hypervisor machine"
 
-	return provisioner.DeleteMachine(config)
+	} else {
+		glog.V(4).Infof("Assembly fully removed successfully")
+		cond.Reason = corev1.ReasonHypervisorRemoveOK
+		cond.Message = "Hypervisor removed successfully"
+		cond.Status = corev1.ConditionTrue
+	}
+
+	return aj.updateAssemblyStatus(assembly, cond)
 }
 
 func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
