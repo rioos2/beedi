@@ -23,6 +23,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	utiltrace "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/trace"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
@@ -73,9 +74,9 @@ type genericScheduler struct {
 	assemblyFactorys      algorithm.AssemblyFactoryLister
 	lastNodeIndexLock     sync.Mutex
 	lastNodeIndex         uint64
-
-	apiclient         clientset.Interface
-	cachedNodeInfoMap map[string]*schedulercache.NodeInfo
+	recorder              record.EventRecorder
+	apiclient             clientset.Interface
+	cachedNodeInfoMap     map[string]*schedulercache.NodeInfo
 }
 
 // Schedule tries to schedule the given assembly to one of node in the node list.
@@ -111,6 +112,12 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 	dcNodes, err := findNodesThatFitWithDatacenter(assemblyfactory, dcList.Items, nodes)
 	if err != nil {
 		return "", err
+	}
+
+	if len(dcNodes) <= 0 {
+		msg := fmt.Sprintf("Couldn't find a datacenter (%s) with nodes for assembly (%s).", assemblyfactory.Region(), assemblyfactory.Name)
+		g.recorder.Eventf(assemblyfactory, v1.EventTypeWarning, "CouldNotFindNode", msg)
+		return "", fmt.Errorf(msg)
 	}
 
 	filteredNodes, failedPredicateMap, err := findNodesThatFit(assemblyfactory, g.cachedNodeInfoMap, dcNodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
@@ -253,7 +260,7 @@ func findNodesThatFitWithDatacenter(
 	filledNodes := []string{}
 	dc := &dcv1.Datacenter{}
 	region := assemblyfactory.Region()
-	glog.V(4).Infof("Filter region (%s) nodes ", region)
+	glog.V(4).Infof("Filtering datacenter (%s) for the assembly (%s)", region, assemblyfactory.Name)
 	for _, item := range datacenters {
 		if item.Name == region || item.Id == region {
 			dc = &item
@@ -261,6 +268,7 @@ func findNodesThatFitWithDatacenter(
 		}
 	}
 
+	glog.V(4).Infof("Filtering nodes for the datacenter (%s) for assembly (%s)", region, assemblyfactory.Name)
 	for _, node := range nodes {
 		if slice.HasElem(dc.Nodes, node.Id) {
 			filterd = append(filterd, node)
@@ -268,11 +276,7 @@ func findNodesThatFitWithDatacenter(
 		}
 	}
 
-	glog.V(4).Infof("Filtered nodes [%v] for assembly(%s) region (%s)", filledNodes, assemblyfactory.Name, dc.Name)
-
-	if len(filterd) <= 0 {
-		return nil, fmt.Errorf("cloud not find region nodes (%s)", dc.Name)
-	}
+	glog.V(4).Infof("Filtered nodes (%v) for assembly(%s) for datacenter (%s)", filledNodes, assemblyfactory.Name, dc.Name)
 	return filterd, nil
 
 }
@@ -561,7 +565,8 @@ func NewGenericScheduler(
 	prioritizers []algorithm.PriorityConfig,
 	priorityMetaProducer algorithm.MetadataProducer,
 	apiclient clientset.Interface,
-	extenders []algorithm.SchedulerExtender) algorithm.ScheduleAlgorithm {
+	extenders []algorithm.SchedulerExtender,
+	recorder record.EventRecorder) algorithm.ScheduleAlgorithm {
 	return &genericScheduler{
 		cache:                 cache,
 		equivalenceCache:      eCache,
@@ -572,5 +577,6 @@ func NewGenericScheduler(
 		extenders:             extenders,
 		apiclient:             apiclient,
 		cachedNodeInfoMap:     make(map[string]*schedulercache.NodeInfo),
+		recorder:              recorder,
 	}
 }

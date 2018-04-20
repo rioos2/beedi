@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -111,10 +113,10 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 		return destination, riovolume.ErrImageNotFound
 	}
 	assembly := &corev1.Assembly{
-		TypeMeta:   metav1.TypeMeta{Kind: "Assembly", APIVersion: "v1"},
-		ObjectMeta: metav1.ObjectMeta{Name: r.assemblyName},
+		ObjectMeta: metav1.ObjectMeta{Name: r.assemblyName, Account: r.accountId},
 		Id:         r.assemblyId,
 	}
+	assembly.TypeMeta = apihelpers.TypeMeta(assembly)
 	go wait.Poll(cloneEventInterval, time.Duration(20*time.Minute), func() (bool, error) {
 		fmt.Printf("[VM:initializing] Trying to clone source image  %q\n", r.cloneImage)
 		r.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.SourceImageCloning, "Source image %s cloning for instance %s wait until %v ", r.cloneImage, r.assemblyId, cloneEventInterval)
@@ -138,24 +140,65 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 	return destination, fmt.Errorf("Failed to clone image from storage : %v", err)
 }
 
-func (r *runtimeParams) resizeVolume(path, size string) (string, error) {
-	resize, err := r.connector.Resize(path, size)
+func (r *runtimeParams) validateImageSize() (string, error) {
+	var info riovolume.FileInfo
+	var err error
+	cloneEventInterval := time.Duration(2 * time.Second)
+
+	err = wait.Poll(cloneEventInterval, time.Duration(10*time.Second), func() (bool, error) {
+		glog.V(4).Infof("Validating image size (%s) using stat", r.cloneImage)
+		info, err = r.connector.Stat(r.cloneImage)
+		if err != nil {
+			glog.V(4).Infof("Failed to validate the image size (%s) using stat err: [%v]", r.cloneImage, err)
+			return false, err
+		}
+		return true, nil
+	})
+
+	if err != nil {
+		glog.Errorf("Failed to stat image (%s). err: %v ", r.cloneImage, err)
+		return "", err
+	}
+	stgBytes, _ := bytefmt.ParseBytes(r.imageSize)
+
+	if info.Size > uint64(stgBytes) {
+		return r.imageSize, nil
+	}
+	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
+	msg := fmt.Sprintf("Resizing source image (%s) size from (%s) to (%s) as the source image size is (%s) ", r.cloneImage, parsedStorage, r.imageSize, parsedStorage)
+	glog.Warningf(msg)
+	r.imageSize = bytefmt.BinarySI(info.Size, bytefmt.MiB)
+	// Event
+	assembly := &corev1.Assembly{
+		ObjectMeta: metav1.ObjectMeta{Name: r.assemblyName, Account: r.accountId},
+		Id:         r.assemblyId,
+	}
+	assembly.TypeMeta = apihelpers.TypeMeta(assembly)
+	r.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.UsedDefaultImageSize, msg)
+	glog.Warningf("Image (%s) resize to (%s) ", r.cloneImage, r.imageSize)
+	return r.imageSize, nil
+}
+
+func (r *runtimeParams) resizeVolume(path string) (string, error) {
+	resize, err := r.connector.Resize(path, r.imageSize)
 	if err == nil {
-		glog.V(4).Infof("Image resize success")
+		glog.V(4).Infof("Image (%s) in (%s) resized successfully.", path, r.imageSize)
 		return resize, nil
 	}
-	glog.V(4).Infof("Failed to resize image from storage : %v", err)
 
-	return resize, fmt.Errorf("Failed to resize image from storage : %v", err)
+	msg := fmt.Sprintf("Failed to resize image (%s) from storage err: [%v]", path, err)
+	glog.V(4).Infof(msg)
+	return resize, fmt.Errorf(msg)
 }
 
 func (r *runtimeParams) removeVolume() error {
 	var err error
 	err = r.connector.Remove(r.removeImage)
 	if err == nil {
-		glog.V(4).Infof("Remove volume success")
+		glog.V(4).Infof("Removed volume (%s) successfully", r.removeImage)
 		return nil
 	}
-	glog.V(4).Infof("Failed to remove volume from storage : %v", err)
-	return fmt.Errorf("Failed to remove volume from storage : %v", err)
+	msg := fmt.Sprintf("Failed to remove volume (%s) from storage err: [%v]", r.removeImage, err)
+	glog.V(4).Infof(msg)
+	return fmt.Errorf(msg)
 }

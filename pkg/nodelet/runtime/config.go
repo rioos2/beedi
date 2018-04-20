@@ -40,8 +40,10 @@ type Object struct {
 	// Id of the datacenter user selected
 	Region string // riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 
-	// Namespace of the containing pod sandbox
+	// Namespace of the containing assembly
 	Namespace string
+	// Account id of the containing assembly
+	Account string
 	// Name of the container/ (VM)
 	DomainName string
 	// Image to use for the VM
@@ -161,10 +163,12 @@ func (config *MachineConfig) Assembly() *v1.Assembly {
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      config.Name,
 			UID:       config.UID,
+			Account:   config.Account,
 			Namespace: config.Namespace,
 			Labels:    config.Labels,
 		},
-		Id: config.Id,
+		Id:       config.Id,
+		Metadata: map[string]string{"origin": config.Namespace},
 	}
 }
 
