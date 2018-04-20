@@ -34,6 +34,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 const (
@@ -98,6 +99,8 @@ type ConfigFactory struct {
 
 	// Equivalence class cache
 	equivalenceAssemblyCache *core.EquivalenceCache
+
+	recorder record.EventRecorder
 }
 
 // NewConfigFactory initializes the default implementation of a Configurator To encourage eventual privatization of the struct type, we only
@@ -115,6 +118,7 @@ func NewConfigFactory(
 	replicaSetInformer extensionsinformers.ReplicaSetInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	hardAssemblyAffinitySymmetricWeight int,
+	recorder record.EventRecorder,
 ) scheduler.Configurator {
 	stopEverything := make(chan struct{})
 	schedulerCache := schedulercache.New(30*time.Second, stopEverything)
@@ -136,6 +140,7 @@ func NewConfigFactory(
 		StopEverything:                      stopEverything,
 		schedulerName:                       schedulerName,
 		hardAssemblyAffinitySymmetricWeight: hardAssemblyAffinitySymmetricWeight,
+		recorder: recorder,
 	}
 
 	c.scheduledAssemblysHasSynced = assemblyInformer.Informer().HasSynced
@@ -644,7 +649,8 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 	}
 
 	// TODO(resouer) use equivalence cache instead of nil here when #36238 get merged
-	algo := core.NewGenericScheduler(f.schedulerCache, nil, predicateFuncs, predicateMetaProducer, priorityConfigs, priorityMetaProducer, f.client, extenders)
+	algo := core.NewGenericScheduler(f.schedulerCache, nil, predicateFuncs, predicateMetaProducer,
+		priorityConfigs, priorityMetaProducer, f.client, extenders, f.recorder)
 	assemblyBackoff := util.CreateDefaultAssemblyBackoff()
 	return &scheduler.Config{
 		SchedulerCache: f.schedulerCache,

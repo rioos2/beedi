@@ -63,6 +63,7 @@ const (
 	FailedNodeAllocatableEnforcement     = "FailedNodeAllocatableEnforcement"
 	SuccessfulNodeAllocatableEnforcement = "NodeAllocatableEnforced"
 	UnsupportedMountOption               = "UnsupportedMountOption"
+	UsedDefaultImageSize                 = "UsedDefaultImageSize"
 
 	FailedDeployInstance = "FailedDeploy"
 	// Image manager event reason list

@@ -103,6 +103,7 @@ func CreateScheduler(
 		replicaSetInformer,
 		serviceInformer,
 		s.HardAssemblyAffinitySymmetricWeight,
+		recorder,
 	)
 
 	// Rebuild the configurator with a default Create(...) method.

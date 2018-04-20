@@ -45,9 +45,9 @@ type HorizontalScalerSpec struct {
 	// +optional
 	Metrics []MetricSpec `json:"metrics,omitempty"`
 
-	ScaleUpWaitTime string `json:"scale_up_wait_time"`
+	ScaleUpWaitTime int32 `json:"scale_up_wait_time"`
 
-	ScaleDownWaitTime string `json:"scale_down_wait_time"`
+	ScaleDownWaitTime int32 `json:"scale_down_wait_time"`
 }
 
 // VerticalScalerSpec describes the desired functionality of the VerticalScaler.

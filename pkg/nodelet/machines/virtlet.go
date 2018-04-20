@@ -165,6 +165,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 		CloneImage:  config.Image,
 		Volumes:     volumes,
 		AssemblyId:  config.Id,
+		AccountId:   config.Account,
 		VMsize:      config.PrimaryDiskSize,
 		Recorder:    v.eventRecorder,
 	}
@@ -369,6 +370,7 @@ func (v *VirtletManager) init() {
 	// virtlet storage tasks
 	v.storageTasks[acs.CLONE_IMAGE] = []*action.Action{
 		&acs.MakeNewConnector,
+		&acs.ImageSizeValidation,
 		&acs.CloneSourceImage,
 		&acs.ResizeImageVolume,
 	}
