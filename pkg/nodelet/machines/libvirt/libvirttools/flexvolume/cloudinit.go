@@ -38,7 +38,7 @@ func NewCloudInitGenerator(config *rioruntime.MachineConfig, volumeMap map[strin
 
 func (g *CloudInitGenerator) generateMetaData() ([]byte, error) {
 	m := map[string]interface{}{
-		"instance-id":    fmt.Sprintf("%s.%s", g.config.Name, g.config.Namespace),
+		"instance-id":    fmt.Sprintf("%s.%s", g.config.Name, g.config.Account),
 		"local-hostname": g.config.Name,
 	}
 	if len(g.config.ParsedAnnotations.SSHKeys) != 0 {

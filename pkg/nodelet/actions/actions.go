@@ -32,6 +32,7 @@ type RunActionsArgs struct {
 	VMsize            string
 	RemoveImage       string
 	AssemblyId        string
+	AccountId         string
 	AssemblyName      string
 	Volumes           *rioruntime.Volumes
 }
@@ -46,6 +47,7 @@ type runtimeParams struct {
 	imageSize     string
 	removeImage   string
 	assemblyId    string
+	accountId     string
 	assemblyName  string
 	volumes       *rioruntime.Volumes
 	nodes         []string
@@ -85,6 +87,7 @@ var MakeNewConnector = action.Action{
 			imageSize:         args.VMsize,
 			removeImage:       args.RemoveImage,
 			assemblyId:        args.AssemblyId,
+			accountId:         args.AccountId,
 			volumes:           args.Volumes,
 			eventRecorder:     args.Recorder,
 		}
@@ -237,18 +240,15 @@ var CloneSourceImage = action.Action{
 var ImageSizeValidation = action.Action{
 	Name: "resize-image-validation",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
-		var srcImage string
 		args := ctx.Params[0].(RunActionsArgs)
 		run := ctx.Previous.(runtimeParams)
-		glog.V(4).Infof("Validate image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
-		for _, val := range *run.volumes {
-			srcImage = val.VolumePath
-		}
-		resized, err := run.resizeVolume(srcImage)
+		glog.V(4).Infof("Validating image (%s) in storage (%s) (%s)", run.cloneImage, args.StoragePool.Name, args.Storage.Type)
+		resized, err := run.validateImageSize()
 		if err != nil {
+			glog.Warningf("Failed to find the image size (%s) in storage (%s) (%s). err: %v", run.cloneImage, args.StoragePool.Name, args.Storage.Type)
 			return run, err
 		}
-		glog.V(4).Infof("Validate image size %s (%s, storage:%v)OK", resized, args.StoragePool.Name, args.Storage.Type)
+		glog.V(4).Infof("Validated image (%s) size (%s) in storage (%s) (%s) OK", run.cloneImage, resized, args.StoragePool.Name, args.Storage.Type)
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {
@@ -261,15 +261,16 @@ var ResizeImageVolume = action.Action{
 		var srcImage string
 		args := ctx.Params[0].(RunActionsArgs)
 		run := ctx.Previous.(runtimeParams)
-		glog.V(4).Infof("Resize image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
+		glog.V(4).Infof("Resizing image (%s)  in storage (%s) (%s)", run.cloneImage, args.StoragePool.Name, args.Storage.Type)
 		for _, val := range *run.volumes {
 			srcImage = val.VolumePath
 		}
 		resized, err := run.resizeVolume(srcImage)
 		if err != nil {
+			glog.Errorf("Unable to resize the image size (%s) in storage (%s) (%s). err: %v", run.cloneImage, args.StoragePool.Name, args.Storage.Type)
 			return run, err
 		}
-		glog.V(4).Infof("Resized image size is %s (%s, storage:%v)OK", resized, args.StoragePool.Name, args.Storage.Type)
+		glog.V(4).Infof("Image (%s) resized to (%s) in storage (%s) (%s) successfully", run.cloneImage, resized, args.StoragePool.Name, args.Storage.Type)
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {
