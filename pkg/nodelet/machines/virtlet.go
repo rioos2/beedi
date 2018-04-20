@@ -369,6 +369,7 @@ func (v *VirtletManager) init() {
 	// virtlet storage tasks
 	v.storageTasks[acs.CLONE_IMAGE] = []*action.Action{
 		&acs.MakeNewConnector,
+		&acs.ImageSizeValidation,
 		&acs.CloneSourceImage,
 		&acs.ResizeImageVolume,
 	}

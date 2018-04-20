@@ -43,6 +43,7 @@ type runtimeParams struct {
 	pluginName    string
 	condition     *sv1.Condition
 	cloneImage    string
+	imageSize     string
 	removeImage   string
 	assemblyId    string
 	assemblyName  string
@@ -81,6 +82,7 @@ var MakeNewConnector = action.Action{
 			pluginName:        args.Provisioner.GetPluginName(),
 			cloneWaitDuration: args.CloneWaitDuration,
 			cloneImage:        args.CloneImage,
+			imageSize:         args.VMsize,
 			removeImage:       args.RemoveImage,
 			assemblyId:        args.AssemblyId,
 			volumes:           args.Volumes,
@@ -232,21 +234,42 @@ var CloneSourceImage = action.Action{
 	},
 }
 
+var ImageSizeValidation = action.Action{
+	Name: "resize-image-validation",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		var srcImage string
+		args := ctx.Params[0].(RunActionsArgs)
+		run := ctx.Previous.(runtimeParams)
+		glog.V(4).Infof("Validate image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
+		for _, val := range *run.volumes {
+			srcImage = val.VolumePath
+		}
+		resized, err := run.resizeVolume(srcImage)
+		if err != nil {
+			return run, err
+		}
+		glog.V(4).Infof("Validate image size %s (%s, storage:%v)OK", resized, args.StoragePool.Name, args.Storage.Type)
+		return run, nil
+	},
+	Backward: func(ctx action.BWContext) {
+	},
+}
+
 var ResizeImageVolume = action.Action{
 	Name: "resize-image-volume",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		var srcImage string
 		args := ctx.Params[0].(RunActionsArgs)
 		run := ctx.Previous.(runtimeParams)
-		glog.V(4).Infof(" resize image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
+		glog.V(4).Infof("Resize image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
 		for _, val := range *run.volumes {
 			srcImage = val.VolumePath
 		}
-		resizePath, err := run.resizeVolume(srcImage, args.VMsize)
+		resized, err := run.resizeVolume(srcImage)
 		if err != nil {
 			return run, err
 		}
-		glog.V(4).Infof(" resized image size is %s (%s, storage:%v)OK", resizePath, args.StoragePool.Name, args.Storage.Type)
+		glog.V(4).Infof("Resized image size is %s (%s, storage:%v)OK", resized, args.StoragePool.Name, args.Storage.Type)
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {

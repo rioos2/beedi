@@ -90,7 +90,7 @@ func Run(s *options.SchedulerServer) error {
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
 	go serviceInformer.Informer().Run(stop)
-	// go buildInformer.Informer().Run(stop)
+	go buildInformer.Informer().Run(stop)
 	informerFactorynode.Start(stop)
 
 	// we dont need these informers to start
@@ -101,7 +101,7 @@ func Run(s *options.SchedulerServer) error {
 	run := func(_ <-chan struct{}) {
 		go sched.RunAssembly()
 		go sched.RunService()
-		// go sched.RunBuild()
+		go sched.RunBuild()
 		select {}
 	}
 

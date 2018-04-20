@@ -11,6 +11,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -138,15 +139,47 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 	return destination, fmt.Errorf("Failed to clone image from storage : %v", err)
 }
 
-func (r *runtimeParams) resizeVolume(path, size string) (string, error) {
-	resize, err := r.connector.Resize(path, size)
+func (r *runtimeParams) validateImageSize() (string, error) {
+	var info riovolume.FileInfo
+	var err error
+	cloneEventInterval := time.Duration(2 * time.Second)
+
+	err = wait.Poll(cloneEventInterval, time.Duration(10*time.Second), func() (bool, error) {
+		glog.V(4).Infof("Stat image (%s) \n", r.cloneImage)
+		info, err = r.connector.Stat(r.cloneImage)
+		if err != nil {
+			glog.V(4).Infof("Failed to stat image (%s) err: [%v]", r.cloneImage, err)
+			return false, err
+		}
+		return true, nil
+	})
+
+	if err != nil {
+		glog.Errorf("Image cloud not find image (%s) stat  err: [%v] ", r.cloneImage, r.imageSize, err)
+		return "", err
+	}
+	stgBytes, _ := bytefmt.ParseBytes(r.imageSize)
+
+	if info.Size > uint64(stgBytes) {
+		return r.imageSize, nil
+	}
+	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
+	glog.Warningf("Cannot resize source image (%s) (%s)less than actual size (%s) ", r.cloneImage, r.imageSize, parsedStorage)
+	r.imageSize = bytefmt.BinarySI(info.Size, bytefmt.MiB)
+	glog.Warningf("Image (%s) resize to (%s) ", r.cloneImage, r.imageSize)
+	return r.imageSize, nil
+}
+
+func (r *runtimeParams) resizeVolume(path string) (string, error) {
+	resize, err := r.connector.Resize(path, r.imageSize)
 	if err == nil {
 		glog.V(4).Infof("Image resize success")
 		return resize, nil
 	}
-	glog.V(4).Infof("Failed to resize image from storage : %v", err)
 
-	return resize, fmt.Errorf("Failed to resize image from storage : %v", err)
+	msg := fmt.Sprintf("Failed to resize image (%s) from storage err: [%v]", path, err)
+	glog.V(4).Infof(msg)
+	return resize, fmt.Errorf(msg)
 }
 
 func (r *runtimeParams) removeVolume() error {
@@ -156,6 +189,7 @@ func (r *runtimeParams) removeVolume() error {
 		glog.V(4).Infof("Remove volume success")
 		return nil
 	}
-	glog.V(4).Infof("Failed to remove volume from storage : %v", err)
-	return fmt.Errorf("Failed to remove volume from storage : %v", err)
+	msg := fmt.Sprintf("Failed to remove volume (%s) from storage err: [%v]", r.removeImage, err)
+	glog.V(4).Infof(msg)
+	return fmt.Errorf(msg)
 }

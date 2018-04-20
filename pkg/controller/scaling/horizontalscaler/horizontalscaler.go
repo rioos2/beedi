@@ -352,8 +352,8 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 	}
 
 	LastScaleTime, err = time.Parse(time.RFC3339, hs.Status.LastScaleTime)
-	ScaleDownWaitTime, err = strconv.Atoi(hs.Spec.ScaleDownWaitTime)
-	ScaleUpWaitTime, err = strconv.Atoi(hs.Spec.ScaleUpWaitTime)
+	ScaleDownWaitTime = int(hs.Spec.ScaleDownWaitTime)
+	ScaleUpWaitTime = int(hs.Spec.ScaleUpWaitTime)
 	if err != nil {
 		fmt.Errorf("Invalid date/time format %s", err)
 		// Going down only if the usageRatio dropped significantly below the target.
