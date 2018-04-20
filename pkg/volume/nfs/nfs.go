@@ -440,6 +440,20 @@ func (n *nfsMounter) Clone(imageName, id, volCount string) (string, error) {
 	return dest, nil
 }
 
+func (n *nfsMounter) Stat(image string) (volume.FileInfo, error) {
+	var f volume.FileInfo
+	src := n.getSourcePath(image)
+	file, err := os.Stat(src)
+	if err != nil {
+		return f, err
+	}
+	f.Name = file.Name()
+	f.FileSystem = "nfs"
+	f.Source = src
+	f.Size = uint64(file.Size())
+	return f, nil
+}
+
 func (n *nfsMounter) Resize(path, size string) (string, error) {
 	exe := exec.New()
 	size = strings.Replace(size, " ", "", -1)

@@ -11,6 +11,18 @@ var (
 	ErrImageNotFound = errors.New("image not found")
 )
 
+type FileInfo struct {
+	// File Name
+	Name string
+	// File Location for fs/nfs ; Parent_name for rbd
+	Source string
+	// Linux fs / nfs / rbd / cephfs
+	FileSystem string
+	FileMode   uint32
+	// Size in bytes
+	Size uint64
+}
+
 // Provisioner is an interface that creates templates for PersistentVolumes
 // and can create the volume as a new resource in the infrastructure provider.
 type Connector interface {
@@ -21,10 +33,6 @@ type Connector interface {
 
 	DockerRootChange(migrate bool) error
 
-	// NewConnector creates a new volume.Mounter from an API specification.
-	// Ownership of the spec pointer in *not* transferred.
-	// - spec: The v1.Volume spec
-	// - pod: The enclosing pod
 	Clone(source, dest, id string) (string, error)
 
 	Resize(dest, size string) (string, error)
@@ -32,6 +40,8 @@ type Connector interface {
 	Remove(source string) error
 
 	IsExist(source string) error
+
+	Stat(image string) (FileInfo, error)
 
 	DiskCluster() error
 
