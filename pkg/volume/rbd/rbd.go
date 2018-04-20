@@ -414,6 +414,7 @@ type rbdMounter struct {
 }
 
 var _ volume.Mounter = &rbdMounter{}
+var _ volume.Connector = &rbdMounter{}
 
 func (b *rbd) GetAttributes() volume.Attributes {
 	return volume.Attributes{
@@ -588,6 +589,23 @@ func (b *rbdMounter) Clone(imageName, assemblyId, diskCount string) (string, err
 	}
 	glog.V(4).Info("Image successfully cloned (%s)", images)
 	return cloneImage, nil
+}
+
+func (b *rbdMounter) Stat(imageName string) (volume.FileInfo, error) {
+	var f volume.FileInfo
+	image, _, err := b.getImage(imageName)
+	if err != nil {
+		return f, err
+	}
+	imageInfo, err := image.Stat()
+	if err != nil {
+		return f, err
+	}
+	f.Name = imageName
+	f.FileSystem = "rbd"
+	f.Source = imageInfo.Parent_name
+	f.Size = uint64(imageInfo.Size)
+	return f, nil
 }
 
 func (b *rbdMounter) getImage(imageName string) (*cephrbd.Image, *rados.IOContext, error) {

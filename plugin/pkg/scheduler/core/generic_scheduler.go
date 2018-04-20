@@ -250,8 +250,10 @@ func findNodesThatFitWithDatacenter(
 	datacenters []dcv1.Datacenter,
 	nodes []*v1.Node) ([]*v1.Node, error) {
 	filterd := make([]*v1.Node, 0)
+	filledNodes := []string{}
 	dc := &dcv1.Datacenter{}
 	region := assemblyfactory.Region()
+	glog.V(4).Infof("Filter region (%s) nodes ", region)
 	for _, item := range datacenters {
 		if item.Name == region || item.Id == region {
 			dc = &item
@@ -262,8 +264,11 @@ func findNodesThatFitWithDatacenter(
 	for _, node := range nodes {
 		if slice.HasElem(dc.Nodes, node.Id) {
 			filterd = append(filterd, node)
+			filledNodes = append(filledNodes, node.Name)
 		}
 	}
+
+	glog.V(4).Infof("Filtered nodes [%v] for assembly(%s) region (%s)", filledNodes, assemblyfactory.Name, dc.Name)
 
 	if len(filterd) <= 0 {
 		return nil, fmt.Errorf("cloud not find region nodes (%s)", dc.Name)

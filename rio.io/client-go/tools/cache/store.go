@@ -72,6 +72,20 @@ func MetaNamespaceKeyFunc(obj interface{}) (string, error) {
 	return meta.GetName(), nil
 }
 
+func MetaAccountKeyFunc(obj interface{}) (string, error) {
+	if key, ok := obj.(ExplicitKey); ok {
+		return string(key), nil
+	}
+	meta, err := meta.Accessor(obj)
+	if err != nil {
+		return "", fmt.Errorf("object has no meta: %v", err)
+	}
+	if len(meta.GetAccount()) > 0 {
+		return meta.GetAccount() + "/" + meta.GetName(), nil
+	}
+	return meta.GetName(), nil
+}
+
 // MetaNamespaceKeyFunc is a convenient default KeyFunc which knows how to make
 // keys for API objects which implement meta.Interface.
 // The key uses the format <namespace>/<name> unless <namespace> is empty, then

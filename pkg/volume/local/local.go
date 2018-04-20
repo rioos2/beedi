@@ -223,6 +223,7 @@ type localVolumeMounter struct {
 }
 
 var _ volume.Mounter = &localVolumeMounter{}
+var _ volume.Connector = &localVolumeMounter{}
 
 func (m *localVolumeMounter) GetAttributes() volume.Attributes {
 	return volume.Attributes{
@@ -415,6 +416,20 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 		return "", err
 	}
 	return dest, nil
+}
+
+func (n *localVolumeMounter) Stat(image string) (volume.FileInfo, error) {
+	var f volume.FileInfo
+	src := n.getSourcePath(image)
+	file, err := os.Stat(src)
+	if err != nil {
+		return f, err
+	}
+	f.Name = file.Name()
+	f.FileSystem = "fs"
+	f.Source = src
+	f.Size = uint64(file.Size())
+	return f, nil
 }
 
 func (n *localVolumeMounter) Resize(path, size string) (string, error) {

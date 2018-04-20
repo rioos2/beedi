@@ -161,12 +161,20 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
+			if aj.isValidNodeJob(job) {
+				// Job Not belongs this node , This may fix when jobs/watch for specific node
+				return
+			}
 			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Assembly worker  job receives a job(%s) for action %v", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
 	}
+}
+
+func (aj *AssemblyJob) isValidNodeJob(job *v1.Job) bool {
+	return aj.nodeID == job.NodeID()
 }
 
 func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
@@ -194,7 +202,7 @@ func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
 	ref, _ := job.Ref()
-	glog.V(4).Infof("serve job %s  reference : %s", job.Name, ref)
+	glog.V(4).Infof("serve job %s  reference : (%s)", job.Name, ref)
 	var err error
 	action := job.Spec.Action
 	assembly, err := aj.getAssembly(ref)
