@@ -11,6 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/local"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
+	"gitlab.com/rioos/beedi/pkg/volume/rbd"
 	// Cloud providers
 	// _ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"
 )
@@ -30,6 +31,7 @@ func ProbeVolumePlugins() []volume.VolumePlugin {
 
 	allPlugins = append(allPlugins, nfs.ProbeVolumePlugins(volume.VolumeConfig{})...)
 	allPlugins = append(allPlugins, local.ProbeVolumePlugins(sv1.DefaultLocalPath)...)
+	allPlugins = append(allPlugins, rbd.ProbeVolumePlugins()...)
 	return allPlugins
 }
 
