@@ -316,7 +316,6 @@ func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 		return fmt.Errorf("Cannot process assembly action before time interval")
 	}
 	aj.processQueue[id] = action
-	aj.startActionTimer(id)
 	return nil
 }
 
@@ -445,16 +444,4 @@ func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.Acti
 		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 	return nil
-}
-
-func (aj *AssemblyJob) startActionTimer(id string) {
-	go func() {
-		for {
-			select {
-			case <-time.After(deployActionInterval):
-				delete(aj.processQueue, id)
-				break
-			}
-		}
-	}()
 }
