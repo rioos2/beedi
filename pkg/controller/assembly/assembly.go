@@ -290,7 +290,7 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 			redeploy = true
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("Could not find image err: [%v] . Refer", c.Message, apihelpers.RioOSAdminReferenceURL)
+			glog.V(4).Infof("Could not find image err: [%v] . Refer <%s>", c.Message, apihelpers.RioOSAdminReferenceURL)
 			// trigger admin report event
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
@@ -311,11 +311,15 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 		case c.ConditionType == corev1.MayBeNotReady && c.Status == corev1.ConditionTrue:
 			reboot = true
 			return
+		case status.Phase == corev1.AssemblyFailed && status.Reason == corev1.InsufficientResource:
+			// TODO: Send event trigger
+			glog.V(4).Infof("Assembly failed. error [%s]", c.Message)
+			return
 		}
 	}
 
 	if status.Phase == corev1.AssemblyFailed {
-		glog.V(1).Infof("Unknown assembly phase (%s) condition : [%v] %v", status.Phase, status.Reason)
+		glog.V(1).Infof("Unknown assembly phase (%s) reason : [%v]", status.Phase, status.Reason)
 		redeploy = true
 		return
 	}

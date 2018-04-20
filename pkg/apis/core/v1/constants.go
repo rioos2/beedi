@@ -42,11 +42,12 @@ const (
 
 	DefaultAPIVersion = "v1"
 	//AssemblyFailure some standard reasons
-	NetworkReady       = "Ready"
-	NetworkFull        = "selected subnet full"
-	CloningFailed      = "failed while pull source image"
-	StorageUnavailable = "selected storage full"
-	FailureReschedule  = "rescheduling assembly cause of failure"
+	NetworkReady         = "Ready"
+	NetworkFull          = "selected subnet full"
+	CloningFailed        = "failed while pull source image"
+	StorageUnavailable   = "selected storage full"
+	FailureReschedule    = "rescheduling assembly cause of failure"
+	InsufficientResource = "Insufficient resource"
 
 	AssemblyInfraContainerName = "ASSEMBLY"
 	RepositoryToken            = "rioos_sh_git_repository_token"
