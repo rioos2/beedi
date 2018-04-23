@@ -212,9 +212,9 @@ func findNetworkThatFitWithDcNodes(
 	assemblyfactory *v1.AssemblyFactory,
 	datacenters []dcv1.Datacenter,
 	networks []networkv1.Network,
-	nodes []*v1.Node) ([]*networkv1.Network, error) {
-	filterd := make([]*networkv1.Network, 0)
-	filterdNet := make([]*networkv1.Network, 0)
+	nodes []*v1.Node) ([]networkv1.Network, error) {
+	filterd := make([]networkv1.Network, 0)
+	filterdNet := make([]networkv1.Network, 0)
 	dc := &dcv1.Datacenter{}
 	var requestNet, availNet []string
 	region := assemblyfactory.Region()
@@ -228,9 +228,11 @@ func findNetworkThatFitWithDcNodes(
 	for _, net := range networks {
 		if slice.HasElem(dc.Networks, net.Id) && !net.IsConditionTrue(networkv1.NetworkIPsFull) {
 			availNet = append(availNet, net.NetworkType)
-			filterdNet = append(filterdNet, &net)
+			filterdNet = append(filterdNet, net)
 		}
 	}
+
+	glog.V(4).Infof("Filtered network types %v for datacenter (%s)", availNet, dc.Name)
 
 	if len(filterdNet) <= 0 {
 		return nil, fmt.Errorf("All network IPs filled in the region (%s)", dc.Name)
