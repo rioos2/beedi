@@ -907,10 +907,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			}
 		}
 
-		if err := r.IsErrorResponse(resp); err != nil {
-			return err
-		}
-
 		done := func() bool {
 			// Ensure the response body is fully read and closed
 			// before we reconnect, so that we reuse the same TCP
