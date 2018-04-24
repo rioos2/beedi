@@ -165,8 +165,9 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	} else {
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
+		assembly.Metadata[corev1.v1.RioosMachineVNCHost] = aj.nodeIP
 		assembly.Status.Phase = corev1.AssemblyRunning
-		assembly.Status.Reason = "assembly created successfully"
+		assembly.Status.Reason = "ContainerCreatedSuccessfully"
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
 	}
 	if instance_id != "" || len(config.Volumes) > 0 {
