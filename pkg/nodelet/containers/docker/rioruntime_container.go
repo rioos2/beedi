@@ -138,15 +138,11 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 
 	// Symlink container logs to the legacy container log location for cluster logging
 	// support.
-	// TODO(random-liu): Remove this after cluster logging supports CRI container log path.
-	containerMeta := containerConfig.GetMetadata()
-	sandboxMeta := assemblySandboxConfig.GetMetadata()
-	legacySymlink := legacyLogSymlink(containerID, containerMeta.Name, sandboxMeta.Name,
-		sandboxMeta.Namespace)
+	legacySymlink := legacyLogSymlink(config.Account, config.Id, containerID)
 	containerLog := filepath.Join(assemblySandboxConfig.LogDirectory, containerConfig.LogPath)
 	if err := m.osInterface.Symlink(containerLog, legacySymlink); err != nil {
-		glog.Errorf("Failed to create legacy symbolic link %q to container %q log %q: %v",
-			legacySymlink, containerID, containerLog, err)
+		glog.Warningf("Failed to create legacy symbolic link (%s) to container (%s) log (%s), err: %v", legacySymlink, containerID, containerLog, err)
+
 	}
 
 	// Step 4: execute the post start hook.
@@ -862,11 +858,9 @@ func (m *rioGenericRuntimeManager) removeContainerLog(containerID string) error 
 
 	// Remove the legacy container log symlink.
 	// TODO(random-liu): Remove this after cluster logging supports CRI container log path.
-	legacySymlink := legacyLogSymlink(containerID, labeledInfo.ContainerName, labeledInfo.AssemblyName,
-		labeledInfo.AssemblyNamespace)
+	legacySymlink := legacyLogSymlink(status.Labels[v1.RioosAccountId], status.Labels[types.RioosAssemblyNameLabel], containerID)
 	if err := m.osInterface.Remove(legacySymlink); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("failed to remove container %q log legacy symbolic link %q: %v",
-			containerID, legacySymlink, err)
+		glog.Warningf("Failed to remove container (%s) log legacy symbolic link (%s), err: %v", containerID, legacySymlink, err)
 	}
 	return nil
 }

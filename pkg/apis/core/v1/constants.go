@@ -28,6 +28,7 @@ const (
 	RioosServiceNode           = "rioos_sh_scheduled_node"
 	RioosAssemblyCPUMetrics    = "container_cpu_user_seconds_total"
 	RioosApplicationJob        = "rioos_sh_containers"
+	RioosAccountId             = "rioos_sh_account_id"
 	RioosMachineJob            = "rioos_sh_machines"
 	RioosCephSecretId          = "rioos_sh_ceph_secret_id"
 
