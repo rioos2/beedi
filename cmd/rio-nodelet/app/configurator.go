@@ -587,37 +587,6 @@ func getNodeName(hostname string) types.NodeName {
 	return types.NodeName(hostname)
 }
 
-// func InitializeTLSFromConfig(s *options.NodeletServer) (*server.TLSOptions, error) {
-// 	clientConfig, err := CreateAPIServerClientConfig(s)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if len(clientConfig.CertData) <= 0 || len(clientConfig.KeyData) <= 0 || len(clientConfig.CAData) <= 0 {
-// 		return nil, fmt.Errorf("Unable to initialize TLS with empty cert/key/CA data")
-// 	}
-// 	tlsOptions := &server.TLSOptions{
-// 		Config: &tls.Config{
-// 			// Can't use SSLv3 because of POODLE and BEAST
-// 			// Can't use TLSv1.0 because of POODLE and BEAST using CBC cipher
-// 			// Can't use TLSv1.1 because of RC4 cipher usage
-// 			MinVersion: tls.VersionTLS12,
-// 		},
-// 		CertData: clientConfig.CertData,
-// 		KeyData:  clientConfig.KeyData,
-// 	}
-//
-// 	clientCAs, err := certutil.NewPoolData(clientConfig.CAData)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Unable to load client CA data err: %v", err)
-// 	}
-// 	// Specify allowed CAs for client certificates
-// 	tlsOptions.Config.ClientCAs = clientCAs
-// 	// Populate PeerCertificates in requests, but don't reject connections without verified certificates
-// 	tlsOptions.Config.ClientAuth = tls.RequestClientCert
-//
-// 	return tlsOptions, nil
-// }
-
 // InitializeTLS checks for a configured TLSCertFile and TLSPrivateKeyFile: if unspecified a new self-signed
 // certificate and key file are generated. Returns a configured server.TLSOptions object.
 func InitializeTLS(s *options.NodeletServer) (*server.TLSOptions, error) {
@@ -640,12 +609,6 @@ func InitializeTLS(s *options.NodeletServer) (*server.TLSOptions, error) {
 			return nil, err
 		}
 		if !canReadCertAndKey {
-			// Nodelet use rioconfig cert/keys
-			// cert, key, err := certutil.GenerateSelfSignedCertKey(nodeutil.GetHostname(kf.HostnameOverride), nil, nil)
-			// if err != nil {
-			// 	return nil, fmt.Errorf("unable to generate self signed cert: %v", err)
-			// }
-
 			if len(clientConfig.CertData) > 0 && len(clientConfig.KeyData) > 0 {
 				if err := certutil.WriteCert(nc.TLSCertFile, clientConfig.CertData); err != nil {
 					return nil, err
