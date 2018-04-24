@@ -4760,6 +4760,8 @@ const (
 	EventTypeNormal string = "Normal"
 	// These events are to warn that something might go wrong
 	EventTypeWarning string = "Warning"
+
+	EventTypeError string = "Error"
 )
 
 // +genclient=true

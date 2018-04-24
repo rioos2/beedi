@@ -11,7 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"

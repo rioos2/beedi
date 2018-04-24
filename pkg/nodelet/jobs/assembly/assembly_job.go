@@ -18,7 +18,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"

@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"

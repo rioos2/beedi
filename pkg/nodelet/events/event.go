@@ -3,8 +3,7 @@
 package events
 
 import (
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (
@@ -86,11 +85,11 @@ const (
 )
 
 // ToObjectReference takes an old style object reference and converts it to a client-go one
-func ToObjectReference(ref *v1.ObjectReference) *clientv1.ObjectReference {
+func ToObjectReference(ref *corev1.ObjectReference) *corev1.ObjectReference {
 	if ref == nil {
 		return nil
 	}
-	return &clientv1.ObjectReference{
+	return &corev1.ObjectReference{
 		Kind:            ref.Kind,
 		Namespace:       ref.Namespace,
 		Name:            ref.Name,

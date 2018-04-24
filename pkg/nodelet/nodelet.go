@@ -54,7 +54,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
 	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober"
