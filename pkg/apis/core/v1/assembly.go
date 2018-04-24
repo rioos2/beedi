@@ -536,7 +536,11 @@ func (af *AssemblyFactory) CPU() string {
 }
 
 func (af *AssemblyFactory) provisionName() string {
-	return af.Annotations[PlanProviderName]
+	if af.Spec.Plan != nil {
+		planCategory := af.Spec.Plan.GetCategory()
+		return string(planCategory)
+	}
+	return ""
 }
 
 func (af *AssemblyFactory) diskDriver() string {
