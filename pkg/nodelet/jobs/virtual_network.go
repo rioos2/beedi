@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	defaultBridge = "rioos.sh/linux"
+	defaultBridge = "rioos_sh/linux"
 )
 
 type vnetAllocator struct {

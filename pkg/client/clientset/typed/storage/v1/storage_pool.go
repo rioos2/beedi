@@ -103,8 +103,9 @@ func (c *storagepools) Get(name string, options meta_v1.GetOptions) (result *v1.
 func (c *storagepools) List(id string) (result *v1.StoragePoolList, err error) {
 	result = &v1.StoragePoolList{}
 	err = c.client.Get().
-		Resource("storagespool").
+		Resource("storageconnectors").
 		Name(id).
+		SubResource("storagespool").
 		VersionedParams(&meta_v1.ListOptions{}, scheme.ParameterCodec).
 		Do().
 		Into(result)
