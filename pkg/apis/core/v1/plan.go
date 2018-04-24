@@ -189,6 +189,10 @@ func (pf *PlanFactory) version() string {
 	return pf.Version
 }
 
+func (pf *PlanFactory) GetCategory() PlanCategory {
+	return pf.Category
+}
+
 func (pf *PlanFactory) ImageExtension() string {
 	extn := pf.Match(RioOSImageExtension)
 	if len(extn) > 0 {
