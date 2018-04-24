@@ -123,6 +123,8 @@ func ListenAndServeNodeletServer(
 
 	if tlsOptions != nil {
 		s.TLSConfig = tlsOptions.Config
+		glog.V(4).Infof("Listen server (https://%s) TLS certFile (%s) ", s.Addr, tlsOptions.CertFile)
+		glog.V(4).Infof("Listen server (https://%s) TLS key file (%s) ", s.Addr, tlsOptions.KeyFile)
 		// Passing empty strings as the cert and key files means no
 		// cert/keys are specified and GetCertificate in the TLSConfig
 		// should be called instead.
