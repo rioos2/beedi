@@ -664,6 +664,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		aranClient, options.LibvirtEndpoint, pool, imageDownloadProtocol,
 		rawDevices, nodeip, options.MachineContextDirectory,
 		volumePlugins, nodeCfg.InternalDNSServer,
+		nlet.os,
 	)
 	if err != nil {
 		glog.Errorf("Initializing server failed: %v", err)

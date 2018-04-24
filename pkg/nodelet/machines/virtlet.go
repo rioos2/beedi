@@ -54,6 +54,7 @@ func NewMachineVirtletMananger(
 	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	volumePlugins []vol.VolumePlugin,
 	internalDns string,
+	oSInterface rioruntime.OSInterface,
 ) (rioruntime.Provisioner, error) {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -80,6 +81,7 @@ func NewMachineVirtletMananger(
 		internalDNS:   internalDns,
 		runtimes:      map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
 		eventRecorder: eventRecorder,
+		oSInterface:   oSInterface,
 	}
 
 	if err := virt.volumePluginMgr.InitPlugins(volumePlugins, virt); err != nil {
