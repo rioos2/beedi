@@ -13,7 +13,7 @@ import (
 	"github.com/golang/glog"
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"

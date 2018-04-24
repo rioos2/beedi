@@ -1140,6 +1140,7 @@ func (r *Request) transformResponse(resp *http.Response, req *http.Request) Resu
 			case resp.StatusCode == http.StatusSwitchingProtocols:
 				// no-op, we've been upgraded
 			case resp.StatusCode < http.StatusOK || resp.StatusCode > http.StatusPartialContent:
+				glog.Errorf("%s:  Error :%s", pp.Colorfy(fmt.Sprintf("[%s] request (%s)  : ", r.verb, r.URL()), "red", "", "bold"), string(body))
 				return Result{err: r.transformUnstructuredResponseError(resp, req, body)}
 			}
 			return Result{

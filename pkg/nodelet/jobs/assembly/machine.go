@@ -13,7 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"

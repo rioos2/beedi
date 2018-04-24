@@ -11,7 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/features"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"

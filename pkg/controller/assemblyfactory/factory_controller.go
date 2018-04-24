@@ -15,7 +15,6 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -110,7 +109,7 @@ func NewAssemblyFactoryController(
 	dc := &AssemblyFactoryController{
 		client:        client,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assemblyfactory-controller"}),
+		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller"),
 	}
 

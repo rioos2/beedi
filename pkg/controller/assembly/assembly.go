@@ -3,8 +3,11 @@
 package assembly
 
 import (
+	"encoding/json"
 	"fmt"
+
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -55,6 +58,7 @@ func NewAssemblyController(
 	as := &AssemblyController{
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
+		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "assembly-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assembly-controller"),
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 	}
@@ -163,6 +167,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	}
 	if assembly.Status.Phase == corev1.AssemblyDestroyed {
 		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
+		return nil
 	}
 	rsNeedsSync := as.expectations.SatisfiedExpectations(key)
 	if rsNeedsSync && assembly.DeletedAt != "" {
@@ -225,7 +230,7 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	var needToDeploy, needToschedule, needToreboot bool
 	if assembly.DeletedAt == "" {
-		needToschedule, needToDeploy, needToreboot = as.manageConditions(assembly.Status)
+		needToschedule, needToDeploy, needToreboot = as.manageConditions(assembly)
 	}
 
 	if needToDeploy {
@@ -262,7 +267,7 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 		return as.updateAssemblyStatus(assembly, nil)
 	}
 
-	_, err := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+	err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
 	if err != nil {
 		glog.V(1).Infof("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
 	}
@@ -270,13 +275,17 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 }
 
 func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) bool {
-	return (assembly.Status.Phase == corev1.AssemblyPending && assembly.Status.IsConditionEmpty())
+	return ((assembly.Status.Phase == corev1.AssemblyPending ||
+		assembly.Status.Phase == corev1.AssemblyFailed) && assembly.Status.IsConditionEmpty()) ||
+		assembly.IsDeploymentConditionsFalse()
+	return false
 }
 
 // Management of condition have to updated properly at both side controller and server
 // once problem solved have to remove/update that condition at server side
-func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (reschedule bool, redeploy bool, reboot bool) {
+func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (reschedule bool, redeploy bool, reboot bool) {
 	// refer deployment document failure condition actions
+	status := assembly.Status
 	for _, c := range status.Conditions {
 		switch {
 		// Check Network OK
@@ -290,7 +299,8 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 			redeploy = true
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("Could not find image err: [%v] . Refer <%s>", c.Message, apihelpers.RioOSAdminReferenceURL)
+			glog.V(4).Infof("Could not find image (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			// trigger admin report event
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
@@ -311,15 +321,17 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 		case c.ConditionType == corev1.MayBeNotReady && c.Status == corev1.ConditionTrue:
 			reboot = true
 			return
-		case status.Phase == corev1.AssemblyFailed && status.Reason == corev1.InsufficientResource:
-			// TODO: Send event trigger
-			glog.V(4).Infof("Assembly failed. error [%s]", c.Message)
-			return
 		}
 	}
 
+	if status.Phase == corev1.AssemblyFailed && status.Reason == corev1.InsufficientResource {
+		as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try with another datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Reason)
+		glog.V(4).Infof("Assembly failed. error [%s]", status.Message)
+		return
+	}
+
 	if status.Phase == corev1.AssemblyFailed {
-		glog.V(1).Infof("Unknown assembly phase (%s) reason : [%v]", status.Phase, status.Reason)
+		glog.V(1).Infof("Unknown assembly (%s) phase (%s) reason : [%v]", assembly.Name, status.Phase, status.Reason)
 		redeploy = true
 		return
 	}
@@ -331,7 +343,7 @@ func assemblyKey(assembly *corev1.Assembly) string {
 }
 
 func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv1.ActionType) error {
-	_, err := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
+	err := as.createNewJob(as.newAssemblyJob(assembly, action))
 	if err != nil {
 		glog.V(1).Infof("Failed to create assembly (%s) lifecycle job (%v) err : %v ", assembly.Name, action, err)
 	}
@@ -339,10 +351,20 @@ func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv
 }
 
 func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
-	_, err := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
+	err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
 	if err != nil {
 		glog.V(1).Infof("Failed to create assembly (%s) job (%v) err : %v ", assembly.Name, jobv1.ActionDeploy, err)
 	}
+	return err
+}
+
+func (as *AssemblyController) createNewJob(job *jobv1.Job) error {
+	if jjson, err := json.Marshal(job); err == nil {
+		glog.V(4).Infof("Attempt to create Job : %s", string(jjson))
+	} else {
+		return fmt.Errorf("Job data struct invalid err: (%v)", err)
+	}
+	_, err := as.aranClient.JobV1().Jobs().Create(job)
 	return err
 }
 

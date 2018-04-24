@@ -12,3 +12,8 @@ const (
 	KindBuild              = "Build"
 	KindBuildConfig        = "BuildConfig"
 )
+
+// Events
+const (
+	LaunchFailed = "LaunchFailed"
+)

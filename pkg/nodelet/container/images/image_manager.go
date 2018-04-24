@@ -10,7 +10,7 @@ import (
 	dockerref "github.com/docker/distribution/reference"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"

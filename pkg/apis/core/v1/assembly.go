@@ -136,14 +136,14 @@ func (a *Assembly) IsDeploymentConditionsTrue() bool {
 	return true
 }
 
-// Check is all the deployment conditions are ok
+// Check is all the deployment conditions are not ok
 func (a *Assembly) IsDeploymentConditionsFalse() bool {
 	for _, condition := range DeploymentSuccessConditions {
 		if a.IsConditionTrue(condition) {
-			return true
+			return false
 		}
 	}
-	return false
+	return true
 }
 
 func (asm *Assembly) ContainerImageName() string {
