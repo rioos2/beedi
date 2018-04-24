@@ -4,6 +4,7 @@ package machines
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -103,7 +104,16 @@ func (v *VirtletManager) CreateMachine(config *rioruntime.MachineConfig) (string
 		return "", err
 	}
 
-	return machine.CreateMachine(config)
+	id, err := machine.CreateMachine(config)
+	if err != nil {
+		return "", err
+	}
+	legacyLogSymlink := legacyLogSymlink(config.Account, config.Id, config.DomainUUID)
+	machineSourcePath := machineSourcePath(config.Name)
+	if err := v.oSInterface.Symlink(machineSourcePath, legacyLogSymlink); err != nil {
+		glog.Warningf("Failed to create legacy symbolic link (%s) to machine (%s) log, err: %v", machineSourcePath, config.Id, err)
+	}
+	return id, nil
 }
 
 // TODO: have to choose server based on some algorithm
@@ -438,7 +448,18 @@ func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
 	if err != nil {
 		return err
 	}
-	return machine.DeleteMachine(config)
+
+	if err := machine.DeleteMachine(config); err != nil {
+		return err
+	}
+
+	legacyLogSymlink := legacyLogSymlink(config.Account, config.Id, config.DomainUUID)
+
+	if err := v.oSInterface.Remove(legacyLogSymlink); err != nil && !os.IsNotExist(err) {
+		glog.Warningf("Failed to remove machine (%s) log legacy symbolic link (%s), err: %v", config.Id, legacyLogSymlink, err)
+	}
+
+	return nil
 }
 
 func (v *VirtletManager) ResizeMachine(config *rioruntime.MachineConfig) error {

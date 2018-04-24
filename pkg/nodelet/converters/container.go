@@ -50,6 +50,8 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 		labels[k] = v
 	}
 
+	labels[v1.RioosAccountId] = assembly.Account
+
 	volumes := make([]rioruntime.Volume, 0)
 	for i, v := range assembly.Volumes() {
 		// bytes, err := bytefmt.ParseBytes(vol.Size)
