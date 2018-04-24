@@ -161,12 +161,12 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
-			if aj.isValidNodeJob(job) {
+			if !aj.isValidNodeJob(job) {
 				// Job Not belongs this node , This may fix when jobs/watch for specific node
 				return
 			}
 			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
-			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
+			glog.V(4).Infof("Assembly worker receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
