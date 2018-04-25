@@ -25,6 +25,7 @@ const (
 	// Nodelet event reason list
 	NewJobReceived          = "NewJobReceived"
 	AddNewNetwork           = "AddNewNetwork"
+	InstanceCreating        = "InstanceCreating"
 	InstanceCreated         = "InstanceCreated"
 	InstanceFailed          = "InstanceFailed"
 	PullingImage            = "PullingImage"

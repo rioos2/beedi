@@ -1005,6 +1005,25 @@ func WaitForCacheSync(controllerName string, stopCh <-chan struct{}, cacheSyncs 
 	return true
 }
 
+// WaitForCacheSyncMap is a wrapper around cache.WaitForCacheSyncMap that generates log messages
+// indicating that the controller identified by controllerName is waiting for syncs with specific name, followed by
+// either a successful or failed sync.
+func WaitForCacheSyncMap(controllerName string, stopCh <-chan struct{}, cacheSyncs cache.InformerSyncedMap) bool {
+	glog.Infof("Waiting for caches to sync for (%s) controller", controllerName)
+	if cacheSyncs == nil {
+		glog.Infof("Nothing to wait for sync for (%s) controller", controllerName)
+		return true
+	}
+	if !cache.WaitForCacheSyncMap(controllerName, stopCh, cacheSyncs) {
+
+		utilruntime.HandleError(fmt.Errorf("Unable to sync caches for %s controller", controllerName))
+		return false
+	}
+
+	glog.Infof("Caches are synced for %s controller", controllerName)
+	return true
+}
+
 // ComputeHash returns a hash value calculated from assembly template and a collisionCount to avoid hash collision
 func ComputeHash(template *v1.AssemblyTemplateSpec, collisionCount *int64) uint32 {
 	assemblyTemplateSpecHasher := fnv.New32a()

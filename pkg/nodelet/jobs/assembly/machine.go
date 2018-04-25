@@ -102,7 +102,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		Status:        corev1.ConditionTrue,
 	}
 
-	aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
+	aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreating, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))

@@ -38,7 +38,7 @@ type AssemblyController struct {
 	syncHandler          func(afKey string) error
 	eventRecorder        record.EventRecorder
 	assemblyLister       corelisters.AssemblyLister
-	assemblyListerSynced cache.InformerSynced
+	assemblyListerSynced cache.InformerSyncedMap
 	queue                workqueue.RateLimitingInterface
 	// A TTLCache of assembly creates/deletes each rc expects to see.
 	assemblyHandlers map[corev1.AssemblyPhase]stateHandler
@@ -69,7 +69,9 @@ func NewAssemblyController(
 		DeleteFunc: as.enqueueAssembly,
 	})
 	as.assemblyLister = assemblyInformer.Lister()
-	as.assemblyListerSynced = assemblyInformer.Informer().HasSynced
+	as.assemblyListerSynced = map[string]cache.InformerSynced{
+		"assembly": assemblyInformer.Informer().HasSynced,
+	}
 	as.syncHandler = as.syncAssembly
 	as.init()
 	return as
@@ -99,13 +101,15 @@ func (as *AssemblyController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting assembly controller")
 	defer glog.Infof("Shutting down assembly Controller")
 
-	if !controller.WaitForCacheSync("assembly", stopCh, as.assemblyListerSynced) {
+	if !controller.WaitForCacheSyncMap("assembly", stopCh, as.assemblyListerSynced) {
 		return
 	}
 
+	glog.Infof("Starting assembly controller workers [%d] ", workers)
 	for i := 0; i < workers; i++ {
 		go wait.Until(as.worker, time.Second, stopCh)
 	}
+	glog.Infof("Starting assembly controller works [%d] OK", workers)
 
 	<-stopCh
 }

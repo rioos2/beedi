@@ -60,7 +60,7 @@ type BuildConfigController struct {
 
 	queue workqueue.RateLimitingInterface
 
-	buildConfigStoreSynced func() bool
+	storeSyncedMap cache.InformerSyncedMap
 
 	BuildConfigInstantiator buildclient.BuildConfigInstantiator
 
@@ -91,7 +91,9 @@ func NewBuildConfigController(
 		UpdateFunc: c.updateBuildConfig,
 	})
 
-	c.buildConfigStoreSynced = buildConfigInformer.Informer().HasSynced
+	c.storeSyncedMap = map[string]cache.InformerSynced{
+		"build-config": buildConfigInformer.Informer().HasSynced,
+	}
 
 	return c
 }
@@ -100,9 +102,8 @@ func NewBuildConfigController(
 func (c *BuildConfigController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer c.queue.ShutDown()
-
 	// Wait for the build store to sync before starting any work in this controller.
-	if !cache.WaitForCacheSync(stopCh, c.buildConfigStoreSynced) {
+	if !kcontroller.WaitForCacheSyncMap("buildconfig", stopCh, c.storeSyncedMap) {
 		utilruntime.HandleError(fmt.Errorf("timed out waiting for caches to sync"))
 		return
 	}

@@ -44,7 +44,7 @@ type HorizontalScalerController struct {
 	replicaCalc    *ReplicaCalculator
 	eventRecorder  record.EventRecorder
 	hsLister       autoscalinglisters.HorizontalLister
-	hsListerSynced cache.InformerSynced
+	hsListerSynced cache.InformerSyncedMap
 	queue          workqueue.RateLimitingInterface
 }
 
@@ -77,7 +77,9 @@ func NewHorizontalScalerController(
 		resyncPeriod,
 	)
 	hsController.hsLister = hsInformer.Lister()
-	hsController.hsListerSynced = hsInformer.Informer().HasSynced
+	hsController.hsListerSynced = map[string]cache.InformerSynced{
+		"horizontal-scalling": hsInformer.Informer().HasSynced,
+	}
 
 	return hsController
 }
@@ -89,7 +91,7 @@ func (a *HorizontalScalerController) Run(stopCh <-chan struct{}) {
 
 	defer glog.Infof("Shutting down HS controller")
 
-	if !controller.WaitForCacheSync("HS", stopCh, a.hsListerSynced) {
+	if !controller.WaitForCacheSyncMap("HS", stopCh, a.hsListerSynced) {
 		return
 	}
 
