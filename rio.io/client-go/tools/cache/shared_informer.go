@@ -89,6 +89,8 @@ func NewSharedIndexInformer(lw ListerWatcher, objType runtime.Object, defaultEve
 // InformerSynced is a function that can be used to determine if an informer has synced.  This is useful for determining if caches have synced.
 type InformerSynced func() bool
 
+type InformerSyncedMap map[string]InformerSynced
+
 // syncedPollPeriod controls how often you look at the status of your sync funcs
 const syncedPollPeriod = 100 * time.Millisecond
 
@@ -100,6 +102,30 @@ func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool
 			for _, syncFunc := range cacheSyncs {
 				if !syncFunc() {
 					glog.V(4).Infof("==> WaitForCacheSync failure.")
+					return false, nil
+				}
+			}
+			return true, nil
+		},
+		stopCh)
+
+	if err != nil {
+		glog.V(2).Infof("stop requested")
+		return false
+	}
+
+	glog.V(4).Infof("caches populated")
+	return true
+}
+
+// WaitForCacheSync waits for caches to populate.  It returns true if it was successful, false
+// if the controller should shutdown
+func WaitForCacheSyncMap(controller string, stopCh <-chan struct{}, cacheSyncs InformerSyncedMap) bool {
+	err := wait.PollUntil(syncedPollPeriod,
+		func() (bool, error) {
+			for key, syncFunc := range cacheSyncs {
+				if !syncFunc() {
+					glog.V(4).Infof("==> WaitForCacheSync (%s/%s) failure.", controller, key)
 					return false, nil
 				}
 			}

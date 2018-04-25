@@ -29,7 +29,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"

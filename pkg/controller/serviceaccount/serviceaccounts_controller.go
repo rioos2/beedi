@@ -61,14 +61,17 @@ func NewServiceAccountsController(saInformer coreinformers.ServiceAccountInforme
 		DeleteFunc: e.serviceAccountDeleted,
 	})
 	e.saLister = saInformer.Lister()
-	e.saListerSynced = saInformer.Informer().HasSynced
 
 	nsInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    e.namespaceAdded,
 		UpdateFunc: e.namespaceUpdated,
 	})
 	e.nsLister = nsInformer.Lister()
-	e.nsListerSynced = nsInformer.Informer().HasSynced
+
+	e.listerSyncedMap = map[string]cache.InformerSynced{
+		"service_account": saInformer.Informer().HasSynced,
+		"origin":          nsInformer.Informer().HasSynced,
+	}
 
 	e.syncHandler = e.syncNamespace
 
@@ -83,11 +86,11 @@ type ServiceAccountsController struct {
 	// To allow injection for testing.
 	syncHandler func(key string) error
 
-	saLister       corelisters.ServiceAccountLister
-	saListerSynced cache.InformerSynced
+	saLister corelisters.ServiceAccountLister
 
-	nsLister       corelisters.NamespaceLister
-	nsListerSynced cache.InformerSynced
+	nsLister corelisters.NamespaceLister
+
+	listerSyncedMap cache.InformerSyncedMap
 
 	queue workqueue.RateLimitingInterface
 }
@@ -99,7 +102,7 @@ func (c *ServiceAccountsController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting service account controller")
 	defer glog.Infof("Shutting down service account controller")
 
-	if !controller.WaitForCacheSync("service account", stopCh, c.saListerSynced, c.nsListerSynced) {
+	if !controller.WaitForCacheSyncMap("service-account", stopCh, c.listerSyncedMap) {
 		return
 	}
 

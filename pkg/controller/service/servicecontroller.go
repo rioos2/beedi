@@ -72,7 +72,7 @@ type ServiceController struct {
 	clusterName         string
 	cache               *serviceCache
 	serviceLister       corelisters.ServiceLister
-	serviceListerSynced cache.InformerSynced
+	serviceListerSynced cache.InformerSyncedMap
 	eventBroadcaster    record.EventBroadcaster
 	eventRecorder       record.EventRecorder
 	// services that need to be synced
@@ -127,8 +127,9 @@ func New(
 	)
 
 	s.serviceLister = serviceInformer.Lister()
-	s.serviceListerSynced = serviceInformer.Informer().HasSynced
-
+	s.serviceListerSynced = map[string]cache.InformerSynced{
+		"service": serviceInformer.Informer().HasSynced,
+	}
 	if err := s.init(); err != nil {
 		return nil, err
 	}
@@ -158,7 +159,8 @@ func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
 	glog.Info("Starting service controller")
 	defer glog.Info("Shutting down service controller")
 
-	if !controller.WaitForCacheSync("service", stopCh, s.serviceListerSynced) {
+	if !controller.WaitForCacheSyncMap("service-controller", stopCh, s.serviceListerSynced) {
+		return
 	}
 
 	go wait.Until(s.worker, time.Second, stopCh)

@@ -37,7 +37,7 @@ type PlanController struct {
 	syncHandler      func(afKey string) error
 	eventRecorder    record.EventRecorder
 	planLister       corelisters.PlanLister
-	planListerSynced cache.InformerSynced
+	planListerSynced cache.InformerSyncedMap
 	queue            workqueue.RateLimitingInterface
 }
 
@@ -61,7 +61,10 @@ func NewPlanController(
 		DeleteFunc: pc.enqueuePlan,
 	}, planSyncPeriod)
 	pc.planLister = planInformer.Lister()
-	pc.planListerSynced = planInformer.Informer().HasSynced
+	pc.planListerSynced = map[string]cache.InformerSynced{
+		"plan-factory": planInformer.Informer().HasSynced,
+	}
+
 	pc.syncHandler = pc.syncPlan
 	return pc, nil
 }
@@ -74,7 +77,8 @@ func (pc *PlanController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting planfactory controller")
 	defer glog.Infof("Shutting down planfactory controller")
 
-	if !controller.WaitForCacheSync("plan", stopCh, pc.planListerSynced) {
+	if !controller.WaitForCacheSyncMap("plan", stopCh, pc.planListerSynced) {
+		return
 	}
 
 	for i := 0; i < workers; i++ {

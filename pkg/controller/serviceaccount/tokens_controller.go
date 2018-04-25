@@ -77,7 +77,6 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 	}
 
 	e.serviceAccounts = serviceAccounts.Lister()
-	e.serviceAccountSynced = serviceAccounts.Informer().HasSynced
 	serviceAccounts.Informer().AddEventHandlerWithResyncPeriod(
 		cache.ResourceEventHandlerFuncs{
 			AddFunc:    e.queueServiceAccountSync,
@@ -89,7 +88,6 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 
 	secretCache := secrets.Informer().GetIndexer()
 	e.updatedSecrets = cache.NewIntegerResourceVersionMutationCache(secretCache, secretCache, 60*time.Second, true)
-	e.secretSynced = secrets.Informer().HasSynced
 	glog.V(1).Infof(" == 1.tokencontroller")
 	secrets.Informer().AddEventHandlerWithResyncPeriod(
 		cache.FilteringResourceEventHandler{
@@ -114,6 +112,10 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 		},
 		options.SecretResync,
 	)
+	e.listerSyncedMap = map[string]cache.InformerSynced{
+		"service_account": serviceAccounts.Informer().HasSynced,
+		"secrets":         secrets.Informer().HasSynced,
+	}
 	glog.V(1).Infof(" == 3.tokencontroller")
 
 	return e
@@ -133,9 +135,7 @@ type TokensController struct {
 	updatedSecrets cache.MutationCache
 
 	// Since we join two objects, we'll watch both of them with controllers.
-	serviceAccountSynced cache.InformerSynced
-	secretSynced         cache.InformerSynced
-
+	listerSyncedMap cache.InformerSyncedMap
 	// syncServiceAccountQueue handles service account events:
 	//   * ensures a referenced token exists for service accounts which still exist
 	//   * ensures tokens are removed for service accounts which no longer exist
@@ -162,7 +162,7 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 	glog.V(1).Infof(" == 4.tokencontroller Run")
 
 	/*MEGAM OPEN*/
-	if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced, e.secretSynced) {
+	if !controller.WaitForCacheSyncMap("tokens", stopCh, e.listerSyncedMap) {
 		return
 	}
 
