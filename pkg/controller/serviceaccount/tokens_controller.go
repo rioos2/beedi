@@ -88,13 +88,11 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 
 	secretCache := secrets.Informer().GetIndexer()
 	e.updatedSecrets = cache.NewIntegerResourceVersionMutationCache(secretCache, secretCache, 60*time.Second, true)
-	glog.V(1).Infof(" == 1.tokencontroller")
 	secrets.Informer().AddEventHandlerWithResyncPeriod(
 		cache.FilteringResourceEventHandler{
 			FilterFunc: func(obj interface{}) bool {
 				switch t := obj.(type) {
 				case *v1.Secret:
-					glog.V(1).Infof(" == 2.tokencontroller %#v", t)
 
 					return t.Type == v1.SecretTypeServiceAccountToken
 					//*MEGAM* change secret type from generate time
@@ -116,7 +114,6 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 		"service_account": serviceAccounts.Informer().HasSynced,
 		"secrets":         secrets.Informer().HasSynced,
 	}
-	glog.V(1).Infof(" == 3.tokencontroller")
 
 	return e
 }
@@ -158,8 +155,6 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer e.syncServiceAccountQueue.ShutDown()
 	defer e.syncSecretQueue.ShutDown()
-
-	glog.V(1).Infof(" == 4.tokencontroller Run")
 
 	/*MEGAM OPEN*/
 	if !controller.WaitForCacheSyncMap("tokens", stopCh, e.listerSyncedMap) {

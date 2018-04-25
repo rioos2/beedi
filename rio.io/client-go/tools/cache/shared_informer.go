@@ -110,11 +110,11 @@ func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool
 		stopCh)
 
 	if err != nil {
-		glog.V(2).Infof("stop requested")
+		glog.V(2).Infof("WaitForCacheSync stop requested err: %v", err)
 		return false
 	}
 
-	glog.V(4).Infof("caches populated")
+	glog.V(4).Infof("WaitForCacheSync caches populated")
 	return true
 }
 
@@ -134,11 +134,11 @@ func WaitForCacheSyncMap(controller string, stopCh <-chan struct{}, cacheSyncs I
 		stopCh)
 
 	if err != nil {
-		glog.V(2).Infof("stop requested")
+		glog.V(2).Infof("WaitForCacheSync (%s) controller stop requested err: %v.", controller, err)
 		return false
 	}
 
-	glog.V(4).Infof("caches populated")
+	glog.V(4).Infof("WaitForCacheSync (%s) controller caches populated", controller)
 	return true
 }
 
