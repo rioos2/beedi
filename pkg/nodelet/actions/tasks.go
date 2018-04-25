@@ -161,11 +161,12 @@ func (r *runtimeParams) validateImageSize() (string, error) {
 	}
 	stgBytes, _ := bytefmt.ParseBytes(r.imageSize)
 
-	if info.Size > uint64(stgBytes) {
+	actualStorage := bytefmt.BinarySI(info.Size, bytefmt.MiB)
+	if info.Size < uint64(stgBytes) {
 		return r.imageSize, nil
 	}
 	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
-	msg := fmt.Sprintf("Resizing source image (%s) size from (%s) to (%s) as the source image size is (%s) ", r.cloneImage, parsedStorage, r.imageSize, parsedStorage)
+	msg := fmt.Sprintf("Resizing source image (%s) size (%s) into (%s) ", r.cloneImage, parsedStorage, actualStorage)
 	glog.Warningf(msg)
 	r.imageSize = bytefmt.BinarySI(info.Size, bytefmt.MiB)
 	// Event
