@@ -196,7 +196,9 @@ func (ns *nodeServer) newJobWorkers() error {
 		ns.secretName,
 		ns.nodeDeps.AranClient,
 		runtimes,
-		ns.bootstrap.GetNodelet().BridgeManager())
+		ns.bootstrap.GetNodelet().BridgeManager(),
+		ns.server.NodeletConfiguration.Port)
+
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
 		ns.nodeDeps.AranClient,
 		runtimes)

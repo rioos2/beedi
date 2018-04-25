@@ -19,6 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
@@ -1020,7 +1021,7 @@ func WaitForCacheSyncMap(controllerName string, stopCh <-chan struct{}, cacheSyn
 		return false
 	}
 
-	glog.Infof("Caches are synced for %s controller", controllerName)
+	glog.Infof(pp.Colorfy(fmt.Sprintf("Caches are synced for (%s) controller", controllerName), "cyan", "", "bold"))
 	return true
 }
 
