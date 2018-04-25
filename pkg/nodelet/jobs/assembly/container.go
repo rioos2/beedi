@@ -4,6 +4,7 @@ package assembly
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/golang/glog"
@@ -166,6 +167,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Metadata[corev1.RioosMachineVNCHost] = aj.nodeIP
+		assembly.Metadata[corev1.RioosMachineVNCPort] = strconv.Itoa(int(aj.nodePort))
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "ContainerCreatedSuccessfully"
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)

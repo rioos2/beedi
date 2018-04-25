@@ -120,7 +120,8 @@ func ListenAndServeNodeletServer(
 	}
 
 	// TODO: RioOS TLS config open with right security
-
+	// TODO: MVIJ Open secrure after upgrate prometheus
+	tlsOptions = nil
 	if tlsOptions != nil {
 		s.TLSConfig = tlsOptions.Config
 		glog.V(4).Infof("Listen server (https://%s) TLS certFile (%s) ", s.Addr, tlsOptions.CertFile)

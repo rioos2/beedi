@@ -88,6 +88,8 @@ type AssemblyFactoryController struct {
 	// Added as a member to the struct to allow injection for testing.
 	serviceListerSynced cache.InformerSynced
 
+	listerSyncMap cache.InformerSyncedMap
+
 	// AssemblyFactorys that need to be synced
 	queue workqueue.RateLimitingInterface
 }
@@ -136,9 +138,12 @@ func NewAssemblyFactoryController(
 	dc.factorLister = factoryInformer.Lister()
 	dc.assemblyLister = assemblyInformer.Lister()
 	dc.serviceLister = serviceInformer.Lister()
-	dc.factorListerSynced = factoryInformer.Informer().HasSynced
-	dc.assemblyListerSynced = assemblyInformer.Informer().HasSynced
-	dc.serviceListerSynced = serviceInformer.Informer().HasSynced
+	dc.listerSyncMap = map[string]cache.InformerSynced{
+		"assembly-factory": factoryInformer.Informer().HasSynced,
+		"assembly":         assemblyInformer.Informer().HasSynced,
+		"service":          serviceInformer.Informer().HasSynced,
+	}
+
 	return dc
 }
 
@@ -150,7 +155,7 @@ func (dc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting assemblyfactory controller")
 	defer glog.Infof("Shutting down assemblyfactory controller")
 
-	if !controller.WaitForCacheSync("assemblyfactory", stopCh, dc.assemblyListerSynced) {
+	if !controller.WaitForCacheSyncMap("assemblyfactory", stopCh, dc.listerSyncMap) {
 		return
 	}
 
@@ -158,7 +163,7 @@ func (dc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	for i := 0; i < workers; i++ {
 		go wait.Until(dc.worker, time.Second, stopCh)
 	}
-
+	glog.Infof("Starting assemblyfactory controller works [%d] OK", workers)
 	<-stopCh
 }
 

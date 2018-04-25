@@ -35,6 +35,7 @@ import (
 	rioclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	buildinformers "gitlab.com/rioos/beedi/pkg/client/informers/build/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -137,10 +138,8 @@ type BuildController struct {
 	assemblyInformer cache.SharedIndexInformer
 	buildInformer    cache.SharedIndexInformer
 
-	buildStoreSynced    func() bool
-	assemblyStoreSynced func() bool
-	secretStoreSynced   func() bool
-	recorder            record.EventRecorder
+	storeSyncedMap cache.InformerSyncedMap
+	recorder       record.EventRecorder
 
 	runPolicies []policy.RunPolicy
 
@@ -201,9 +200,12 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 		UpdateFunc: c.imageStreamUpdated,
 	}, buildSyncPeriod)
 
-	c.buildStoreSynced = c.buildInformer.HasSynced
-	c.assemblyStoreSynced = c.assemblyInformer.HasSynced
-	c.secretStoreSynced = params.SecretInformer.Informer().HasSynced
+	c.storeSyncedMap = map[string]cache.InformerSynced{
+		"build":    c.buildInformer.HasSynced,
+		"assembly": c.assemblyInformer.HasSynced,
+		"secret":   params.SecretInformer.Informer().HasSynced,
+	}
+
 	c.imageStreamStoreSynced = params.ImageReferenceInformer.Informer().HasSynced
 
 	return c
@@ -216,7 +218,7 @@ func (bc *BuildController) Run(workers int, stopCh <-chan struct{}) {
 	defer bc.buildConfigQueue.ShutDown()
 
 	// Wait for the controller stores to sync before starting any work in this controller.
-	if !cache.WaitForCacheSync(stopCh, bc.buildStoreSynced, bc.assemblyStoreSynced, bc.secretStoreSynced) {
+	if !controller.WaitForCacheSyncMap("build", stopCh, bc.storeSyncedMap) {
 		utilruntime.HandleError(fmt.Errorf("timed out waiting for caches to sync"))
 		return
 	}

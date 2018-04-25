@@ -19,6 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
@@ -1002,6 +1003,25 @@ func WaitForCacheSync(controllerName string, stopCh <-chan struct{}, cacheSyncs 
 	}
 
 	glog.Infof("Caches are synced for %s controller", controllerName)
+	return true
+}
+
+// WaitForCacheSyncMap is a wrapper around cache.WaitForCacheSyncMap that generates log messages
+// indicating that the controller identified by controllerName is waiting for syncs with specific name, followed by
+// either a successful or failed sync.
+func WaitForCacheSyncMap(controllerName string, stopCh <-chan struct{}, cacheSyncs cache.InformerSyncedMap) bool {
+	glog.Infof("Waiting for caches to sync for (%s) controller", controllerName)
+	if cacheSyncs == nil {
+		glog.Infof("Nothing to wait for sync for (%s) controller", controllerName)
+		return true
+	}
+	if !cache.WaitForCacheSyncMap(controllerName, stopCh, cacheSyncs) {
+
+		utilruntime.HandleError(fmt.Errorf("Unable to sync caches for %s controller", controllerName))
+		return false
+	}
+
+	glog.Infof(pp.Colorfy(fmt.Sprintf("Caches are synced for (%s) controller", controllerName), "cyan", "", "bold"))
 	return true
 }
 

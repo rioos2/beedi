@@ -44,7 +44,7 @@ type VerticalScalerController struct {
 	replicaCalc    *ReplicaCalculator
 	eventRecorder  record.EventRecorder
 	vsLister       autoscalinglisters.VerticalLister
-	vsListerSynced cache.InformerSynced
+	vsListerSynced cache.InformerSyncedMap
 	queue          workqueue.RateLimitingInterface
 }
 
@@ -77,8 +77,9 @@ func NewVerticalScalerController(
 		resyncPeriod,
 	)
 	vsController.vsLister = vsInformer.Lister()
-	vsController.vsListerSynced = vsInformer.Informer().HasSynced
-
+	vsController.vsListerSynced = map[string]cache.InformerSynced{
+		"horizontal-scalling": vsInformer.Informer().HasSynced,
+	}
 	return vsController
 }
 
@@ -89,7 +90,7 @@ func (a *VerticalScalerController) Run(stopCh <-chan struct{}) {
 
 	defer glog.Infof("Shutting down VS controller")
 
-	if !controller.WaitForCacheSync("VS", stopCh, a.vsListerSynced) {
+	if !controller.WaitForCacheSyncMap("VS", stopCh, a.vsListerSynced) {
 		return
 	}
 

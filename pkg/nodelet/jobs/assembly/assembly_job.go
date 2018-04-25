@@ -66,6 +66,8 @@ type AssemblyJob struct {
 
 	nodeIP string
 
+	nodePort int32
+
 	portMgr jobs.PortManager
 
 	vnetMgr jobs.VnetManager
@@ -96,6 +98,7 @@ func NewAssemblyJob(
 	aranClient clientset.Interface,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 	bridgeMgr *bridge.BridgeManager,
+	port int32,
 ) jobs.JobInterface {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -117,6 +120,7 @@ func NewAssemblyJob(
 		instanceIDs:      make(map[string]string, 0),
 		globalGlupSecret: secretName,
 		eventRecorder:    eventRecorder,
+		nodePort:         port,
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
