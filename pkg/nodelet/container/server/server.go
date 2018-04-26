@@ -1,4 +1,4 @@
-/*Copyright (c) 2018 Rio Advancement Inc.*/
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package server
 
@@ -169,7 +169,7 @@ type HostInterface interface {
 	ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool)
 	GetExec(assemblyFullName string, assemblyUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error)
 	GetAttach(assemblyFullName string, assemblyUID string, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error)
-	GetPortForward(assemblyName, assemblyNamespace string, assemblyUID string, portForwardOpts portforward.V4Options) (*url.URL, error)
+	GetPortForward(assemblyName, accountID string, assemblyUID string, portForwardOpts portforward.V4Options) (*url.URL, error)
 }
 
 // NewServer initializes and configures a nodelet.Server object to handle HTTP requests.
@@ -288,8 +288,8 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 
 	ws = new(restful.WebService)
 	ws.
-		Path("/exec/assemblys")
-	ws.Route(ws.GET("/{assemblyID}").
+		Path("/exec/accounts")
+	ws.Route(ws.GET("/{accountID}/assemblys/{assemblyID}").
 		To(s.getExec).
 		Operation("getExec"))
 	ws.Route(ws.POST("/{assemblyID}").
@@ -306,16 +306,16 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws = new(restful.WebService)
 	ws.
 		Path("/attach")
-	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}/{containerName}").
+	ws.Route(ws.GET("/{accountID}/{assemblyID}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
-	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}/{containerName}").
+	ws.Route(ws.POST("/{accountID}/{assemblyID}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
-	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}/{uid}/{containerName}").
+	ws.Route(ws.GET("/{accountID}/{assemblyID}/{uid}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
-	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}/{uid}/{containerName}").
+	ws.Route(ws.POST("/{accountID}/{assemblyID}/{uid}/{containerName}").
 		To(s.getAttach).
 		Operation("getAttach"))
 	s.restfulCont.Add(ws)
@@ -323,16 +323,16 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws = new(restful.WebService)
 	ws.
 		Path("/portForward")
-	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}").
+	ws.Route(ws.GET("/{accountID}/{assemblyID}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
-	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}").
+	ws.Route(ws.POST("/{accountID}/{assemblyID}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
-	ws.Route(ws.GET("/{assemblyNamespace}/{assemblyID}/{uid}").
+	ws.Route(ws.GET("/{accountID}/{assemblyID}/{uid}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
-	ws.Route(ws.POST("/{assemblyNamespace}/{assemblyID}/{uid}").
+	ws.Route(ws.POST("/{accountID}/{assemblyID}/{uid}").
 		To(s.getPortForward).
 		Operation("getPortForward"))
 	s.restfulCont.Add(ws)
@@ -393,7 +393,7 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	s.restfulCont.Add(ws)
 
 	if criHandler != nil {
-		s.restfulCont.Handle("/cri/", criHandler)
+		s.restfulCont.Handle("/cri/exec/", criHandler)
 	}
 }
 
@@ -413,7 +413,7 @@ func (s *Server) syncLoopHealthCheck(req *http.Request) error {
 
 // getContainerLogs handles containerLogs request against the Nodelet
 func (s *Server) getContainerLogs(request *restful.Request, response *restful.Response) {
-	assemblyNamespace := request.PathParameter("assemblyNamespace")
+	accountID := request.PathParameter("accountID")
 	assemblyID := request.PathParameter("assemblyID")
 	containerName := request.PathParameter("containerName")
 
@@ -428,9 +428,9 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing container name."}`))
 		return
 	}
-	if len(assemblyNamespace) == 0 {
+	if len(accountID) == 0 {
 		// TODO: Why return JSON when the rest return plaintext errors?
-		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing assemblyNamespace."}`))
+		response.WriteError(http.StatusBadRequest, fmt.Errorf(`{"message": "Missing accountID."}`))
 		return
 	}
 
@@ -455,7 +455,7 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		return
 	}
 
-	assembly, ok := s.host.GetAssemblyByName(assemblyNamespace, assemblyID)
+	assembly, ok := s.host.GetAssemblyByName(accountID, assemblyID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly %q does not exist\n", assemblyID))
 		return
@@ -549,34 +549,34 @@ func (s *Server) getSpec(request *restful.Request, response *restful.Response) {
 }
 
 type execRequestParams struct {
-	assemblyNamespace string
-	assemblyName      string
-	assemblyUID       string
-	containerName     string
-	cmd               []string
+	accountID     string
+	assemblyName  string
+	assemblyUID   string
+	containerName string
+	cmd           []string
 }
 
 func getExecRequestParams(req *restful.Request) execRequestParams {
 	return execRequestParams{
-		assemblyNamespace: req.PathParameter("assemblyNamespace"),
-		assemblyName:      req.PathParameter("assemblyID"),
-		assemblyUID:       string(req.PathParameter("assemblyID")),
-		containerName:     req.PathParameter("containerName"),
-		cmd:               req.Request.URL.Query()[api.ExecCommandParamm],
+		accountID:     req.PathParameter("accountID"),
+		assemblyName:  req.PathParameter("assemblyID"),
+		assemblyUID:   string(req.PathParameter("assemblyID")),
+		containerName: req.PathParameter("containerName"),
+		cmd:           req.Request.URL.Query()[api.ExecCommandParamm],
 	}
 }
 
 type portForwardRequestParams struct {
-	assemblyNamespace string
-	assemblyName      string
-	assemblyUID       string
+	accountID    string
+	assemblyName string
+	assemblyUID  string
 }
 
 func getPortForwardRequestParams(req *restful.Request) portForwardRequestParams {
 	return portForwardRequestParams{
-		assemblyNamespace: req.PathParameter("assemblyNamespace"),
-		assemblyName:      req.PathParameter("assemblyID"),
-		assemblyUID:       string(req.PathParameter("uid")),
+		accountID:    req.PathParameter("accountID"),
+		assemblyName: req.PathParameter("assemblyID"),
+		assemblyUID:  string(req.PathParameter("uid")),
 	}
 }
 
@@ -589,7 +589,7 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -627,7 +627,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -660,7 +660,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 // getRun handles requests to run a command inside a container.
 func (s *Server) getRun(request *restful.Request, response *restful.Response) {
 	params := getExecRequestParams(request)
-	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -701,7 +701,7 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.assemblyNamespace, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return

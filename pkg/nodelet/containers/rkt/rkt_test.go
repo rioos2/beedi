@@ -84,7 +84,7 @@ func makeRktPod(rktPodState rktapi.PodState,
 				Value: podName,
 			},
 			appctypes.Annotation{
-				Name:  *appctypes.MustACIdentifier(types.RioosAssemblyNamespaceLabel),
+				Name:  *appctypes.MustACIdentifier(types.RioosAssemblyAccountLabel),
 				Value: podNamespace,
 			},
 			appctypes.Annotation{
@@ -1904,7 +1904,7 @@ func TestMakePodManifestAnnotations(t *testing.T) {
 						Value: "true",
 					},
 					{
-						Name:  appctypes.ACIdentifier(types.RioosAssemblyNamespaceLabel),
+						Name:  appctypes.ACIdentifier(types.RioosAssemblyAccountLabel),
 						Value: "namespace-1",
 					},
 					{

@@ -208,9 +208,9 @@ func IsHostNetworkAssembly(assembly *v1.Assembly) bool {
 // TODO(random-liu): Convert AssemblyStatus to running Assembly, should be deprecated soon
 func ConvertAssemblyStatusToRunningAssembly(runtimeName string, assemblyStatus *AssemblyStatus) Assembly {
 	runningAssembly := Assembly{
-		ID:        assemblyStatus.ID,
-		Name:      assemblyStatus.Name,
-		Namespace: assemblyStatus.Namespace,
+		ID:      assemblyStatus.ID,
+		Name:    assemblyStatus.Name,
+		Account: assemblyStatus.Account,
 	}
 	for _, containerStatus := range assemblyStatus.InstanceStatuses {
 		if containerStatus.State != InstanceStateRunning {
@@ -257,7 +257,7 @@ func SandboxToInstanceState(state runtimeapi.PodSandboxState) InstanceState {
 func FormatAssembly(assembly *Assembly) string {
 	// Use underscore as the delimiter because it is not allowed in assembly name
 	// (DNS subdomain format), while allowed in the container name format.
-	return fmt.Sprintf("%s_%s(%s)", assembly.Name, assembly.Namespace, assembly.ID)
+	return fmt.Sprintf("%s_%s(%s)", assembly.Name, assembly.Account, assembly.ID)
 }
 
 type containerCommandRunnerWrapper struct {

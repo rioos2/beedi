@@ -35,7 +35,6 @@ type Containers interface {
 	RuntimeContainer
 
 	LifeCycle
-	GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
 	// If allSourcesReady is not true, it means that nodelet doesn't have the
 	// complete list of assemblys from all avialble sources (e.g., apiserver, http,
@@ -122,9 +121,9 @@ type Assembly struct {
 	// The ID of the assembly, which can be used to retrieve a particular assembly
 	// from the assembly list returned by GetAssemblys().
 	ID string
-	// The name and namespace of the assembly, which is readable by human.
-	Name      string
-	Namespace string
+	// The name and account of the assembly, which is readable by human.
+	Name    string
+	Account string
 	// List of containers that belongs to this assembly. It may contain only
 	// running containers, or mixed with dead ones (when GetAssemblys(true)).
 	Containers []*Container
@@ -207,6 +206,8 @@ type AssemblyStatus struct {
 	ID string
 	// Name of the assembly.
 	Name string
+	// Account of the assembly.
+	Account string
 	// Namspace of the assembly.
 	Namespace string
 	// IP of the assembly.
@@ -386,7 +387,7 @@ func (p Assemblys) FindAssemblyByID(assemblyUID string) Assembly {
 // It will return an empty assembly if not found.
 func (p Assemblys) FindAssemblyByFullName(assemblyFullName string) Assembly {
 	for i := range p {
-		if BuildAssemblyFullName(p[i].Name, p[i].Namespace) == assemblyFullName {
+		if BuildAssemblyFullName(p[i].Name, p[i].Account) == assemblyFullName {
 			return *p[i]
 		}
 	}
@@ -439,7 +440,7 @@ func (p *Assembly) ToAPIAssembly() *v1.Assembly {
 	var assembly v1.Assembly
 	assembly.Id = p.ID
 	assembly.Name = p.Name
-	assembly.Namespace = p.Namespace
+	assembly.Account = p.Account
 
 	// for _, c := range p.Containers {
 	// 	var container v1.Container
@@ -459,7 +460,7 @@ func (p *Assembly) IsEmpty() bool {
 func GetAssemblyFullName(assembly *v1.Assembly) string {
 	// Use underscore as the delimiter because it is not allowed in assembly name
 	// (DNS subdomain format), while allowed in the container name format.
-	return assembly.Name + "_" + assembly.Namespace
+	return assembly.Name + "_" + assembly.Account
 }
 
 // Build the assembly full name from assembly name and namespace.

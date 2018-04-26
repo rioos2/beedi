@@ -691,9 +691,9 @@ func (f *fakeSummaryProvider) Get() (*statsapi.Summary, error) {
 func newAssemblyStats(assembly *v1.Assembly, containerWorkingSetBytes int64) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name:      assembly.Name,
-			Namespace: assembly.Namespace,
-			UID:       string(assembly.Id),
+			Name:    assembly.Name,
+			Account: assembly.Account,
+			UID:     string(assembly.Id),
 		},
 	}
 	val := uint64(containerWorkingSetBytes)
@@ -1500,7 +1500,7 @@ func testCompareThresholdValue(t *testing.T) {
 func newAssemblyInodeStats(assembly *v1.Assembly, rootFsInodesUsed, logsInodesUsed, perLocalVolumeInodesUsed resource.Quantity) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.Id),
+			Name: assembly.Name, Account: assembly.Account, UID: string(assembly.Id),
 		},
 	}
 	rootFsUsed := uint64(rootFsInodesUsed.Value())
@@ -1532,7 +1532,7 @@ func newAssemblyInodeStats(assembly *v1.Assembly, rootFsInodesUsed, logsInodesUs
 func newAssemblyDiskStats(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.Id),
+			Name: assembly.Name, Account: assembly.Account, UID: string(assembly.Id),
 		},
 	}
 
@@ -1565,7 +1565,7 @@ func newAssemblyDiskStats(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalV
 func newAssemblyMemoryStats(assembly *v1.Assembly, workingSet resource.Quantity) statsapi.AssemblyStats {
 	result := statsapi.AssemblyStats{
 		AssemblyRef: statsapi.AssemblyReference{
-			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.Id),
+			Name: assembly.Name, Account: assembly.Account, UID: string(assembly.Id),
 		},
 	}
 	for range assembly.Spec.Containers {

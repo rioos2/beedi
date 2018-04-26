@@ -660,19 +660,19 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		Binder:     f.getBinder(extenders),
 		AssemblyConditionUpdater: &assemblyConditionUpdater{f.client},
 		WaitForCacheSyncAssembly: func() bool {
-			return cache.WaitForCacheSync(f.StopEverything, f.scheduledAssemblysHasSynced)
+			return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"assembly": f.scheduledAssemblysHasSynced})
 		},
 		NextAssembly: func() *v1.Assembly {
 			return f.getNextAssembly()
 		},
 		WaitForCacheSyncService: func() bool {
-			return cache.WaitForCacheSync(f.StopEverything, f.scheduledServicesHasSynced)
+			return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"service": f.scheduledServicesHasSynced})
 		},
 		NextService: func() *v1.Service {
 			return f.getNextService()
 		},
 		WaitForCacheSyncBuild: func() bool {
-			return cache.WaitForCacheSync(f.StopEverything, f.scheduledBuildsHasSynced)
+			return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"build": f.scheduledBuildsHasSynced})
 		},
 		NextBuild: func() *buildapi.Build {
 			return f.getNextBuild()

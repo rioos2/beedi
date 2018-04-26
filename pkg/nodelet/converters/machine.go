@@ -65,6 +65,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	labels[riotypes.RioosAssemblyName] = assembly.Name
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name
+	labels[riotypes.RioosAccountUID] = assembly.Account
 
 	for k, v := range assembly.Labels {
 		labels[k] = v

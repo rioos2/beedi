@@ -248,37 +248,12 @@ func (m *rioGenericRuntimeManager) Status() (*rioruntime.RuntimeStatus, error) {
 // exited and dead containers (used for garbage collection).
 func (m *rioGenericRuntimeManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
 	assemblys := make(map[string]*rioruntime.Assembly)
-	sandboxes, err := m.getNodeletSandboxes(all)
-	if err != nil {
-		return nil, err
-	}
-	for i := range sandboxes {
-		s := sandboxes[i]
-		if s.Metadata == nil {
-			glog.V(4).Infof("Sandbox does not have metadata: %+v", s)
-			continue
-		}
-		assemblyUID := string(s.Metadata.Uid)
-		if _, ok := assemblys[assemblyUID]; !ok {
-			assemblys[assemblyUID] = &rioruntime.Assembly{
-				ID:        assemblyUID,
-				Name:      s.Metadata.Name,
-				Namespace: s.Metadata.Namespace,
-			}
-		}
-		p := assemblys[assemblyUID]
-		converted, err := m.sandboxToRioContainer(s)
-		if err != nil {
-			glog.V(4).Infof("Convert %q sandbox %v of assembly %q failed: %v", m.runtimeName, s, assemblyUID, err)
-			continue
-		}
-		p.Sandboxes = append(p.Sandboxes, converted)
-	}
-
 	containers, err := m.getNodeletContainers(all)
 	if err != nil {
 		return nil, err
 	}
+	//TODO: MVIJ have to fix if all is false get only running assemblys otherwise all
+
 	for i := range containers {
 		c := containers[i]
 		if c.Metadata == nil {
@@ -287,16 +262,15 @@ func (m *rioGenericRuntimeManager) GetAssemblys(all bool) ([]*rioruntime.Assembl
 		}
 
 		labelledInfo := getContainerInfoFromLabels(c.Labels)
-		assembly, found := assemblys[labelledInfo.AssemblyUID]
-		if !found {
-			assembly = &rioruntime.Assembly{
-				ID:        labelledInfo.AssemblyUID,
-				Name:      labelledInfo.AssemblyName,
-				Namespace: labelledInfo.AssemblyNamespace,
-			}
-			assemblys[labelledInfo.AssemblyUID] = assembly
+		if labelledInfo.AssemblyUID == "" {
+			continue
 		}
-
+		assembly := &rioruntime.Assembly{
+			ID:      labelledInfo.AssemblyUID,
+			Name:    labelledInfo.AssemblyName,
+			Account: labelledInfo.AssemblyAccount,
+		}
+		assemblys[labelledInfo.AssemblyUID] = assembly
 		converted, err := m.toRioContainer(c)
 		if err != nil {
 			glog.V(4).Infof("Convert %s container %v of assembly %q failed: %v", m.runtimeName, c, labelledInfo.AssemblyUID, err)
@@ -305,7 +279,6 @@ func (m *rioGenericRuntimeManager) GetAssemblys(all bool) ([]*rioruntime.Assembl
 
 		assembly.Containers = append(assembly.Containers, converted)
 	}
-
 	// Convert map to list.
 	var result []*rioruntime.Assembly
 	for _, assembly := range assemblys {
