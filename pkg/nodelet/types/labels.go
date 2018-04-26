@@ -4,11 +4,12 @@ package types
 
 const (
 	RioosAssemblyNameLabel       = "rioos_assembly_id"
-	RioosAssemblyNamespaceLabel  = "io.rioos.assembly.namespace"
-	RioosAssemblyUIDLabel        = "io.rioos.assembly.uid"
-	RioosContainerNameLabel      = "io.rioos.container.name"
+	RioosAssemblyAccountLabel    = "rioos_sh_assembly_namespace"
+	RioosAssemblyUIDLabel        = "rioos_sh_assembly_uid"
+	RioosContainerNameLabel      = "rioos_sh_container_name"
 	RioosAssemblyFactoryUIDLabel = "rioos_assemblyfactory_id"
 	RioosAssemblyUID             = "RIOOS_SH_ASSEMBLY_ID"
+	RioosAccountUID              = "RIOOS_SH_ACCOUNT_ID"
 	RioosAssemblyName            = "RIOOS_SH_ASSEMBLY"
 	RioosAssemblyNamespace       = "ASSEMBLY_ORIGIN"
 	RioosNetworkDNS              = "_DNS"
@@ -66,14 +67,14 @@ func GetPodUID(labels map[string]string) string {
 }
 
 func GetPodNamespace(labels map[string]string) string {
-	return labels[RioosAssemblyNamespaceLabel]
+	return labels[RioosAssemblyAccountLabel]
 }
 
 const (
-	RioOSAssemblyNameLabel      = "io.rioos.assembly.name"
-	RioOSAssemblyNamespaceLabel = "io.rioos.assembly.namespace"
-	RioOSAssemblyUIDLabel       = "io.rioos.assembly.uid"
-	RioOSInstanceNameLabel      = "io.rioos.instance.name"
+	RioOSAssemblyNameLabel      = "rioos_sh_assembly_name"
+	RioOSAssemblyNamespaceLabel = "rioos_sh_assembly_namespace"
+	RioOSAssemblyUIDLabel       = "rioos_sh_assembly_uid"
+	RioOSInstanceNameLabel      = "rioos_sh_instance_name"
 )
 
 func GetInstanceName(labels map[string]string) string {
@@ -88,6 +89,6 @@ func GetAssemblyUID(labels map[string]string) string {
 	return labels[RioOSAssemblyUIDLabel]
 }
 
-func GetAssemblyNamespace(labels map[string]string) string {
-	return labels[RioOSAssemblyNamespaceLabel]
+func GetAssemblyAccount(labels map[string]string) string {
+	return labels[RioosAssemblyAccountLabel]
 }

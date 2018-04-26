@@ -99,9 +99,9 @@ func TestBuildSummary(t *testing.T) {
 		imagefsInodes     = uint64(4000)
 	)
 
-	prf0 := riostats.AssemblyReference{Name: pName0, Namespace: namespace0, UID: "UID" + pName0}
-	prf1 := riostats.AssemblyReference{Name: pName1, Namespace: namespace0, UID: "UID" + pName1}
-	prf2 := riostats.AssemblyReference{Name: pName2, Namespace: namespace2, UID: "UID" + pName2}
+	prf0 := riostats.AssemblyReference{Name: pName0, Account: namespace0, UID: "UID" + pName0}
+	prf1 := riostats.AssemblyReference{Name: pName1, Account: namespace0, UID: "UID" + pName1}
+	prf2 := riostats.AssemblyReference{Name: pName2, Account: namespace2, UID: "UID" + pName2}
 	infos := map[string]v2.ContainerInfo{
 		"/":              summaryTestContainerInfo(seedRoot, "", "", ""),
 		"/docker-daemon": summaryTestContainerInfo(seedRuntime, "", "", ""),

@@ -70,7 +70,7 @@ const (
 	unitRioosSection             = "X-Rioos"
 	unitAssemblyUID              = "AssemblyUID"
 	unitAssemblyName             = "AssemblyName"
-	unitAssemblyNamespace        = "AssemblyNamespace"
+	unitAssemblyAccount          = "AssemblyAccount"
 	unitAssemblyHostNetwork      = "AssemblyHostNetwork"
 	unitAssemblyNetworkNamespace = "AssemblyNetworkNamespace"
 
@@ -178,7 +178,7 @@ type Runtime struct {
 type assemblyServiceDirective struct {
 	id               string
 	name             string
-	namespace        string
+	account          string
 	hostNetwork      bool
 	networkNamespace rioruntime.InstanceID
 }
@@ -654,7 +654,7 @@ func (r *Runtime) makePodManifest(assembly *v1.Assembly, assemblyIP string, pull
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(k8sRktNodeletAnno), k8sRktNodeletAnnoValue)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyUIDLabel), string(assembly.Id))
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyNameLabel), assembly.Name)
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyNamespaceLabel), assembly.Namespace)
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosAssemblyAccountLabel), assembly.Account)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosContainerNameLabel), v1.AssemblyInfraContainerName)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(k8sRktRestartCountAnno), strconv.Itoa(restartCount))
 	if stage1Name, ok := assembly.Annotations[k8sRktStage1NameAnno]; ok {
@@ -931,9 +931,9 @@ func newUnitOption(section, name, value string) *unit.UnitOption {
 // apiAssemblyToruntimeAssembly converts an v1.Assembly to nodelet/container.Assembly.
 func apiAssemblyToruntimeAssembly(uuid string, assembly *v1.Assembly) *rioruntime.Assembly {
 	p := &rioruntime.Assembly{
-		ID:        assembly.Id,
-		Name:      assembly.Name,
-		Namespace: assembly.Namespace,
+		ID:      assembly.Id,
+		Name:    assembly.Name,
+		Account: assembly.Account,
 	}
 	// for i := range assembly. Spec.Containers {
 	// 	c := &assembly. Spec.Containers[i]
@@ -1064,7 +1064,7 @@ func (r *Runtime) cleanupAssemblyNetwork(assembly *v1.Assembly, networkNamespace
 	}
 
 	glog.V(3).Infof("Calling network plugin %s to tear down assembly for %s", r.network.PluginName(), format.Assembly(assembly))
-	// teardownErr := r.network.TearDownPod(assembly.Namespace, assembly.Name, networkNamespace)
+	// teardownErr := r.network.TearDownPod(assembly.Account, assembly.Name, networkNamespace)
 	// if teardownErr != nil {
 	// 	glog.Error(teardownErr)
 	// }
@@ -1226,7 +1226,7 @@ func (r *Runtime) prepareAssembly(assembly *v1.Assembly, assemblyIP string, pull
 		// Track assembly info for garbage collection
 		newUnitOption(unitRioosSection, unitAssemblyUID, string(assembly.Id)),
 		newUnitOption(unitRioosSection, unitAssemblyName, assembly.Name),
-		newUnitOption(unitRioosSection, unitAssemblyNamespace, assembly.Namespace),
+		newUnitOption(unitRioosSection, unitAssemblyAccount, assembly.Account),
 		newUnitOption(unitRioosSection, unitAssemblyHostNetwork, fmt.Sprintf("%v", hostNetwork)),
 		newUnitOption(unitRioosSection, unitAssemblyNetworkNamespace, networkNamespaceID),
 	}
@@ -1640,15 +1640,15 @@ func (r *Runtime) convertRktAssembly(rktassembly *rktapi.Pod) (*rioruntime.Assem
 	if !ok {
 		return nil, fmt.Errorf("assembly is missing annotation %s", types.RioosAssemblyNameLabel)
 	}
-	assemblyNamespace, ok := manifest.Annotations.Get(types.RioosAssemblyNamespaceLabel)
+	assemblyAccount, ok := manifest.Annotations.Get(types.RioosAssemblyAccountLabel)
 	if !ok {
-		return nil, fmt.Errorf("assembly is missing annotation %s", types.RioosAssemblyNamespaceLabel)
+		return nil, fmt.Errorf("assembly is missing annotation %s", types.RioosAssemblyAccountLabel)
 	}
 
 	rioassembly := &rioruntime.Assembly{
-		ID:        assemblyUID,
-		Name:      assemblyName,
-		Namespace: assemblyNamespace,
+		ID:      assemblyUID,
+		Name:    assemblyName,
+		Account: assemblyAccount,
 	}
 
 	for i, app := range rktassembly.Apps {
@@ -1984,15 +1984,15 @@ func (r *Runtime) getRioosDirective(serviceFilePath string) (assemblyService ass
 			assemblyService.id = o.Value
 		case unitAssemblyName:
 			assemblyService.name = o.Value
-		case unitAssemblyNamespace:
-			assemblyService.namespace = o.Value
+		case unitAssemblyAccount:
+			assemblyService.account = o.Value
 		case unitAssemblyHostNetwork:
 			hostnetwork = o.Value
 		case unitAssemblyNetworkNamespace:
 			networkNamespace = o.Value
 		}
 
-		if assemblyService.id != "" && assemblyService.name != "" && assemblyService.namespace != "" && hostnetwork != "" && networkNamespace != "" {
+		if assemblyService.id != "" && assemblyService.name != "" && assemblyService.account != "" && hostnetwork != "" && networkNamespace != "" {
 			assemblyService.hostNetwork, err = strconv.ParseBool(hostnetwork)
 			assemblyService.networkNamespace = rioruntime.InstanceID{ID: networkNamespace}
 			if err != nil {
@@ -2126,9 +2126,9 @@ func (r *Runtime) cleanupAssemblyNetworkFromServiceFile(serviceFilePath string) 
 	}
 	return r.cleanupAssemblyNetwork(&v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:       string(assemblyService.id),
-			Name:      assemblyService.name,
-			Namespace: assemblyService.namespace,
+			UID:     string(assemblyService.id),
+			Name:    assemblyService.name,
+			Account: assemblyService.account,
 		},
 		Spec: &v1.AssemblySpec{
 			// HostNetwork: assemblyService.hostNetwork,
@@ -2499,11 +2499,11 @@ func (r *Runtime) ResizeContainer(config *rioruntime.ContainerConfig) error {
 // server doesn't error, but doesn't provide meaningful information about the
 // assembly, a status with no information (other than the passed in arguments) is
 // returned anyways.
-func (r *Runtime) GetAssemblyStatus(uid string, name, namespace string) (*rioruntime.AssemblyStatus, error) {
+func (r *Runtime) GetAssemblyStatus(uid string, name, account string) (*rioruntime.AssemblyStatus, error) {
 	assemblyStatus := &rioruntime.AssemblyStatus{
-		ID:        uid,
-		Name:      name,
-		Namespace: namespace,
+		ID:      uid,
+		Name:    name,
+		Account: account,
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)

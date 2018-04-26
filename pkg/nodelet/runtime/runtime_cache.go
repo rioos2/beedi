@@ -21,10 +21,6 @@ type RuntimeCache interface {
 	ForceUpdateIfOlder(time.Time) error
 }
 
-type assemblysGetter interface {
-	GetAssemblys(bool) ([]*Assembly, error)
-}
-
 // NewRuntimeCache creates a container runtime cache.
 func NewRuntimeCache(getters map[Virtualization]Provisioner) (RuntimeCache, error) {
 	return &runtimeCache{
@@ -84,30 +80,12 @@ func (r *runtimeCache) getAssemblysWithTimestamp() ([]*Assembly, time.Time, erro
 	var errs []error
 	timestamp := time.Now()
 
-	for rtype, prov := range r.getters {
-		var found bool
-		if rtype == CONTAINER {
-			getter, ok := prov.(Containers)
-			if assemblys, err := getter.GetAssemblys(false); err != nil {
-				errs = append(errs, err)
-			} else {
-				allAssemblys = append(allAssemblys, assemblys...)
-				found = ok
-			}
-		}
-		if rtype == MACHINE {
-			getter, ok := prov.(Machines)
-			if assemblys, err := getter.GetAssemblys(false); err != nil {
-				errs = append(errs, err)
-			} else {
-				allAssemblys = append(allAssemblys, assemblys...)
-				found = ok
-			}
-		}
-
-		if !found {
-			glog.Infof("Unsupported runtime (%s) the supported are [%v]", rtype, []Virtualization{CONTAINER, MACHINE})
-			continue
+	for rtype, getter := range r.getters {
+		if assemblys, err := getter.GetAssemblys(false); err != nil {
+			glog.Infof("Failed to get assemblys from runtime (%s) err: [%v]", rtype, err)
+			errs = append(errs, err)
+		} else {
+			allAssemblys = append(allAssemblys, assemblys...)
 		}
 	}
 

@@ -4,18 +4,11 @@ package runtime
 
 import (
 	"fmt"
-	// "io"
-	// "net/url"
-	// "reflect"
+	"net/http"
 	"strings"
-	// "time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// "gitlab.com/rioos/beedi/pkg/volume"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 const (
@@ -71,6 +64,11 @@ type RuntimeVersion interface {
 	Status() (*RuntimeStatus, error)
 }
 
+type RuntimeGetters interface {
+	GetContainerRuntimes() map[VirtServer]Containers
+	GetDockerCRIHandler() http.Handler
+}
+
 type RuntimeMachine interface {
 	RuntimeVersion
 
@@ -94,6 +92,7 @@ type RuntimeContainer interface {
 // by a container runtime.
 // Thread safety is required from implementations of this interface.
 type Provisioner interface {
+	GetAssemblys(all bool) ([]*Assembly, error)
 }
 
 // RuntimeConditionType is the types of required runtime conditions.

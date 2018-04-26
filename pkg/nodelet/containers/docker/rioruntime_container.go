@@ -578,7 +578,7 @@ func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID r
 		ObjectMeta: metav1.ObjectMeta{
 			UID:                        l.AssemblyUID,
 			Name:                       l.AssemblyName,
-			Namespace:                  l.AssemblyNamespace,
+			Namespace:                  l.AssemblyAccount,
 			DeletionGracePeriodSeconds: a.AssemblyDeletionGracePeriod,
 		},
 		Spec: &v1.AssemblySpec{

@@ -29,10 +29,10 @@ const (
 
 type labeledAssemblySandboxInfo struct {
 	// Labels from v1.Assembly
-	Labels            map[string]string
-	AssemblyName      string
-	AssemblyNamespace string
-	AssemblyUID       string
+	Labels          map[string]string
+	AssemblyName    string
+	AssemblyAccount string
+	AssemblyUID     string
 }
 
 type annotatedAssemblySandboxInfo struct {
@@ -41,10 +41,10 @@ type annotatedAssemblySandboxInfo struct {
 }
 
 type labeledContainerInfo struct {
-	ContainerName     string
-	AssemblyName      string
-	AssemblyNamespace string
-	AssemblyUID       string
+	ContainerName   string
+	AssemblyName    string
+	AssemblyAccount string
+	AssemblyUID     string
 }
 
 type annotatedContainerInfo struct {
@@ -68,7 +68,7 @@ func newAssemblyLabels(assembly *v1.Assembly) map[string]string {
 	}
 
 	labels[types.RioosAssemblyNameLabel] = assembly.Id
-	labels[types.RioosAssemblyNamespaceLabel] = assembly.Namespace
+	labels[types.RioosAssemblyAccountLabel] = assembly.Account
 	labels[types.RioosAssemblyUIDLabel] = string(assembly.Id)
 
 	return labels
@@ -84,7 +84,7 @@ func newContainerLabels(container *v1.Container, config *rioruntime.ContainerCon
 	labels := map[string]string{}
 	labels[types.RioosAssemblyFactoryUIDLabel] = config.AssemblyFactory.Id
 	labels[types.RioosAssemblyNameLabel] = config.Id
-	labels[types.RioosAssemblyNamespaceLabel] = config.Namespace
+	labels[types.RioosAssemblyAccountLabel] = config.Account
 	labels[types.RioosAssemblyUIDLabel] = config.Id
 	labels[types.RioosContainerNameLabel] = config.Name
 
@@ -131,15 +131,15 @@ func newContainerAnnotations(container *v1.Container, assemblyfactory *v1.Assemb
 // getAssemblySandboxInfoFromLabels gets labeledAssemblySandboxInfo from labels.
 func getAssemblySandboxInfoFromLabels(labels map[string]string) *labeledAssemblySandboxInfo {
 	assemblySandboxInfo := &labeledAssemblySandboxInfo{
-		Labels:            make(map[string]string),
-		AssemblyName:      getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
-		AssemblyNamespace: getStringValueFromLabel(labels, types.RioosAssemblyNamespaceLabel),
-		AssemblyUID:       string(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
+		Labels:          make(map[string]string),
+		AssemblyName:    getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
+		AssemblyAccount: getStringValueFromLabel(labels, types.RioosAssemblyAccountLabel),
+		AssemblyUID:     string(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
 	}
 
 	// Remain only labels from v1.Assembly
 	for k, v := range labels {
-		if k != types.RioosAssemblyNameLabel && k != types.RioosAssemblyNamespaceLabel && k != types.RioosAssemblyUIDLabel {
+		if k != types.RioosAssemblyNameLabel && k != types.RioosAssemblyAccountLabel && k != types.RioosAssemblyUIDLabel {
 			assemblySandboxInfo.Labels[k] = v
 		}
 	}
@@ -157,10 +157,10 @@ func getAssemblySandboxInfoFromAnnotations(annotations map[string]string) *annot
 // getContainerInfoFromLabels gets labeledContainerInfo from labels.
 func getContainerInfoFromLabels(labels map[string]string) *labeledContainerInfo {
 	return &labeledContainerInfo{
-		AssemblyName:      getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
-		AssemblyNamespace: getStringValueFromLabel(labels, types.RioosAssemblyNamespaceLabel),
-		AssemblyUID:       string(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
-		ContainerName:     getStringValueFromLabel(labels, types.RioosContainerNameLabel),
+		AssemblyName:    getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
+		AssemblyAccount: getStringValueFromLabel(labels, types.RioosAssemblyAccountLabel),
+		AssemblyUID:     string(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
+		ContainerName:   getStringValueFromLabel(labels, types.RioosContainerNameLabel),
 	}
 }
 

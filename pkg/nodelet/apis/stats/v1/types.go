@@ -111,9 +111,9 @@ type ContainerStats struct {
 
 // AssemblyReference contains enough information to locate the referenced pod.
 type AssemblyReference struct {
-	Name      string `json:"name"`
-	Namespace string `json:"namespace"`
-	UID       string `json:"uid"`
+	Name    string `json:"name"`
+	Account string `json:"account"`
+	UID     string `json:"uid"`
 }
 
 // NetworkStats contains data about network resources.

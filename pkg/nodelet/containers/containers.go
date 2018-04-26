@@ -59,6 +59,7 @@ type CEngineManager struct {
 	aranClient      clientset.Interface
 	volumePluginMgr vol.VolumePluginMgr
 	insternalDNS    string
+	criHandler      http.Handler
 }
 
 type Config struct {
@@ -83,6 +84,7 @@ type Config struct {
 }
 
 var _ rioruntime.RuntimeContainer = &CEngineManager{}
+var _ rioruntime.RuntimeGetters = &CEngineManager{}
 var _ rioruntime.Containers = &CEngineManager{}
 
 func NewContainerEngineMananger(
@@ -92,14 +94,21 @@ func NewContainerEngineMananger(
 	rktconfig *rkt.Config,
 ) (rioruntime.Provisioner, error) {
 	// rktnetes cannot be run with CRI.
+	cmanager := &CEngineManager{
+		aranClient:   aranClient,
+		insternalDNS: config.InsternalDNS,
+	}
+
 	runtimes := make(map[rioruntime.VirtServer]rioruntime.Containers, 0)
 	if strings.Contains(config.ContainerRuntime, nodetypes.DockerContainerRuntime) {
-		dserver, err := newDocker(aranClient, config, dockerConfig)
+		dserver, ds, err := newDocker(aranClient, config, dockerConfig)
 		if err != nil {
 			glog.V(4).Infof("error start docker engine server : %v", err)
 			return nil, err
 		}
 		runtimes[rioruntime.Docker] = dserver
+		cmanager.criHandler = ds
+
 	}
 	if strings.Contains(config.ContainerRuntime, nodetypes.RktContainerRuntime) {
 		rserver, err := newRkt(config, rktconfig)
@@ -109,18 +118,12 @@ func NewContainerEngineMananger(
 		}
 		runtimes[rioruntime.Rocket] = rserver
 	}
-
-	cmanager := &CEngineManager{
-		runtimes:     runtimes,
-		aranClient:   aranClient,
-		insternalDNS: config.InsternalDNS,
-	}
-	// volumePluginMgr vol.VolumePluginMgr
+	cmanager.runtimes = runtimes
 
 	return cmanager, nil
 }
 
-func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *dockershim.Config) (rioruntime.Containers, error) {
+func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *dockershim.Config) (rioruntime.Containers, dockershim.DockerService, error) {
 	// Create and start the CRI shim running as a grpc server.
 	streamingConfig := getStreamingConfig(dockerConfig.StreamIdleTimeout, dockerConfig.TlsOp)
 	ds, err := dockershim.NewDockerService(
@@ -135,11 +138,11 @@ func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *doc
 		dockerConfig.DockershimRootDirectory,
 		dockerConfig.DockerDisableSharedPID)
 	if err != nil {
-		return nil, err
+		return nil, ds, err
 	}
 	if err := ds.Start(); err != nil {
 		glog.V(4).Infof("DockerService start Error : %v", err)
-		return nil, err
+		return nil, ds, err
 
 	}
 	// For now, the CRI shim redirects the streaming requests to the
@@ -152,16 +155,15 @@ func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *doc
 	server := dockerremote.NewDockerServer(dockerConfig.RemoteRuntimeEndpoint, ds)
 	if err := server.Start(); err != nil {
 		glog.V(4).Infof("Remote Docker Service Start Error : %v", err)
-		return nil, err
+		return nil, ds, err
 	}
 
 	runtimeService, imageService, err := getRuntimeAndImageServices(dockerConfig.RemoteRuntimeEndpoint, dockerConfig.RemoteImageEndpoint, config.RuntimeRequestTimeout)
 	if err != nil {
-		return nil, err
+		return nil, ds, err
 	}
 
-	httpClient := &http.Client{}
-	return docker.NewRioGenericRuntimeManager(
+	rs, err := docker.NewRioGenericRuntimeManager(
 		aranClient,
 		rioruntime.FilterEventRecorder(config.Recorder),
 		config.LivenessManager,
@@ -170,7 +172,7 @@ func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *doc
 		config.AssemblyManager,
 		rioruntime.RealOS{},
 		config.RuntimeHelper,
-		httpClient,
+		&http.Client{},
 		config.ImageBackOff,
 		config.SerializeImagePulls,
 		config.RegistryPullQPS,
@@ -179,10 +181,10 @@ func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *doc
 		runtimeService,
 		imageService,
 	)
+	return rs, ds, err
 }
 
 func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error) {
-	httpClient := &http.Client{}
 	return rkt.New(
 		rktConfig,
 		config.RuntimeHelper,
@@ -190,7 +192,7 @@ func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error
 		config.ContainerRefManager,
 		config.AssemblyManager,
 		config.LivenessManager,
-		httpClient,
+		&http.Client{},
 		config.NetworkPlugin,
 		config.HairpinMode == config.HairpinVeth,
 		utilexec.New(),
@@ -229,6 +231,14 @@ func (v *CEngineManager) findContainerProvision(engine string) (rioruntime.Conta
 		return prov, nil
 	}
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
+}
+
+func (v *CEngineManager) GetContainerRuntimes() map[rioruntime.VirtServer]rioruntime.Containers {
+	return v.runtimes
+}
+
+func (v *CEngineManager) GetDockerCRIHandler() http.Handler {
+	return v.criHandler
 }
 
 func (v *CEngineManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
@@ -563,4 +573,20 @@ func (c *CEngineManager) Status() (*rioruntime.RuntimeStatus, error) {
 
 func (c *CEngineManager) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourcesReady bool, evictNonDeletedAssemblys bool) error {
 	return fmt.Errorf("not yet implemented at container mananger")
+}
+
+func (v *CEngineManager) findContainerStreamingRuntime(engine string) (rioruntime.IndirectStreamingRuntime, error) {
+	if prov, found := v.runtimes[rioruntime.VirtServer(engine)]; found {
+		return prov.(rioruntime.IndirectStreamingRuntime), nil
+	}
+	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
+}
+
+func (m *CEngineManager) GetExec(id rioruntime.InstanceID, cmd []string, stdin, stdout, stderr, tty bool) (*url.URL, error) {
+	provisioner, err := m.findContainerStreamingRuntime(m.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+
+	return provisioner.GetExec(id, cmd, stdin, stdout, stderr, tty)
 }
