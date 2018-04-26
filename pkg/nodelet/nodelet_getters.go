@@ -25,49 +25,49 @@ import (
 // store data.  These functions are useful to pass interfaces to other modules
 // that may need to know where to write data without getting a whole nodelet
 // instance.
-func (kl *Nodelet) getRootDir() string {
-	return kl.rootDirectory
+func (nl *Nodelet) getRootDir() string {
+	return nl.rootDirectory
 }
 
 // getAssemblysDir returns the full path to the directory under which assembly
 // directories are created.
-func (kl *Nodelet) getAssemblysDir() string {
-	return filepath.Join(kl.getRootDir(), options.DefaultNodeletAssemblysDirName)
+func (nl *Nodelet) getAssemblysDir() string {
+	return filepath.Join(nl.getRootDir(), options.DefaultNodeletAssemblysDirName)
 }
 
 // getPluginsDir returns the full path to the directory under which plugin
 // directories are created.  Plugins can use these directories for data that
 // they need to persist.  Plugins should create subdirectories under this named
 // after their own names.
-func (kl *Nodelet) getPluginsDir() string {
-	return filepath.Join(kl.getRootDir(), options.DefaultNodeletPluginsDirName)
+func (nl *Nodelet) getPluginsDir() string {
+	return filepath.Join(nl.getRootDir(), options.DefaultNodeletPluginsDirName)
 }
 
 // getPluginDir returns a data directory name for a given plugin name.
 // Plugins can use these directories to store data that they need to persist.
 // For per-assembly plugin data, see getAssemblyPluginDir.
-func (kl *Nodelet) getPluginDir(pluginName string) string {
-	return filepath.Join(kl.getPluginsDir(), pluginName)
+func (nl *Nodelet) getPluginDir(pluginName string) string {
+	return filepath.Join(nl.getPluginsDir(), pluginName)
 }
 
 // GetAssemblyDir returns the full path to the per-assembly data directory for the
 // specified assembly. This directory may not exist if the assembly does not exist.
-func (kl *Nodelet) GetAssemblyDir(assemblyUID string) string {
-	return kl.getAssemblyDir(assemblyUID)
+func (nl *Nodelet) GetAssemblyDir(assemblyUID string) string {
+	return nl.getAssemblyDir(assemblyUID)
 }
 
 // getAssemblyDir returns the full path to the per-assembly directory for the assembly with
 // the given UID.
-func (kl *Nodelet) getAssemblyDir(assemblyUID string) string {
+func (nl *Nodelet) getAssemblyDir(assemblyUID string) string {
 	// Backwards compat.  The "old" stuff should be removed before 1.0
 	// release.  The thinking here is this:
 	//     !old && !new = use new
 	//     !old && new  = use new
 	//     old && !new  = use old
 	//     old && new   = use new (but warn)
-	oldPath := filepath.Join(kl.getRootDir(), string(assemblyUID))
+	oldPath := filepath.Join(nl.getRootDir(), string(assemblyUID))
 	oldExists := dirExists(oldPath)
-	newPath := filepath.Join(kl.getAssemblysDir(), string(assemblyUID))
+	newPath := filepath.Join(nl.getAssemblysDir(), string(assemblyUID))
 	newExists := dirExists(newPath)
 	if oldExists && !newExists {
 		return oldPath
@@ -81,44 +81,44 @@ func (kl *Nodelet) getAssemblyDir(assemblyUID string) string {
 // getAssemblyVolumesDir returns the full path to the per-assembly data directory under
 // which volumes are created for the specified assembly.  This directory may not
 // exist if the assembly does not exist.
-func (kl *Nodelet) getAssemblyVolumesDir(assemblyUID string) string {
-	return filepath.Join(kl.getAssemblyDir(assemblyUID), options.DefaultNodeletVolumesDirName)
+func (nl *Nodelet) getAssemblyVolumesDir(assemblyUID string) string {
+	return filepath.Join(nl.getAssemblyDir(assemblyUID), options.DefaultNodeletVolumesDirName)
 }
 
 // getAssemblyVolumeDir returns the full path to the directory which represents the
 // named volume under the named plugin for specified assembly.  This directory may not
 // exist if the assembly does not exist.
-func (kl *Nodelet) getAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
-	return filepath.Join(kl.getAssemblyVolumesDir(assemblyUID), pluginName, volumeName)
+func (nl *Nodelet) getAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
+	return filepath.Join(nl.getAssemblyVolumesDir(assemblyUID), pluginName, volumeName)
 }
 
 // getAssemblyPluginsDir returns the full path to the per-assembly data directory under
 // which plugins may store data for the specified assembly.  This directory may not
 // exist if the assembly does not exist.
-func (kl *Nodelet) getAssemblyPluginsDir(assemblyUID string) string {
-	return filepath.Join(kl.getAssemblyDir(assemblyUID), options.DefaultNodeletPluginsDirName)
+func (nl *Nodelet) getAssemblyPluginsDir(assemblyUID string) string {
+	return filepath.Join(nl.getAssemblyDir(assemblyUID), options.DefaultNodeletPluginsDirName)
 }
 
 // getAssemblyPluginDir returns a data directory name for a given plugin name for a
 // given assembly UID.  Plugins can use these directories to store data that they
 // need to persist.  For non-per-assembly plugin data, see getPluginDir.
-func (kl *Nodelet) getAssemblyPluginDir(assemblyUID string, pluginName string) string {
-	return filepath.Join(kl.getAssemblyPluginsDir(assemblyUID), pluginName)
+func (nl *Nodelet) getAssemblyPluginDir(assemblyUID string, pluginName string) string {
+	return filepath.Join(nl.getAssemblyPluginsDir(assemblyUID), pluginName)
 }
 
 // getAssemblyContainerDir returns the full path to the per-assembly data directory under
 // which container data is held for the specified assembly.  This directory may not
 // exist if the assembly or container does not exist.
-func (kl *Nodelet) getAssemblyContainerDir(assemblyUID string, ctrName string) string {
+func (nl *Nodelet) getAssemblyContainerDir(assemblyUID string, ctrName string) string {
 	// Backwards compat.  The "old" stuff should be removed before 1.0
 	// release.  The thinking here is this:
 	//     !old && !new = use new
 	//     !old && new  = use new
 	//     old && !new  = use old
 	//     old && new   = use new (but warn)
-	oldPath := filepath.Join(kl.getAssemblyDir(assemblyUID), ctrName)
+	oldPath := filepath.Join(nl.getAssemblyDir(assemblyUID), ctrName)
 	oldExists := dirExists(oldPath)
-	newPath := filepath.Join(kl.getAssemblyDir(assemblyUID), options.DefaultNodeletContainersDirName, ctrName)
+	newPath := filepath.Join(nl.getAssemblyDir(assemblyUID), options.DefaultNodeletContainersDirName, ctrName)
 	newExists := dirExists(newPath)
 	if oldExists && !newExists {
 		return oldPath
@@ -131,18 +131,18 @@ func (kl *Nodelet) getAssemblyContainerDir(assemblyUID string, ctrName string) s
 
 // GetAssemblys returns all assemblys bound to the nodelet and their spec, and the mirror
 // assemblys.
-func (kl *Nodelet) GetAssemblys() []*v1.Assembly {
-	return kl.assemblyManager.GetAssemblys()
+func (nl *Nodelet) GetAssemblys() []*v1.Assembly {
+	return nl.assemblyManager.GetAssemblys()
 }
 
 // GetRunningAssemblys returns all assemblys running on nodelet from looking at the
 // container runtime cache. This function converts riocontainer.Assembly to
 // v1.Assembly, so only the fields that exist in both riocontainer.Assembly and
 // v1.Assembly are considered meaningful.
-func (kl *Nodelet) GetRunningAssemblys() ([]*v1.Assembly, error) {
+func (nl *Nodelet) GetRunningAssemblys() ([]*v1.Assembly, error) {
 	// TODO: nodelet server runtime Getters have to implement
 	assemblys := make([]*rioruntime.Assembly, 0)
-	// assemblys, err := kl.runtimeCache.GetAssemblys()
+	// assemblys, err := nl.runtimeCache.GetAssemblys()
 	// if err != nil {
 	// 	return nil, err
 	// }
@@ -156,40 +156,55 @@ func (kl *Nodelet) GetRunningAssemblys() ([]*v1.Assembly, error) {
 
 // GetAssemblyByFullName gets the assembly with the given 'full' name, which
 // incorporates the namespace as well as whether the assembly was found.
-func (kl *Nodelet) GetAssemblyByFullName(assemblyFullName string) (*v1.Assembly, bool) {
-	return kl.assemblyManager.GetAssemblyByFullName(assemblyFullName)
+func (nl *Nodelet) GetAssemblyByFullName(assemblyFullName string) (*v1.Assembly, bool) {
+	return nl.assemblyManager.GetAssemblyByFullName(assemblyFullName)
 }
 
 // GetAssemblyByName provides the first assembly that matches namespace and name, as well
 // as whether the assembly was found.
-func (kl *Nodelet) GetAssemblyByName(namespace, name string) (*v1.Assembly, bool) {
-	return kl.assemblyManager.GetAssemblyByName(namespace, name)
+func (nl *Nodelet) GetAssemblyByName(account, assemblyId string) (*v1.Assembly, bool) {
+	var allAssemblys []*rioruntime.Assembly
+	for runtimeName, runtime := range nl.runtimes {
+		if assemblys, err := runtime.GetAssemblys(true); err == nil {
+			allAssemblys = append(allAssemblys, assemblys...)
+		} else {
+			glog.Warningf("Failed to get assemblys from runtime (%s) server err :%v", runtimeName, err)
+		}
+	}
+	for _, assembly := range allAssemblys {
+		if assembly.ID == assemblyId && assembly.Account == account {
+			return assembly.ToAPIAssembly(), true
+		}
+	}
+	// TODO: FIX: enable status manager and assembly manager
+	// return nl.assemblyManager.GetAssemblyByName(namespace, name)
+	return nil, false
 }
 
 // GetHostname Returns the hostname as the nodelet sees it.
-func (kl *Nodelet) GetHostname() string {
-	return kl.hostname
+func (nl *Nodelet) GetHostname() string {
+	return nl.hostname
 }
 
 // GetRuntime returns the current Runtime implementation in use by the nodelet. This func
 // is exported to simplify integration with third party nodelet extensions (e.g. rioos-mesos).
-func (kl *Nodelet) GetRuntime() riocontainer.Containers {
-	cruntime, _ := kl.GetContainerRuntime()
+func (nl *Nodelet) GetRuntime() riocontainer.Containers {
+	cruntime, _ := nl.GetContainerRuntime()
 	return cruntime
 }
 
 // GetNode returns the node info for the configured node name of this Nodelet.
-func (kl *Nodelet) GetNode() (*v1.Node, error) {
-	if kl.standaloneMode {
-		return kl.initialNode()
+func (nl *Nodelet) GetNode() (*v1.Node, error) {
+	if nl.standaloneMode {
+		return nl.initialNode()
 	}
-	// return kl.nodeInfo.GetNodeInfo(string(kl.nodeName))
-	return kl.getNode()
+	// return nl.nodeInfo.GetNodeInfo(string(nl.nodeName))
+	return nl.getNode()
 }
 
 // GetNode returns the node info for the configured node name of this Nodelet.
-func (kl *Nodelet) getNode() (*v1.Node, error) {
-	return kl.aranClient.Core().Nodes().Get(kl.apiGeneratedId, metav1.GetOptions{})
+func (nl *Nodelet) getNode() (*v1.Node, error) {
+	return nl.aranClient.Core().Nodes().Get(nl.apiGeneratedId, metav1.GetOptions{})
 }
 
 // getNodeAnyWay() must return a *v1.Node which is required by RunGeneralPredicates().
@@ -197,24 +212,24 @@ func (kl *Nodelet) getNode() (*v1.Node, error) {
 // Return nodelet's nodeInfo for this node, except on error or if in standalone mode,
 // in which case return a manufactured nodeInfo representing a node with no assemblys,
 // zero capacity, and the default labels.
-func (kl *Nodelet) getNodeAnyWay() (*v1.Node, error) {
-	if !kl.standaloneMode {
+func (nl *Nodelet) getNodeAnyWay() (*v1.Node, error) {
+	if !nl.standaloneMode {
 		/* Megam:RiooS */
-		if n, err := kl.getNode(); err == nil { // kl.nodeInfo.GetNodeInfo(string(kl.nodeName))
+		if n, err := nl.getNode(); err == nil { // nl.nodeInfo.GetNodeInfo(string(nl.nodeName))
 			return n, nil
 		}
 	}
-	return kl.initialNode()
+	return nl.initialNode()
 }
 
 // GetNodeConfig returns the container manager node config.
-func (kl *Nodelet) GetNodeConfig() cm.NodeConfig {
-	return kl.containerManager.GetNodeConfig()
+func (nl *Nodelet) GetNodeConfig() cm.NodeConfig {
+	return nl.containerManager.GetNodeConfig()
 }
 
 // Returns host IP or nil in case of error.
-func (kl *Nodelet) GetHostIP() (net.IP, error) {
-	node, err := kl.GetNode()
+func (nl *Nodelet) GetHostIP() (net.IP, error) {
+	node, err := nl.GetNode()
 	if err != nil {
 		return nil, fmt.Errorf("cannot get node: %v", err)
 	}
@@ -223,8 +238,8 @@ func (kl *Nodelet) GetHostIP() (net.IP, error) {
 
 // getHostIPAnyway attempts to return the host IP from nodelet's nodeInfo, or
 // the initialNode.
-func (kl *Nodelet) getHostIPAnyWay() (net.IP, error) {
-	node, err := kl.getNodeAnyWay()
+func (nl *Nodelet) getHostIPAnyWay() (net.IP, error) {
+	node, err := nl.getNodeAnyWay()
 	if err != nil {
 		return nil, err
 	}
@@ -234,15 +249,15 @@ func (kl *Nodelet) getHostIPAnyWay() (net.IP, error) {
 // GetExtraSupplementalGroupsForAssembly returns a list of the extra
 // supplemental groups for the Assembly. These extra supplemental groups come
 // from annotations on persistent volumes that the assembly depends on.
-func (kl *Nodelet) GetExtraSupplementalGroupsForAssembly(assembly *v1.Assembly) []int64 {
-	return []int64{} //kl.volumeManager.GetExtraSupplementalGroupsForAssembly(assembly)
+func (nl *Nodelet) GetExtraSupplementalGroupsForAssembly(assembly *v1.Assembly) []int64 {
+	return []int64{} //nl.volumeManager.GetExtraSupplementalGroupsForAssembly(assembly)
 }
 
 // getAssemblyVolumePathListFromDisk returns a list of the volume paths by reading the
 // volume directories for the given assembly from the disk.
-func (kl *Nodelet) getAssemblyVolumePathListFromDisk(assemblyUID string) ([]string, error) {
+func (nl *Nodelet) getAssemblyVolumePathListFromDisk(assemblyUID string) ([]string, error) {
 	volumes := []string{}
-	assemblyVolDir := kl.getAssemblyVolumesDir(assemblyUID)
+	assemblyVolDir := nl.getAssemblyVolumesDir(assemblyUID)
 
 	if pathExists, pathErr := volumeutil.PathExists(assemblyVolDir); pathErr != nil {
 		return volumes, fmt.Errorf("Error checking if path %q exists: %v", assemblyVolDir, pathErr)

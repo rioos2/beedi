@@ -68,7 +68,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 		}
 		volumes = append(volumes, vol)
 	}
-	domainName := strings.Replace(assembly.Name, ".", "-", -1)
+	domainName := c.DomainName(assembly.Name)
 
 	return &rioruntime.ContainerConfig{
 		Object: rioruntime.Object{
@@ -91,6 +91,10 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 		Volumes:    volumes,
 		NetworkMap: networks,
 	}
+}
+
+func (c *container) DomainName(name string) string {
+	return strings.Replace(name, ".", "-", -1)
 }
 
 func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig {

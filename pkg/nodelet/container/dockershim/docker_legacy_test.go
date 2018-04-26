@@ -29,7 +29,7 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 			names: []string{"k8s_POD.hash1_podname_podnamespace_poduid_randomid"},
 			labels: map[string]string{
 				types.RioosAssemblyNameLabel:       "podname",
-				types.RioosAssemblyNamespaceLabel:  "podnamespace",
+				types.RioosAssemblyAccountLabel:  "podnamespace",
 				types.RioosAssemblyUIDLabel:        "poduid",
 				types.RioosContainerNameLabel: "POD",
 				containerHashLabel:                 "hash",
@@ -38,7 +38,7 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 			expectNames: []string{"k8s_POD_podname_podnamespace_poduid_0"},
 			expectLabels: map[string]string{
 				types.RioosAssemblyNameLabel:                  "podname",
-				types.RioosAssemblyNamespaceLabel:             "podnamespace",
+				types.RioosAssemblyAccountLabel:             "podnamespace",
 				types.RioosAssemblyUIDLabel:                   "poduid",
 				types.RioosContainerNameLabel:            "POD",
 				annotationPrefix + containerHashLabel:         "hash",
@@ -50,7 +50,7 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 			names: []string{"k8s_containername.hash_podname_podnamespace_poduid_randomid"},
 			labels: map[string]string{
 				types.RioosAssemblyNameLabel:           "podname",
-				types.RioosAssemblyNamespaceLabel:      "podnamespace",
+				types.RioosAssemblyAccountLabel:      "podnamespace",
 				types.RioosAssemblyUIDLabel:            "poduid",
 				types.RioosContainerNameLabel:     "containername",
 				containerHashLabel:                     "hash",
@@ -63,7 +63,7 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 			expectNames: []string{"k8s_containername_podname_podnamespace_poduid_5"},
 			expectLabels: map[string]string{
 				types.RioosAssemblyNameLabel:                              "podname",
-				types.RioosAssemblyNamespaceLabel:                         "podnamespace",
+				types.RioosAssemblyAccountLabel:                         "podnamespace",
 				types.RioosAssemblyUIDLabel:                               "poduid",
 				types.RioosContainerNameLabel:                        "containername",
 				annotationPrefix + containerHashLabel:                     "hash",
@@ -102,7 +102,7 @@ func getFakeLegacyContainers() []*libdocker.FakeContainer {
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
 					types.RioosAssemblyNameLabel:       "podname",
-					types.RioosAssemblyNamespaceLabel:  "podnamespace",
+					types.RioosAssemblyAccountLabel:  "podnamespace",
 					types.RioosAssemblyUIDLabel:        "poduid",
 					types.RioosContainerNameLabel: "POD",
 					containerHashLabel:                 "hash1",
@@ -116,7 +116,7 @@ func getFakeLegacyContainers() []*libdocker.FakeContainer {
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
 					types.RioosAssemblyNameLabel:       "podname",
-					types.RioosAssemblyNamespaceLabel:  "podnamespace",
+					types.RioosAssemblyAccountLabel:  "podnamespace",
 					types.RioosAssemblyUIDLabel:        "poduid",
 					types.RioosContainerNameLabel: "legacyContainer",
 					containerHashLabel:                 "hash2",
@@ -136,7 +136,7 @@ func getFakeNewContainers() []*libdocker.FakeContainer {
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
 					types.RioosAssemblyNameLabel:       "podname",
-					types.RioosAssemblyNamespaceLabel:  "podnamespace",
+					types.RioosAssemblyAccountLabel:  "podnamespace",
 					types.RioosAssemblyUIDLabel:        "poduid",
 					types.RioosContainerNameLabel: "POD",
 					containerTypeLabelKey:              containerTypeLabelSandbox,
@@ -149,7 +149,7 @@ func getFakeNewContainers() []*libdocker.FakeContainer {
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
 					types.RioosAssemblyNameLabel:                  "podname",
-					types.RioosAssemblyNamespaceLabel:             "podnamespace",
+					types.RioosAssemblyAccountLabel:             "podnamespace",
 					types.RioosAssemblyUIDLabel:                   "poduid",
 					types.RioosContainerNameLabel:            "newcontainer",
 					annotationPrefix + containerHashLabel:         "hash4",

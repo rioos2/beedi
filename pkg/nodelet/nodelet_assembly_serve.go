@@ -24,9 +24,12 @@ func (nl *Nodelet) findContainer(assemblyFullName string, assemblyUID string, co
 	if err != nil {
 		return nil, err
 	}
-	assemblys, err := cruntime.GetAssemblys(false)
+	assemblys, err := cruntime.GetAssemblys(true)
 	if err != nil {
 		return nil, err
+	}
+	if len(assemblys) > 0 && len(assemblys[0].Containers) > 0 {
+		return assemblys[0].Containers[0], nil
 	}
 
 	assembly := rioruntime.Assemblys(assemblys).FindAssembly(assemblyFullName, assemblyUID)
@@ -49,9 +52,9 @@ func (nl *Nodelet) RunInContainer(assemblyFullName string, assemblyUID string, c
 // ExecInContainer executes a command in a container, connecting the supplied
 // stdin/stdout/stderr to the command's IO streams.
 func (nl *Nodelet) ExecInContainer(assemblyFullName string, assemblyUID string, containerName string, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
-	streamingRuntime, ok := nl.runtimes[rioruntime.CONTAINER].(rioruntime.DirectStreamingRuntime)
-	if !ok {
-		return fmt.Errorf("Streaming methods not supported by runtime")
+	streamingRuntime, err := nl.GetDirectStream("rkt")
+	if err != nil {
+		return err
 	}
 
 	container, err := nl.findContainer(assemblyFullName, assemblyUID, containerName)
@@ -67,9 +70,9 @@ func (nl *Nodelet) ExecInContainer(assemblyFullName string, assemblyUID string, 
 // AttachContainer uses the container runtime to attach the given streams to
 // the given container.
 func (nl *Nodelet) AttachContainer(assemblyFullName string, assemblyUID string, containerName string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
-	streamingRuntime, ok := nl.runtime[rioruntime.CONTAINER].(rioruntime.DirectStreamingRuntime)
-	if !ok {
-		return fmt.Errorf("Streaming methods not supported by runtime")
+	streamingRuntime, err := nl.GetDirectStream("rkt")
+	if err != nil {
+		return err
 	}
 
 	container, err := nl.findContainer(assemblyFullName, assemblyUID, containerName)
@@ -98,27 +101,93 @@ func (nl *Nodelet) PortForward(name string, uid string, port int32, stream io.Re
 }
 
 // GetExec gets the URL the exec will be served from, or nil if the Nodelet will serve it.
-func (kl *Nodelet) GetExec(assemblyFullName string, assemblyUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
-	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
-	case rioruntime.DirectStreamingRuntime:
-		// Nodelet will serve the exec directly.
-		return nil, nil
-	case rioruntime.IndirectStreamingRuntime:
-		container, err := kl.findContainer(assemblyFullName, assemblyUID, containerName)
-		if err != nil {
-			return nil, err
-		}
-		if container == nil {
-			return nil, fmt.Errorf("container not found (%q)", containerName)
-		}
-		return streamingRuntime.GetExec(container.ID, cmd, streamOpts.Stdin, streamOpts.Stdout, streamOpts.Stderr, streamOpts.TTY)
-	default:
-		return nil, fmt.Errorf("container runtime does not support exec")
+func (nl *Nodelet) GetExec(assemblyFullName string, assemblyUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
+	streamingRuntime, err := nl.GetInDirectStream("docker")
+	if err != nil {
+		return nil, err
 	}
+
+	container, err := nl.findContainer(assemblyFullName, assemblyUID, containerName)
+	if err != nil {
+		return nil, err
+	}
+	if container == nil {
+		return nil, fmt.Errorf("Container not found (%q)", containerName)
+	}
+	// TODO check and return is direct is enabled
+	// case rioruntime.DirectStreamingRuntime:
+	// 	// Nodelet will serve the exec directly.
+	// 	return nil, nil
+
+	return streamingRuntime.GetExec(container.ID, cmd, streamOpts.Stdin, streamOpts.Stdout, streamOpts.Stderr, streamOpts.TTY)
 }
 
+func (nl *Nodelet) GetDirectStream(engine string) (rioruntime.DirectStreamingRuntime, error) {
+	runtime, ok := nl.runtimes[rioruntime.CONTAINER]
+	if !ok {
+		return nil, fmt.Errorf("Failed to get container runtime does not support exec")
+	}
+	runtimeGetter, ok := runtime.(rioruntime.RuntimeGetters)
+
+	if !ok {
+		return nil, fmt.Errorf("Container runtime does not support exec")
+	}
+	runtimes := runtimeGetter.GetContainerRuntimes()
+	streamingRuntime, ok := runtimes[rioruntime.VirtServer(engine)].(rioruntime.DirectStreamingRuntime)
+	if !ok {
+		return nil, fmt.Errorf("Engine (%s)runtime does not support exec direct stream", engine)
+	}
+	return streamingRuntime, nil
+}
+
+func (nl *Nodelet) GetInDirectStream(engine string) (rioruntime.IndirectStreamingRuntime, error) {
+	runtime, ok := nl.runtimes[rioruntime.CONTAINER]
+	if !ok {
+		return nil, fmt.Errorf("Failed to get container runtime does not support exec")
+	}
+	runtimeGetter, ok := runtime.(rioruntime.RuntimeGetters)
+
+	if !ok {
+		return nil, fmt.Errorf("Container runtime does not support exec")
+	}
+	runtimes := runtimeGetter.GetContainerRuntimes()
+
+	streamingRuntime, ok := runtimes["docker"].(rioruntime.IndirectStreamingRuntime)
+	if !ok {
+		return nil, fmt.Errorf("Engine (%s) runtime does not support exec indirect stream", engine)
+	}
+	return streamingRuntime, nil
+}
+
+// GetAttach gets the URL the attach will be served from, or nil if the Nodelet will serve it.
 func (nl *Nodelet) GetAttach(assemblyFullName string, assemblyUID string, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
-	return &url.URL{}, nil
+	streamingRuntime, err := nl.GetInDirectStream("docker")
+	if err != nil {
+		return nil, err
+	}
+
+	container, err := nl.findContainer(assemblyFullName, assemblyUID, containerName)
+	if err != nil {
+		return nil, err
+	}
+	if container == nil {
+		return nil, fmt.Errorf("Container %s not found in assembly %s", containerName, assemblyFullName)
+	}
+	// TODO: enable assembly manager
+	// The TTY setting for attach must match the TTY setting in the initial container configuration,
+	// since whether the process is running in a TTY cannot be changed after it has started.  We
+	// need the api.Assembly to get the TTY status.
+	// assembly, found := kl.GetAssemblyByFullName(assemblyFullName)
+	// if !found || (string(assemblyUID) != "" && assembly.UID != assemblyUID) {
+	// 	return nil, fmt.Errorf("Assembly %s not found", assemblyFullName)
+	// }
+	// containerSpec := riocontainer.GetContainerSpec(assembly, containerName)
+	// if containerSpec == nil {
+	// 	return nil, fmt.Errorf("Container %s not found in assembly %s", containerName, assemblyFullName)
+	// }
+	tty := true // containerSpec.TTY
+
+	return streamingRuntime.GetAttach(container.ID, streamOpts.Stdin, streamOpts.Stdout, streamOpts.Stderr, tty)
 }
 
 func (nl *Nodelet) GetPortForward(assemblyName, assemblyNamespace string, assemblyUID string, portForwardOpts portforward.V4Options) (*url.URL, error) {

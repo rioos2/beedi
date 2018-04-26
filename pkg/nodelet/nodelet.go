@@ -762,6 +762,10 @@ func (nlet *Nodelet) setupContainerRuntime(
 	nlet.runtimes[rioruntime.CONTAINER] = server
 	nlet.runner = server.(rioruntime.ContainerCommandRunner)
 
+	if rgetter, ok := server.(rioruntime.RuntimeGetters); ok {
+		nlet.criHandler = rgetter.GetDockerCRIHandler()
+	}
+
 	return nil
 }
 

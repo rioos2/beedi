@@ -256,7 +256,7 @@ func (sb *summaryBuilder) buildSummaryAssemblys() []stats.AssemblyStats {
 		containerName := types.GetContainerName(cinfo.Spec.Labels)
 		if containerName == v1.AssemblyInfraContainerName {
 			// Special case for infrastructure container which is hidden from the user and has network stats
-			assemblyStats.Network = sb.containerInfoV2ToNetworkStats("assembly:"+ref.Namespace+"_"+ref.Name, &cinfo)
+			assemblyStats.Network = sb.containerInfoV2ToNetworkStats("assembly:"+ref.Account+"_"+ref.Name, &cinfo)
 			assemblyStats.StartTime = metav1.NewTime(cinfo.Spec.CreationTime)
 		} else {
 			assemblyStats.Containers = append(assemblyStats.Containers, sb.containerInfoV2ToStats(containerName, &cinfo))
@@ -279,20 +279,20 @@ func (sb *summaryBuilder) buildSummaryAssemblys() []stats.AssemblyStats {
 // buildAssemblyRef returns a AssemblyReference that identifies the Assembly managing cinfo
 func (sb *summaryBuilder) buildAssemblyRef(cinfo *cadvisorapiv2.ContainerInfo) stats.AssemblyReference {
 	assemblyName := types.GetAssemblyName(cinfo.Spec.Labels)
-	assemblyNamespace := types.GetAssemblyNamespace(cinfo.Spec.Labels)
+	assemblyAccount := types.GetAssemblyAccount(cinfo.Spec.Labels)
 	assemblyUID := types.GetAssemblyUID(cinfo.Spec.Labels)
-	return stats.AssemblyReference{Name: assemblyName, Namespace: assemblyNamespace, UID: assemblyUID}
+	return stats.AssemblyReference{Name: assemblyName, Account: assemblyAccount, UID: assemblyUID}
 }
 
 // isAssemblyManagedContainer returns true if the cinfo container is managed by a Assembly
 func (sb *summaryBuilder) isAssemblyManagedContainer(cinfo *cadvisorapiv2.ContainerInfo) bool {
 	assemblyName := types.GetAssemblyName(cinfo.Spec.Labels)
-	assemblyNamespace := types.GetAssemblyNamespace(cinfo.Spec.Labels)
-	managed := assemblyName != "" && assemblyNamespace != ""
-	if !managed && assemblyName != assemblyNamespace {
+	assemblyAccount := types.GetAssemblyAccount(cinfo.Spec.Labels)
+	managed := assemblyName != "" && assemblyAccount != ""
+	if !managed && assemblyName != assemblyAccount {
 		glog.Warningf(
-			"Expect container to have either both assemblyName (%s) and assemblyNamespace (%s) labels, or neither.",
-			assemblyName, assemblyNamespace)
+			"Expect container to have either both assemblyName (%s) and assemblyAccount (%s) labels, or neither.",
+			assemblyName, assemblyAccount)
 	}
 	return managed
 }

@@ -155,6 +155,7 @@ func (config *ContainerConfig) Assembly() *v1.Assembly {
 	assembly.ObjectMeta.Name = config.Name
 	assembly.ObjectMeta.UID = config.Id
 	assembly.ObjectMeta.Labels = config.Labels
+	assembly.ObjectMeta.Account = config.Account
 	return assembly
 }
 

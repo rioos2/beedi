@@ -135,30 +135,10 @@ func (pm *basicManager) UpdateAssembly(assembly *v1.Assembly) {
 // lock.
 func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
 	for _, assembly := range assemblys {
-		// if pm.secretManager != nil {
-		// 	// TODO: Consider detecting only status update and in such case do
-		// 	// not register assembly, as it doesn't really matter.
-		// 	pm.secretManager.RegisterAssembly(assembly)
-		// }
-		// if pm.configMapManager != nil {
-		// 	// TODO: Consider detecting only status update and in such case do
-		// 	// not register assembly, as it doesn't really matter.
-		// 	pm.configMapManager.RegisterAssembly(assembly)
-		// }
 		assemblyFullName := assembly.GetFullName()
-		// if IsMirrorAssembly(assembly) {
-		// 	pm.mirrorAssemblyByUID[assembly.Id] = assembly
-		// 	pm.mirrorAssemblyByFullName[assemblyFullName] = assembly
-		// 	if p, ok := pm.assemblyByFullName[assemblyFullName]; ok {
-		// 		pm.translationByUID[assembly.Id] = p.UID
-		// 	}
-		// } else {
 		pm.assemblyByUID[assembly.Id] = assembly
 		pm.assemblyByFullName[assemblyFullName] = assembly
-		// if mirror, ok := pm.mirrorAssemblyByFullName[assemblyFullName]; ok {
 		pm.translationByUID[assembly.Id] = assembly.Id
-		// }
-		//	}
 	}
 }
 
