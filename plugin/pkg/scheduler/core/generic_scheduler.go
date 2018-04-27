@@ -246,7 +246,7 @@ func findNetworkThatFitWithDcNodes(
 	}
 
 	if len(filterd) <= 0 {
-		return nil, fmt.Errorf("Requested network(s) [%v] not available in the region (%s), available networks are [%v]", requestNet, dc.Name, availNet)
+		return nil, fmt.Errorf("Requested [%v] network(s) not available in the region (%s), available networks are [%v]", requestNet, dc.Name, availNet)
 	}
 
 	return filterd, nil

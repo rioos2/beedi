@@ -31,10 +31,11 @@ import (
 )
 
 const (
-	InsufficientNetwork = "All network IPs filled in the region"
-	InsufficientCPU     = "Insufficient cpu"
-	InsufficientMemory  = "Insufficient memory"
-	InsufficientGPU     = "Insufficient alpha.rioos.sh/nvidia-gpu"
+	InsufficientNetwork = "network(s) not available in the region"
+	InsufficientIPs     = "All network IPs filled in the region"
+	InsufficientCPU     = "Node didn't have enough resource: cpu"
+	InsufficientMemory  = "Node didn't have enough resource: memory"
+	InsufficientGPU     = "Node didn't have enough resource: alpha.rioos.sh/nvidia-gpu"
 )
 
 // Binder knows how to write a binding.
@@ -251,7 +252,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 
 func handleResourceError(err string) []string {
 	var failedResource []string
-	if strings.Contains(err, InsufficientNetwork) {
+	if strings.Contains(err, InsufficientNetwork) || strings.Contains(err, InsufficientIPs) {
 		failedResource = append(failedResource, "network")
 	}
 	if strings.Contains(err, InsufficientCPU) {
@@ -302,7 +303,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		glog.V(4).Infof("Error in scheduler %v", err)
-		if failedResource := handleResourceError(err.Error()); len(failedResource) <= 0 {
+		if failedResource := handleResourceError(err.Error()); len(failedResource) > 0 {
 			assembly.Status.Phase = v1.AssemblyFailed
 			assembly.Status.Message = fmt.Sprintf("Resource (%s) is full capacity for location (%s). Contact admin for deploying in another location.  Refer <%s> to setup new location.", failedResource, assembly.ClusterName, apihelpers.RioOSUserReferenceURL)
 			assembly.Status.Reason = v1.InsufficientResource
