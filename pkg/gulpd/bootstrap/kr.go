@@ -63,7 +63,7 @@ func (boot *Bootstrap) pair(krUpdates chan kr.Encodings, email string) {
 					event.FileName = boot.assemblyId
 				}
 				event.FileExtn = "png"
-				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
+				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioos_sh_userguide"
 				event.FileTitle = "Rio/OS Kryptonite Mobile App - QR Code"
 				err := event.TriggerFile()
 				glog.V(4).Infof("error  send qr-code %s", err)

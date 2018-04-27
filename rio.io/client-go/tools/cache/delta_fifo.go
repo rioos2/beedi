@@ -166,7 +166,8 @@ func (f *DeltaFIFO) KeyOf(obj interface{}) (string, error) {
 func (f *DeltaFIFO) HasSynced() bool {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	return f.populated && f.initialPopulationCount == 0
+	// TODO: MVIJ have to fix initialPopulationCount decrease
+	return f.populated // && f.initialPopulationCount == 0
 }
 
 // Add inserts an item, and puts it in the queue. The item is only enqueued
