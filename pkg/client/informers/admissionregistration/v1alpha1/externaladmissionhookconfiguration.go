@@ -39,7 +39,7 @@ func newExternalAdmissionHookConfigurationInformer(client clientset.Interface, r
 		},
 		&admissionregistration_v1alpha1.ExternalAdmissionHookConfiguration{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

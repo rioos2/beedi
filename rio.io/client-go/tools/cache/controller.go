@@ -17,6 +17,7 @@ limitations under the License.
 package cache
 
 import (
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -142,8 +143,11 @@ func (c *controller) LastSyncResourceVersion() string {
 // ever being stoppable. Converting this whole package to use Context would
 // also be helpful.
 func (c *controller) processLoop() {
+	glog.Infof("=============   processLoop ===============")
 	for {
 		obj, err := c.config.Queue.Pop(PopProcessFunc(c.config.Process))
+		glog.Infof("=============controller   processLoop ===after call Pop============ obj  %v err: %v", obj, err)
+
 		if err != nil {
 			if err == FIFOClosedError {
 				return
@@ -247,24 +251,24 @@ func (r FilteringResourceEventHandler) OnDelete(obj interface{}) {
 	r.Handler.OnDelete(obj)
 }
 
-// DeletionHandlingMetaNamespaceKeyFunc checks for
+// DeletionHandlingMetaOriginKeyFunc checks for
 // DeletedFinalStateUnknown objects before calling
-// MetaNamespaceKeyFunc.
-func DeletionHandlingMetaNamespaceKeyFunc(obj interface{}) (string, error) {
+// MetaOriginKeyFunc.
+func DeletionHandlingMetaOriginKeyFunc(obj interface{}) (string, error) {
 	if d, ok := obj.(DeletedFinalStateUnknown); ok {
 		return d.Key, nil
 	}
-	return MetaNamespaceKeyFunc(obj)
+	return MetaOriginKeyFunc(obj)
 }
 
-// DeletionHandlingMetaNamespaceKeyFunc checks for
+// DeletionHandlingMetaAccountKeyFunc checks for
 // DeletedFinalStateUnknown objects before calling
-// MetaNamespaceKeyFunc.
-func DeletionHandlingMetaOriginKeyFunc(namespace string, obj interface{}) (string, error) {
+// MetaOriginKeyFunc.
+func DeletionHandlingMetaAccountKeyFunc(obj interface{}) (string, error) {
 	if d, ok := obj.(DeletedFinalStateUnknown); ok {
 		return d.Key, nil
 	}
-	return MetaOriginKeyFunc(namespace, obj)
+	return MetaAccountKeyFunc(obj)
 }
 
 // NewInformer returns a Store and a controller for populating the store
@@ -289,12 +293,12 @@ func NewInformer(
 	h ResourceEventHandler,
 ) (Store, Controller) {
 	// This will hold the client state, as we know it.
-	clientState := NewStore(DeletionHandlingMetaNamespaceKeyFunc)
+	clientState := NewStore(DeletionHandlingMetaOriginKeyFunc)
 
 	// This will hold incoming changes. Note how we pass clientState in as a
 	// KeyLister, that way resync operations will result in the correct set
 	// of update/delete deltas.
-	fifo := NewDeltaFIFO(MetaNamespaceKeyFunc, nil, clientState)
+	fifo := NewDeltaFIFO(MetaOriginKeyFunc, nil, clientState)
 
 	cfg := &Config{
 		Queue:            fifo,
@@ -356,12 +360,12 @@ func NewIndexerInformer(
 	indexers Indexers,
 ) (Indexer, Controller) {
 	// This will hold the client state, as we know it.
-	clientState := NewIndexer(DeletionHandlingMetaNamespaceKeyFunc, indexers)
+	clientState := NewIndexer(DeletionHandlingMetaOriginKeyFunc, indexers)
 
 	// This will hold incoming changes. Note how we pass clientState in as a
 	// KeyLister, that way resync operations will result in the correct set
 	// of update/delete deltas.
-	fifo := NewDeltaFIFO(MetaNamespaceKeyFunc, nil, clientState)
+	fifo := NewDeltaFIFO(MetaAccountKeyFunc, nil, clientState)
 
 	cfg := &Config{
 		Queue:            fifo,

@@ -263,6 +263,8 @@ const (
 	NamespaceSystem string = "rioos_system"
 	// NamespacePublic is the namespace where we place public info (ConfigMaps)
 	NamespacePublic string = "rioos-public"
+	// NamespaceAll is the default argument to specify on a context when you want to list or filter resources across all namespaces
+	AccountAll string = ""
 )
 
 // OwnerReference contains enough information to let you identify an owning

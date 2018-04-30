@@ -39,7 +39,7 @@ func newDeploymentInformer(client clientset.Interface, resyncPeriod time.Duratio
 		},
 		&extensions_v1beta1.Deployment{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

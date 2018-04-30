@@ -48,10 +48,18 @@ type AssemblyUpController struct {
 	queue workqueue.RateLimitingInterface
 
 	eventRecorder record.EventRecorder
+
+	assemblyId string
+	userEmail  string
 }
 
 // NewAssemblyUpController configures a replica set controller with the specified event recorder
-func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface) *AssemblyUpController {
+func NewAssemblyUpController(
+	assemblyfactoryInformer coreinformers.AssemblyFactoryInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
+	aranClient clientset.Interface,
+	assemblyid string,
+	useremail string) *AssemblyUpController {
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -62,6 +70,8 @@ func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFacto
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyup"),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assembly-up"}),
+		assemblyId:    assemblyid,
+		userEmail:     useremail,
 	}
 
 	//acc.assemblyLister = assemblyfactoryInformer.Getter()
@@ -70,13 +80,13 @@ func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFacto
 }
 
 // Run begins watching and syncing.
-func (acc *AssemblyUpController) Run(id string) {
+func (acc *AssemblyUpController) Run() {
 	defer utilruntime.HandleCrash()
 
 	glog.Infof("Starting Assembly state up controller")
 	defer glog.Infof("Shutting down Assembly state up Controller")
 
-	acc.worker(id)
+	acc.worker(acc.assemblyId)
 
 }
 
@@ -112,13 +122,8 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	}
 	acc.eventRecorder.Eventf(assembly, clientv1.EventTypeNormal, "InstanceRunning", "SUCCESS: Running %s <name>", assembly.Id)
 
-	account, err := acc.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
-	if err != nil {
-		return err
-	}
-
 	event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
-	event.Email = account.Email
+	event.Email = acc.userEmail
 	if eventErr := event.EventNotify("", constants.RUNNING); eventErr == nil {
 		fmt.Printf("\nEvent notify OK\n")
 	}

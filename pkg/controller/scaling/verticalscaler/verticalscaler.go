@@ -107,7 +107,7 @@ func (a *VerticalScalerController) updateVS(old, cur interface{}) {
 
 // obj could be an *v1.VerticalScaler, or a DeletionFinalStateUnknown marker item.
 func (a *VerticalScalerController) enqueueVS(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
@@ -118,7 +118,7 @@ func (a *VerticalScalerController) enqueueVS(obj interface{}) {
 }
 
 func (a *VerticalScalerController) deleteVS(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return

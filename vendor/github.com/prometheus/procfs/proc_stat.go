@@ -89,6 +89,19 @@ type ProcStat struct {
 	fs FS
 }
 
+type CpuSorter []ProcStat
+
+func (p CpuSorter) Len() int           { return len(p) }
+func (p CpuSorter) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+func (p CpuSorter) Less(i, j int) bool { return p[i].CPUTime() > p[j].CPUTime() }
+
+type MemSorter []ProcStat
+
+func (p MemSorter) Len() int           { return len(p) }
+func (p MemSorter) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+func (p MemSorter) Less(i, j int) bool { return p[i].ResidentMemory() > p[j].ResidentMemory() }
+
+
 // NewStat returns the current status information of the process.
 func (p Proc) NewStat() (ProcStat, error) {
 	f, err := os.Open(p.path("stat"))

@@ -163,9 +163,10 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 
 func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
-		glog.V(4).Infof("Assembly worker received some jobs ")
+		glog.V(4).Infof("Assembly worker (%s) received [%d] jobs ", aj.nodeID, len(updates.Jobs))
 		for _, job := range updates.Jobs {
 			if !aj.isValidNodeJob(job) {
+				glog.V(4).Infof("Job doesn't belongs this node (%s) received (%s) jobs ", aj.nodeID, job.Name)
 				// Job Not belongs this node , This may fix when jobs/watch for specific node
 				return
 			}

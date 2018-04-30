@@ -39,7 +39,7 @@ func newPodTemplateInformer(client clientset.Interface, resyncPeriod time.Durati
 		},
 		&core_v1.PodTemplate{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

@@ -17,6 +17,7 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -93,12 +94,12 @@ func (pc *PlanController) updatePlan(old, cur interface{}) {
 }
 
 func (pc *PlanController) enqueuePlan(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
+	plan, ok := obj.(*corev1.PlanFactory)
+	if !ok {
+		utilruntime.HandleError(fmt.Errorf("Couldn't change to plan object %+v", obj))
 		return
 	}
-	pc.queue.Add(key)
+	pc.queue.Add(plan.ImageName())
 }
 
 func (pc *PlanController) worker() {
@@ -125,6 +126,20 @@ func (pc *PlanController) processNextWorkItem() bool {
 	return true
 }
 
+func (pc *PlanController) getPlan(key string) (*corev1.PlanFactory, error) {
+	glog.V(4).Infof("Get planfactory (%s) from lister", key)
+	plans, err := pc.planLister.Plans("").List(labels.Everything())
+	if err != nil {
+		return nil, err
+	}
+	for _, plan := range plans {
+		if plan.ImageName() == key {
+			return plan, nil
+		}
+	}
+	return nil, fmt.Errorf("PlanFactory not found (%s)", key)
+}
+
 func (pc *PlanController) syncPlan(key string) error {
 	startTime := time.Now()
 	job := &jobv1.Job{}
@@ -132,7 +147,7 @@ func (pc *PlanController) syncPlan(key string) error {
 		glog.V(4).Infof("Finished syncing planfactory %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	plan, err := pc.planLister.Plans("").Get(key)
+	plan, err := pc.getPlan(key)
 	if err != nil {
 		return err
 	}
@@ -153,13 +168,13 @@ func (pc *PlanController) syncPlan(key string) error {
 				glog.V(1).Infof("Failed to create sync job: %v/%v", job.Name, job.Status.Phase)
 				return erro
 			}
-			glog.V(1).Infof("Plan job action (%s/%v) created successfully for planfactory (%s)", job.Id, job.Spec.Action, plan.Name)
+			glog.V(1).Infof("PlanFactory job action (%s/%v) created successfully for planfactory (%s)", job.Id, job.Spec.Action, plan.Name)
 			plan.Status.Phase = corev1.PlanJobInitialized
 			plan, err := pc.aranClient.CoreV1().Plans().UpdateStatus(plan)
 			if err != nil {
 				return fmt.Errorf("Failed to update plan status", err)
 			}
-			glog.V(1).Infof("Plan status successfully updated ", plan.Id)
+			glog.V(1).Infof("PlanFactory status successfully updated ", plan.Id)
 		}
 
 	default:

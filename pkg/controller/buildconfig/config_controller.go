@@ -157,7 +157,7 @@ func (bc *BuildConfigController) updateBuildConfig(old, cur interface{}) {
 }
 
 func (c *BuildConfigController) enqueueBuildConfig(config *buildapi.BuildConfig) {
-	key, err := kcontroller.KeyFunc(config)
+	key, err := kcontroller.AccountKeyFunc(config)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %#v: %v", config, err))
 		return

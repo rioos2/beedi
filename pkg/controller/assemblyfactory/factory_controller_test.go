@@ -113,7 +113,7 @@ func newAssembly(d *v1.AssemblyFactory, name string, replicas int) *v1.Assembly 
 }
 
 func getKey(d *v1.AssemblyFactory, t *testing.T) string {
-	if key, err := controller.KeyFunc(d); err != nil {
+	if key, err := controller.AccountKeyFunc(d); err != nil {
 		t.Errorf("Unexpected error getting key for deployment %v: %v", d.Name, err)
 		return ""
 	} else {
@@ -628,7 +628,7 @@ func TestAddAssembly(t *testing.T) {
 	if key == nil || done {
 		t.Fatalf("failed to enqueue controller for rs %v", rs1.Name)
 	}
-	expectedKey, _ := controller.KeyFunc(d1)
+	expectedKey, _ := controller.AccountKeyFunc(d1)
 	if got, want := key.(string), expectedKey; got != want {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
@@ -641,7 +641,7 @@ func TestAddAssembly(t *testing.T) {
 	if key == nil || done {
 		t.Fatalf("failed to enqueue controller for rs %v", rs2.Name)
 	}
-	expectedKey, _ = controller.KeyFunc(d2)
+	expectedKey, _ = controller.AccountKeyFunc(d2)
 	if got, want := key.(string), expectedKey; got != want {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
@@ -703,7 +703,7 @@ func TestUpdateAssembly(t *testing.T) {
 	if key == nil || done {
 		t.Fatalf("failed to enqueue controller for rs %v", rs1.Name)
 	}
-	expectedKey, _ := controller.KeyFunc(d1)
+	expectedKey, _ := controller.AccountKeyFunc(d1)
 	if got, want := key.(string), expectedKey; got != want {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
@@ -719,7 +719,7 @@ func TestUpdateAssembly(t *testing.T) {
 	if key == nil || done {
 		t.Fatalf("failed to enqueue controller for rs %v", rs2.Name)
 	}
-	expectedKey, _ = controller.KeyFunc(d2)
+	expectedKey, _ = controller.AccountKeyFunc(d2)
 	if got, want := key.(string), expectedKey; got != want {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
@@ -835,7 +835,7 @@ func TestDeleteAssembly(t *testing.T) {
 	if key == nil || done {
 		t.Fatalf("failed to enqueue controller for rs %v", rs1.Name)
 	}
-	expectedKey, _ := controller.KeyFunc(d1)
+	expectedKey, _ := controller.AccountKeyFunc(d1)
 	if got, want := key.(string), expectedKey; got != want {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
@@ -848,7 +848,7 @@ func TestDeleteAssembly(t *testing.T) {
 	if key == nil || done {
 		t.Fatalf("failed to enqueue controller for rs %v", rs2.Name)
 	}
-	expectedKey, _ = controller.KeyFunc(d2)
+	expectedKey, _ = controller.AccountKeyFunc(d2)
 	if got, want := key.(string), expectedKey; got != want {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}

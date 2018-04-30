@@ -14,7 +14,7 @@ import (
 )
 
 func TestDaemonSetLister(t *testing.T) {
-	store := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{"namespace": cache.MetaNamespaceIndexFunc})
+	store := cache.NewIndexer(cache.MetaOriginKeyFunc, cache.Indexers{"origin": cache.MetaOriginIndexFunc})
 	lister := NewDaemonSetLister(store)
 	testCases := []struct {
 		inDSs             []*extensions.DaemonSet

@@ -39,7 +39,7 @@ func newClusterRoleBindingInformer(client clientset.Interface, resyncPeriod time
 		},
 		&rbac_v1beta1.ClusterRoleBinding{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

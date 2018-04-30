@@ -39,7 +39,7 @@ func newThirdPartyResourceInformer(client clientset.Interface, resyncPeriod time
 		},
 		&extensions_v1beta1.ThirdPartyResource{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

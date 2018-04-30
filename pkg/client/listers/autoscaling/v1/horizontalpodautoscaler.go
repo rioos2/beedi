@@ -51,7 +51,7 @@ type HorizontalScalingLister interface {
 	// List lists all HorizontalScalers in the indexer.
 	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
 	// HorizontalScalers returns an object that can list and get HorizontalScalers.
-	HorizontalScalers(namespace string) HorizontalScalerNamespaceLister
+	HorizontalScalers(account string) HorizontalScalerAccountLister
 	HorizontalScalingListerExpansion
 }
 
@@ -74,37 +74,37 @@ func (s *horizontalScalerLister) List(selector labels.Selector) (ret []*v2.Horiz
 }
 
 // HorizontalScalers returns an object that can list and get HorizontalScalers.
-func (s *horizontalScalerLister) HorizontalScalers(namespace string) HorizontalScalerNamespaceLister {
-	return horizontalScalerNamespaceLister{indexer: s.indexer, namespace: namespace}
+func (s *horizontalScalerLister) HorizontalScalers(account string) HorizontalScalerAccountLister {
+	return horizontalScalerAccountLister{indexer: s.indexer, account: account}
 }
 
-// HorizontalScalerNamespaceLister helps list and get HorizontalScalers.
-type HorizontalScalerNamespaceLister interface {
-	// List lists all HorizontalScalers in the indexer for a given namespace.
+// HorizontalScalerAccountLister helps list and get HorizontalScalers.
+type HorizontalScalerAccountLister interface {
+	// List lists all HorizontalScalers in the indexer for a given account.
 	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
-	// Get retrieves the HorizontalScaler from the indexer for a given namespace and name.
+	// Get retrieves the HorizontalScaler from the indexer for a given account and name.
 	Get(name string) (*v2.HorizontalScaler, error)
-	HorizontalScalerNamespaceListerExpansion
+	HorizontalScalerAccountListerExpansion
 }
 
-// horizontalScalerNamespaceLister implements the HorizontalScalerNamespaceLister
+// horizontalScalerAccountLister implements the HorizontalScalerAccountLister
 // interface.
-type horizontalScalerNamespaceLister struct {
-	indexer   cache.Indexer
-	namespace string
+type horizontalScalerAccountLister struct {
+	indexer cache.Indexer
+	account string
 }
 
-// List lists all HorizontalScalers in the indexer for a given namespace.
-func (s horizontalScalerNamespaceLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
-	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
+// List lists all HorizontalScalers in the indexer for a given account.
+func (s horizontalScalerAccountLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
+	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
 		ret = append(ret, m.(*v2.HorizontalScaler))
 	})
 	return ret, err
 }
 
-// Get retrieves the HorizontalScaler from the indexer for a given namespace and name.
-func (s horizontalScalerNamespaceLister) Get(name string) (*v2.HorizontalScaler, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+// Get retrieves the HorizontalScaler from the indexer for a given account and name.
+func (s horizontalScalerAccountLister) Get(name string) (*v2.HorizontalScaler, error) {
+	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
 
 	if err != nil {
 		return nil, err

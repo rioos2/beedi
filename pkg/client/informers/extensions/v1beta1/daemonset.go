@@ -39,7 +39,7 @@ func newDaemonSetInformer(client clientset.Interface, resyncPeriod time.Duration
 		},
 		&extensions_v1beta1.DaemonSet{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

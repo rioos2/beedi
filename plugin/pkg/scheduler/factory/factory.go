@@ -127,9 +127,9 @@ func NewConfigFactory(
 		client:                              client,
 		assemblyLister:                      schedulerCache,
 		assemblyFactoryLister:               assemblyFactoryInformer.Lister(),
-		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
-		serviceQueue:                        cache.NewFIFO(cache.MetaNamespaceKeyFunc),
-		buildQueue:                          cache.NewFIFO(cache.MetaNamespaceKeyFunc),
+		assemblyQueue:                       cache.NewFIFO(cache.MetaAccountKeyFunc),
+		serviceQueue:                        cache.NewFIFO(cache.MetaAccountKeyFunc),
+		buildQueue:                          cache.NewFIFO(cache.MetaAccountKeyFunc),
 		pVLister:                            pvInformer.Lister(),
 		pVCLister:                           pvcInformer.Lister(),
 		serviceLister:                       serviceInformer.Lister(),
@@ -860,19 +860,19 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 }
 
 // List lists all Assemblys in the indexer for a given namespace.
-func (l assignedAssemblyLister) Assemblys(namespace string) corelisters.AssemblyNamespaceLister {
-	return assignedAssemblyNamespaceLister{l.AssemblyLister.Assemblys(namespace)}
+func (l assignedAssemblyLister) Assemblys(namespace string) corelisters.AssemblyAccountLister {
+	return assignedAssemblyAccountLister{l.AssemblyLister.Assemblys(namespace)}
 }
 
-// assignedAssemblyNamespaceLister filters the assemblys returned from a AssemblyNamespaceLister to
+// assignedAssemblyAccountLister filters the assemblys returned from a AssemblyAccountLister to
 // only include those that have a node name set.
-type assignedAssemblyNamespaceLister struct {
-	corelisters.AssemblyNamespaceLister
+type assignedAssemblyAccountLister struct {
+	corelisters.AssemblyAccountLister
 }
 
 // List lists all Assemblys in the indexer for a given namespace.
-func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
-	list, err := l.AssemblyNamespaceLister.List(selector)
+func (l assignedAssemblyAccountLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+	list, err := l.AssemblyAccountLister.List(selector)
 	if err != nil {
 		return nil, err
 	}
@@ -886,8 +886,8 @@ func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*
 }
 
 // Get retrieves the Assembly from the indexer for a given namespace and name.
-func (l assignedAssemblyNamespaceLister) Get(name string) (*v1.Assembly, error) {
-	assembly, err := l.AssemblyNamespaceLister.Get(name)
+func (l assignedAssemblyAccountLister) Get(name string) (*v1.Assembly, error) {
+	assembly, err := l.AssemblyAccountLister.Get(name)
 	if err != nil {
 		return nil, err
 	}
@@ -913,7 +913,7 @@ func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
 func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, nil)
 	return &assemblyInformer{
-		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
+		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc}),
 	}
 }
 
@@ -961,19 +961,19 @@ func (l assignedServiceLister) List(selector labels.Selector) ([]*v1.Service, er
 }
 
 // List lists all Services in the indexer for a given namespace.
-// func (l assignedServiceLister) Services() corelisters.ServiceNamespaceLister {
-// 	return assignedServiceNamespaceLister{l.ServiceLister.Services()}
+// func (l assignedServiceLister) Services() corelisters.ServiceAccountLister {
+// 	return assignedServiceAccountLister{l.ServiceLister.Services()}
 // }
 
-// assignedServiceNamespaceLister filters the services returned from a ServiceNamespaceLister to
+// assignedServiceAccountLister filters the services returned from a ServiceAccountLister to
 // only include those that have a node name set.
-type assignedServiceNamespaceLister struct {
-	corelisters.ServiceNamespaceLister
+type assignedServiceAccountLister struct {
+	corelisters.ServiceAccountIdLister
 }
 
 // List lists all Services in the indexer for a given namespace.
-func (l assignedServiceNamespaceLister) List(selector labels.Selector) (ret []*v1.Service, err error) {
-	list, err := l.ServiceNamespaceLister.List(selector)
+func (l assignedServiceAccountLister) List(selector labels.Selector) (ret []*v1.Service, err error) {
+	list, err := l.ServiceAccountIdLister.List(selector)
 	if err != nil {
 		return nil, err
 	}
@@ -987,8 +987,8 @@ func (l assignedServiceNamespaceLister) List(selector labels.Selector) (ret []*v
 }
 
 // Get retrieves the Service from the indexer for a given namespace and name.
-func (l assignedServiceNamespaceLister) Get(name string) (*v1.Service, error) {
-	service, err := l.ServiceNamespaceLister.Get(name)
+func (l assignedServiceAccountLister) Get(name string) (*v1.Service, error) {
+	service, err := l.ServiceAccountIdLister.Get(name)
 	if err != nil {
 		return nil, err
 	}
@@ -1014,7 +1014,7 @@ func (i *serviceInformer) Lister() corelisters.ServiceLister {
 func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.ServiceInformer {
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "services", metav1.NamespaceAll, nil)
 	return &serviceInformer{
-		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
+		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc}),
 	}
 }
 
@@ -1082,7 +1082,7 @@ func (i *buildInformer) Lister() buildlisters.BuildLister {
 func NewBuildInformer(client clientset.Interface, resyncPeriod time.Duration) buildinformers.BuildInformer {
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "builds", metav1.NamespaceAll, nil)
 	return &buildInformer{
-		informer: cache.NewSharedIndexInformer(lw, &buildapi.Build{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
+		informer: cache.NewSharedIndexInformer(lw, &buildapi.Build{}, resyncPeriod, cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc}),
 	}
 }
 
@@ -1103,8 +1103,8 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff
 		go func() {
 			defer runtime.HandleCrash()
 			assemblyID := types.NamespacedName{
-				Namespace: assembly.Namespace,
-				Name:      assembly.Name,
+				Namespace: assembly.Account,
+				Name:      assembly.Id,
 			}
 
 			entry := backoff.GetEntry(assemblyID)

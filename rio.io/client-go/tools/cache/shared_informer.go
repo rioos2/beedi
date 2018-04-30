@@ -73,9 +73,15 @@ func NewSharedInformer(lw ListerWatcher, objType runtime.Object, resyncPeriod ti
 // NewSharedIndexInformer creates a new instance for the listwatcher.
 func NewSharedIndexInformer(lw ListerWatcher, objType runtime.Object, defaultEventHandlerResyncPeriod time.Duration, indexers Indexers) SharedIndexInformer {
 	realClock := &clock.RealClock{}
+	var deleteKeyfunc KeyFunc
+	if _, ok := indexers[AccountIndex]; ok {
+		deleteKeyfunc = DeletionHandlingMetaAccountKeyFunc
+	} else {
+		deleteKeyfunc = DeletionHandlingMetaOriginKeyFunc
+	}
 	sharedIndexInformer := &sharedIndexInformer{
 		processor:                       &sharedProcessor{clock: realClock},
-		indexer:                         NewIndexer(DeletionHandlingMetaNamespaceKeyFunc, indexers),
+		indexer:                         NewIndexer(deleteKeyfunc, indexers),
 		listerWatcher:                   lw,
 		objectType:                      objType,
 		resyncCheckPeriod:               defaultEventHandlerResyncPeriod,
@@ -208,9 +214,13 @@ type deleteNotification struct {
 }
 
 func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
+	s.run(stopCh, MetaOriginKeyFunc)
+}
+
+func (s *sharedIndexInformer) run(stopCh <-chan struct{}, keyFunc KeyFunc) {
 	defer utilruntime.HandleCrash()
 
-	fifo := NewDeltaFIFO(MetaNamespaceKeyFunc, nil, s.indexer)
+	fifo := NewDeltaFIFO(keyFunc, nil, s.indexer)
 
 	cfg := &Config{
 		Queue:            fifo,
@@ -236,6 +246,10 @@ func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
 	s.cacheMutationDetector.Run(stopCh)
 	s.processor.run(stopCh)
 	s.controller.Run(stopCh)
+}
+
+func (s *sharedIndexInformer) RunAccountIndex(stopCh <-chan struct{}) {
+	s.run(stopCh, MetaAccountKeyFunc)
 }
 
 func (s *sharedIndexInformer) isStarted() bool {

@@ -39,7 +39,7 @@ func newComponentStatusInformer(client clientset.Interface, resyncPeriod time.Du
 		},
 		&core_v1.ComponentStatus{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

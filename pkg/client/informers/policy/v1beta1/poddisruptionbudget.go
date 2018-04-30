@@ -39,7 +39,7 @@ func newPodDisruptionBudgetInformer(client clientset.Interface, resyncPeriod tim
 		},
 		&policy_v1beta1.PodDisruptionBudget{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

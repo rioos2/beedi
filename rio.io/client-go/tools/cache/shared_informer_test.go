@@ -48,7 +48,7 @@ func (l *testListener) OnDelete(obj interface{}) {
 }
 
 func (l *testListener) handle(obj interface{}) {
-	key, _ := MetaNamespaceKeyFunc(obj)
+	key, _ := MetaOriginKeyFunc(obj)
 	fmt.Printf("%s: handle: %v\n", l.name, key)
 	l.lock.Lock()
 	defer l.lock.Unlock()

@@ -75,7 +75,8 @@ var UpdateTaintBackoff = wait.Backoff{
 }
 
 var (
-	KeyFunc = cache.DeletionHandlingMetaNamespaceKeyFunc
+	OriginKeyFunc  = cache.DeletionHandlingMetaOriginKeyFunc
+	AccountKeyFunc = cache.DeletionHandlingMetaAccountKeyFunc
 )
 
 type ResyncPeriodFunc func() time.Duration
@@ -832,7 +833,7 @@ func FilterReplicaSets(RSes []*extensions.ReplicaSet, filterFn filterRS) []*exte
 
 // AssemblyKey returns a key unique to the given assembly within a cluster.
 // It's used so we consistently use the same key scheme in this module.
-// It does exactly what cache.MetaNamespaceKeyFunc would have done
+// It does exactly what cache.MetaOriginKeyFunc would have done
 // except there's not possibility for error since we know the exact type.
 func AssemblyKey(assembly *v1.Assembly) string {
 	return fmt.Sprintf("%v/%v", assembly.Namespace, assembly.Name)
