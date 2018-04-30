@@ -143,10 +143,8 @@ func (c *controller) LastSyncResourceVersion() string {
 // ever being stoppable. Converting this whole package to use Context would
 // also be helpful.
 func (c *controller) processLoop() {
-	glog.Infof("=============   processLoop ===============")
 	for {
 		obj, err := c.config.Queue.Pop(PopProcessFunc(c.config.Process))
-		glog.Infof("=============controller   processLoop ===after call Pop============ obj  %v err: %v", obj, err)
 
 		if err != nil {
 			if err == FIFOClosedError {

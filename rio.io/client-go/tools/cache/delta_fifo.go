@@ -166,7 +166,7 @@ func (f *DeltaFIFO) KeyOf(obj interface{}) (string, error) {
 func (f *DeltaFIFO) HasSynced() bool {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	glog.Infof("*************8DeltaFIFO  HasSynced populated  %v  : initialPopulationCount %v", f.populated, f.initialPopulationCount)
+	// TODO: MVIJ have to fix initialPopulationCount decrease
 	return f.populated // && f.initialPopulationCount == 0
 }
 
@@ -176,8 +176,6 @@ func (f *DeltaFIFO) Add(obj interface{}) error {
 	f.lock.Lock()
 	defer f.lock.Unlock()
 	f.populated = true
-	glog.Infof("*************8DeltaFIFO  Add  obj %#v  ", obj)
-
 	return f.queueActionLocked(Added, obj)
 }
 
@@ -185,8 +183,6 @@ func (f *DeltaFIFO) Add(obj interface{}) error {
 func (f *DeltaFIFO) Update(obj interface{}) error {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	glog.Infof("*************8DeltaFIFO  Update  obj %#v  ", obj)
-
 	f.populated = true
 	return f.queueActionLocked(Updated, obj)
 }
@@ -313,13 +309,10 @@ func (f *DeltaFIFO) willObjectBeDeletedLocked(id string) bool {
 // queueActionLocked appends to the delta list for the object, calling
 // f.deltaCompressor if needed. Caller must lock first.
 func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) error {
-	glog.Infof("**DeltaFIFO ***queueActionLocked  actionType %v", actionType)
-
 	id, err := f.KeyOf(obj)
 	if err != nil {
 		return KeyError{obj, err}
 	}
-	glog.Infof("**DeltaFIFO ***queueActionLocked  actionType %v  id %v", actionType, id)
 
 	// If object is supposed to be deleted (last event is Deleted),
 	// then we should ignore Sync events, because it would result in
@@ -332,7 +325,6 @@ func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) err
 	newDeltas := append(f.items[id], Delta{actionType, obj})
 	newDeltas = dedupDeltas(newDeltas)
 	if f.deltaCompressor != nil {
-		glog.V(3).Infof(" deltaCompressor newDeltas %v ", newDeltas)
 		newDeltas = f.deltaCompressor.Compress(newDeltas)
 	}
 
@@ -341,7 +333,6 @@ func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) err
 		if !exists {
 			f.queue = append(f.queue, id)
 		}
-		glog.Infof("**DeltaFIFO ***queueActionLocked  add new item %v", newDeltas)
 		f.items[id] = newDeltas
 		f.cond.Broadcast()
 	} else if exists {
@@ -435,7 +426,6 @@ func (f *DeltaFIFO) IsClosed() bool {
 // Pop returns a 'Deltas', which has a complete list of all the things
 // that happened to the object (deltas) while it was sitting in the queue.
 func (f *DeltaFIFO) Pop(process PopProcessFunc) (interface{}, error) {
-	glog.Infof("=============  DeltaFIFO  Pop  ===============")
 	f.lock.Lock()
 	defer f.lock.Unlock()
 	for {
@@ -449,7 +439,6 @@ func (f *DeltaFIFO) Pop(process PopProcessFunc) (interface{}, error) {
 
 			f.cond.Wait()
 		}
-		glog.Infof("*************  DeltaFIFO  Pop  ********len of queue (%d)***** id queue[0] %s", len(f.queue), f.queue[0])
 		id := f.queue[0]
 		f.queue = f.queue[1:]
 		item, ok := f.items[id]
@@ -461,14 +450,11 @@ func (f *DeltaFIFO) Pop(process PopProcessFunc) (interface{}, error) {
 			continue
 		}
 		delete(f.items, id)
-		glog.Infof("**********after delete item ****  %s  from items ", id, f.items)
-
 		err := process(item)
 		if e, ok := err.(ErrRequeue); ok {
 			f.addIfNotPresent(id, item)
 			err = e.Err
 		}
-		glog.Infof("**********Finished pop ", id, f.items)
 
 		// Don't need to copyDeltas here, because we're transferring
 		// ownership to the caller.
