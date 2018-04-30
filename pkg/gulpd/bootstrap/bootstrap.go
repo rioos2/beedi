@@ -135,18 +135,18 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 
 	switch secret.Type {
-	case corev1.SecurtyKryptonite:
+	case corev1.SecurityKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "KryptoniteAccessGranted", "Grant access failure to access  digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "KyrptoniteAccessFailed", "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "KyrptoniteAccessFailed", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "KryptoniteAccessGranted", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
 		}
 
 	default:
 		if err = boot.enableDefaultSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "SSHAccessFailed", "rant access failure to access  digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "SSHAccessFailed", "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
 			glog.Infof("error writing ssh publickey : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
@@ -219,7 +219,10 @@ func (boot *Bootstrap) makeSSHKeyPubKey(pubKeyPath string, secret *corev1.Secret
 	}
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
 	event.Email = email
-	event.Metadata = map[string]string{constants.SECRET_ID: secret.Id}
+	event.Metadata = map[string]string{constants.SECRET_ID: secret.Id,
+		constants.INSTANCE_TYPE: boot.assembly.ProvisionerType(),
+		constants.IMAGE_NAME:    boot.assembly.GetImageName(),
+		constants.VERTNAME:      boot.assembly.Name}
 	event.FileDescription = "private key to access server"
 	if eventErr := event.TriggerFile(); eventErr == nil {
 		fmt.Printf("\nEvent notify OK\n")
