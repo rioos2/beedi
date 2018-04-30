@@ -13,7 +13,8 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	constants "gitlab.com/rioos/beedi/pkg/events/alerts"
+	eventactions "gitlab.com/rioos/beedi/pkg/events/alerts"
+	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -58,8 +59,8 @@ func NewAssemblyUpController(
 	assemblyfactoryInformer coreinformers.AssemblyFactoryInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	aranClient clientset.Interface,
-	assemblyid string,
-	useremail string) *AssemblyUpController {
+	useremail string,
+	assemblyid string) *AssemblyUpController {
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -124,7 +125,11 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 
 	event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
 	event.Email = acc.userEmail
-	if eventErr := event.EventNotify("", constants.RUNNING); eventErr == nil {
+	event.Metadata = map[string]string{
+		constants.INSTANCE_TYPE: assembly.ProvisionerType(),
+		constants.IMAGE_NAME:    assembly.GetImageName(),
+		constants.VERTNAME:      assembly.Name}
+	if eventErr := event.EventNotify("", eventactions.RUNNING); eventErr == nil {
 		fmt.Printf("\nEvent notify OK\n")
 	}
 

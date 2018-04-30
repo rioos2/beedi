@@ -17,7 +17,6 @@ limitations under the License.
 package cache
 
 import (
-	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
