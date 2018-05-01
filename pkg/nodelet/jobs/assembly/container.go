@@ -227,6 +227,24 @@ func (aj *AssemblyJob) containerRemove(assembly *corev1.Assembly) error {
 	if err != nil {
 		return err
 	}
+	netLabels, err := aj.assemblyToNetworkMap(assembly)
+	if err != nil {
+		return err
+	}
+
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
+	if err != nil {
+		return err
+	}
+
+	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
+		glog.V(4).Infof("Failed to remove network (%s)  err: %v", assembly.Name, err)
+	}
+
+	if !assembly.IsConditionTrue(corev1.HypervisorReady) || assembly.IsConditionTrue(corev1.AssemblyHypervisorRemove) {
+		glog.V(4).Infof("No operation need for deletion container (%s) ", assembly.Name)
+		return nil
+	}
 
 	return provisioner.DeleteContainer(in)
 }

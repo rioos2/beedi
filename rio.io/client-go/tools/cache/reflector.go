@@ -404,7 +404,6 @@ loop:
 			newResourceVersion := meta.GetResourceVersion()
 			switch event.Type {
 			case watch.Added:
-				glog.Infof("**************************  add new object from reflector %v ", event.Object)
 				err := r.store.Add(event.Object)
 				if err != nil {
 					glog.V(4).Infof("%s: unable to add watch event object (%#v) to store: %v", r.name, event.Object, err)

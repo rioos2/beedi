@@ -244,8 +244,6 @@ func NewObject(name string) metav1.ObjectMeta {
 		//UserId:      "",
 		ClusterName: "",
 		Name:        name,
-		Annotations: map[string]string{"rioos.io/serviceaccount": "job"},
-		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}
 	// obj.Initializers = &metav1.Initializers{}

@@ -21,12 +21,14 @@
                                 <tr style=" background-color: #fff;">
                                     <td align="center" width="30%"><img src="http://console.rioos.xyz/images/sec.png"></td>
                                     <td align="left" style="padding: 30px;" >
-                                        <h2 style="margin: 30px 0px;">Accessing !</h2>
-                                        <p>Access your {{.appname}} digitalcloud {{.image_name}} using the attachements.</p>
-                                        <p>- The QR code via the Rio kryptonite mobile app </p>
-                                        <p>  (or)  </p>
-                                        <p> - Your SSH private key {{if .secret_url}}  private_key <font style="color:blue;"> {{.secret_url}} </font> {{end}} </p>
-                                        <p> Read the user manual for more information. https://bit.ly/rioos_sh_userguide </p>
+                                        <h2 style="margin: 30px 0px;">Access Instructions !</h2>
+                                        <p>Access your {{.appname}} digitalcloud {{.image_name}} using the </p>
+                                        {{if .secret_url}}
+                                        <p> your SSH private key Download your key from <a href="{{.secret_url}}"> here</a>
+                                        {{else}}
+                                        <p> attached QR code via the Rio kryptonite mobile app </p>
+                                        {{end}}
+                                        <p> Read the user <a href="https://bit.ly/rioos_sh_userguide">manual</a> for more information. </p>
                                       </td>
                                 </tr>
                             </table >

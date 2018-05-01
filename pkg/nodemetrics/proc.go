@@ -9,7 +9,9 @@ import (
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs"
+	// bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"sort"
+	"strconv"
 )
 
 // import (
@@ -34,14 +36,14 @@ func init() {
 func NewProcinfoCollector() (Collector, error) {
 	return &procinfoCollector{
 		cpu: prometheus.NewDesc(
-			prometheus.BuildFQName(namespace, "cpu", procInfoSubsystem),
+			prometheus.BuildFQName(namespace, "", procInfoSubsystem+"_cpu"),
 			"Currently availabe process stats",
-			[]string{"cpu", "command", "user", "start_time", "mem", "rss", "virtual_size", "status", "running_time"}, nil,
+			[]string{"pid", "command", "status", "rss", "virtual_size", "start_time"}, nil,
 		),
 		mem: prometheus.NewDesc(
-			prometheus.BuildFQName(namespace, "mem", procInfoSubsystem),
+			prometheus.BuildFQName(namespace, "", procInfoSubsystem+"_mem"),
 			"Currently availabe process stats",
-			[]string{"cpu", "command", "user", "start_time", "mem", "rss", "virtual_size", "status", "running_time"}, nil,
+			[]string{"pid", "command", "status", "rss", "virtual_size", "start_time"}, nil,
 		),
 	}, nil
 }
@@ -53,17 +55,33 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 	if err != nil {
 		return fmt.Errorf("couldn't get meminfo: %s", err)
 	}
+	stat, err := procfs.NewStat()
+	if err != nil {
+		return fmt.Errorf("couldn't get cpu stat: %s", err)
+	}
+	tcpu := stat.CPUTotal
+	totcpu := tcpu.User + tcpu.Nice + tcpu.System + tcpu.Idle + tcpu.Iowait + tcpu.IRQ + tcpu.SoftIRQ + tcpu.Steal + tcpu.Guest + tcpu.GuestNice
+	cpuCount := float64(len(stat.CPU))
+	totcpu = totcpu / cpuCount
+	memInfo, err := new(meminfoCollector).getMemInfo()
+	if err != nil {
+		return fmt.Errorf("couldn't get meminfo: %s", err)
+	}
+	totalMem := memInfo["MemTotal"]
+
 	var cpuProcs, memProcs []procfs.ProcStat
 	cpuProcs, memProcs = procInfos, procInfos
 	sort.Sort(procfs.CpuSorter(cpuProcs))
 	sort.Sort(procfs.MemSorter(memProcs))
-
+	// bytefmt.BinarySINumber(unit64(cpuProcs[i].RSS), bytefmt.MiB)
 	for i := range procInfos {
 		if i <= defaultProcessCount {
-			// ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, float64(cpuProcs[i].PID),
-			//   cpuProcs[i].CPUTime(), cpuProcs[i].ResidentMemory(), cpuProcs[i].Comm, cpuProcs[i].State, cpuProcs[i].RSS,  cpuProcs[i].VirtualMemory(), cpuProcs[i].Starttime, "", ""  )
-			// ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, float64(memProcs[i].PID),
-			//   memProcs[i].CPUTime(), memProcs[i].ResidentMemory(), memProcs[i].Comm, memProcs[i].State, memProcs[i].RSS, memProcs[i].VirtualMemory(), memProcs[i].Starttime,"", ""  )
+			cpuPercent := float64((float64(cpuProcs[i].CPUTime()) / totcpu) * 100)
+			ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, cpuPercent,
+				strconv.Itoa(memProcs[i].PID), cpuProcs[i].Comm, cpuProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
+			memPercent := float64((float64(memProcs[i].ResidentMemory()) / totalMem) * 100)
+			ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, float64(memProcs[i].ResidentMemory()),
+				strconv.Itoa(memProcs[i].PID), memProcs[i].Comm, memProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
 		} else {
 			break
 		}
