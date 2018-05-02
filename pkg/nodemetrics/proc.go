@@ -80,7 +80,7 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 			ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, cpuPercent,
 				strconv.Itoa(memProcs[i].PID), cpuProcs[i].Comm, cpuProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
 			memPercent := float64((float64(memProcs[i].ResidentMemory()) / totalMem) * 100)
-			ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, float64(memProcs[i].ResidentMemory()),
+			ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, memPercent,
 				strconv.Itoa(memProcs[i].PID), memProcs[i].Comm, memProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
 		} else {
 			break

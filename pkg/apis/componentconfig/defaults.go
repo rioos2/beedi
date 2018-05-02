@@ -4,6 +4,7 @@ package componentconfig
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -184,10 +185,32 @@ func SetDefaults_LeaderElectionConfiguration(obj *LeaderElectionConfiguration) {
 	}
 }
 
+func getRioHome(rootdir string) string {
+	var riohome string
+
+	if os.Getenv("RIOOS_HOME") != "" {
+		riohome = os.Getenv("RIOOS_HOME")
+	} else {
+		riohome = RioosHome
+	}
+
+	if rootdir == "" {
+		riohome = riohome
+	} else {
+		riohome = rootdir
+	}
+	return riohome
+}
+
 func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	obj.Authentication.Anonymous.Enabled = true
 	obj.Authentication.Webhook.Enabled = false
 	obj.EnableVirtlet = true
+
+	var riohome string
+
+	riohome = getRioHome(obj.RootDirectory)
+	obj.RootDirectory = riohome
 
 	if obj.Authentication.Webhook.CacheTTL == zeroDuration {
 		obj.Authentication.Webhook.CacheTTL = metav1.Duration{Duration: 2 * time.Minute}
@@ -211,12 +234,15 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	if obj.CAdvisorPort == 0 {
 		obj.CAdvisorPort = int32(10254)
 	}
+
 	if obj.VolumeStatsAggPeriod == zeroDuration {
 		obj.VolumeStatsAggPeriod = metav1.Duration{Duration: time.Minute}
 	}
+
 	if obj.CertDirectory == "" {
-		obj.CertDirectory = filepath.Join(RioosHome, certDir)
+		obj.CertDirectory = filepath.Join(riohome, certDir)
 	}
+
 	if obj.ContainerRuntime == "" {
 		obj.ContainerRuntime = "docker"
 	}
@@ -322,13 +348,10 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	if obj.ResolverConfig == "" {
 		obj.ResolverConfig = riotypes.ResolvConfDefault
 	}
-	if obj.RootDirectory == "" {
-		obj.RootDirectory = RioosHome
-	}
 
 	obj.SerializeImagePulls = true
 	if obj.SeccompProfileRoot == "" {
-		obj.SeccompProfileRoot = filepath.Join(RioosHome, "seccomp")
+		obj.SeccompProfileRoot = filepath.Join(riohome, "seccomp")
 	}
 	if obj.StreamingConnectionIdleTimeout == zeroDuration {
 		obj.StreamingConnectionIdleTimeout = metav1.Duration{Duration: 4 * time.Hour}
@@ -414,9 +437,12 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	if obj.CAdvisorPort == 0 {
 		obj.CAdvisorPort = int32(10254)
 	}
-	if obj.RootDirectory == "" {
-		obj.RootDirectory = filepath.Join(RioosHome, defaultRootStorDir)
-	}
+
+	var riohome string
+
+	riohome = getRioHome(obj.RootDirectory)
+	obj.RootDirectory = filepath.Join(riohome, defaultRootStorDir)
+
 	obj.ResyncPeriod = metav1.Duration{Duration: 12 * time.Hour}
 	obj.StorletStatusUpdateFrequency = metav1.Duration{Duration: 30 * time.Second}
 
@@ -432,7 +458,7 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	}
 
 	if obj.TemporaryImageStore == "" {
-		obj.TemporaryImageStore = filepath.Join(RioosHome, tempDir)
+		obj.TemporaryImageStore = filepath.Join(riohome, tempDir)
 	}
 
 }
