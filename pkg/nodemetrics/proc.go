@@ -48,6 +48,18 @@ func NewProcinfoCollector() (Collector, error) {
 	}, nil
 }
 
+type CpuSorter []procfs.ProcStat
+
+func (p CpuSorter) Len() int           { return len(p) }
+func (p CpuSorter) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+func (p CpuSorter) Less(i, j int) bool { return p[i].CPUTime() > p[j].CPUTime() }
+
+type MemSorter []procfs.ProcStat
+
+func (p MemSorter) Len() int           { return len(p) }
+func (p MemSorter) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+func (p MemSorter) Less(i, j int) bool { return p[i].ResidentMemory() > p[j].ResidentMemory() }
+
 // Update calls (*procinfoCollector).getStatInfo to get the platform specific
 // memory metrics.
 func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
@@ -71,8 +83,8 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 
 	var cpuProcs, memProcs []procfs.ProcStat
 	cpuProcs, memProcs = procInfos, procInfos
-	sort.Sort(procfs.CpuSorter(cpuProcs))
-	sort.Sort(procfs.MemSorter(memProcs))
+	sort.Sort(CpuSorter(cpuProcs))
+	sort.Sort(MemSorter(memProcs))
 	// bytefmt.BinarySINumber(unit64(cpuProcs[i].RSS), bytefmt.MiB)
 	for i := range procInfos {
 		if i <= defaultProcessCount {

@@ -29,9 +29,8 @@ PRE_COMMIT := pre-commit
 GIT_PRE_COMMIT := ./.git/hooks
 
 GO           := GO15VENDOREXPERIMENT=1 go
-# Remove FIRST_GOPATH
-FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
-PROMU   := $(FIRST_GOPATH)/bin/promu
+
+PROMU   := $(HOME)/.go/bin/promu
 PREFIX  ?= $(shell pwd)
 
 define HG_ERROR
@@ -140,7 +139,7 @@ promu:
 
 _rio_prometheus: promu
 	@echo ">> building binaries"
-	@echo "$(FIRST_GOPATH) -- > $(PROMU)"
+	@echo "$(HOME)/.go/ -- > $(PROMU)"
 	@echo ">>"$(PROMU) build --prefix $(PREFIX)
 	@$(PROMU) build --prefix $(PREFIX)
 	# $(RM_DIR) _outputs/rioos-prometheus
