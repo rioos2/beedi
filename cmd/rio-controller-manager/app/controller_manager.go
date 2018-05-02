@@ -168,8 +168,6 @@ func Run(s *options.CMServer) error {
 			glog.Fatalf("Error starting controllers: err: %v", err)
 		}
 
-		ctx.InformerFactory.Start(ctx.Stop)
-
 		select {}
 	}
 

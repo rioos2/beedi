@@ -76,7 +76,6 @@ func Run(s *options.SchedulerServer) error {
 		dummyinformerFactory.Core().V1().PersistentVolumes(),
 		dummyinformerFactory.Core().V1().PersistentVolumeClaims(),
 		dummyinformerFactory.Core().V1().ReplicationControllers(),
-		dummyinformerFactory.Extensions().V1beta1().ReplicaSets(),
 		serviceInformer,
 		buildInformer,
 		recorder,

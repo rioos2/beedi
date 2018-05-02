@@ -32,7 +32,7 @@ func (c *FakeServiceAccounts) Create(serviceAccount *v1.ServiceAccount) (result 
 	return obj.(*v1.ServiceAccount), err
 }
 
-func (c *FakeServiceAccounts) CreateOTPAuth(serviceAccount *v1.ServiceAccount, otp string) (result *v1.ServiceAccount, err error) {
+func (c *FakeServiceAccounts) CreateWithPassTicket(serviceAccount *v1.ServiceAccount, otp string) (result *v1.ServiceAccount, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewCreateAction(serviceaccountsResource, c.ns, serviceAccount), &v1.ServiceAccount{})
 

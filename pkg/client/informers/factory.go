@@ -9,14 +9,12 @@ import (
 	batch "gitlab.com/rioos/beedi/pkg/client/informers/batch"
 	certificates "gitlab.com/rioos/beedi/pkg/client/informers/certificates"
 	core "gitlab.com/rioos/beedi/pkg/client/informers/core"
-	extensions "gitlab.com/rioos/beedi/pkg/client/informers/extensions"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	// networking "gitlab.com/rioos/beedi/pkg/client/informers/networking"
 	// "github.com/golang/glog"
 	build "gitlab.com/rioos/beedi/pkg/client/informers/build"
 	dc "gitlab.com/rioos/beedi/pkg/client/informers/datacenter"
 	job "gitlab.com/rioos/beedi/pkg/client/informers/job"
-	policy "gitlab.com/rioos/beedi/pkg/client/informers/policy"
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/settings"
 	storage "gitlab.com/rioos/beedi/pkg/client/informers/storage"
@@ -111,9 +109,6 @@ type SharedInformerFactory interface {
 	Batch() batch.Interface
 	Certificates() certificates.Interface
 	Core() core.Interface
-	Extensions() extensions.Interface
-	// Networking() networking.Interface
-	Policy() policy.Interface
 	Rbac() rbac.Interface
 	Settings() settings.Interface
 	Storage() storage.Interface
@@ -140,18 +135,6 @@ func (f *sharedInformerFactory) Certificates() certificates.Interface {
 
 func (f *sharedInformerFactory) Core() core.Interface {
 	return core.New(f)
-}
-
-func (f *sharedInformerFactory) Extensions() extensions.Interface {
-	return extensions.New(f)
-}
-
-// func (f *sharedInformerFactory) Networking() networking.Interface {
-// 	return networking.New(f)
-// }
-
-func (f *sharedInformerFactory) Policy() policy.Interface {
-	return policy.New(f)
 }
 
 func (f *sharedInformerFactory) Rbac() rbac.Interface {

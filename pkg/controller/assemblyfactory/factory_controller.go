@@ -52,8 +52,6 @@ var controllerKind = v1.SchemeGroupVersion.WithKind("AssemblyFactory")
 // AssemblyFactoryController is responsible for synchronizing AssemblyFactory objects stored
 // in the system with actual running replica sets and pods.
 type AssemblyFactoryController struct {
-	// rsControl is used for adopting/releasing replica sets.
-	rsControl     controller.RSControlInterface
 	client        clientset.Interface
 	eventRecorder record.EventRecorder
 
@@ -114,11 +112,6 @@ func NewAssemblyFactoryController(
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller"),
-	}
-
-	dc.rsControl = controller.RealRSControl{
-		AranClient: client,
-		Recorder:   dc.eventRecorder,
 	}
 
 	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{

@@ -213,10 +213,6 @@ type deleteNotification struct {
 	oldObj interface{}
 }
 
-func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
-	s.run(stopCh, MetaOriginKeyFunc)
-}
-
 func (s *sharedIndexInformer) run(stopCh <-chan struct{}, keyFunc KeyFunc) {
 	defer utilruntime.HandleCrash()
 
@@ -236,7 +232,6 @@ func (s *sharedIndexInformer) run(stopCh <-chan struct{}, keyFunc KeyFunc) {
 	func() {
 		s.startedLock.Lock()
 		defer s.startedLock.Unlock()
-
 		s.controller = New(cfg)
 		s.controller.(*controller).clock = s.clock
 		s.started = true
@@ -248,8 +243,17 @@ func (s *sharedIndexInformer) run(stopCh <-chan struct{}, keyFunc KeyFunc) {
 	s.controller.Run(stopCh)
 }
 
-func (s *sharedIndexInformer) RunAccountIndex(stopCh <-chan struct{}) {
-	s.run(stopCh, MetaAccountKeyFunc)
+func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
+	indexers := s.indexer.GetIndexers()
+	var keyfunc KeyFunc
+	if _, ok := indexers[AccountIndex]; ok {
+		glog.Infof("Start (%T) informer with account index", s.objectType)
+		keyfunc = MetaAccountKeyFunc
+	} else {
+		glog.Infof("Start (%T) informer with origin index", s.objectType)
+		keyfunc = MetaOriginKeyFunc
+	}
+	s.run(stopCh, keyfunc)
 }
 
 func (s *sharedIndexInformer) isStarted() bool {
