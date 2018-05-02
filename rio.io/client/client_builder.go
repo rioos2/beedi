@@ -228,7 +228,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 		Metadata:   map[string]string{"origin": b.Namespace},
 	}
 
-	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss, b.ClientConfig.OneTimePassword)
+	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).CreateOTPAuth(ss, b.ClientConfig.OneTimePassword)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})

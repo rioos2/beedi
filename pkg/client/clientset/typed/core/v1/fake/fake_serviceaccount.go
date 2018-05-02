@@ -32,6 +32,16 @@ func (c *FakeServiceAccounts) Create(serviceAccount *v1.ServiceAccount) (result 
 	return obj.(*v1.ServiceAccount), err
 }
 
+func (c *FakeServiceAccounts) CreateOTPAuth(serviceAccount *v1.ServiceAccount, otp string) (result *v1.ServiceAccount, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewCreateAction(serviceaccountsResource, c.ns, serviceAccount), &v1.ServiceAccount{})
+
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*v1.ServiceAccount), err
+}
+
 func (c *FakeServiceAccounts) Update(serviceAccount *v1.ServiceAccount) (result *v1.ServiceAccount, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewUpdateAction(serviceaccountsResource, c.ns, serviceAccount), &v1.ServiceAccount{})
