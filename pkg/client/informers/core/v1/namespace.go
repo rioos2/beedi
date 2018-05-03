@@ -39,7 +39,7 @@ func newNamespaceInformer(client clientset.Interface, resyncPeriod time.Duration
 		},
 		&core_v1.Namespace{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

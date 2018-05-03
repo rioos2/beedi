@@ -87,9 +87,9 @@ func (dswp *desiredStateOfWorldPopulator) populatorLoopFunc() func() {
 // longer exist in the informer
 func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 	for dswAsmUID, dswAssemblyToAdd := range dswp.desiredStateOfWorld.GetAssemblyToAdd() {
-		dswAsmKey, err := kcache.MetaNamespaceKeyFunc(dswAssemblyToAdd.Assembly)
+		dswAsmKey, err := kcache.MetaAccountKeyFunc(dswAssemblyToAdd.Assembly)
 		if err != nil {
-			glog.Errorf("MetaNamespaceKeyFunc failed for pod %q (UID %q) with: %v", dswAsmKey, dswAsmUID, err)
+			glog.Errorf("MetaAccountKeyFunc failed for pod %q (UID %q) with: %v", dswAsmKey, dswAsmUID, err)
 			continue
 		}
 

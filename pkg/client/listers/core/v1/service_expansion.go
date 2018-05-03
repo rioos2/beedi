@@ -14,14 +14,14 @@ type ServiceListerExpansion interface {
 	// GetAssemblyServices(assembly *v1.Assembly) ([]*v1.Service, error)
 }
 
-// ServiceNamespaceListerExpansion allows custom methods to be added to
-// ServiceNamespaceLister.
-type ServiceNamespaceListerExpansion interface{}
+// ServiceAccountListerExpansion allows custom methods to be added to
+// ServiceAccountLister.
+type ServiceAccountIdListerExpansion interface{}
 
 // TODO: Move this back to scheduler as a helper function that takes a Store,
 // rather than a method of ServiceLister.
 func (s *serviceLister) GetPodServices(pod *v1.Pod) ([]*v1.Service, error) {
-	allServices, err := s.Services(pod.Namespace).List(labels.Everything())
+	allServices, err := s.Services(pod.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +45,7 @@ func (s *serviceLister) GetPodServices(pod *v1.Pod) ([]*v1.Service, error) {
 // // TODO: Move this back to scheduler as a helper function that takes a Store,
 // // rather than a method of ServiceLister.
 // func (s *serviceLister) GetAssemblyServices(assembly *v1.Assembly) ([]*v1.Service, error) {
-// 	allServices, err := s.Services(assembly.Namespace).List(labels.Everything())
+// 	allServices, err := s.Services(assembly.Account).List(labels.Everything())
 // 	if err != nil {
 // 		return nil, err
 // 	}

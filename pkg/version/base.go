@@ -50,8 +50,8 @@ var (
 
 func Set(version, pkg, commit, date string) {
 	setGitCommit(commit)
-	setVersion(version, pkg)
 	setBuildDate(date)
+	setVersion(version, pkg)
 }
 
 func setVersion(version, pkg string) {

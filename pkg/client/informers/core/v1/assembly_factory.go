@@ -40,7 +40,7 @@ func newAssemblyFactoryInformer(client clientset.Interface, resyncPeriod time.Du
 		},
 		&core_v1.AssemblyFactory{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
 
 	return sharedIndexInformer

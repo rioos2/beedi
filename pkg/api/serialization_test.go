@@ -20,10 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	k8s_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	apitesting "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/testing"
@@ -63,64 +60,6 @@ func dataAsString(data []byte) string {
 	return dataString
 }
 
-func Convert_v1beta1_ReplicaSet_to_api_ReplicationController(in *v1beta1.ReplicaSet, out *api.ReplicationController, s conversion.Scope) error {
-	intermediate1 := &extensions.ReplicaSet{}
-	if err := k8s_v1beta1.Convert_v1beta1_ReplicaSet_To_extensions_ReplicaSet(in, intermediate1, s); err != nil {
-		return err
-	}
-
-	intermediate2 := &v1.ReplicationController{}
-	if err := k8s_api_v1.Convert_extensions_ReplicaSet_to_v1_ReplicationController(intermediate1, intermediate2, s); err != nil {
-		return err
-	}
-
-	return k8s_api_v1.Convert_v1_ReplicationController_To_api_ReplicationController(intermediate2, out, s)
-}
-
-func TestSetControllerConversion(t *testing.T) {
-	if err := api.Scheme.AddConversionFuncs(Convert_v1beta1_ReplicaSet_to_api_ReplicationController); err != nil {
-		t.Fatal(err)
-	}
-
-	rs := &extensions.ReplicaSet{}
-	rc := &api.ReplicationController{}
-
-	extGroup := testapi.Extensions
-	defaultGroup := testapi.Default
-
-	fuzzInternalObject(t, extGroup.InternalGroupVersion(), rs, rand.Int63())
-
-	t.Logf("rs._internal.extensions -> rs.v1beta1.extensions")
-	data, err := runtime.Encode(extGroup.Codec(), rs)
-	if err != nil {
-		t.Fatalf("unexpected encoding error: %v", err)
-	}
-
-	decoder := api.Codecs.DecoderToVersion(
-		api.Codecs.UniversalDeserializer(),
-		runtime.NewMultiGroupVersioner(
-			*defaultGroup.GroupVersion(),
-			schema.GroupKind{Group: defaultGroup.GroupVersion().Group},
-			schema.GroupKind{Group: extGroup.GroupVersion().Group},
-		),
-	)
-
-	t.Logf("rs.v1beta1.extensions -> rc._internal")
-	if err := runtime.DecodeInto(decoder, data, rc); err != nil {
-		t.Fatalf("unexpected decoding error: %v", err)
-	}
-
-	t.Logf("rc._internal -> rc.v1")
-	data, err = runtime.Encode(defaultGroup.Codec(), rc)
-	if err != nil {
-		t.Fatalf("unexpected encoding error: %v", err)
-	}
-
-	t.Logf("rc.v1 -> rs._internal.extensions")
-	if err := runtime.DecodeInto(decoder, data, rs); err != nil {
-		t.Fatalf("unexpected decoding error: %v", err)
-	}
-}
 
 // TestSpecificKind round-trips a single specific kind and is intended to help
 // debug issues that arise while adding a new API type.

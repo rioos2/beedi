@@ -346,7 +346,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 		config.Object.BackOff = &flowcontrol.Backoff{}
 
 		if err := aj.createContextISO(assembly, config); err != nil {
-			glog.V(4).Infof("Error create machine context iso (%s) : %v", assembly.Name, err)
+			glog.Warningf("Error create machine context iso (%s) : %v", assembly.Name, err)
 		}
 		err = provisioner.Start(in)
 	case v1.ActionRestart:
@@ -358,14 +358,14 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	}
 
 	if err != nil {
-		glog.V(4).Infof("Failed to perform action %v assembly %s : %v", action, assembly.Name, err)
+		glog.Errorf("Failed to perform action %v assembly %s : %v", action, assembly.Name, err)
 		return err
 	}
 
 	assembly.Status.Phase = actionStatusMap[action]
 	assembly.Status.Reason = fmt.Sprintf("Assembly %v action success", action)
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
+		glog.Warningf("Failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 
 	return nil
@@ -375,7 +375,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	glog.V(4).Infof("Machine remove process start (%s) ", assembly.Name)
 	if !force {
 		if err := aj.machineLifeCycle(assembly, v1.ActionStop); err != nil {
-			glog.V(4).Infof("Failed to stop machine : %v", err)
+			glog.Warningf("Failed to stop machine : %v", err)
 		}
 	}
 	netLabels, err := aj.assemblyToNetworkMap(assembly)
@@ -389,15 +389,21 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	}
 
 	if err := aj.removeContextISO(assembly.Id); err != nil {
-		glog.V(4).Infof("Failed to remove context iso (%s) err: %v", assembly.Name, err)
+		glog.Warningf("Failed to remove context iso (%s) err: %v", assembly.Name, err)
+	} else {
+		glog.V(4).Infof("Context iso remove for digitalcloud (%s) Ok ", assembly.Name)
 	}
 
 	if err := aj.removeVolumes(assembly, config); err != nil {
-		glog.V(4).Infof("Failed to storage volumes (%s) err: %v", assembly.Name, err)
+		glog.Warningf("Failed to storage volumes (%s) err: %v", assembly.Name, err)
+	} else {
+		glog.V(4).Infof("Volumes remove for digitalcloud (%s) Ok ", assembly.Name)
 	}
 
 	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
-		glog.V(4).Infof("Failed to remove network (%s)  err: %v", assembly.Name, err)
+		glog.Warningf("Failed to remove network (%s)  err: %v", assembly.Name, err)
+	} else {
+		glog.V(4).Infof("Networks remove for digitalcloud (%s) Ok ", assembly.Name)
 	}
 
 	provisioner, err := aj.ProvisionableMachine()
@@ -405,6 +411,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 		return err
 	}
 	if !assembly.IsConditionTrue(corev1.HypervisorReady) || assembly.IsConditionTrue(corev1.AssemblyHypervisorRemove) {
+		glog.V(4).Infof("No operation need for deletion digitalcloud (%s) ", assembly.Name)
 		return nil
 	}
 	cond := &corev1.AssemblyCondition{

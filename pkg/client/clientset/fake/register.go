@@ -13,7 +13,6 @@ import (
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	policyv1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
@@ -58,7 +57,6 @@ func AddToScheme(scheme *runtime.Scheme) {
 	batchv2.AddToScheme(scheme)
 	certificatesv1beta1.AddToScheme(scheme)
 	corev1.AddToScheme(scheme)
-	extensionsv1beta1.AddToScheme(scheme)
 	networkingv1.AddToScheme(scheme)
 	policyv1beta1.AddToScheme(scheme)
 	rbacv1beta1.AddToScheme(scheme)

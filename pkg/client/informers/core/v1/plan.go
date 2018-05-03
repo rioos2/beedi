@@ -39,7 +39,7 @@ func newPlanInformer(client clientset.Interface, resyncPeriod time.Duration) cac
 		},
 		&core_v1.PlanFactory{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

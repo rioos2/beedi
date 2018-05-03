@@ -324,7 +324,6 @@ func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) err
 	newDeltas := append(f.items[id], Delta{actionType, obj})
 	newDeltas = dedupDeltas(newDeltas)
 	if f.deltaCompressor != nil {
-		glog.V(3).Infof(" deltaCompressor newDeltas %v ", newDeltas)
 		newDeltas = f.deltaCompressor.Compress(newDeltas)
 	}
 
@@ -455,6 +454,7 @@ func (f *DeltaFIFO) Pop(process PopProcessFunc) (interface{}, error) {
 			f.addIfNotPresent(id, item)
 			err = e.Err
 		}
+
 		// Don't need to copyDeltas here, because we're transferring
 		// ownership to the caller.
 		return item, err

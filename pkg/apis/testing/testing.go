@@ -3,22 +3,11 @@
 package apis
 
 import (
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"
-	// authenticationv1 "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
-	// authorizationv1 "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
-	// autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
-	// certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	// extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-	// policyv1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
-	// rbacv1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	// settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
-	// storagev1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (

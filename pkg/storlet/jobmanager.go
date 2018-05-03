@@ -104,7 +104,7 @@ func (jb *JobManager) Run(stopCh <-chan struct{}) {
 	// wait for some time to register update
 	time.Sleep(5 * time.Second)
 
-	if !WaitForCacheSync("storletjob", stopCh, jb.jobListerSynced) {
+	if !WaitForCacheSyncMap("storletjob", stopCh, map[string]cache.InformerSynced{"job": jb.jobListerSynced}) {
 		return
 	}
 

@@ -53,7 +53,7 @@ func NewFilteredImageReferenceInformer(client clientset.Interface, namespace str
 }
 
 func (f *imageStreamInformer) defaultInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredImageReferenceInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+	return NewFilteredImageReferenceInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc})
 }
 
 func (f *imageStreamInformer) Informer() cache.SharedIndexInformer {

@@ -119,7 +119,7 @@ func (as *AssemblyController) updateAssembly(old, cur interface{}) {
 }
 
 func (as *AssemblyController) enqueueAssembly(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
 		return

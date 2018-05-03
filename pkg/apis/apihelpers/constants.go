@@ -16,4 +16,5 @@ const (
 // Events
 const (
 	LaunchFailed = "LaunchFailed"
+	DigitalCloud = "digitalcloud"
 )

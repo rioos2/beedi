@@ -31,7 +31,7 @@ func testIndexFunc(obj interface{}) ([]string, error) {
 }
 
 func TestGetIndexFuncValues(t *testing.T) {
-	index := NewIndexer(MetaNamespaceKeyFunc, Indexers{"testmodes": testIndexFunc})
+	index := NewIndexer(MetaOriginKeyFunc, Indexers{"testmodes": testIndexFunc})
 
 	pod1 := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "one", Labels: map[string]string{"foo": "bar"}}}
 	pod2 := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "two", Labels: map[string]string{"foo": "bar"}}}
@@ -61,7 +61,7 @@ func testUsersIndexFunc(obj interface{}) ([]string, error) {
 }
 
 func TestMultiIndexKeys(t *testing.T) {
-	index := NewIndexer(MetaNamespaceKeyFunc, Indexers{"byUser": testUsersIndexFunc})
+	index := NewIndexer(MetaOriginKeyFunc, Indexers{"byUser": testUsersIndexFunc})
 
 	pod1 := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "one", Annotations: map[string]string{"users": "ernie,bert"}}}
 	pod2 := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "two", Annotations: map[string]string{"users": "bert,oscar"}}}
