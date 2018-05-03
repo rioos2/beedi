@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"bytes"
+	"encoding/json"
 
 	restful "github.com/emicklei/go-restful"
 	"github.com/golang/glog"
@@ -289,7 +291,8 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 
 	ws = new(restful.WebService)
 	ws.
-		Path("/exec/accounts")
+		Path("/exec/accounts").
+		Produces(restful.MIME_JSON)
 	ws.Route(ws.GET("/{accountID}/assemblys/{assemblyID}").
 		To(s.getExec).
 		Operation("getExec"))
@@ -302,7 +305,7 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws.Route(ws.POST("/{assemblyID}/{containerName}").
 		To(s.getExec).
 		Operation("getExec"))
-	s.restfulCont.Add(ws)
+	s.restfulCont.Add(ws) 
 
 	ws = new(restful.WebService)
 	ws.
@@ -391,10 +394,10 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws.Route(ws.GET("").
 		To(s.getRunningAssemblys).
 		Operation("getRunningAssemblys"))
-	s.restfulCont.Add(ws)
+	s.restfulCont.Add(ws)  
 
 	if criHandler != nil {
-		s.restfulCont.Handle("/cri/exec/", criHandler)
+		s.restfulCont.Handle("/cri/", criHandler)
 	}
 }
 
@@ -619,6 +622,10 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		remotecommandconsts.SupportedStreamingProtocols)
 }
 
+type ExecResponse struct {
+	Redirect string `json:"url"`
+}
+
 // getExec handles requests to run a command inside a container.
 func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 	params := getExecRequestParams(request)
@@ -633,18 +640,23 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
-
 	assemblyFullName := riocontainer.GetAssemblyFullName(assembly)
 	redirect, err := s.host.GetExec(assemblyFullName, params.assemblyUID, params.containerName, params.cmd, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return
-	}
-	if redirect != nil {
+	}	
+
+	testStruct := ExecResponse{Redirect: redirect.String()}
+	reqBodyBytes := new(bytes.Buffer)
+	json.NewEncoder(reqBodyBytes).Encode(testStruct)
+
+	data := reqBodyBytes.Bytes()
+	writeJsonResponse(response, data)
+	/*if redirect != nil {
 		http.Redirect(response.ResponseWriter, request.Request, redirect.String(), http.StatusFound)
 		return
 	}
-
 	remotecommandserver.ServeExec(response.ResponseWriter,
 		request.Request,
 		s.host,
@@ -655,7 +667,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		streamOpts,
 		s.host.StreamingConnectionIdleTimeout(),
 		remotecommandconsts.DefaultStreamCreationTimeout,
-		remotecommandconsts.SupportedStreamingProtocols)
+		remotecommandconsts.SupportedStreamingProtocols)*/
 }
 
 // getRun handles requests to run a command inside a container.
