@@ -160,25 +160,17 @@ func (nl *Nodelet) GetAssemblyByFullName(assemblyFullName string) (*v1.Assembly,
 	return nl.assemblyManager.GetAssemblyByFullName(assemblyFullName)
 }
 
-// GetAssemblyByName provides the first assembly that matches namespace and name, as well
+// GetAssemblyByName provides the first assembly that matches account and name, as well
 // as whether the assembly was found.
-func (nl *Nodelet) GetAssemblyByName(account, assemblyId string) (*v1.Assembly, bool) {
-	var allAssemblys []*rioruntime.Assembly
-	for runtimeName, runtime := range nl.runtimes {
-		if assemblys, err := runtime.GetAssemblys(true); err == nil {
-			allAssemblys = append(allAssemblys, assemblys...)
-		} else {
-			glog.Warningf("Failed to get assemblys from runtime (%s) server err :%v", runtimeName, err)
-		}
-	}
-	for _, assembly := range allAssemblys {
-		if assembly.ID == assemblyId && assembly.Account == account {
-			return assembly.ToAPIAssembly(), true
-		}
-	}
-	// TODO: FIX: enable status manager and assembly manager
-	// return nl.assemblyManager.GetAssemblyByName(namespace, name)
-	return nil, false
+func (nl *Nodelet) GetAssemblyByName(account, assemblyname string) (*v1.Assembly, bool) {
+	return nl.assemblyManager.GetAssemblyByName(account, assemblyname)
+}
+
+// GetAssemblyByUID provides the assembly that matches account and id, as well
+// as whether the assembly was found.
+func (nl *Nodelet) GetAssemblyByUID(assemblyId string) (*v1.Assembly, bool) {
+	return nl.assemblyManager.GetAssemblyByUID(assemblyId)
+
 }
 
 // GetHostname Returns the hostname as the nodelet sees it.

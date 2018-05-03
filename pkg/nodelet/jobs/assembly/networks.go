@@ -26,29 +26,26 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 	cond := &v1.AssemblyCondition{
 		ConditionType: v1.NetworkAddressReady,
 	}
-	if networks, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
+	networks, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly)
+	if err != nil {
 		//handle error
 		cond.Status = v1.ConditionFalse
 		cond.Reason = v1.NetworkFullReason
-		cond.Message = "No IPs available for the digitalcloud. Hence rescheduling to a different node."
-		_ = aj.updateAssemblyStatus(assembly, cond)
+		cond.Message = fmt.Sprintf("No IPs available for the digitalcloud. Hence rescheduling to a different node. err: (%v)", err)
 		glog.V(4).Infof("Cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
-		return networkMap, err
 	} else {
 		cond.Status = v1.ConditionTrue
 		cond.Reason = v1.NetworkReady
 		cond.Message = "Network IPs available."
-		if erro := aj.updateAssemblyStatus(assembly, cond); erro != nil {
-			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, erro)
-		}
 		glog.V(4).Infof("Network successfully updated for assembly (%s)", assembly.Name)
 		networkMap = networks
+		if err := aj.updateAssembly(assembly); err != nil {
+			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
+		}
 	}
+	aj.updateAssemblyStatus(assembly, cond)
 
-	if err := aj.updateAssembly(assembly); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
-	}
-	return networkMap, nil
+	return networkMap, err
 }
 
 func (aj *AssemblyJob) removeNetworks(assembly *v1.Assembly, networks []rioruntime.Network) error {
@@ -65,9 +62,7 @@ func (aj *AssemblyJob) removeNetworks(assembly *v1.Assembly, networks []riorunti
 		}
 		//TODO: network endpoints record remove
 		// removeEndpoints()
-		if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
-			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
-		}
+		aj.updateAssemblyStatus(assembly, cond)
 		return err
 	}
 	return nil

@@ -11,6 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riostatus "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
@@ -25,12 +26,14 @@ type vnetAllocator struct {
 	apiclient       clientset.Interface
 	assemblyVnetMgr vnet.AssemblyNetworkManager
 	bridgeMgr       *bridge.BridgeManager
+	statusManager   riostatus.Manager
 }
 
-func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string, bridgeMgr *bridge.BridgeManager) VnetManager {
+func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string, bridgeMgr *bridge.BridgeManager, statusManager riostatus.Manager) VnetManager {
 	return &vnetAllocator{
 		nodeID:          nodeID,
 		apiclient:       apiclient,
+		statusManager:   statusManager,
 		bridgeMgr:       bridgeMgr,
 		assemblyVnetMgr: vnet.NewAssemblyNetworkManager(apiclient),
 	}
@@ -60,46 +63,30 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 		return networkMaps, err
 	}
 	cond := &v1.AssemblyCondition{
-		ConditionType: v1.BluePrintReady,
+		ConditionType: v1.NetworkBridgeReady,
 	}
+
 	netMappping, err := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
-	if len(netMappping.NetworkMappings) <= 0 {
-		cond.Status = v1.ConditionFalse
-		err = va.updateAssemblyStatus(assembly, cond)
-		return networkMaps, fmt.Errorf("no network is available for assembly (%s) ", assembly.Id)
-	} else {
-		erro := va.updateAssemblyStatus(assembly, cond)
-		if erro != nil {
-			return networkMaps, err
-		}
-	}
-	cond.ConditionType = v1.NetworkBridgeReady
 	if err != nil {
 		cond.Status = v1.ConditionFalse
-		_ = va.updateAssemblyStatus(assembly, cond)
+		cond.Message = err.Error()
+		va.updateAssemblyStatus(assembly, cond)
 		return networkMaps, err
 	} else {
-		erro := va.updateAssemblyStatus(assembly, cond)
-		if erro != nil {
-			return networkMaps, err
-		}
+		cond.Status = v1.ConditionTrue
+		networkMaps = netMappping.NetworkMap()
 	}
+
+	va.updateAssemblyStatus(assembly, cond)
 	err = va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
-
-	if err != nil {
-		return networkMaps, err
-	}
-	networkMaps = netMappping.NetworkMap()
-
-	return networkMaps, nil
+	return networkMaps, err
 }
 
-func (va *vnetAllocator) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
+func (va *vnetAllocator) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) {
 	if cond != nil {
 		assembly.Status.UpdateAssemblyCondition(cond)
 	}
-	_, err := va.apiclient.CoreV1().Assemblys().UpdateStatus(assembly)
-	return err
+	va.statusManager.SetAssemblyStatus(assembly, assembly.Status)
 }
 
 func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {

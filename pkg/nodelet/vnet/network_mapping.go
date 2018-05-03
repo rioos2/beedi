@@ -4,6 +4,7 @@ package vnet
 import (
 	"fmt"
 	"net"
+	"strings"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -34,7 +35,7 @@ type NetworkMapping struct {
 
 // AssemblyNetworkMapping represents a assembly's network state and associated machine ip mappings
 type AssemblyNetworkMapping struct {
-	Namespace       string
+	Account         string
 	Name            string
 	NetworkMappings []*NetworkMapping
 	HostNetwork     bool
@@ -48,7 +49,8 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) (*AssemblyNetworkMapping, error) {
 	glog.V(4).Infof("create network for assembly %s", assembly.Name)
 	networkMappings := make([]*NetworkMapping, 0)
-	for c, _ := range grabNetworkTypes(assembly.Resources()) {
+	requestNets := grabNetworkTypes(assembly.Resources())
+	for _, c := range requestNets {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
 				var bridgeName string
@@ -83,8 +85,12 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 		}
 	}
 
+	if len(networkMappings) == 0 {
+		return nil, fmt.Errorf("Requested network(s) (%v) is not available in node bridges for assembly (%s)", requestNets, assembly.Name)
+	}
+
 	return &AssemblyNetworkMapping{
-		Namespace:       assembly.Namespace,
+		Account:         assembly.Account,
 		Name:            assembly.Name,
 		NetworkMappings: networkMappings,
 	}, nil
@@ -115,11 +121,11 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 	return networks
 }
 
-func grabNetworkTypes(compCollection map[string]string) map[string]string {
-	m := make(map[string]string)
+func grabNetworkTypes(compCollection map[string]string) []string {
+	m := make([]string, 0)
 	for _, networkType := range networkTypes {
-		if val, ok := compCollection[networkType]; ok {
-			m[networkType] = val
+		if val, ok := compCollection[networkType]; ok && strings.ToLower(val) == "true" {
+			m = append(m, networkType)
 		}
 	}
 	return m

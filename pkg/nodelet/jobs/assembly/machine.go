@@ -85,17 +85,13 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		err = aj.createPrimaryVolume(assembly, config)
 		if err != nil {
 			scond.Status = corev1.ConditionFalse
-			if err := aj.updateAssemblyStatus(assembly, scond); err != nil {
-				glog.V(4).Infof("Failed to update assembly %s condition %v : %v", assembly.Name, scond.ConditionType, err)
-			}
+			aj.updateAssemblyStatus(assembly, scond)
 			return err
 		}
 		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PulledImage, "Copied %s image to the storage %s successfully.", assembly.GetImageName(), assembly.Name)
 	}
 
-	if err := aj.updateAssemblyStatus(assembly, scond); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, scond.ConditionType, err)
-	}
+	aj.updateAssemblyStatus(assembly, scond)
 
 	finalCond := &corev1.AssemblyCondition{
 		ConditionType: corev1.HypervisorReady,
@@ -127,9 +123,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	cachedAssembly, _ := aj.getAssembly(assembly.Id)
 	glog.V(4).Infof("Failed to get assembly from api server : %#v", cachedAssembly)
 
-	if err := aj.updateAssemblyStatus(assembly, finalCond); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
-	}
+	aj.updateAssemblyStatus(assembly, finalCond)
 	cachedAssembly, _ = aj.getAssembly(assembly.Id)
 	glog.V(4).Infof("Failed to get assembly from api server : %#v", cachedAssembly)
 
@@ -176,9 +170,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		assembly.Status.Message = msg
 	}
 
-	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
-		glog.V(4).Infof("Failed to update assembly (%s) condition (%v) ", assembly.Name, corev1.AssemblyStorageReady)
-	}
+	aj.updateAssemblyStatus(assembly, cond)
 
 	if vol == nil {
 		glog.V(4).Infof("Primary disk not available for digitalcloud (%s)", assembly.Name)
@@ -238,9 +230,8 @@ func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *riorunti
 		cond.Status = corev1.ConditionTrue
 	}
 
-	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageClean)
-	}
+	aj.updateAssemblyStatus(assembly, cond)
+
 	return nil
 }
 
@@ -363,10 +354,10 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	}
 
 	assembly.Status.Phase = actionStatusMap[action]
-	assembly.Status.Reason = fmt.Sprintf("Assembly %v action success", action)
-	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.Warningf("Failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
-	}
+	assembly.Status.Reason = fmt.Sprintf("DigitalCloud %v", actionStatusMap[action])
+	assembly.Status.Message = fmt.Sprintf("DigitalCloud action %v completed successfully", action)
+
+	aj.updateAssemblyStatus(assembly, nil)
 
 	return nil
 }
@@ -419,8 +410,9 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 		Status:        corev1.ConditionFalse,
 	}
 
-	if err := provisioner.DeleteMachine(config); err != nil {
-		msg := fmt.Sprintf("Failed to remove digital cloud (%s). err: (%v)", assembly.Name, err)
+	err = provisioner.DeleteMachine(config)
+	if err != nil {
+		msg := fmt.Sprintf("Failed to remove digitalcloud (%s). err: (%v)", assembly.Name, err)
 		glog.V(4).Infof(msg)
 		cond.Reason = "HypervisorRemoveFailed"
 		cond.Message = msg
@@ -428,11 +420,11 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	} else {
 		glog.Warningf("Digital cloud (%s) removed. There may remain volumes of the digital cloud", assembly.Name)
 		cond.Reason = corev1.ReasonHypervisorRemoveOK
-		cond.Message = fmt.Sprintf("Removed Digital cloud (%s)", assembly.Name)
+		cond.Message = fmt.Sprintf("Removed DigitalCloud (%s)", assembly.Name)
 		cond.Status = corev1.ConditionTrue
 	}
-
-	return aj.updateAssemblyStatus(assembly, cond)
+	aj.updateAssemblyStatus(assembly, cond)
+	return err
 }
 
 func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
