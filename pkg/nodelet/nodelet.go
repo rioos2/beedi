@@ -158,18 +158,6 @@ const (
 	rawDevices = "loop*"
 )
 
-// SyncHandler is an interface implemented by Nodelet, for testability
-type SyncHandler interface {
-	// HandlePodAdditions(pods []*v1.Pod)
-	// HandlePodUpdates(pods []*v1.Pod)
-	// HandlePodRemoves(pods []*v1.Pod)
-	// HandlePodReconcile(pods []*v1.Pod)
-	// HandlePodSyncs(pods []*v1.Pod)
-	// HandlePodCleanups() error
-
-	HandleAssemblyAdditions(assemblys []*v1.Assembly)
-}
-
 // Option is a functional option type for Nodelet
 type Option func(*Nodelet)
 
@@ -180,7 +168,6 @@ type NodeletBootstrap interface {
 	// StartGarbageCollection()
 	ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool)
 	Run()
-	// RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)
 	GetNodelet() *Nodelet
 	Runtimes() map[rioruntime.Virtualization]rioruntime.Provisioner
 }
@@ -777,6 +764,10 @@ func (nlet *Nodelet) Runtimes() map[rioruntime.Virtualization]rioruntime.Provisi
 	return nlet.runtimes
 }
 
+func (nlet *Nodelet) GetAssemblyManager() rioassembly.Manager {
+	return nlet.assemblyManager
+}
+
 type serviceLister interface {
 	List(labels.Selector) ([]*v1.Service, error)
 }
@@ -1309,7 +1300,7 @@ func (kl *Nodelet) Run() {
 	// }
 	//
 	// // Start component sync loops.
-	// kl.statusManager.Start()
+	kl.statusManager.Start()
 	// kl.probeManager.Start()
 	//
 	// // Start the pod lifecycle event generator.
@@ -1382,42 +1373,6 @@ func (kl *Nodelet) GetClusterDNS(assemblyfactory *v1.AssemblyFactory) ([]string,
 	// dnsSearch := kl.formDNSSearch(hostSearch, pod)
 	//
 	// return dns, dnsSearch, useClusterFirstPolicy, nil
-}
-
-// deletePod deletes the pod from the internal state of the nodelet by:
-// 1.  stopping the associated pod worker asynchronously
-// 2.  signaling to kill the pod by sending on the podKillingCh channel
-//
-// deletePod returns an error if not all sources are ready or the pod is not
-// found in the runtime cache.
-func (kl *Nodelet) deletePod(pod *v1.Pod) error {
-	// if pod == nil {
-	// 	return fmt.Errorf("deletePod does not allow nil pod")
-	// }
-	// if !kl.sourcesReady.AllReady() {
-	// 	// If the sources aren't ready, skip deletion, as we may accidentally delete pods
-	// 	// for sources that haven't reported yet.
-	// 	return fmt.Errorf("skipping delete because sources aren't ready yet")
-	// }
-	// // kl.podWorkers.ForgetWorker(pod.UID)
-	//
-	// // Runtime cache may not have been updated to with the pod, but it's okay
-	// // because the periodic cleanup routine will attempt to delete again later.
-	// runningPods, err := kl.runtimeCache.GetPods()
-	// if err != nil {
-	// 	return fmt.Errorf("error listing containers: %v", err)
-	// }
-	// runningPod := rioruntime.Pods(runningPods).FindPod("", pod.UID)
-	// if runningPod.IsEmpty() {
-	// 	return fmt.Errorf("pod not found")
-	// }
-	// podPair := rioruntime.PodPair{APIPod: pod, RunningPod: &runningPod}
-	//
-	// kl.podKillingCh <- &podPair
-	// TODO: delete the mirror pod here?
-
-	// We leave the volume/directory cleanup to the periodic cleanup routine.
-	return nil
 }
 
 // isOutOfDisk detects if pods can't fit due to lack of disk space.

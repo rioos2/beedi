@@ -16,6 +16,7 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
@@ -91,6 +92,8 @@ type AssemblyJob struct {
 	eventRecorder record.EventRecorder
 
 	globalGlupSecret string
+
+	assemblyManager rioassembly.Manager
 }
 
 func NewAssemblyJob(
@@ -99,6 +102,7 @@ func NewAssemblyJob(
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 	bridgeMgr *bridge.BridgeManager,
 	port int32,
+	assemblyManager rioassembly.Manager,
 ) jobs.JobInterface {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -121,6 +125,7 @@ func NewAssemblyJob(
 		globalGlupSecret: secretName,
 		eventRecorder:    eventRecorder,
 		nodePort:         port,
+		assemblyManager:  assemblyManager,
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -225,8 +230,14 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	case v1.ActionDeploy, v1.ActionDelete, v1.ActionScaleUp, v1.ActionScaleDown:
 		fn := aj.actionHandlers[action]
 		err = fn(assembly)
+		if err == nil && action == v1.ActionDeploy {
+			aj.assemblyManager.AddAssembly(assembly)
+		} else {
+			aj.assemblyManager.UpdateAssembly(assembly)
+		}
 	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
 		err = aj.handleLifecycle(assembly, action)
+		aj.assemblyManager.UpdateAssembly(assembly)
 	default:
 		glog.V(4).Infof("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
 	}
