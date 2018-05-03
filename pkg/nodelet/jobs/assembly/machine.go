@@ -354,7 +354,8 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	}
 
 	assembly.Status.Phase = actionStatusMap[action]
-	assembly.Status.Reason = fmt.Sprintf("Assembly %v action success", action)
+	assembly.Status.Reason = fmt.Sprintf("DigitalCloud %v", actionStatusMap[action])
+	assembly.Status.Message = fmt.Sprintf("DigitalCloud action %v completed successfully", action)
 
 	aj.updateAssemblyStatus(assembly, nil)
 
@@ -411,7 +412,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 
 	err = provisioner.DeleteMachine(config)
 	if err != nil {
-		msg := fmt.Sprintf("Failed to remove digital cloud (%s). err: (%v)", assembly.Name, err)
+		msg := fmt.Sprintf("Failed to remove digitalcloud (%s). err: (%v)", assembly.Name, err)
 		glog.V(4).Infof(msg)
 		cond.Reason = "HypervisorRemoveFailed"
 		cond.Message = msg
@@ -419,7 +420,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	} else {
 		glog.Warningf("Digital cloud (%s) removed. There may remain volumes of the digital cloud", assembly.Name)
 		cond.Reason = corev1.ReasonHypervisorRemoveOK
-		cond.Message = fmt.Sprintf("Removed Digital cloud (%s)", assembly.Name)
+		cond.Message = fmt.Sprintf("Removed DigitalCloud (%s)", assembly.Name)
 		cond.Status = corev1.ConditionTrue
 	}
 	aj.updateAssemblyStatus(assembly, cond)

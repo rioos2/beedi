@@ -372,10 +372,10 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 
 	if err != nil {
 		assembly.Status.Phase = corev1.AssemblyFailed
-		assembly.Status.Reason = err.Error()
+		assembly.Status.Reason = "DeploymentFailed"
+		assembly.Status.Message = err.Error()
 	} else {
-		assembly.Status.Reason = "assembly created successfully"
-		aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
+		assembly.Status.Reason = "DeploymentCompleted"
 	}
 
 	aj.updateAssemblyStatus(assembly, nil)
