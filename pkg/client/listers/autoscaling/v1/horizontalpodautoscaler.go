@@ -103,8 +103,8 @@ func (s horizontalScalerAccountLister) List(selector labels.Selector) (ret []*v2
 }
 
 // Get retrieves the HorizontalScaler from the indexer for a given account and name.
-func (s horizontalScalerAccountLister) Get(name string) (*v2.HorizontalScaler, error) {
-	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
+func (s horizontalScalerAccountLister) Get(key string) (*v2.HorizontalScaler, error) {
+	obj, exists, err := s.indexer.GetByKey(key)
 
 	if err != nil {
 		return nil, err
