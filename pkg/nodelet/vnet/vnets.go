@@ -162,7 +162,7 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 		// }
 	}
 	return &AssemblyNetworkMapping{
-		Namespace:       assembly.Namespace,
+		Account:         assembly.Account,
 		Name:            assembly.Name,
 		NetworkMappings: networkMappings,
 	}, nil

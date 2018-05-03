@@ -204,7 +204,10 @@ func (ns *nodeServer) newJobWorkers() error {
 		ns.nodeDeps.AranClient,
 		runtimes,
 		ns.bootstrap.GetNodelet().BridgeManager(),
-		ns.server.NodeletConfiguration.Port)
+		ns.server.NodeletConfiguration.Port,
+		ns.bootstrap.GetNodelet().GetAssemblyManager(),
+		ns.bootstrap.GetNodelet().GetStatusManager(),
+	)
 
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
 		ns.nodeDeps.AranClient,

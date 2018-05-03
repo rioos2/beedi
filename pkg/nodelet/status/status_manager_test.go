@@ -19,7 +19,6 @@ import (
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	// assemblytest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
 	rioconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riosecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/status/testing"
@@ -551,16 +550,16 @@ func TestTerminateAssembly(t *testing.T) {
 }
 
 func TestSetContainerReadiness(t *testing.T) {
-	cID1 := riocontainer.ContainerID{Type: "test", ID: "1"}
-	cID2 := riocontainer.ContainerID{Type: "test", ID: "2"}
+	cID1 := rioruntime.InstanceID{Type: "test", ID: "1"}
+	cID2 := rioruntime.InstanceID{Type: "test", ID: "2"}
 	// containerStatuses := []v1.ContainerStatus{
 	// 	{
 	// 		Name:        "c1",
-	// 		ContainerID: cID1.String(),
+	// 		InstanceID: cID1.String(),
 	// 		Ready:       false,
 	// 	}, {
 	// 		Name:        "c2",
-	// 		ContainerID: cID2.String(),
+	// 		InstanceID: cID2.String(),
 	// 		Ready:       false,
 	// 	},
 	// }
@@ -577,7 +576,7 @@ func TestSetContainerReadiness(t *testing.T) {
 	// Verify expected readiness of containers & assembly.
 	verifyReadiness := func(step string, status *v1.AssemblyStatus, c1Ready, c2Ready, assemblyReady bool) {
 		// for _, c := range status.ContainerStatuses {
-		// 	switch c.ContainerID {
+		// 	switch c.InstanceID {
 		// 	case cID1.String():
 		// 		if c.Ready != c1Ready {
 		// 			t.Errorf("[%s] Expected readiness of c1 to be %v but was %v", step, c1Ready, c.Ready)
@@ -633,7 +632,7 @@ func TestSetContainerReadiness(t *testing.T) {
 	verifyReadiness("all ready", status, true, true, true)
 
 	t.Log("Setting non-existent container readiness should fail.")
-	m.SetContainerReadiness(assembly.Id, riocontainer.ContainerID{Type: "test", ID: "foo"}, true)
+	m.SetContainerReadiness(assembly.Id, rioruntime.InstanceID{Type: "test", ID: "foo"}, true)
 	verifyUpdates(t, m, 0)
 	status = expectAssemblyStatus(t, m, assembly)
 	verifyReadiness("ignore non-existent", status, true, true, true)

@@ -151,7 +151,8 @@ type HostInterface interface {
 	GetCachedMachineInfo() (*cadvisorapi.MachineInfo, error)
 	GetAssemblys() []*v1.Assembly
 	GetRunningAssemblys() ([]*v1.Assembly, error)
-	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
+	GetAssemblyByName(account, assemblyName string) (*v1.Assembly, bool)
+	GetAssemblyByUID(uid string) (*v1.Assembly, bool)
 	RunInContainer(name string, uid string, container string, cmd []string) ([]byte, error)
 	ExecInContainer(name string, uid string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error
 	AttachContainer(name string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error
@@ -455,7 +456,7 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		return
 	}
 
-	assembly, ok := s.host.GetAssemblyByName(accountID, assemblyID)
+	assembly, ok := s.host.GetAssemblyByUID(assemblyID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly %q does not exist\n", assemblyID))
 		return
@@ -589,7 +590,7 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -627,7 +628,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -660,7 +661,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 // getRun handles requests to run a command inside a container.
 func (s *Server) getRun(request *restful.Request, response *restful.Response) {
 	params := getExecRequestParams(request)
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -701,7 +702,7 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
