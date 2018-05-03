@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -80,7 +80,7 @@ type Manager interface {
 
 	// SetContainerReadiness updates the cached container status with the given readiness, and
 	// triggers a status update.
-	SetContainerReadiness(assemblyUID string, containerID riocontainer.ContainerID, ready bool)
+	SetContainerReadiness(assemblyUID string, containerID rioruntime.InstanceID, ready bool)
 
 	// TerminateAssembly resets the container status for the provided assembly to terminated and triggers
 	// a status update.
@@ -156,7 +156,7 @@ func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblySt
 	m.updateStatusInternal(assembly, status, assembly.DeletedAt != "")
 }
 
-func (m *manager) SetContainerReadiness(assemblyUID string, containerID riocontainer.ContainerID, ready bool) {
+func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioruntime.InstanceID, ready bool) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 
@@ -442,15 +442,6 @@ func (m *manager) needsReconcile(uid string, status *v1.AssemblyStatus) bool {
 		glog.V(4).Infof("Assembly %q has been deleted, no need to reconcile", string(uid))
 		return false
 	}
-	// If the assembly is a static assembly, we should check its mirror assembly, because only status in mirror assembly is meaningful to us.
-	if rioassembly.IsStaticAssembly(assembly) {
-		// mirrorAssembly, ok := m.assemblyManager.GetMirrorAssemblyByAssembly(assembly)
-		// if !ok {
-		// 	glog.V(4).Infof("Static assembly %q has no corresponding mirror assembly, no need to reconcile", format.Assembly(assembly))
-		// 	return false
-		// }
-		// assembly = mirrorAssembly
-	}
 
 	assemblyStatus, err := copyStatus(assembly.Status)
 	if err != nil {
@@ -477,7 +468,7 @@ func (m *manager) needsReconcile(uid string, status *v1.AssemblyStatus) bool {
 // nodelet temporarily.
 // TODO(random-liu): Remove timestamp related logic after apiserver supports nanosecond or makes it consistent.
 func normalizeStatus(assembly *v1.Assembly, status *v1.AssemblyStatus) *v1.AssemblyStatus {
-	// bytesPerStatus := riocontainer.MaxAssemblyTerminationMessageLogLength
+	// bytesPerStatus := rioruntime.MaxAssemblyTerminationMessageLogLength
 	// if containers := len(assembly.Spec.Containers) + len(assembly.Spec.InitContainers); containers > 0 {
 	// 	bytesPerStatus = bytesPerStatus / containers
 	// }

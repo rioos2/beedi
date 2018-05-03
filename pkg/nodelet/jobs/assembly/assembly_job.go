@@ -22,6 +22,7 @@ import (
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riostatus "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
@@ -94,6 +95,8 @@ type AssemblyJob struct {
 	globalGlupSecret string
 
 	assemblyManager rioassembly.Manager
+
+	statusManager riostatus.Manager
 }
 
 func NewAssemblyJob(
@@ -103,6 +106,7 @@ func NewAssemblyJob(
 	bridgeMgr *bridge.BridgeManager,
 	port int32,
 	assemblyManager rioassembly.Manager,
+	statusManager riostatus.Manager,
 ) jobs.JobInterface {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -118,7 +122,7 @@ func NewAssemblyJob(
 		aranClient:       aranClient,
 		runtimes:         runtimes,
 		portMgr:          jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:          jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
+		vnetMgr:          jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr, statusManager),
 		bridgeMgr:        bridgeMgr,
 		processQueue:     make(map[string]v1.ActionType, 0),
 		instanceIDs:      make(map[string]string, 0),
@@ -126,6 +130,7 @@ func NewAssemblyJob(
 		eventRecorder:    eventRecorder,
 		nodePort:         port,
 		assemblyManager:  assemblyManager,
+		statusManager:    statusManager,
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -317,13 +322,11 @@ func (v *AssemblyJob) getStorage(id string) (*sv1.Storage, error) {
 	return v.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
-func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {
+func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) {
 	if cond != nil {
 		assembly.Status.UpdateAssemblyCondition(cond)
 	}
-
-	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
-	return err
+	v.statusManager.SetAssemblyStatus(assembly, assembly.Status)
 }
 
 func (v *AssemblyJob) removeAssemblyAPI(assemblyId string) error {
@@ -351,9 +354,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	glog.V(4).Infof(msg)
 	assembly.Status.Phase = corev1.AssemblyInitializing
 	assembly.Status.Message = msg
-	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.Warningf("Failed to update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
-	}
+	aj.updateAssemblyStatus(assembly, nil)
 	var err error
 	pr := assembly.ProvisionerType()
 	switch {
@@ -374,11 +375,10 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		assembly.Status.Reason = err.Error()
 	} else {
 		assembly.Status.Reason = "assembly created successfully"
+		aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
 	}
 
-	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
-	}
+	aj.updateAssemblyStatus(assembly, nil)
 
 	return nil
 }
@@ -452,9 +452,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 		assembly.Status.Message = "Delete machine succeeded"
 	}
 
-	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
-	}
+	aj.updateAssemblyStatus(assembly, nil)
 	return nil // aj.removeAssemblyAPI(assembly.Id)
 }
 

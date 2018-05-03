@@ -768,6 +768,10 @@ func (nlet *Nodelet) GetAssemblyManager() rioassembly.Manager {
 	return nlet.assemblyManager
 }
 
+func (nlet *Nodelet) GetStatusManager() status.Manager {
+	return nlet.statusManager
+}
+
 type serviceLister interface {
 	List(labels.Selector) ([]*v1.Service, error)
 }
