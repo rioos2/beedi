@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 
@@ -456,7 +457,8 @@ func (n *nfsMounter) Stat(image string) (volume.FileInfo, error) {
 
 func (n *nfsMounter) Resize(path, size string) (string, error) {
 	exe := exec.New()
-	size = strings.Replace(size, " ", "", -1)
+	reg := regexp.MustCompile(`\w{0,2}$+|[\s\p{Zs}]`)
+	size = reg.ReplaceAllString(size, "")
 	if _, err := exe.Command("qemu-img", "resize", path, size).CombinedOutput(); err != nil {
 		glog.V(4).Infof("Failed resize images %s %v", path, err)
 		return "", err
