@@ -99,15 +99,14 @@ func createStreams(req *http.Request, w http.ResponseWriter, opts *Options, supp
 	} else {
 		ctx, ok = createHttpStreamStreams(req, w, opts, supportedStreamProtocols, idleTimeout, streamCreationTimeout)
 	}
+	
 	if !ok {
 		return nil, false
 	}
-
 	if ctx.resizeStream != nil {
 		ctx.resizeChan = make(chan remotecommand.TerminalSize)
 		go handleResizeEvents(ctx.resizeStream, ctx.resizeChan)
 	}
-
 	return ctx, true
 }
 
@@ -401,7 +400,6 @@ func (*v1ProtocolHandler) supportsTerminalResizing() bool { return false }
 
 func handleResizeEvents(stream io.Reader, channel chan<- remotecommand.TerminalSize) {
 	defer runtime.HandleCrash()
-
 	decoder := json.NewDecoder(stream)
 	for {
 		size := remotecommand.TerminalSize{}
