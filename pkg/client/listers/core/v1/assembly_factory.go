@@ -18,7 +18,7 @@ type AssemblyFactoryLister interface {
 	List(selector labels.Selector) (ret []*v1.AssemblyFactory, err error)
 	// Get retrieves the AssemblyFactory from the index for a given name.
 	// AssemblyFactorys returns an object that can list and get AssemblyFactorys.
-	AssemblyFactorys(namespace string) AssemblyFactoryNamespaceLister
+	AssemblyFactorys(account string) AssemblyFactoryAccountLister
 
 	Get(name string) (*v1.AssemblyFactory, error)
 	AssemblyFactoryListerExpansion
@@ -58,37 +58,37 @@ func (s *assemblyfactoryLister) Get(name string) (*v1.AssemblyFactory, error) {
 }
 
 // AssemblyFactorys returns an object that can list and get AssemblyFactorys.
-func (s *assemblyfactoryLister) AssemblyFactorys(namespace string) AssemblyFactoryNamespaceLister {
-	return assemblyfactoryNamespaceLister{indexer: s.indexer, namespace: namespace}
+func (s *assemblyfactoryLister) AssemblyFactorys(account string) AssemblyFactoryAccountLister {
+	return assemblyfactoryAccountLister{indexer: s.indexer, account: account}
 }
 
-// AssemblyFactoryNamespaceLister helps list and get AssemblyFactorys.
-type AssemblyFactoryNamespaceLister interface {
-	// List lists all AssemblyFactorys in the indexer for a given namespace.
+// AssemblyFactoryAccountLister helps list and get AssemblyFactorys.
+type AssemblyFactoryAccountLister interface {
+	// List lists all AssemblyFactorys in the indexer for a given account.
 	List(selector labels.Selector) (ret []*v1.AssemblyFactory, err error)
-	// Get retrieves the AssemblyFactory from the indexer for a given namespace and name.
+	// Get retrieves the AssemblyFactory from the indexer for a given account and name.
 	Get(name string) (*v1.AssemblyFactory, error)
-	AssemblyFactoryNamespaceListerExpansion
+	AssemblyFactoryAccountListerExpansion
 }
 
-// assemblyfactoryNamespaceLister implements the AssemblyFactoryNamespaceLister
+// assemblyfactoryAccountLister implements the AssemblyFactoryAccountLister
 // interface.
-type assemblyfactoryNamespaceLister struct {
-	indexer   cache.Indexer
-	namespace string
+type assemblyfactoryAccountLister struct {
+	indexer cache.Indexer
+	account string
 }
 
-// List lists all AssemblyFactorys in the indexer for a given namespace.
-func (s assemblyfactoryNamespaceLister) List(selector labels.Selector) (ret []*v1.AssemblyFactory, err error) {
-	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
+// List lists all AssemblyFactorys in the indexer for a given account.
+func (s assemblyfactoryAccountLister) List(selector labels.Selector) (ret []*v1.AssemblyFactory, err error) {
+	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.AssemblyFactory))
 	})
 	return ret, err
 }
 
-// Get retrieves the AssemblyFactory from the indexer for a given namespace and name.
-func (s assemblyfactoryNamespaceLister) Get(name string) (*v1.AssemblyFactory, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
+// Get retrieves the AssemblyFactory from the indexer for a given account and name.
+func (s assemblyfactoryAccountLister) Get(name string) (*v1.AssemblyFactory, error) {
+	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
 	if err != nil {
 		return nil, err
 	}

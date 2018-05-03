@@ -14,7 +14,6 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -37,7 +36,7 @@ type TestParam struct {
 
 // TestSerializer makes sure that you're always able to decode metav1.Status
 func TestSerializer(t *testing.T) {
-	gv := v1beta1.SchemeGroupVersion
+	gv := v1.SchemeGroupVersion
 	contentConfig := ContentConfig{
 		ContentType:          "application/json",
 		GroupVersion:         &gv,

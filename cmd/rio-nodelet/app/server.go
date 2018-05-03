@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/golang/glog"
+	events "gitlab.com/rioos/beedi/cmd"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
@@ -73,6 +74,12 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	_, clientBuilder, secret_name, err := getAranClient(s)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get api server client: %v", err)
+	}
+
+	config := clientBuilder.GetConfig()
+	if err := events.StartEventsHandler(&config, s.RootDirectory); err != nil {
+		glog.Errorf("Failed to start events handler")
+		return nil, err
 	}
 
 	versionedClient := clientBuilder.ClientOrDie("nodelet-shared-informers")

@@ -17,7 +17,6 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/api/testapi"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
@@ -94,45 +93,6 @@ func newPodList(store cache.Store, count int, status v1.PodPhase, rc *v1.Replica
 	}
 	return &v1.PodList{
 		Items: pods,
-	}
-}
-
-func newReplicaSet(name string, replicas int) *extensions.ReplicaSet {
-	return &extensions.ReplicaSet{
-		TypeMeta: metav1.TypeMeta{APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String()},
-		ObjectMeta: metav1.ObjectMeta{
-			UID:             uuid.NewUUID(),
-			Name:            name,
-			Namespace:       metav1.NamespaceDefault,
-			ResourceVersion: "18",
-		},
-		Spec: extensions.ReplicaSetSpec{
-			Replicas: func() *int32 { i := int32(replicas); return &i }(),
-			Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"foo": "bar"}},
-			Template: v1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{
-					Labels: map[string]string{
-						"name": "foo",
-						"type": "production",
-					},
-				},
-				Spec: v1.PodSpec{
-					Containers: []v1.Container{
-						{
-							Image: "foo/bar",
-							TerminationMessagePath: v1.TerminationMessagePathDefault,
-							ImagePullPolicy:        v1.PullIfNotPresent,
-							SecurityContext:        securitycontext.ValidSecurityContextWithContainerDefaults(),
-						},
-					},
-					RestartPolicy: v1.RestartPolicyAlways,
-					DNSPolicy:     v1.DNSDefault,
-					NodeSelector: map[string]string{
-						"baz": "blah",
-					},
-				},
-			},
-		},
 	}
 }
 

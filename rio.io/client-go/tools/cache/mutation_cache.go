@@ -36,6 +36,7 @@ import (
 // resourceVersions for comparisons.
 // Implementations must be thread-safe.
 // TODO find a way to layer this into an informer/lister
+// Using token_controller
 type MutationCache interface {
 	GetByKey(key string) (interface{}, bool, error)
 	ByIndex(indexName, indexKey string) ([]interface{}, error)
@@ -202,7 +203,7 @@ func (c *mutationCache) Mutation(namespace string, obj interface{}) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 
-	key, err := DeletionHandlingMetaOriginKeyFunc(namespace, obj)
+	key, err := DeletionHandlingMetaOriginKeyFunc(obj)
 	if err != nil {
 		// this is a "nice to have", so failures shouldn't do anything weird
 		utilruntime.HandleError(err)

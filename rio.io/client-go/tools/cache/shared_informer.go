@@ -73,9 +73,15 @@ func NewSharedInformer(lw ListerWatcher, objType runtime.Object, resyncPeriod ti
 // NewSharedIndexInformer creates a new instance for the listwatcher.
 func NewSharedIndexInformer(lw ListerWatcher, objType runtime.Object, defaultEventHandlerResyncPeriod time.Duration, indexers Indexers) SharedIndexInformer {
 	realClock := &clock.RealClock{}
+	var deleteKeyfunc KeyFunc
+	if _, ok := indexers[AccountIndex]; ok {
+		deleteKeyfunc = DeletionHandlingMetaAccountKeyFunc
+	} else {
+		deleteKeyfunc = DeletionHandlingMetaOriginKeyFunc
+	}
 	sharedIndexInformer := &sharedIndexInformer{
 		processor:                       &sharedProcessor{clock: realClock},
-		indexer:                         NewIndexer(DeletionHandlingMetaNamespaceKeyFunc, indexers),
+		indexer:                         NewIndexer(deleteKeyfunc, indexers),
 		listerWatcher:                   lw,
 		objectType:                      objType,
 		resyncCheckPeriod:               defaultEventHandlerResyncPeriod,
@@ -207,10 +213,10 @@ type deleteNotification struct {
 	oldObj interface{}
 }
 
-func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
+func (s *sharedIndexInformer) run(stopCh <-chan struct{}, keyFunc KeyFunc) {
 	defer utilruntime.HandleCrash()
 
-	fifo := NewDeltaFIFO(MetaNamespaceKeyFunc, nil, s.indexer)
+	fifo := NewDeltaFIFO(keyFunc, nil, s.indexer)
 
 	cfg := &Config{
 		Queue:            fifo,
@@ -226,7 +232,6 @@ func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
 	func() {
 		s.startedLock.Lock()
 		defer s.startedLock.Unlock()
-
 		s.controller = New(cfg)
 		s.controller.(*controller).clock = s.clock
 		s.started = true
@@ -236,6 +241,19 @@ func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
 	s.cacheMutationDetector.Run(stopCh)
 	s.processor.run(stopCh)
 	s.controller.Run(stopCh)
+}
+
+func (s *sharedIndexInformer) Run(stopCh <-chan struct{}) {
+	indexers := s.indexer.GetIndexers()
+	var keyfunc KeyFunc
+	if _, ok := indexers[AccountIndex]; ok {
+		glog.Infof("Start (%T) informer with account index", s.objectType)
+		keyfunc = MetaAccountKeyFunc
+	} else {
+		glog.Infof("Start (%T) informer with origin index", s.objectType)
+		keyfunc = MetaOriginKeyFunc
+	}
+	s.run(stopCh, keyfunc)
 }
 
 func (s *sharedIndexInformer) isStarted() bool {

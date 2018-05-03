@@ -65,16 +65,26 @@ func IndexFuncToKeyFuncAdapter(indexFunc IndexFunc) KeyFunc {
 }
 
 const (
-	NamespaceIndex string = "namespace"
+	OriginIndex  string = "origin"
+	AccountIndex string = "account"
 )
 
-// MetaNamespaceIndexFunc is a default index function that indexes based on an object's namespace
-func MetaNamespaceIndexFunc(obj interface{}) ([]string, error) {
+// MetaOriginIndexFunc is a default index function that indexes based on an object's namespace
+func MetaOriginIndexFunc(obj interface{}) ([]string, error) {
 	meta, err := meta.Accessor(obj)
 	if err != nil {
 		return []string{""}, fmt.Errorf("object has no meta: %v", err)
 	}
 	return []string{meta.GetNamespace()}, nil
+}
+
+// MetaAccountIndexFunc is a default index function that indexes based on an object's account id
+func MetaAccountIndexFunc(obj interface{}) ([]string, error) {
+	meta, err := meta.Accessor(obj)
+	if err != nil {
+		return []string{""}, fmt.Errorf("object has no meta: %v", err)
+	}
+	return []string{meta.GetAccount()}, nil
 }
 
 // Index maps the indexed value to a set of keys in the store that match on that value

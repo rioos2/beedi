@@ -9,14 +9,11 @@ import (
 	v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	batch_v2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
+	build_v1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	certificates_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	core_v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	// networking_v1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-	build_v1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	dc_v1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	job_v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	policy_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
 	rbac_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	settings_v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	storage_v1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -97,10 +94,6 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Core().V1().PersistentVolumes().Informer()}, nil
 	case core_v1.SchemeGroupVersion.WithResource("persistentvolumeclaims"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Core().V1().PersistentVolumeClaims().Informer()}, nil
-	case core_v1.SchemeGroupVersion.WithResource("pods"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Core().V1().Pods().Informer()}, nil
-	case core_v1.SchemeGroupVersion.WithResource("podtemplates"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Core().V1().PodTemplates().Informer()}, nil
 	case core_v1.SchemeGroupVersion.WithResource("replicationcontrollers"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Core().V1().ReplicationControllers().Informer()}, nil
 	case core_v1.SchemeGroupVersion.WithResource("resourcequotas"):
@@ -112,29 +105,11 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 	case core_v1.SchemeGroupVersion.WithResource("serviceaccounts"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Core().V1().ServiceAccounts().Informer()}, nil
 
-		// Group=Extensions, Version=V1beta1
-	case extensions_v1beta1.SchemeGroupVersion.WithResource("daemonsets"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Extensions().V1beta1().DaemonSets().Informer()}, nil
-	case extensions_v1beta1.SchemeGroupVersion.WithResource("deployments"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Extensions().V1beta1().Deployments().Informer()}, nil
-	case extensions_v1beta1.SchemeGroupVersion.WithResource("ingresses"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Extensions().V1beta1().Ingresses().Informer()}, nil
-	case extensions_v1beta1.SchemeGroupVersion.WithResource("podsecuritypolicies"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Extensions().V1beta1().PodSecurityPolicies().Informer()}, nil
-	case extensions_v1beta1.SchemeGroupVersion.WithResource("replicasets"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Extensions().V1beta1().ReplicaSets().Informer()}, nil
-	case extensions_v1beta1.SchemeGroupVersion.WithResource("thirdpartyresources"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Extensions().V1beta1().ThirdPartyResources().Informer()}, nil
-
 		// Group=Networking, Version=V1
 	// case networking_v1.SchemeGroupVersion.WithResource("networkpolicies"):
 	// 	return &genericInformer{resource: resource.GroupResource(), informer: f.Networking().V1().NetworkPolicies().Informer()}, nil
 
-	// Group=Policy, Version=V1beta1
-	case policy_v1beta1.SchemeGroupVersion.WithResource("poddisruptionbudgets"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Policy().V1beta1().PodDisruptionBudgets().Informer()}, nil
-
-		// Group=Rbac, Version=V1beta1
+	// Group=Rbac, Version=V1beta1
 	case rbac_v1beta1.SchemeGroupVersion.WithResource("clusterroles"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Rbac().V1beta1().ClusterRoles().Informer()}, nil
 	case rbac_v1beta1.SchemeGroupVersion.WithResource("clusterrolebindings"):

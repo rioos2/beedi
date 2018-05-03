@@ -47,7 +47,7 @@ func (t *testLW) Watch(options metav1.ListOptions) (watch.Interface, error) {
 }
 
 func TestCloseWatchChannelOnError(t *testing.T) {
-	r := NewReflector(&testLW{}, &v1.Pod{}, NewStore(MetaNamespaceKeyFunc), 0)
+	r := NewReflector(&testLW{}, &v1.Pod{}, NewStore(MetaAccountKeyFunc), 0)
 	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "bar"}}
 	fw := watch.NewFake()
 	r.listerWatcher = &testLW{
@@ -73,7 +73,7 @@ func TestCloseWatchChannelOnError(t *testing.T) {
 
 // func TestRunUntil(t *testing.T) {
 // 	stopCh := make(chan struct{})
-// 	store := NewStore(MetaNamespaceKeyFunc)
+// 	store := NewStore(MetaAccountKeyFunc)
 // 	r := NewReflector(&testLW{}, &v1.Pod{}, store, 0)
 // 	fw := watch.NewFake()
 // 	r.listerWatcher = &testLW{
@@ -101,7 +101,7 @@ func TestCloseWatchChannelOnError(t *testing.T) {
 // }
 
 func TestReflectorResyncChan(t *testing.T) {
-	s := NewStore(MetaNamespaceKeyFunc)
+	s := NewStore(MetaAccountKeyFunc)
 	g := NewReflector(&testLW{}, &v1.Pod{}, s, time.Millisecond)
 	a, _ := g.resyncChan()
 	b := time.After(wait.ForeverTestTimeout)
@@ -114,7 +114,7 @@ func TestReflectorResyncChan(t *testing.T) {
 }
 
 func BenchmarkReflectorResyncChanMany(b *testing.B) {
-	s := NewStore(MetaNamespaceKeyFunc)
+	s := NewStore(MetaAccountKeyFunc)
 	g := NewReflector(&testLW{}, &v1.Pod{}, s, 25*time.Millisecond)
 	// The improvement to this (calling the timer's Stop() method) makes
 	// this benchmark about 40% faster.
@@ -126,7 +126,7 @@ func BenchmarkReflectorResyncChanMany(b *testing.B) {
 }
 
 func TestReflectorWatchHandlerError(t *testing.T) {
-	s := NewStore(MetaNamespaceKeyFunc)
+	s := NewStore(MetaAccountKeyFunc)
 	g := NewReflector(&testLW{}, &v1.Pod{}, s, 0)
 	fw := watch.NewFake()
 	go func() {
@@ -140,7 +140,7 @@ func TestReflectorWatchHandlerError(t *testing.T) {
 }
 
 func TestReflectorWatchHandler(t *testing.T) {
-	s := NewStore(MetaNamespaceKeyFunc)
+	s := NewStore(MetaAccountKeyFunc)
 	g := NewReflector(&testLW{}, &v1.Pod{}, s, 0)
 	fw := watch.NewFake()
 	s.Add(&v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}})
@@ -196,7 +196,7 @@ func TestReflectorWatchHandler(t *testing.T) {
 }
 
 func TestReflectorStopWatch(t *testing.T) {
-	s := NewStore(MetaNamespaceKeyFunc)
+	s := NewStore(MetaAccountKeyFunc)
 	g := NewReflector(&testLW{}, &v1.Pod{}, s, 0)
 	fw := watch.NewFake()
 	var resumeRV string
@@ -232,7 +232,7 @@ func TestReflectorListAndWatch(t *testing.T) {
 			return &v1.PodList{ListMeta: metav1.ListMeta{ResourceVersion: "1"}}, nil
 		},
 	}
-	s := NewFIFO(MetaNamespaceKeyFunc)
+	s := NewFIFO(MetaAccountKeyFunc)
 	r := NewReflector(lw, &v1.Pod{}, s, 0)
 	go r.ListAndWatch(wait.NeverStop, metav1.ListOptions{ResourceVersion: "0"})
 
@@ -311,7 +311,7 @@ func TestReflectorListAndWatchWithErrors(t *testing.T) {
 		},
 	}
 
-	s := NewFIFO(MetaNamespaceKeyFunc)
+	s := NewFIFO(MetaAccountKeyFunc)
 	for line, item := range table {
 		if item.list != nil {
 			// Test that the list is what currently exists in the store.

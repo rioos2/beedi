@@ -39,7 +39,7 @@ func newSecretInformer(client clientset.Interface, resyncPeriod time.Duration) c
 		},
 		&core_v1.Secret{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

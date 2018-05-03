@@ -28,7 +28,6 @@ import (
 	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	batch "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	imagepolicy "gitlab.com/rioos/beedi/pkg/apis/imagepolicy/v1alpha1"
 	networking "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	policy "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
@@ -43,7 +42,6 @@ var (
 	Authorization TestGroup
 	Autoscaling   TestGroup
 	Batch         TestGroup
-	Extensions    TestGroup
 	Policy        TestGroup
 	Federation    TestGroup
 	Rbac          TestGroup
@@ -120,47 +118,7 @@ func init() {
 			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
 		}
 	}
-	if _, ok := Groups[extensions.GroupName]; !ok {
-		externalGroupVersion := schema.GroupVersion{Group: extensions.GroupName, Version: api.Registry.GroupOrDie(extensions.GroupName).GroupVersion.Version}
-		Groups[extensions.GroupName] = TestGroup{
-			externalGroupVersion: externalGroupVersion,
-			internalGroupVersion: extensions.SchemeGroupVersion,
-			internalTypes:        api.Scheme.KnownTypes(extensions.SchemeGroupVersion),
-			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-		}
-	}
-	if _, ok := Groups[autoscaling.GroupName]; !ok {
-		internalTypes := make(map[string]reflect.Type)
-		for k, t := range api.Scheme.KnownTypes(extensions.SchemeGroupVersion) {
-			if k == "Scale" {
-				continue
-			}
-			internalTypes[k] = t
-		}
-		externalGroupVersion := schema.GroupVersion{Group: autoscaling.GroupName, Version: api.Registry.GroupOrDie(autoscaling.GroupName).GroupVersion.Version}
-		Groups[autoscaling.GroupName] = TestGroup{
-			externalGroupVersion: externalGroupVersion,
-			internalGroupVersion: extensions.SchemeGroupVersion,
-			internalTypes:        internalTypes,
-			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-		}
-	}
-	if _, ok := Groups[autoscaling.GroupName+"IntraGroup"]; !ok {
-		internalTypes := make(map[string]reflect.Type)
-		for k, t := range api.Scheme.KnownTypes(extensions.SchemeGroupVersion) {
-			if k == "Scale" {
-				internalTypes[k] = t
-				break
-			}
-		}
-		externalGroupVersion := schema.GroupVersion{Group: autoscaling.GroupName, Version: api.Registry.GroupOrDie(autoscaling.GroupName).GroupVersion.Version}
-		Groups[autoscaling.GroupName] = TestGroup{
-			externalGroupVersion: externalGroupVersion,
-			internalGroupVersion: autoscaling.SchemeGroupVersion,
-			internalTypes:        internalTypes,
-			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-		}
-	}
+
 	if _, ok := Groups[batch.GroupName]; !ok {
 		externalGroupVersion := schema.GroupVersion{Group: batch.GroupName, Version: api.Registry.GroupOrDie(batch.GroupName).GroupVersion.Version}
 		Groups[batch.GroupName] = TestGroup{
@@ -258,7 +216,6 @@ func init() {
 	Batch = Groups[batch.GroupName]
 	Policy = Groups[policy.GroupName]
 	Certificates = Groups[certificates.GroupName]
-	Extensions = Groups[extensions.GroupName]
 	// Federation = Groups[federation.GroupName]
 	Rbac = Groups[rbac.GroupName]
 	Settings = Groups[settings.GroupName]

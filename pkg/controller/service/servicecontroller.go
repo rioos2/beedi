@@ -144,7 +144,7 @@ func (s *ServiceController) needsUpdate(oldService *v1.Service, newService *v1.S
 // obj is casted to the *v1.Service and we get the id from it.
 // the id is posted in workding queue.
 func (s *ServiceController) enqueueService(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		glog.Errorf("Couldn't get key for object %#v: %v", obj, err)
 		return

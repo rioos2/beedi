@@ -10,14 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
 	"gitlab.com/rioos/beedi/pkg/controller"
@@ -46,8 +44,7 @@ func alwaysReady() bool { return true }
 
 type nodeController struct {
 	*NodeController
-	nodeInformer      coreinformers.NodeInformer
-	daemonSetInformer extensionsinformers.DaemonSetInformer
+	nodeInformer coreinformers.NodeInformer
 }
 
 func NewNodeControllerFromClient(
@@ -71,12 +68,10 @@ func NewNodeControllerFromClient(
 	factory := informers.NewSharedInformerFactory(aranClient, controller.NoResyncPeriodFunc())
 
 	nodeInformer := factory.Core().V1().Nodes()
-	daemonSetInformer := factory.Extensions().V1beta1().DaemonSets()
 
 	nc, err := NewNodeController(
 		factory.Core().V1().Assemblys(),
 		nodeInformer,
-		daemonSetInformer,
 		cloud,
 		aranClient,
 		assemblyEvictionTimeout,
@@ -101,9 +96,8 @@ func NewNodeControllerFromClient(
 
 	nc.assemblyInformerSynced = alwaysReady
 	nc.nodeInformerSynced = alwaysReady
-	nc.daemonSetInformerSynced = alwaysReady
 
-	return &nodeController{nc, nodeInformer, daemonSetInformer}, nil
+	return &nodeController{nc, nodeInformer}, nil
 }
 
 func syncNodeStore(nc *nodeController, fakeNodeHandler *testutil.FakeNodeHandler) error {
@@ -558,9 +552,7 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 			false)
 		nodeController.now = func() metav1.Time { return fakeNow }
 		nodeController.recorder = testutil.NewFakeRecorder()
-		for _, ds := range item.daemonSets {
-			nodeController.daemonSetInformer.Informer().GetStore().Add(&ds)
-		}
+
 		if err := syncNodeStore(nodeController, item.fakeNodeHandler); err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
@@ -627,7 +619,6 @@ func TestAssemblyStatusChange(t *testing.T) {
 	// Node created long time ago, node controller posted Unknown for a long period of time.
 	table := []struct {
 		fakeNodeHandler        *testutil.FakeNodeHandler
-		daemonSets             []extensions.DaemonSet
 		timeToPass             time.Duration
 		newNodeStatus          v1.NodeStatus
 		secondNodeNewStatus    v1.NodeStatus

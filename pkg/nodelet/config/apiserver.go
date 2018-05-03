@@ -54,5 +54,5 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, nodeID string, updates cha
 		updates <- nodetypes.JobUpdate{Jobs: jobs, Op: v1.UnknownJobs, Source: nodetypes.ApiserverSource}
 	}
 
-	cache.NewReflector(lw, &v1.Job{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run(metav1.ListOptions{NodeId: nodeID})
+	cache.NewReflector(lw, &v1.Job{}, cache.NewUndeltaStore(send, cache.MetaAccountKeyFunc), 0).Run(metav1.ListOptions{NodeId: nodeID})
 }

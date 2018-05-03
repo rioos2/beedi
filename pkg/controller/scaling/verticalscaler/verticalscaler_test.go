@@ -9,25 +9,20 @@ import (
 	"sync"
 	"testing"
 	"time"
-	// "gitlab.com/rioos/beedi/pkg/api"
+
+	"github.com/stretchr/testify/assert"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	// "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	//
-	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	//
-	"github.com/stretchr/testify/assert"
 )
 
 func alwaysReady() bool { return true }

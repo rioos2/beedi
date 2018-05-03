@@ -26,6 +26,7 @@ type HorizontalScalerInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error)
+	GetByAssemblyFactory(id string) (*v2.HorizontalScaler, error)
 	ScaleGet(name string) (*corev1.AssemblyFactory, error)
 	List(opts v1.ListOptions) (*v2.HorizontalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
@@ -115,6 +116,19 @@ func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.
 		Namespace(c.ns).
 		Resource("horizontalscaling").
 		Name(name).
+		Do().
+		Into(result)
+
+	return
+}
+
+// Get takes id of the assemblyfactory's horizontalScaler, and returns the corresponding horizontalScaler object, and an error if there is any.
+func (c *horizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
+	err = c.client.Get().
+		Resource("horizontalscaling").
+		SubResource(factoryId).
+		Name("assemblyfactory").
 		Do().
 		Into(result)
 

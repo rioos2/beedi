@@ -202,7 +202,7 @@ func TestResolve(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		serviceCache := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+		serviceCache := cache.NewIndexer(cache.MetaAccountKeyFunc, cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc})
 		serviceLister := v1listers.NewServiceLister(serviceCache)
 		for i := range test.services {
 			if err := serviceCache.Add(test.services[i]); err != nil {
@@ -210,7 +210,7 @@ func TestResolve(t *testing.T) {
 			}
 		}
 
-		endpointCache := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+		endpointCache := cache.NewIndexer(cache.MetaAccountKeyFunc, cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc})
 		endpointLister := v1listers.NewEndpointsLister(endpointCache)
 		if test.endpoints != nil {
 			for _, svc := range test.services {

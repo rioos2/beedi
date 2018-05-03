@@ -308,14 +308,14 @@ func NewMainNodelet(
 		KernelMemcgNotification:       nodeCfg.ExperimentalKernelMemcgNotification,
 	}
 	glog.V(1).Infof("%v", evictionConfig)
-	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+	// serviceIndexer := cache.NewIndexer(cache.MetaAccountKeyFunc, cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc})
 	// if nodeDeps.AranClient != nil {
 	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
 	// 	cache.NewReflector(serviceLW, &v1.Service{}, serviceIndexer, 0).Run()
 	// }
 	// serviceLister := corelisters.NewServiceLister(serviceIndexer)
 
-	// nodeIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
+	// nodeIndexer := cache.NewIndexer(cache.MetaOriginKeyFunc, cache.Indexers{})
 	// if nodeDeps.AranClient != nil {
 	// 	fieldSelector := fields.Set{api.ObjectNameField: string(nodeName)}.AsSelector()
 	// 	nodeLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)

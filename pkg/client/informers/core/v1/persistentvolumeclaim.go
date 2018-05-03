@@ -39,7 +39,7 @@ func newPersistentVolumeClaimInformer(client clientset.Interface, resyncPeriod t
 		},
 		&core_v1.PersistentVolumeClaim{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

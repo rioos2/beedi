@@ -206,7 +206,7 @@ func TestScheduler(t *testing.T) {
 func TestSchedulerNoPhantomAssemblyAfterExpire(t *testing.T) {
 	stop := make(chan struct{})
 	defer close(stop)
-	queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaNamespaceKeyFunc)
+	queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaAccountKeyFunc)
 	scache := schedulercache.New(100*time.Millisecond, stop)
 	assembly := assemblyWithPort("assembly.Name", "", 8080)
 	node := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: "machine1"}}
@@ -264,7 +264,7 @@ func TestSchedulerNoPhantomAssemblyAfterExpire(t *testing.T) {
 func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	stop := make(chan struct{})
 	defer close(stop)
-	queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaNamespaceKeyFunc)
+	queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaAccountKeyFunc)
 	scache := schedulercache.New(10*time.Minute, stop)
 	firstAssembly := assemblyWithPort("assembly.Name", "", 8080)
 	node := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: "machine1"}}
@@ -346,7 +346,7 @@ func TestSchedulerErrorWithLongBinding(t *testing.T) {
 			BindingDuration: 300 * time.Millisecond,
 		},
 	} {
-		queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaNamespaceKeyFunc)
+		queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaAccountKeyFunc)
 		scache := schedulercache.New(test.CacheTTL, stop)
 
 		node := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: "machine1"}}
@@ -413,7 +413,7 @@ func setupTestSchedulerWithOneAssemblyOnNode(t *testing.T, queuedAssemblyStore *
 func TestSchedulerFailedSchedulingReasons(t *testing.T) {
 	stop := make(chan struct{})
 	defer close(stop)
-	queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaNamespaceKeyFunc)
+	queuedAssemblyStore := clientcache.NewFIFO(clientcache.MetaAccountKeyFunc)
 	scache := schedulercache.New(10*time.Minute, stop)
 
 	// Design the baseline for the assemblys, and we will make nodes that dont fit it later.
