@@ -382,7 +382,7 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 	// TODO: handle conflict as a retry, make that easier too.
 	newAssembly, err := m.rioClient.Core().Assemblys().UpdateStatus(assembly)
 	if err != nil {
-		glog.Warningf("Failed to update status for assembly %q: %v", format.Assembly(assembly), err)
+		glog.Warningf("Failed to update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 		return
 	}
 	assembly = newAssembly

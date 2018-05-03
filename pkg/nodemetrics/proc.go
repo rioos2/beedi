@@ -9,9 +9,9 @@ import (
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs"
-	// bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"sort"
 	"strconv"
+	"time"
 )
 
 // import (
@@ -94,10 +94,10 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 		if i < defaultProcessCount {
 			cpuPercent := float64((float64(cpuProcs[i].CPUTime()) / totcpu) * 100)
 			ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, cpuPercent,
-				strconv.Itoa(cpuProcs[i].PID), cpuProcs[i].Comm, cpuProcs[i].State, strconv.Itoa(cpuProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
+				strconv.Itoa(cpuProcs[i].PID), cpuProcs[i].Comm, cpuProcs[i].State, strconv.Itoa(cpuProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), time.Duration(time.Second*time.Duration(cpuProcs[i].Starttime)).String())
 			memPercent := float64((float64(memProcs[i].ResidentMemory()) / totalMem) * 100)
 			ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, memPercent,
-				strconv.Itoa(memProcs[i].PID), memProcs[i].Comm, memProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(memProcs[i].VSize), "") // , strconv.Itoa(memProcs[i].Starttime)
+				strconv.Itoa(memProcs[i].PID), memProcs[i].Comm, memProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(memProcs[i].VSize), time.Duration(time.Second*time.Duration(memProcs[i].Starttime)).String())
 		} else {
 			otherCPUPer += float64((float64(cpuProcs[i].CPUTime()) / totcpu) * 100)
 			otherMemPer += float64((float64(memProcs[i].ResidentMemory()) / totalMem) * 100)
@@ -110,16 +110,15 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 	}
 
 	ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, otherCPUPer,
-		"otherPID", "others", "S", strconv.Itoa(otherCpuRss), strconv.Itoa(otherCpuVS), "")
+		"otherPID", "others", "S", strconv.Itoa(otherCpuRss), strconv.Itoa(otherCpuVS), "0s")
 
 	ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, otherMemPer,
-		"otherPID", "others", "S", strconv.Itoa(otherMemRss), strconv.Itoa(otherMemVS), "")
+		"otherPID", "others", "S", strconv.Itoa(otherMemRss), strconv.Itoa(otherMemVS), "0s")
 
 	ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, freeMem,
-		"noPID", "free", "Idle", "0 GiB", "0 GiB", "")
+		"noPID", "free", "Idle", "0 GiB", "0 GiB", "0s")
 	ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, freeCPU,
-		"noPID", "free", "Idle", "0 GiB", "0 GiB", "")
-
+		"noPID", "free", "Idle", "0 GiB", "0 GiB", "0s")
 	return nil
 
 }

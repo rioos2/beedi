@@ -355,6 +355,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 
 	assembly.Status.Phase = actionStatusMap[action]
 	assembly.Status.Reason = fmt.Sprintf("Assembly %v action success", action)
+
 	aj.updateAssemblyStatus(assembly, nil)
 
 	return nil
