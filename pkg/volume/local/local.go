@@ -23,7 +23,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/pkg/volume/validation"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 const (
@@ -434,9 +433,8 @@ func (n *localVolumeMounter) Stat(image string) (volume.FileInfo, error) {
 
 func (n *localVolumeMounter) Resize(path, size string) (string, error) {
 	exe := exec.New()
-	size = strings.Replace(size, " ", "", -1)
 	if _, err := exe.Command("qemu-img", "resize", path, size).CombinedOutput(); err != nil {
-		glog.V(4).Infof("%s: Failed resize images %s %v", labelError, path, err)
+		glog.V(4).Infof("%s: Failed to resize images %s %v", labelError, path, err)
 		return "", err
 	}
 	return path, nil
