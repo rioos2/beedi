@@ -18,7 +18,7 @@ type AssemblyLister interface {
 	List(selector labels.Selector) (ret []*v1.Assembly, err error)
 	// Get retrieves the Assembly from the index for a given name.
 	// Assemblys returns an object that can list and get Assemblys.
-	Assemblys(namespace string) AssemblyNamespaceLister
+	Assemblys(account string) AssemblyAccountLister
 
 	Get(name string) (*v1.Assembly, error)
 	AssemblyListerExpansion
@@ -56,37 +56,37 @@ func (s *assemblyLister) Get(name string) (*v1.Assembly, error) {
 }
 
 // Assemblys returns an object that can list and get Assemblys.
-func (s *assemblyLister) Assemblys(namespace string) AssemblyNamespaceLister {
-	return assemblyNamespaceLister{indexer: s.indexer, namespace: namespace}
+func (s *assemblyLister) Assemblys(account string) AssemblyAccountLister {
+	return assemblyAccountLister{indexer: s.indexer, account: account}
 }
 
-// AssemblyNamespaceLister helps list and get Assemblys.
-type AssemblyNamespaceLister interface {
-	// List lists all Assemblys in the indexer for a given namespace.
+// AssemblyAccountLister helps list and get Assemblys.
+type AssemblyAccountLister interface {
+	// List lists all Assemblys in the indexer for a given account.
 	List(selector labels.Selector) (ret []*v1.Assembly, err error)
-	// Get retrieves the Assembly from the indexer for a given namespace and name.
+	// Get retrieves the Assembly from the indexer for a given account and name.
 	Get(name string) (*v1.Assembly, error)
-	AssemblyNamespaceListerExpansion
+	AssemblyAccountListerExpansion
 }
 
-// assemblyNamespaceLister implements the AssemblyNamespaceLister
+// assemblyAccountLister implements the AssemblyAccountLister
 // interface.
-type assemblyNamespaceLister struct {
-	indexer   cache.Indexer
-	namespace string
+type assemblyAccountLister struct {
+	indexer cache.Indexer
+	account string
 }
 
-// List lists all Assemblys in the indexer for a given namespace.
-func (s assemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
-	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
+// List lists all Assemblys in the indexer for a given account.
+func (s assemblyAccountLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.Assembly))
 	})
 	return ret, err
 }
 
-// Get retrieves the Assembly from the indexer for a given namespace and name.
-func (s assemblyNamespaceLister) Get(name string) (*v1.Assembly, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
+// Get retrieves the Assembly from the indexer for a given account and name.
+func (s assemblyAccountLister) Get(name string) (*v1.Assembly, error) {
+	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
 	if err != nil {
 		return nil, err
 	}

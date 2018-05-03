@@ -163,14 +163,15 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 
 func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
-		glog.V(4).Infof("Assembly worker received some jobs ")
+		glog.V(4).Infof("Assembly worker (%s) received [%d] jobs ", aj.nodeID, len(updates.Jobs))
 		for _, job := range updates.Jobs {
 			if !aj.isValidNodeJob(job) {
+				glog.V(4).Infof("Job doesn't belongs this node (%s) received (%s) jobs ", aj.nodeID, job.Name)
 				// Job Not belongs this node , This may fix when jobs/watch for specific node
 				return
 			}
 			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
-			glog.V(4).Infof("Assembly worker receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
+			glog.V(4).Infof("Assembly worker receives a job(%s) Group (%v) with action (%v)", job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
@@ -227,7 +228,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
 		err = aj.handleLifecycle(assembly, action)
 	default:
-		glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
+		glog.V(4).Infof("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
 	}
 
 	if err == sessionErr {
@@ -335,11 +336,12 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
 		return sessionErr
 	}
-
+	msg := fmt.Sprintf("Assembly (%s) initializing deployment process on node(%s)", assembly.Name, aj.nodeID)
+	glog.V(4).Infof(msg)
 	assembly.Status.Phase = corev1.AssemblyInitializing
-	assembly.Status.Message = fmt.Sprintf("Assembly initializing deployment process on node(%s)", aj.nodeID)
+	assembly.Status.Message = msg
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("Failed to update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
+		glog.Warningf("Failed to update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 	var err error
 	pr := assembly.ProvisionerType()
@@ -347,7 +349,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "container"):
 		err = aj.deployAssemblyContainer(assembly)
 		assembly.Status.Phase = corev1.AssemblyRunning
-	case strings.Contains(pr, "machine"):
+	case strings.Contains(pr, apihelpers.DigitalCloud):
 		err = aj.deployAssemblyMachine(assembly)
 		assembly.Status.Phase = corev1.AssemblyBooting
 	case strings.Contains(pr, "template"):
@@ -381,7 +383,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "container"):
 		//Need to update
 		return fmt.Errorf("Not yet implemented")
-	case strings.Contains(pr, "machine"):
+	case strings.Contains(pr, apihelpers.DigitalCloud):
 		netLabels := make([]rioruntime.Network, 0)
 		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
 		if err != nil {
@@ -401,7 +403,7 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 	switch {
 	case strings.Contains(pr, "container"):
 		return fmt.Errorf("Not yet implemented")
-	case strings.Contains(pr, "machine"):
+	case strings.Contains(pr, apihelpers.DigitalCloud):
 		return aj.machineResize(assembly)
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("Not yet implemented")
@@ -412,15 +414,17 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
+	glog.V(4).Infof("Start deleting assembly (%s)", assembly.Name)
 	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
 		return sessionErr
 	}
 	var err error
 	pr := assembly.ProvisionerType()
+
 	switch {
 	case strings.Contains(pr, "container"):
 		err = aj.containerRemove(assembly)
-	case strings.Contains(pr, "machine"):
+	case strings.Contains(pr, apihelpers.DigitalCloud):
 		err = aj.machineRemove(assembly, false)
 	case strings.Contains(pr, "blockchain"):
 		err = fmt.Errorf("Not yet implemented")
@@ -448,7 +452,7 @@ func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.Acti
 	switch {
 	case strings.Contains(pr, "container"):
 		return aj.containerLifeCycle(assembly, action)
-	case strings.Contains(pr, "machine"):
+	case strings.Contains(pr, apihelpers.DigitalCloud):
 		return aj.machineLifeCycle(assembly, action)
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("Not yet implemented")

@@ -60,7 +60,7 @@ func NewFilteredImageMarkInformer(client clientset.Interface, resyncPeriod time.
 }
 
 func (f *imageMarkInformer) defaultInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredImageMarkInformer(client, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
+	return NewFilteredImageMarkInformer(client, resyncPeriod, cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc}, f.tweakListOptions)
 }
 
 func (f *imageMarkInformer) Informer() cache.SharedIndexInformer {

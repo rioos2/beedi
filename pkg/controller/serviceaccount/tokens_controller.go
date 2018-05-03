@@ -815,7 +815,7 @@ func parseSecretQueueKey(key interface{}) (secretQueueKey, error) {
 	return queueKey, nil
 }
 
-// produce the same key format as cache.MetaNamespaceKeyFunc
+// produce the same key format as cache.MetaOriginKeyFunc
 func makeCacheKey(namespace, name string) string {
 	/**MEGAM**/
 	//return namespace + "/" + name

@@ -39,7 +39,7 @@ func newServiceAccountInformer(client clientset.Interface, resyncPeriod time.Dur
 		},
 		&core_v1.ServiceAccount{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

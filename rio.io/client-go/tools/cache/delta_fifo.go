@@ -166,8 +166,7 @@ func (f *DeltaFIFO) KeyOf(obj interface{}) (string, error) {
 func (f *DeltaFIFO) HasSynced() bool {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	// TODO: MVIJ have to fix initialPopulationCount decrease
-	return f.populated // && f.initialPopulationCount == 0
+	return f.populated && f.initialPopulationCount == 0
 }
 
 // Add inserts an item, and puts it in the queue. The item is only enqueued
@@ -325,7 +324,6 @@ func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) err
 	newDeltas := append(f.items[id], Delta{actionType, obj})
 	newDeltas = dedupDeltas(newDeltas)
 	if f.deltaCompressor != nil {
-		glog.V(3).Infof(" deltaCompressor newDeltas %v ", newDeltas)
 		newDeltas = f.deltaCompressor.Compress(newDeltas)
 	}
 
@@ -456,6 +454,7 @@ func (f *DeltaFIFO) Pop(process PopProcessFunc) (interface{}, error) {
 			f.addIfNotPresent(id, item)
 			err = e.Err
 		}
+
 		// Don't need to copyDeltas here, because we're transferring
 		// ownership to the caller.
 		return item, err

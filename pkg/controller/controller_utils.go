@@ -18,7 +18,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/validation"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
@@ -75,7 +74,8 @@ var UpdateTaintBackoff = wait.Backoff{
 }
 
 var (
-	KeyFunc = cache.DeletionHandlingMetaNamespaceKeyFunc
+	OriginKeyFunc  = cache.DeletionHandlingMetaOriginKeyFunc
+	AccountKeyFunc = cache.DeletionHandlingMetaAccountKeyFunc
 )
 
 type ResyncPeriodFunc func() time.Duration
@@ -381,26 +381,6 @@ const (
 	// is successfully deleted.
 	SuccessfulDeleteAssemblyReason = "SuccessfulDelete"
 )
-
-// RSControlInterface is an interface that knows how to add or delete
-// ReplicaSets, as well as increment or decrement them. It is used
-// by the deployment controller to ease testing of actions that it takes.
-type RSControlInterface interface {
-	PatchReplicaSet(namespace, name string, data []byte) error
-}
-
-// RealRSControl is the default implementation of RSControllerInterface.
-type RealRSControl struct {
-	AranClient clientset.Interface
-	Recorder   record.EventRecorder
-}
-
-var _ RSControlInterface = &RealRSControl{}
-
-func (r RealRSControl) PatchReplicaSet(namespace, name string, data []byte) error {
-	_, err := r.AranClient.Extensions().ReplicaSets(namespace).Patch(name, types.StrategicMergePatchType, data)
-	return err
-}
 
 // TODO: merge the controller revision interface in controller_history.go with this one
 // ControllerRevisionControlInterface is an interface that knows how to patch
@@ -809,30 +789,9 @@ func IsAssemblyActive(p *v1.Assembly) bool {
 		p.DeletionTimestamp == nil
 }
 
-// FilterActiveReplicaSets returns replica sets that have (or at least ought to have) assemblys.
-func FilterActiveReplicaSets(replicaSets []*extensions.ReplicaSet) []*extensions.ReplicaSet {
-	activeFilter := func(rs *extensions.ReplicaSet) bool {
-		return rs != nil && *(rs.Spec.Replicas) > 0
-	}
-	return FilterReplicaSets(replicaSets, activeFilter)
-}
-
-type filterRS func(rs *extensions.ReplicaSet) bool
-
-// FilterReplicaSets returns replica sets that are filtered by filterFn (all returned ones should match filterFn).
-func FilterReplicaSets(RSes []*extensions.ReplicaSet, filterFn filterRS) []*extensions.ReplicaSet {
-	var filtered []*extensions.ReplicaSet
-	for i := range RSes {
-		if filterFn(RSes[i]) {
-			filtered = append(filtered, RSes[i])
-		}
-	}
-	return filtered
-}
-
 // AssemblyKey returns a key unique to the given assembly within a cluster.
 // It's used so we consistently use the same key scheme in this module.
-// It does exactly what cache.MetaNamespaceKeyFunc would have done
+// It does exactly what cache.MetaOriginKeyFunc would have done
 // except there's not possibility for error since we know the exact type.
 func AssemblyKey(assembly *v1.Assembly) string {
 	return fmt.Sprintf("%v/%v", assembly.Namespace, assembly.Name)
@@ -848,44 +807,6 @@ func (o ControllersByCreationTimestamp) Less(i, j int) bool {
 		return o[i].Name < o[j].Name
 	}
 	return o[i].CreationTimestamp.Before(o[j].CreationTimestamp)
-}
-
-// ReplicaSetsByCreationTimestamp sorts a list of ReplicaSet by creation timestamp, using their names as a tie breaker.
-type ReplicaSetsByCreationTimestamp []*extensions.ReplicaSet
-
-func (o ReplicaSetsByCreationTimestamp) Len() int      { return len(o) }
-func (o ReplicaSetsByCreationTimestamp) Swap(i, j int) { o[i], o[j] = o[j], o[i] }
-func (o ReplicaSetsByCreationTimestamp) Less(i, j int) bool {
-	if o[i].CreationTimestamp.Equal(o[j].CreationTimestamp) {
-		return o[i].Name < o[j].Name
-	}
-	return o[i].CreationTimestamp.Before(o[j].CreationTimestamp)
-}
-
-// ReplicaSetsBySizeOlder sorts a list of ReplicaSet by size in descending order, using their creation timestamp or name as a tie breaker.
-// By using the creation timestamp, this sorts from old to new replica sets.
-type ReplicaSetsBySizeOlder []*extensions.ReplicaSet
-
-func (o ReplicaSetsBySizeOlder) Len() int      { return len(o) }
-func (o ReplicaSetsBySizeOlder) Swap(i, j int) { o[i], o[j] = o[j], o[i] }
-func (o ReplicaSetsBySizeOlder) Less(i, j int) bool {
-	if *(o[i].Spec.Replicas) == *(o[j].Spec.Replicas) {
-		return ReplicaSetsByCreationTimestamp(o).Less(i, j)
-	}
-	return *(o[i].Spec.Replicas) > *(o[j].Spec.Replicas)
-}
-
-// ReplicaSetsBySizeNewer sorts a list of ReplicaSet by size in descending order, using their creation timestamp or name as a tie breaker.
-// By using the creation timestamp, this sorts from new to old replica sets.
-type ReplicaSetsBySizeNewer []*extensions.ReplicaSet
-
-func (o ReplicaSetsBySizeNewer) Len() int      { return len(o) }
-func (o ReplicaSetsBySizeNewer) Swap(i, j int) { o[i], o[j] = o[j], o[i] }
-func (o ReplicaSetsBySizeNewer) Less(i, j int) bool {
-	if *(o[i].Spec.Replicas) == *(o[j].Spec.Replicas) {
-		return ReplicaSetsByCreationTimestamp(o).Less(j, i)
-	}
-	return *(o[i].Spec.Replicas) > *(o[j].Spec.Replicas)
 }
 
 func AddOrUpdateTaintOnNode(c clientset.Interface, nodeName string, taint *v1.Taint) error {

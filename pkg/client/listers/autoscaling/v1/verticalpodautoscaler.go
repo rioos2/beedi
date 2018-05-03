@@ -51,7 +51,7 @@ type VerticalScalerLister interface {
 	// List lists all VerticalScalers in the indexer.
 	List(selector labels.Selector) (ret []*v2.VerticalScaler, err error)
 	// VerticalScalers returns an object that can list and get VerticalScalers.
-	VerticalScalers(namespace string) VerticalScalerNamespaceLister
+	VerticalScalers(account string) VerticalScalerAccountLister
 	VerticalScalerListerExpansion
 }
 
@@ -74,37 +74,37 @@ func (s *verticalScalerLister) List(selector labels.Selector) (ret []*v2.Vertica
 }
 
 // VerticalScalers returns an object that can list and get VerticalScalers.
-func (s *verticalScalerLister) VerticalScalers(namespace string) VerticalScalerNamespaceLister {
-	return verticalScalerNamespaceLister{indexer: s.indexer, namespace: namespace}
+func (s *verticalScalerLister) VerticalScalers(account string) VerticalScalerAccountLister {
+	return verticalScalerAccountLister{indexer: s.indexer, account: account}
 }
 
-// VerticalScalerNamespaceLister helps list and get VerticalScalers.
-type VerticalScalerNamespaceLister interface {
-	// List lists all VerticalScalers in the indexer for a given namespace.
+// VerticalScalerAccountLister helps list and get VerticalScalers.
+type VerticalScalerAccountLister interface {
+	// List lists all VerticalScalers in the indexer for a given account.
 	List(selector labels.Selector) (ret []*v2.VerticalScaler, err error)
-	// Get retrieves the VerticalScaler from the indexer for a given namespace and name.
+	// Get retrieves the VerticalScaler from the indexer for a given account and name.
 	Get(name string) (*v2.VerticalScaler, error)
-	VerticalScalerNamespaceListerExpansion
+	VerticalScalerAccountListerExpansion
 }
 
-// verticalScalerNamespaceLister implements the VerticalScalerNamespaceLister
+// verticalScalerAccountLister implements the VerticalScalerAccountLister
 // interface.
-type verticalScalerNamespaceLister struct {
-	indexer   cache.Indexer
-	namespace string
+type verticalScalerAccountLister struct {
+	indexer cache.Indexer
+	account string
 }
 
-// List lists all VerticalScalers in the indexer for a given namespace.
-func (s verticalScalerNamespaceLister) List(selector labels.Selector) (ret []*v2.VerticalScaler, err error) {
-	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
+// List lists all VerticalScalers in the indexer for a given account.
+func (s verticalScalerAccountLister) List(selector labels.Selector) (ret []*v2.VerticalScaler, err error) {
+	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
 		ret = append(ret, m.(*v2.VerticalScaler))
 	})
 	return ret, err
 }
 
-// Get retrieves the VerticalScaler from the indexer for a given namespace and name.
-func (s verticalScalerNamespaceLister) Get(name string) (*v2.VerticalScaler, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+// Get retrieves the VerticalScaler from the indexer for a given account and name.
+func (s verticalScalerAccountLister) Get(name string) (*v2.VerticalScaler, error) {
+	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
 
 	if err != nil {
 		return nil, err

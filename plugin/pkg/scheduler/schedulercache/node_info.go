@@ -698,11 +698,10 @@ func (n *NodeInfo) RemoveNode(node *v1.Node) error {
 
 // getAssemblyKey returns the string key of a assembly.
 func getAssemblyKey(assembly *v1.Assembly) (string, error) {
-	return assembly.Name, nil
-	//return clientcache.MetaNamespaceKeyFunc(assembly)
+	return clientcache.MetaAccountKeyFunc(assembly)
 }
 
 // getServiceKey returns the string key of a service.
 func getServiceKey(service *v1.Service) (string, error) {
-	return clientcache.MetaNamespaceKeyFunc(service)
+	return clientcache.MetaAccountKeyFunc(service)
 }

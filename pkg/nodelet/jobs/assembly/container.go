@@ -8,11 +8,14 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/alerts"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
+	alertevents "gitlab.com/rioos/beedi/pkg/events/alerts"
+	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -116,15 +119,17 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
 		assembly.Status.Phase = corev1.AssemblyFailed
-		assembly.Status.Reason = err.Error()
+		assembly.Status.Reason = "ContainerCreateFailed"
+		assembly.Status.Message = err.Error()
 		return err
 	} else {
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Status.Phase = corev1.AssemblyRunning
-		assembly.Status.Reason = "assembly created successfully"
+		assembly.Status.Reason = "ContainerCreatedSuccessfully"
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
 	}
+
 	if instance_id != "" || len(config.Volumes) > 0 {
 		// update vmid assembly instance_id field
 		if err := aj.updateAssembly(assembly); err != nil {
@@ -161,7 +166,8 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
 		assembly.Status.Phase = corev1.AssemblyFailed
-		assembly.Status.Reason = err.Error()
+		assembly.Status.Reason = "ContainerCreateFailed"
+		assembly.Status.Message = err.Error()
 		return err
 	} else {
 		instance_id = instanceId.ID
@@ -171,6 +177,20 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "ContainerCreatedSuccessfully"
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
+
+		account, err := aj.getUserAccount(assembly.GetAccount())
+		if err != nil {
+			return err
+		}
+		event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
+		event.Email = account.Email
+		if eventErr := event.EventNotify("", alertevents.RUNNING); eventErr == nil {
+			fmt.Printf("\nEvent notify OK\n")
+		}
+		event.Metadata = map[string]string{
+			constants.IMAGE_NAME: assembly.GetImageName(),
+			// constants.INSTANCE_TYPE: assembly.ProvisionerType(),
+		}
 	}
 	if instance_id != "" || len(config.Volumes) > 0 {
 		// update vmid assembly instance_id field
@@ -206,6 +226,24 @@ func (aj *AssemblyJob) containerRemove(assembly *corev1.Assembly) error {
 	provisioner, err := aj.ProvisionableContainer()
 	if err != nil {
 		return err
+	}
+	netLabels, err := aj.assemblyToNetworkMap(assembly)
+	if err != nil {
+		return err
+	}
+
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
+	if err != nil {
+		return err
+	}
+
+	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
+		glog.V(4).Infof("Failed to remove network (%s)  err: %v", assembly.Name, err)
+	}
+
+	if !assembly.IsConditionTrue(corev1.HypervisorReady) || assembly.IsConditionTrue(corev1.AssemblyHypervisorRemove) {
+		glog.V(4).Infof("No operation need for deletion container (%s) ", assembly.Name)
+		return nil
 	}
 
 	return provisioner.DeleteContainer(in)

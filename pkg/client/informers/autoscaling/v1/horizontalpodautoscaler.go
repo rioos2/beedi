@@ -39,7 +39,7 @@ func newHorizontalScalerInformer(client clientset.Interface, resyncPeriod time.D
 		},
 		&autoscaling_v2.HorizontalScaler{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
 
 	return sharedIndexInformer

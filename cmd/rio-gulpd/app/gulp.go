@@ -9,6 +9,10 @@ package app
 import (
 	"fmt"
 	//"io/ioutil"
+	events "gitlab.com/rioos/beedi/cmd"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"math/rand"
 	"net"
 	"net/http"
@@ -17,10 +21,6 @@ import (
 	goruntime "runtime"
 	"strconv"
 	"time"
-
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 
@@ -106,6 +106,10 @@ func Run(s *options.GMServer) error {
 			Namespace:            "rioos-system",
 		}
 
+		if err := events.StartEventsHandler(rioconfig, s.RootDirectory); err != nil {
+			glog.Fatalf("Couldn't start event contoller: %s", err)
+		}
+
 		ctx, err := CreateControllerContext(s, rioconfig, *rioClient, rootClientBuilder, clientBuilder, stop)
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
@@ -138,9 +142,6 @@ func Run(s *options.GMServer) error {
 			/* update/create secret into assembly */
 			time.Sleep(2 * time.Second)
 			assemblyBootstrap(mux, rioconfig.AssemblyId, ctx)
-			if err := startEventsHandler(rioconfig, s.RootDirectory); err != nil {
-				glog.Fatalf("Couldn't start event contoller: %s", err)
-			}
 			boot := bootstrap.NewBootstrap(ctx.Client, ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
 			if err := boot.BootstrapAssembly(); err != nil {
 				glog.Errorf("Bootstrap assembly failed : %s", err)

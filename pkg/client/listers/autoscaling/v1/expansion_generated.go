@@ -8,14 +8,14 @@ package v1
 // HorizontalScalingLister.
 type HorizontalScalingListerExpansion interface{}
 
-// HorizontalScalerNamespaceListerExpansion allows custom methods to be added to
-// HorizontalScalerNamespaceLister.
-type HorizontalScalerNamespaceListerExpansion interface{}
+// HorizontalScalerAccountListerExpansion allows custom methods to be added to
+// HorizontalScalerAccountLister.
+type HorizontalScalerAccountListerExpansion interface{}
 
 // VerticalScalerListerExpansion allows custom methods to be added to
 // VerticalScalerLister.
 type VerticalScalerListerExpansion interface{}
 
-// VerticalScalerNamespaceListerExpansion allows custom methods to be added to
-// VerticalScalerNamespaceLister.
-type VerticalScalerNamespaceListerExpansion interface{}
+// VerticalScalerAccountListerExpansion allows custom methods to be added to
+// VerticalScalerAccountLister.
+type VerticalScalerAccountListerExpansion interface{}

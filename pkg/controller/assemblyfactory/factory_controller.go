@@ -24,6 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -51,8 +52,6 @@ var controllerKind = v1.SchemeGroupVersion.WithKind("AssemblyFactory")
 // AssemblyFactoryController is responsible for synchronizing AssemblyFactory objects stored
 // in the system with actual running replica sets and pods.
 type AssemblyFactoryController struct {
-	// rsControl is used for adopting/releasing replica sets.
-	rsControl     controller.RSControlInterface
 	client        clientset.Interface
 	eventRecorder record.EventRecorder
 
@@ -115,11 +114,6 @@ func NewAssemblyFactoryController(
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller"),
 	}
 
-	dc.rsControl = controller.RealRSControl{
-		AranClient: client,
-		Recorder:   dc.eventRecorder,
-	}
-
 	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    dc.addAssemblyFactory,
 		UpdateFunc: dc.updateAssemblyFactory,
@@ -177,7 +171,7 @@ func (dc *AssemblyFactoryController) addAssemblyFactory(obj interface{}) {
 }
 
 func (as *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
 		return
@@ -186,7 +180,7 @@ func (as *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
 }
 
 func (dc *AssemblyFactoryController) enqueueRateLimited(assemblyfactory *v1.AssemblyFactory) {
-	key, err := controller.KeyFunc(assemblyfactory)
+	key, err := controller.AccountKeyFunc(assemblyfactory)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %#v: %v", assemblyfactory, err))
 		return
@@ -197,7 +191,7 @@ func (dc *AssemblyFactoryController) enqueueRateLimited(assemblyfactory *v1.Asse
 
 // enqueueAfter will enqueue a assemblyfactory after the provided amount of time.
 func (dc *AssemblyFactoryController) enqueueAfter(assemblyfactory *v1.AssemblyFactory, after time.Duration) {
-	key, err := controller.KeyFunc(assemblyfactory)
+	key, err := controller.AccountKeyFunc(assemblyfactory)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %#v: %v", assemblyfactory, err))
 		return
@@ -248,7 +242,7 @@ func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
 		if d == nil {
 			return
 		}
-		rsKey, err := controller.KeyFunc(assembly)
+		rsKey, err := controller.AccountKeyFunc(assembly)
 		if err != nil {
 			return
 		}
@@ -337,7 +331,7 @@ func (dc *AssemblyFactoryController) deleteAssembly(obj interface{}) {
 	if d == nil {
 		return
 	}
-	rsKey, err := controller.KeyFunc(assembly)
+	rsKey, err := controller.AccountKeyFunc(assembly)
 	if err != nil {
 		return
 	}
@@ -349,7 +343,7 @@ func (dc *AssemblyFactoryController) deleteAssembly(obj interface{}) {
 // getAssemblyFactoryForService returns the assemblyfactory managing the given Pod.
 func (dc *AssemblyFactoryController) getAssemblyFactoryForService(service *v1.Service) *v1.AssemblyFactory {
 	// Find the owning replica set
-	var rs *v1.AssemblyFactory
+	var af *v1.AssemblyFactory
 	var err error
 	controllerRef := controller.GetControllerOf(service)
 	if controllerRef == nil {
@@ -360,19 +354,19 @@ func (dc *AssemblyFactoryController) getAssemblyFactoryForService(service *v1.Se
 		// Not a service owned by a assemblyfactory.
 		return nil
 	}
-	rs, err = dc.factorLister.AssemblyFactorys(service.Namespace).Get(controllerRef.Name)
-	if err != nil || rs.Id != controllerRef.UID {
-		glog.V(4).Infof("Cannot get replicaset %q for pod %q: %v", controllerRef.Name, service.Name, err)
+	af, err = dc.factorLister.AssemblyFactorys(service.Namespace).Get(controllerRef.Name)
+	if err != nil || af.Id != controllerRef.UID {
+		glog.V(4).Infof("Cannot get assemblyfactory %q for service %q: %v", controllerRef.Name, service.Name, err)
 		return nil
 	}
 
 	// // Now find the AssemblyFactory that owns that Assembly.
-	// controllerRef = controller.GetControllerOf(rs)
+	// controllerRef = controller.GetControllerOf(af)
 	// if controllerRef == nil {
 	// 	return nil
 	// }
-	// return dc.resolveControllerRef(rs.Namespace, controllerRef)
-	return rs
+	// return dc.resolveControllerRef(af.Namespace, controllerRef)
+	return af
 }
 
 // resolveControllerRef returns the controller referenced by a ControllerRef,
@@ -441,11 +435,11 @@ func (dc *AssemblyFactoryController) getAssemblysForAssemblyFactory(d *v1.Assemb
 	// List all Assemblys to find those we own but that no longer match our
 	// selector. They will be orphaned by ClaimAssemblys().
 	result := make([]*v1.Assembly, 0)
-	rsList, err := dc.assemblyLister.Assemblys(d.Namespace).List(labels.Everything())
+	assemblyList, err := dc.assemblyLister.Assemblys(d.Namespace).List(labels.Everything())
 	if err != nil {
 		return nil, err
 	}
-	for _, assembly := range rsList {
+	for _, assembly := range assemblyList {
 		if assembly.ParentId() == d.Id {
 			result = append(result, assembly)
 		}
@@ -456,7 +450,7 @@ func (dc *AssemblyFactoryController) getAssemblysForAssemblyFactory(d *v1.Assemb
 
 // syncAssemblyFactory will sync the assemblyfactory with the given key.
 // This function is not meant to be invoked concurrently with the same key.
-func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
+func (afc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 
 	startTime := time.Now()
 	defer func() {
@@ -467,54 +461,81 @@ func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	if err != nil {
 		return err
 	}
-	rs, err := dc.factorLister.AssemblyFactorys(namespace).Get(name)
+	af, err := afc.factorLister.AssemblyFactorys(namespace).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
-		dc.expectations.DeleteExpectations(key)
+		afc.expectations.DeleteExpectations(key)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 
-	rsNeedsSync := dc.expectations.SatisfiedExpectations(key)
+	rsNeedsSync := afc.expectations.SatisfiedExpectations(key)
 
-	if !rsNeedsSync && rs.DeletionTimestamp != nil {
+	if !rsNeedsSync && af.DeletionTimestamp != nil {
 		return nil
 	}
 
-	// list all assemblys to include the assemblys that don't match the rs`s selector
+	// list all assemblys to include the assemblys that don't match the af`s selector
 	// anymore but has the stale controller ref.
 	// TODO: Do the List and Filter in a single pass, or use an index.
-	allAssemblys, err := dc.assemblyLister.Assemblys(rs.Namespace).List(labels.Everything())
+	allAssemblys, err := afc.assemblyLister.Assemblys(af.Account).List(labels.Everything())
 	if err != nil {
 		return err
 	}
 	// Ignore inactive assemblys.
 	var filteredAssemblys []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if controller.IsAssemblyActive(assembly) && assembly.ParentId() == rs.Id {
+		if controller.IsAssemblyActive(assembly) && assembly.ParentId() == af.Id {
 			filteredAssemblys = append(filteredAssemblys, assembly)
 		}
 	}
 
-	newStatus := calculateStatusFactory(rs, filteredAssemblys)
-	rs.Status = newStatus
-	if !reflect.DeepEqual(rs.Status, newStatus) && newStatus != nil {
+	if len(filteredAssemblys) > 1 {
+		if err := afc.manageCurrentReplicas(af, filteredAssemblys); err != nil {
+			return err
+		}
+	}
+
+	newStatus := calculateStatusFactory(af, filteredAssemblys)
+	af.Status = newStatus
+	if !reflect.DeepEqual(af.Status, newStatus) && newStatus != nil {
 		// Always updates status as assemblys come up or die.
-		if _, err := dc.client.CoreV1().AssemblyFactorys().UpdateStatus(rs); err != nil {
+		if _, err := afc.client.CoreV1().AssemblyFactorys().UpdateStatus(af); err != nil {
 			// Multiple things could lead to this update failing. Requeuing the replica set ensures
 			// Returning an error causes a requeue without forcing a hotloop
-			glog.Errorf("Failed to update assemblyfactory (%s) status [%s] err: %v", rs.Name, rs.Status.Phase, err)
+			glog.Errorf("Failed to update assemblyfactory (%s) status [%s] err: %v", af.Name, af.Status.Phase, err)
 			return err
 		}
 	} else {
-		glog.Infof("No changes in assemblyfactory (%s) status [%v] ", rs.Name, rs.Status.Phase)
+		glog.Infof("No changes in assemblyfactory (%s) status [%v] ", af.Name, af.Status.Phase)
 	}
 	return nil
 }
 
-func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Assembly) *v1.AssemblyFactoryStatus {
+func (afc *AssemblyFactoryController) manageCurrentReplicas(af *v1.AssemblyFactory, filteredAssemblys []*v1.Assembly) error {
+	hs, err := afc.client.Autoscalingv1().HorizontalScalers().GetByAssemblyFactory(af.Id)
+	if !apierrors.IsNotFound(err) && hs != nil {
+		hs.Status.CurrentReplicas = int32(len(filteredAssemblys))
+		if _, err := afc.client.Autoscalingv1().HorizontalScalers().UpdateStatus(hs); err != nil {
+			return err
+		}
+	} else {
+		glog.Infof("factory (%s) doesn't apply Horizontal scalling policy", af.Name)
+	}
+
+	if af.Replicas != len(filteredAssemblys) {
+		// TODO: have to maintain ready/unready/failed  replicas
+		af.Replicas = len(filteredAssemblys)
+		if _, err := afc.client.CoreV1().AssemblyFactorys().Update(af); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func calculateStatusFactory(af *v1.AssemblyFactory, filteredAssemblys []*v1.Assembly) *v1.AssemblyFactoryStatus {
 	newStatus := &v1.AssemblyFactoryStatus{}
 	conditions := make([]v1.AssemblyFactoryCondition, 0)
 	var errList []string
@@ -522,7 +543,7 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 	for _, assembly := range filteredAssemblys {
 		if assembly.IsAssemblyReady() {
 			readyReplicasCount++
-			// if assembly.IsAssemblyAvailable(rs.Spec.MinReadySeconds, metav1.Now()) {
+			// if assembly.IsAssemblyAvailable(af.Spec.MinReadySeconds, metav1.Now()) {
 			// 	availableReplicasCount++
 			// }
 		} else {
@@ -532,10 +553,10 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 		}
 	}
 
-	failureCond := rs.Status.GetCondition(v1.AssemblyFactoryReplicaFailure)
+	failureCond := af.Status.GetCondition(v1.AssemblyFactoryReplicaFailure)
 	if len(errList) > 0 && failureCond == nil {
 		var reason string
-		if diff := len(filteredAssemblys) - int(rs.Replicas); diff < 0 {
+		if diff := len(filteredAssemblys) - int(af.Replicas); diff < 0 {
 			reason = "FailedCreate"
 		} else if diff > 0 {
 			reason = "FailedDelete"
@@ -546,12 +567,12 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 		newStatus.RemoveCondition(v1.AssemblyFactoryReplicaFailure)
 	}
 
-	rs.Replicas = len(filteredAssemblys)
+	af.Replicas = len(filteredAssemblys)
 	// TODO We may use in future
 	// newStatus.ReadyReplicas = int32(readyReplicasCount)
 	// newStatus.AvailableReplicas = int32(availableReplicasCount)
 
-	if readyReplicasCount == rs.Replicas {
+	if readyReplicasCount == af.Replicas {
 		newStatus.Phase = v1.AssemblyFactoryReady
 		newStatus.Reason = v1.ReasonEveryChildAssemblyReady
 		conditions = append(conditions, v1.AssemblyFactoryCondition{
@@ -560,8 +581,8 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 			Status: v1.ConditionTrue,
 		})
 	} else {
-		newStatus.Phase = rs.Status.Phase
-		newStatus.Reason = rs.Status.Reason
+		newStatus.Phase = af.Status.Phase
+		newStatus.Reason = af.Status.Reason
 		conditions = append(conditions, v1.AssemblyFactoryCondition{
 			Type:   v1.AssemblyFactoryReplicaReady,
 			Reason: v1.ReasonReplicasPending,
@@ -573,20 +594,20 @@ func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Asse
 	return newStatus
 }
 
-func (rsc *AssemblyFactoryController) claimAssemblys(rs *v1.AssemblyFactory, selector labels.Selector, filteredAssemblys []*v1.Assembly) ([]*v1.Assembly, error) {
+func (rsc *AssemblyFactoryController) claimAssemblys(af *v1.AssemblyFactory, selector labels.Selector, filteredAssemblys []*v1.Assembly) ([]*v1.Assembly, error) {
 	// If any adoptions are attempted, we should first recheck for deletion with
 	// an uncached quorum read sometime after listing Assemblys (see #42639).
 	canAdoptFunc := controller.RecheckDeletionTimestamp(func() (metav1.Object, error) {
-		fresh, err := rsc.client.CoreV1().AssemblyFactorys().Get(rs.Name, metav1.GetOptions{})
+		fresh, err := rsc.client.CoreV1().AssemblyFactorys().Get(af.Name, metav1.GetOptions{})
 		if err != nil {
 			return nil, err
 		}
-		if fresh.Id != rs.Id {
-			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", rs.Namespace, rs.Name, fresh.Id, rs.Id)
+		if fresh.Id != af.Id {
+			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", af.Namespace, af.Name, fresh.Id, af.Id)
 		}
 		return fresh, nil
 	})
-	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, rs, selector, controllerKind, canAdoptFunc)
+	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, af, selector, controllerKind, canAdoptFunc)
 	return cm.ClaimAssemblys(filteredAssemblys)
 }
 

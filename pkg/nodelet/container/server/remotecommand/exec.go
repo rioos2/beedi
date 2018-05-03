@@ -1,4 +1,4 @@
-/*Copyright (c) 2018 Rio Advancement Inc.*/
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package remotecommand
 

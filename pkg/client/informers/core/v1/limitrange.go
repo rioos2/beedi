@@ -39,7 +39,7 @@ func newLimitRangeInformer(client clientset.Interface, resyncPeriod time.Duratio
 		},
 		&core_v1.LimitRange{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

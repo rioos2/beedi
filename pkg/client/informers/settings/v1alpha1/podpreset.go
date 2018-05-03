@@ -39,7 +39,7 @@ func newPodPresetInformer(client clientset.Interface, resyncPeriod time.Duration
 		},
 		&settings_v1alpha1.PodPreset{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

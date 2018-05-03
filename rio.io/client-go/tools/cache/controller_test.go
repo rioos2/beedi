@@ -1,22 +1,10 @@
 /*
 Copyright (c) 2018 Rio Advancement Inc.
 
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 */
 
 package cache
 
-/*
 import (
 	"fmt"
 	"math/rand"
@@ -40,12 +28,12 @@ func Example() {
 	source := fcache.NewFakeControllerSource()
 
 	// This will hold the downstream state, as we know it.
-	downstream := NewStore(DeletionHandlingMetaNamespaceKeyFunc)
+	downstream := NewStore(DeletionHandlingMetaAccountKeyFunc)
 
 	// This will hold incoming changes. Note how we pass downstream in as a
 	// KeyLister, that way resync operations will result in the correct set
 	// of update/delete deltas.
-	fifo := NewDeltaFIFO(MetaNamespaceKeyFunc, nil, downstream)
+	fifo := NewDeltaFIFO(MetaOriginKeyFunc, nil, downstream)
 
 	// Let's do threadsafe output to get predictable test results.
 	deletionCounter := make(chan string, 1000)
@@ -139,7 +127,7 @@ func ExampleNewInformer() {
 				source.Delete(obj.(runtime.Object))
 			},
 			DeleteFunc: func(obj interface{}) {
-				key, err := DeletionHandlingMetaNamespaceKeyFunc(obj)
+				key, err := DeletionHandlingMetaAccountKeyFunc(obj)
 				if err != nil {
 					key = "oops something went wrong with the key"
 				}
@@ -193,7 +181,7 @@ func TestHammerController(t *testing.T) {
 	outputSet := map[string][]string{}
 
 	recordFunc := func(eventType string, obj interface{}) {
-		key, err := DeletionHandlingMetaNamespaceKeyFunc(obj)
+		key, err := DeletionHandlingMetaAccountKeyFunc(obj)
 		if err != nil {
 			t.Errorf("something wrong with key: %v", err)
 			key = "oops something went wrong with the key"
@@ -404,4 +392,3 @@ func TestUpdate(t *testing.T) {
 	testDoneWG.Wait()
 	close(stop)
 }
-*/

@@ -33,6 +33,6 @@ func (l *assemblyfactoryLister) ListWithPredicate(predicate AssemblyFactoryCondi
 	return filtered, nil
 }
 
-// AssemblyFactoryNamespaceListerExpansion allows custom methods to be added to
-// AssemblyFactoryNamespaceLister.
-type AssemblyFactoryNamespaceListerExpansion interface{}
+// AssemblyFactoryAccountListerExpansion allows custom methods to be added to
+// AssemblyFactoryAccountLister.
+type AssemblyFactoryAccountListerExpansion interface{}
