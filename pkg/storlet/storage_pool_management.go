@@ -124,7 +124,7 @@ func (spm *StorletPoolManager) Run(stopCh <-chan struct{}) {
 	// wait for some time to register update
 	time.Sleep(5 * time.Second)
 
-	if !WaitForCacheSync("storagepool", stopCh, spm.storagePoolListerSynced) {
+	if !WaitForCacheSyncMap("storagepool", stopCh, map[string]cache.InformerSynced{"storagepool": spm.storagePoolListerSynced}) {
 		return
 	}
 

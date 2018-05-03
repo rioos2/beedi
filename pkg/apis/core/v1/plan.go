@@ -135,7 +135,7 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 	BlockOwnerDeletion := true
 	del := int64(2)
 	obj := &metav1.ObjectMeta{
-		Name:                       a.Name,
+		Name:                       a.ImageName(),
 		Namespace:                  a.Namespace,
 		Account:                    a.Account,
 		Labels:                     a.Labels,

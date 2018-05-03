@@ -47,18 +47,18 @@ func (k KeyError) Error() string {
 	return fmt.Sprintf("couldn't create key for object %+v: %v", k.Obj, k.Err)
 }
 
-// ExplicitKey can be passed to MetaNamespaceKeyFunc if you have the key for
+// ExplicitKey can be passed to MetaOriginKeyFunc if you have the key for
 // the object but not the object itself.
 type ExplicitKey string
 
-// MetaNamespaceKeyFunc is a convenient default KeyFunc which knows how to make
+// MetaOriginKeyFunc is a convenient default KeyFunc which knows how to make
 // keys for API objects which implement meta.Interface.
 // The key uses the format <namespace>/<name> unless <namespace> is empty, then
 // it's just <name>.
 //
 // TODO: replace key-as-string with a key-as-struct so that this
 // packing/unpacking won't be necessary.
-func MetaNamespaceKeyFunc(obj interface{}) (string, error) {
+func MetaOriginKeyFunc(obj interface{}) (string, error) {
 	if key, ok := obj.(ExplicitKey); ok {
 		return string(key), nil
 	}
@@ -86,29 +86,8 @@ func MetaAccountKeyFunc(obj interface{}) (string, error) {
 	return meta.GetName(), nil
 }
 
-// MetaNamespaceKeyFunc is a convenient default KeyFunc which knows how to make
-// keys for API objects which implement meta.Interface.
-// The key uses the format <namespace>/<name> unless <namespace> is empty, then
-// it's just <name>.
-//
-// TODO: replace key-as-string with a key-as-struct so that this
-// packing/unpacking won't be necessary.
-func MetaOriginKeyFunc(namespace string, obj interface{}) (string, error) {
-	if key, ok := obj.(ExplicitKey); ok {
-		return string(key), nil
-	}
-	meta, err := meta.Accessor(obj)
-	if err != nil {
-		return "", fmt.Errorf("object has no meta: %v", err)
-	}
-	if len(namespace) > 0 {
-		return namespace + "/" + meta.GetName(), nil
-	}
-	return meta.GetName(), nil
-}
-
 // SplitMetaNamespaceKey returns the namespace and name that
-// MetaNamespaceKeyFunc encoded into key.
+// MetaOriginKeyFunc encoded into key.
 //
 // TODO: replace key-as-string with a key-as-struct so that this
 // packing/unpacking won't be necessary.

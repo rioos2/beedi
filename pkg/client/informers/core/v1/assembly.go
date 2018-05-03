@@ -39,7 +39,7 @@ func newAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration)
 		},
 		&core_v1.Assembly{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
 
 	return sharedIndexInformer

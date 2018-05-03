@@ -42,7 +42,7 @@ func newStorageInformer(client clientset.Interface, resyncPeriod time.Duration) 
 		},
 		&storage_v1.Storage{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

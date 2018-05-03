@@ -20,6 +20,7 @@ type ServiceAccountsGetter interface {
 // ServiceAccountInterface has methods to work with ServiceAccount resources.
 type ServiceAccountInterface interface {
 	Create(*v1.ServiceAccount) (*v1.ServiceAccount, error)
+	CreateWithPassTicket(*v1.ServiceAccount, string) (*v1.ServiceAccount, error)
 	Update(*v1.ServiceAccount) (*v1.ServiceAccount, error)
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
@@ -48,6 +49,20 @@ func newServiceAccounts(c *CoreV1Client, namespace string) *serviceAccounts {
 func (c *serviceAccounts) Create(serviceAccount *v1.ServiceAccount) (result *v1.ServiceAccount, err error) {
 	result = &v1.ServiceAccount{}
 	err = c.client.Post().
+		Namespace(c.ns).
+		Resource("serviceaccounts").
+		//Name(serviceAccount.ObjectMeta.Name).
+		Body(serviceAccount).
+		Do().
+		Into(result)
+	return
+}
+
+// Create takes the representation of a serviceAccount and creates it.  Returns the server's representation of the serviceAccount, and an error, if there is any.
+func (c *serviceAccounts) CreateWithPassTicket(serviceAccount *v1.ServiceAccount, otp string) (result *v1.ServiceAccount, err error) {
+	result = &v1.ServiceAccount{}
+	err = c.client.Post().
+		SetHeader("X-AUTH-RIOOS-OTP", otp).
 		Namespace(c.ns).
 		Resource("serviceaccounts").
 		//Name(serviceAccount.ObjectMeta.Name).

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -23,7 +22,7 @@ var (
 )
 
 func newControllerRef(controller metav1.Object) *metav1.OwnerReference {
-	var controllerKind = v1beta1.SchemeGroupVersion.WithKind("Fake")
+	var controllerKind = v1.SchemeGroupVersion.WithKind("Fake")
 	blockOwnerDeletion := true
 	isController := true
 	return &metav1.OwnerReference{

@@ -17,7 +17,6 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
@@ -49,11 +48,6 @@ func NewLibvirt(
 	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	apiclient clientset.Interface) (*Libvirt, error) {
 
-	if downloadProtocol == "" {
-		downloadProtocol = defaultDownloadProtocol
-	}
-	downloader := utils.NewDownloader(downloadProtocol)
-
 	if hostIP == "" {
 		ipAddr, _ := utilnet.ChooseHostInterface()
 		hostIP = ipAddr.String()
@@ -64,13 +58,18 @@ func NewLibvirt(
 		return nil, err
 	}
 
-	libvirtImageTool, err := libvirttools.NewImageTool(conn, downloader, poolName)
-	if err != nil {
-		return nil, err
-	}
+	// TODO: RioOS dont use libguestfs pool
+	// if downloadProtocol == "" {
+	// 	downloadProtocol = defaultDownloadProtocol
+	// }
+	// downloader := utils.NewDownloader(downloadProtocol)
+	// libvirtImageTool, err := libvirttools.NewImageTool(conn, downloader, poolName)
+	// if err != nil {
+	// 	return nil, err
+	// }
 
 	// TODO: pool name should be passed like for imageTool
-	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir)
+	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, nil, "volumes", rawDevices, contextDir)
 	if err != nil {
 		return nil, err
 	}
@@ -83,8 +82,7 @@ func NewLibvirt(
 	}
 
 	virtlet := &Libvirt{
-		server:                    grpc.NewServer(),
-		libvirtImageTool:          libvirtImageTool,
+		server: grpc.NewServer(),
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
 	}
 

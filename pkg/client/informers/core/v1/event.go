@@ -39,7 +39,7 @@ func newEventInformer(client clientset.Interface, resyncPeriod time.Duration) ca
 		},
 		&core_v1.Event{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

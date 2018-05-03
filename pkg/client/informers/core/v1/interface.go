@@ -34,10 +34,6 @@ type Interface interface {
 	PersistentVolumes() PersistentVolumeInformer
 	// PersistentVolumeClaims returns a PersistentVolumeClaimInformer.
 	PersistentVolumeClaims() PersistentVolumeClaimInformer
-	// Pods returns a PodInformer.
-	Pods() PodInformer
-	// PodTemplates returns a PodTemplateInformer.
-	PodTemplates() PodTemplateInformer
 	// ReplicationControllers returns a ReplicationControllerInformer.
 	ReplicationControllers() ReplicationControllerInformer
 	// ResourceQuotas returns a ResourceQuotaInformer.
@@ -115,16 +111,6 @@ func (v *version) PersistentVolumes() PersistentVolumeInformer {
 // PersistentVolumeClaims returns a PersistentVolumeClaimInformer.
 func (v *version) PersistentVolumeClaims() PersistentVolumeClaimInformer {
 	return &persistentVolumeClaimInformer{factory: v.SharedInformerFactory}
-}
-
-// Pods returns a PodInformer.
-func (v *version) Pods() PodInformer {
-	return &podInformer{factory: v.SharedInformerFactory}
-}
-
-// PodTemplates returns a PodTemplateInformer.
-func (v *version) PodTemplates() PodTemplateInformer {
-	return &podTemplateInformer{factory: v.SharedInformerFactory}
 }
 
 // ReplicationControllers returns a ReplicationControllerInformer.

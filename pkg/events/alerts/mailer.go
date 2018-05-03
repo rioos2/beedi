@@ -133,7 +133,7 @@ func (m *mailer) Notify(eva EventAction, edata EventData) error {
 	}
 
 	if edata.M[constants.EMAIL] == "" {
-		return fmt.Errorf("sender email empty")
+		return fmt.Errorf("Sender email empty")
 	}
 	bdy, err := body(eva.String(), edata.M, m.dir)
 	if err != nil {

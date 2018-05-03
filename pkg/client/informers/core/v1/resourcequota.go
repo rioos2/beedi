@@ -39,7 +39,7 @@ func newResourceQuotaInformer(client clientset.Interface, resyncPeriod time.Dura
 		},
 		&core_v1.ResourceQuota{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

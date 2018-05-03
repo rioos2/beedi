@@ -78,6 +78,16 @@ func (c *FakeHorizontalScalers) Get(name string, options v1.GetOptions) (result 
 	return obj.(*v2.HorizontalScaler), err
 }
 
+func (c *FakeHorizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.HorizontalScaler, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, factoryId), &v2.HorizontalScaler{})
+
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*v2.HorizontalScaler), err
+}
+
 func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewListAction(horizontalscalersResource, horizontalscalersKind, c.ns, opts), &v2.HorizontalScalingList{})

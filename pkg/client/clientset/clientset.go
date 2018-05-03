@@ -15,7 +15,6 @@ import (
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dc "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
-	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1"
 	policyv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/policy/v1beta1"
@@ -51,9 +50,7 @@ type Interface interface {
 	CoreV1() corev1.CoreV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Core() corev1.CoreV1Interface
-	ExtensionsV1beta1() extensionsv1beta1.ExtensionsV1beta1Interface
-	// Deprecated: please explicitly pick a version if possible.
-	Extensions() extensionsv1beta1.ExtensionsV1beta1Interface
+
 	NetworkingV1() networkingv1.NetworkingV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Networking() networkingv1.NetworkingV1Interface
@@ -89,7 +86,6 @@ type Clientset struct {
 	*batchv2.Batchv2Client
 	*certificatesv1beta1.CertificatesV1beta1Client
 	*corev1.CoreV1Client
-	*extensionsv1beta1.ExtensionsV1beta1Client
 	*networkingv1.NetworkingV1Client
 	*policyv1beta1.PolicyV1beta1Client
 	*rbacv1beta1.RbacV1beta1Client
@@ -203,23 +199,6 @@ func (c *Clientset) Core() corev1.CoreV1Interface {
 		return nil
 	}
 	return c.CoreV1Client
-}
-
-// ExtensionsV1beta1 retrieves the ExtensionsV1beta1Client
-func (c *Clientset) ExtensionsV1beta1() extensionsv1beta1.ExtensionsV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.ExtensionsV1beta1Client
-}
-
-// Deprecated: Extensions retrieves the default version of ExtensionsClient.
-// Please explicitly pick a version.
-func (c *Clientset) Extensions() extensionsv1beta1.ExtensionsV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.ExtensionsV1beta1Client
 }
 
 // NetworkingV1 retrieves the NetworkingV1Client
@@ -381,10 +360,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.ExtensionsV1beta1Client, err = extensionsv1beta1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
 	cs.NetworkingV1Client, err = networkingv1.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -437,7 +412,6 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.Batchv2Client = batchv2.NewForConfigOrDie(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.NewForConfigOrDie(c)
 	cs.CoreV1Client = corev1.NewForConfigOrDie(c)
-	cs.ExtensionsV1beta1Client = extensionsv1beta1.NewForConfigOrDie(c)
 	cs.NetworkingV1Client = networkingv1.NewForConfigOrDie(c)
 	cs.PolicyV1beta1Client = policyv1beta1.NewForConfigOrDie(c)
 	cs.RbacV1beta1Client = rbacv1beta1.NewForConfigOrDie(c)
@@ -461,7 +435,6 @@ func New(c rest.Interface) *Clientset {
 	cs.Batchv2Client = batchv2.New(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.New(c)
 	cs.CoreV1Client = corev1.New(c)
-	cs.ExtensionsV1beta1Client = extensionsv1beta1.New(c)
 	cs.NetworkingV1Client = networkingv1.New(c)
 	cs.PolicyV1beta1Client = policyv1beta1.New(c)
 	cs.RbacV1beta1Client = rbacv1beta1.New(c)

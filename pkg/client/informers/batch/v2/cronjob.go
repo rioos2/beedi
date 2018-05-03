@@ -39,7 +39,7 @@ func newCronJobInformer(client clientset.Interface, resyncPeriod time.Duration) 
 		},
 		&batch_v2.CronJob{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

@@ -228,7 +228,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 		Metadata:   map[string]string{"origin": b.Namespace},
 	}
 
-	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
+	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).CreateWithPassTicket(ss, b.ClientConfig.OneTimePassword)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
@@ -244,8 +244,6 @@ func NewObject(name string) metav1.ObjectMeta {
 		//UserId:      "",
 		ClusterName: "",
 		Name:        name,
-		Annotations: map[string]string{"rioos.io/serviceaccount": "job"},
-		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}
 	// obj.Initializers = &metav1.Initializers{}

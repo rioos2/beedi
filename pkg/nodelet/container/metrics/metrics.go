@@ -231,6 +231,7 @@ func newAssemblyAndContainerCollector(containerCache rioruntime.RuntimeCache, ca
 	nodemetrics.RegisterCollector("cpu", defaultEnabled, nodemetrics.NewCPUCollector)
 	nodemetrics.RegisterCollector("diskstats", defaultEnabled, nodemetrics.NewDiskstatsCollector)
 	nodemetrics.RegisterCollector("meminfo", defaultEnabled, nodemetrics.NewMeminfoCollector)
+	nodemetrics.RegisterCollector("procfs", defaultEnabled, nodemetrics.NewProcinfoCollector)
 	nodemetrics.RegisterCollector("filesystem", defaultEnabled, nodemetrics.NewFilesystemCollector)
 	nodemetrics.RegisterCollector("netdev", defaultEnabled, nodemetrics.NewNetDevCollector)
 

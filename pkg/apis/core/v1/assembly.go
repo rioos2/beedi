@@ -217,7 +217,7 @@ func (asm *Assembly) ProvisionerType() string {
 	case asm.IsContainer():
 		return "container"
 	case asm.IsMachine():
-		return "virtualmachine"
+		return apihelpers.DigitalCloud
 	case asm.IsBlockChain():
 		return "blockchain"
 	default:

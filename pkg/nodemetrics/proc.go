@@ -1,0 +1,122 @@
+/* Copyright (c) 2018 Rio Advancement Inc */
+
+// +build !nocpu
+
+package nodemetrics
+
+import (
+	"fmt"
+	"github.com/golang/glog"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/procfs"
+	// bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	"sort"
+	"strconv"
+)
+
+// import (
+// 	// "github.com/prometheus/common/log"
+// )
+
+const (
+	procInfoSubsystem   = "process"
+	defaultProcessCount = 20
+)
+
+type procinfoCollector struct {
+	cpu *prometheus.Desc
+	mem *prometheus.Desc
+}
+
+func init() {
+	registerCollector("procfs", defaultEnabled, NewProcinfoCollector)
+}
+
+// NewProcinfoCollector returns a new Collector exposing currently availabe process stats.
+func NewProcinfoCollector() (Collector, error) {
+	return &procinfoCollector{
+		cpu: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "", procInfoSubsystem+"_cpu"),
+			"Currently availabe process stats",
+			[]string{"pid", "command", "status", "rss", "virtual_size", "start_time"}, nil,
+		),
+		mem: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "", procInfoSubsystem+"_mem"),
+			"Currently availabe process stats",
+			[]string{"pid", "command", "status", "rss", "virtual_size", "start_time"}, nil,
+		),
+	}, nil
+}
+
+type CpuSorter []procfs.ProcStat
+
+func (p CpuSorter) Len() int           { return len(p) }
+func (p CpuSorter) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+func (p CpuSorter) Less(i, j int) bool { return p[i].CPUTime() > p[j].CPUTime() }
+
+type MemSorter []procfs.ProcStat
+
+func (p MemSorter) Len() int           { return len(p) }
+func (p MemSorter) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
+func (p MemSorter) Less(i, j int) bool { return p[i].ResidentMemory() > p[j].ResidentMemory() }
+
+// Update calls (*procinfoCollector).getStatInfo to get the platform specific
+// memory metrics.
+func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
+	procInfos, err := c.getProcs()
+	if err != nil {
+		return fmt.Errorf("couldn't get meminfo: %s", err)
+	}
+	stat, err := procfs.NewStat()
+	if err != nil {
+		return fmt.Errorf("couldn't get cpu stat: %s", err)
+	}
+	tcpu := stat.CPUTotal
+	totcpu := tcpu.User + tcpu.Nice + tcpu.System + tcpu.Idle + tcpu.Iowait + tcpu.IRQ + tcpu.SoftIRQ + tcpu.Steal + tcpu.Guest + tcpu.GuestNice
+	cpuCount := float64(len(stat.CPU))
+	totcpu = totcpu / cpuCount
+	memInfo, err := new(meminfoCollector).getMemInfo()
+	if err != nil {
+		return fmt.Errorf("couldn't get meminfo: %s", err)
+	}
+	totalMem := memInfo["MemTotal"]
+
+	var cpuProcs, memProcs []procfs.ProcStat
+	cpuProcs, memProcs = procInfos, procInfos
+	sort.Sort(CpuSorter(cpuProcs))
+	sort.Sort(MemSorter(memProcs))
+	// bytefmt.BinarySINumber(unit64(cpuProcs[i].RSS), bytefmt.MiB)
+	for i := range procInfos {
+		if i <= defaultProcessCount {
+			cpuPercent := float64((float64(cpuProcs[i].CPUTime()) / totcpu) * 100)
+			ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, cpuPercent,
+				strconv.Itoa(memProcs[i].PID), cpuProcs[i].Comm, cpuProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
+			memPercent := float64((float64(memProcs[i].ResidentMemory()) / totalMem) * 100)
+			ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, memPercent,
+				strconv.Itoa(memProcs[i].PID), memProcs[i].Comm, memProcs[i].State, strconv.Itoa(memProcs[i].RSS), strconv.Itoa(cpuProcs[i].VSize), "") // , strconv.Itoa(cpuProcs[i].Starttime)
+		} else {
+			break
+		}
+	}
+	return nil
+
+}
+
+func (c *procinfoCollector) getProcs() ([]procfs.ProcStat, error) {
+	var aprocs []procfs.ProcStat
+	procs, err := procfs.AllProcs()
+	if err != nil {
+		glog.Warningf("All proc get error: %v", err)
+		return aprocs, err
+	}
+
+	for _, proc := range procs {
+		p, err := proc.NewStat()
+		if err != nil {
+			glog.Warningf(" proc get error: %v", err)
+			continue
+		}
+		aprocs = append(aprocs, p)
+	}
+	return aprocs, nil
+}

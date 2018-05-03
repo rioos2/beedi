@@ -48,7 +48,7 @@ func new(path string, nodeName types.NodeName, period time.Duration, updates cha
 		}
 		updates <- riotypes.JobUpdate{Jobs: jobs, Op: v1.UnknownJobs, Source: riotypes.FileSource}
 	}
-	store := cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc)
+	store := cache.NewUndeltaStore(send, cache.MetaAccountKeyFunc)
 	return &sourceFile{
 		path:           path,
 		nodeName:       nodeName,
@@ -148,7 +148,7 @@ func (s *sourceFile) extractFromFile(filename string) (job *v1.Job, err error) {
 	glog.V(3).Infof("Reading config file %q", filename)
 	defer func() {
 		if err == nil && job != nil {
-			objKey, keyErr := cache.MetaNamespaceKeyFunc(job)
+			objKey, keyErr := cache.MetaAccountKeyFunc(job)
 			if keyErr != nil {
 				err = keyErr
 				return

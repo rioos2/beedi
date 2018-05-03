@@ -108,7 +108,7 @@ func (a *HorizontalScalerController) updateHS(old, cur interface{}) {
 
 // obj could be an *v1.HorizontalScaler, or a DeletionFinalStateUnknown marker item.
 func (a *HorizontalScalerController) enqueueHS(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
@@ -119,7 +119,7 @@ func (a *HorizontalScalerController) enqueueHS(obj interface{}) {
 }
 
 func (a *HorizontalScalerController) deleteHS(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return

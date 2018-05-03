@@ -42,7 +42,7 @@ func newDatacenterInformer(client clientset.Interface, resyncPeriod time.Duratio
 		},
 		&datacenter_v1.Datacenter{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

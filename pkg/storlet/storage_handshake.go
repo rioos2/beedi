@@ -16,7 +16,6 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
 	acs "gitlab.com/rioos/beedi/pkg/storlet/actions"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
@@ -119,7 +118,7 @@ func (shm *StorletHanshakeManager) Run(stopCh <-chan struct{}) {
 	defer shm.queue.ShutDown()
 	defer glog.Infof("Shutting down  datacenter controller")
 
-	if !controller.WaitForCacheSync("datacenter", stopCh, shm.datacenterListerSynced) {
+	if !WaitForCacheSyncMap("datacenter", stopCh, map[string]cache.InformerSynced{"datacenter": shm.datacenterListerSynced}) {
 		return
 	}
 
@@ -135,7 +134,7 @@ func (sp *StorletHanshakeManager) updateDatacenter(old, cur interface{}) {
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (sp *StorletHanshakeManager) enqueueDatacenter(obj interface{}) {
-	/*key, err := controller.KeyFunc(obj)
+	/*key, err := controller.OriginKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
@@ -153,7 +152,7 @@ func (sp *StorletHanshakeManager) enqueueDatacenter(obj interface{}) {
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (sp *StorletHanshakeManager) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
-	/*key, err := controller.KeyFunc(obj)
+	/*key, err := controller.OriginKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return

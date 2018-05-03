@@ -42,7 +42,7 @@ func newJobInformer(client clientset.Interface, resyncPeriod time.Duration) cach
 		},
 		&job_v1.Job{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
 
 	return sharedIndexInformer

@@ -595,7 +595,8 @@ func InitializeTLS(s *options.NodeletServer) (*server.TLSOptions, error) {
 	if err != nil {
 		return nil, err
 	}
-	nc.Authentication.X509.ClientCAFile = path.Join(nc.CertDirectory, "server-ca.cert.pem")
+	// TODO: nowhere used this ClientCAFile
+	// nc.Authentication.X509.ClientCAFile = path.Join(nc.CertDirectory, "server-ca.cert.pem")
 	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nc.TLSCertFile == "" && nc.TLSPrivateKeyFile == "" {
 		nc.TLSCertFile = path.Join(nc.CertDirectory, "nodelet.crt")
 		nc.TLSPrivateKeyFile = path.Join(nc.CertDirectory, "nodelet.key")

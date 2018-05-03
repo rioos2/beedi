@@ -42,7 +42,7 @@ func newBuildInformer(client clientset.Interface, resyncPeriod time.Duration) ca
 		},
 		&build_v1.Build{},
 		resyncPeriod,
-		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
+		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
 
 	return sharedIndexInformer
