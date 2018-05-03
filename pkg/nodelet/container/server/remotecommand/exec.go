@@ -33,7 +33,6 @@ func ServeExec(w http.ResponseWriter, req *http.Request, executor Executor, asse
 		// error is handled by createStreams
 		return
 	}
-
 	defer ctx.conn.Close()
 
 	err := executor.ExecInContainer(assemblyName, uid, container, cmd, ctx.stdinStream, ctx.stdoutStream, ctx.stderrStream, ctx.tty, ctx.resizeChan, 0)

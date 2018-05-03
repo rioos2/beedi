@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"path"
 	"time"
-
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 
@@ -94,7 +93,7 @@ func NewServer(config Config, runtime Runtime) (Server, error) {
 		runtime: &criAdapter{runtime},
 		cache:   newRequestCache(),
 	}
-
+	
 	if s.config.BaseURL == nil {
 		s.config.BaseURL = &url.URL{
 			Scheme: "http",
@@ -127,7 +126,6 @@ func NewServer(config Config, runtime Runtime) (Server, error) {
 	handler := restful.NewContainer()
 	handler.Add(ws)
 	s.handler = handler
-
 	return s, nil
 }
 
@@ -181,8 +179,7 @@ func (s *server) Start(stayUp bool) error {
 	if !stayUp {
 		// TODO(timstclair): Implement this.
 		return errors.New("stayUp=false is not yet implemented")
-	}
-
+	}   
 	server := &http.Server{
 		Addr:      s.config.Addr,
 		Handler:   s.handler,
@@ -222,14 +219,12 @@ func (s *server) serveExec(req *restful.Request, resp *restful.Response) {
 		http.NotFound(resp.ResponseWriter, req.Request)
 		return
 	}
-
 	streamOpts := &remotecommandserver.Options{
 		Stdin:  exec.Stdin,
 		Stdout: true,
 		Stderr: !exec.Tty,
 		TTY:    exec.Tty,
 	}
-
 	remotecommandserver.ServeExec(
 		resp.ResponseWriter,
 		req.Request,
