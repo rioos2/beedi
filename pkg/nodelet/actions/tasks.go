@@ -16,6 +16,7 @@ import (
 	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"regexp"
 )
 
 const (
@@ -181,7 +182,9 @@ func (r *runtimeParams) validateImageSize() (string, error) {
 }
 
 func (r *runtimeParams) resizeVolume(path string) (string, error) {
-	resize, err := r.connector.Resize(path, r.imageSize)
+	reg := regexp.MustCompile(`\w{0,2}$+|[\s\p{Zs}]`)
+	size := reg.ReplaceAllString(r.imageSize, "")
+	resize, err := r.connector.Resize(path, size)
 	if err == nil {
 		glog.V(4).Infof("Image (%s) in (%s) resized successfully.", path, r.imageSize)
 		return resize, nil

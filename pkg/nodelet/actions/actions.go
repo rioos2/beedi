@@ -267,7 +267,7 @@ var ResizeImageVolume = action.Action{
 		}
 		resized, err := run.resizeVolume(srcImage)
 		if err != nil {
-			glog.Errorf("Unable to resize the image size (%s) in storage (%s) (%s). err: %v", run.cloneImage, args.StoragePool.Name, args.Storage.Type)
+			glog.Errorf("Unable to resize the image size (%s) in storage (%s) (%s). err: %v", run.cloneImage, args.StoragePool.Name, args.Storage.Type, err)
 			return run, err
 		}
 		glog.V(4).Infof("Image (%s) resized to (%s) in storage (%s) (%s) successfully", run.cloneImage, resized, args.StoragePool.Name, args.Storage.Type)
