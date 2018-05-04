@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -47,24 +46,6 @@ func (f FakeServiceLister) List(labels.Selector) ([]*v1.Service, error) {
 	return f, nil
 }
 
-// // GetAssemblyServices gets the services that have the selector that match the labels on the given assembly.
-// func (f FakeServiceLister) GetAssemblyServices(assembly *v1.Assembly) (services []*v1.Service, err error) {
-// 	var selector labels.Selector
-//
-// 	for i := range f {
-// 		service := f[i]
-// 		// consider only services that are in the same namespace as the assembly
-// 		if service.Namespace != assembly.Namespace {
-// 			continue
-// 		}
-// 		selector = labels.Set(service.Spec.Selector).AsSelectorPreValidated()
-// 		if selector.Matches(labels.Set(assembly.Labels)) {
-// 			services = append(services, service)
-// 		}
-// 	}
-// 	return
-// }
-
 var _ ControllerLister = &FakeControllerLister{}
 
 // FakeControllerLister implements ControllerLister on []v1.ReplicationController for test purposes.
@@ -73,54 +54,4 @@ type FakeControllerLister []*v1.ReplicationController
 // List returns []v1.ReplicationController, the list of all ReplicationControllers.
 func (f FakeControllerLister) List(labels.Selector) ([]*v1.ReplicationController, error) {
 	return f, nil
-}
-
-// // GetAssemblyControllers gets the ReplicationControllers that have the selector that match the labels on the given assembly
-// func (f FakeControllerLister) GetAssemblyControllers(assembly *v1.Assembly) (controllers []*v1.ReplicationController, err error) {
-// 	var selector labels.Selector
-//
-// 	for i := range f {
-// 		controller := f[i]
-// 		if controller.Namespace != assembly.Namespace {
-// 			continue
-// 		}
-// 		selector = labels.Set(controller.Spec.Selector).AsSelectorPreValidated()
-// 		if selector.Matches(labels.Set(assembly.Labels)) {
-// 			controllers = append(controllers, controller)
-// 		}
-// 	}
-// 	if len(controllers) == 0 {
-// 		err = fmt.Errorf("Could not find Replication Controller for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
-// 	}
-//
-// 	return
-// }
-
-var _ ReplicaSetLister = &FakeReplicaSetLister{}
-
-// FakeReplicaSetLister implements ControllerLister on []extensions.ReplicaSet for test purposes.
-type FakeReplicaSetLister []*extensions.ReplicaSet
-
-// GetAssemblyReplicaSets gets the ReplicaSets that have the selector that match the labels on the given assembly
-func (f FakeReplicaSetLister) GetAssemblyReplicaSets(assembly *v1.Assembly) (rss []*extensions.ReplicaSet, err error) {
-	var selector labels.Selector
-
-	for _, rs := range f {
-		if rs.Namespace != assembly.Namespace {
-			continue
-		}
-		selector, err = metav1.LabelSelectorAsSelector(rs.Spec.Selector)
-		if err != nil {
-			return
-		}
-
-		if selector.Matches(labels.Set(assembly.Labels)) {
-			rss = append(rss, rs)
-		}
-	}
-	if len(rss) == 0 {
-		err = fmt.Errorf("Could not find ReplicaSet for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
-	}
-
-	return
 }

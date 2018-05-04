@@ -99,7 +99,7 @@ func createStreams(req *http.Request, w http.ResponseWriter, opts *Options, supp
 	} else {
 		ctx, ok = createHttpStreamStreams(req, w, opts, supportedStreamProtocols, idleTimeout, streamCreationTimeout)
 	}
-	
+
 	if !ok {
 		return nil, false
 	}

@@ -3,7 +3,9 @@
 package server
 
 import (
+	"bytes"
 	"crypto/tls"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -15,8 +17,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"bytes"
-	"encoding/json"
 
 	restful "github.com/emicklei/go-restful"
 	"github.com/golang/glog"
@@ -305,7 +305,7 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws.Route(ws.POST("/{assemblyID}/{containerName}").
 		To(s.getExec).
 		Operation("getExec"))
-	s.restfulCont.Add(ws) 
+	s.restfulCont.Add(ws)
 
 	ws = new(restful.WebService)
 	ws.
@@ -394,7 +394,7 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	ws.Route(ws.GET("").
 		To(s.getRunningAssemblys).
 		Operation("getRunningAssemblys"))
-	s.restfulCont.Add(ws)  
+	s.restfulCont.Add(ws)
 
 	if criHandler != nil {
 		s.restfulCont.Handle("/cri/", criHandler)
@@ -645,7 +645,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return
-	}	
+	}
 
 	testStruct := ExecResponse{Redirect: redirect.String()}
 	reqBodyBytes := new(bytes.Buffer)

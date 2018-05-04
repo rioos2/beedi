@@ -6,11 +6,11 @@ Copyright (c) 2018 Rio Advancement Inc.
 package runtime
 
 import (
+	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	ctest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	"reflect"
 	"testing"
 	"time"
-
-	ctest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
 func compareAssemblys(t *testing.T, expected []*ctest.FakeAssembly, actual []*Assembly) {

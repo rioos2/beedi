@@ -30,7 +30,7 @@ func addFastPathConversionFuncs(scheme *runtime.Scheme) error {
 			switch b := objB.(type) {
 			case *v1.Pod:
 				return true, Convert_api_Pod_To_v1_Pod(a, b, s)
-			}		
+			}
 
 		case *metav1.WatchEvent:
 			switch b := objB.(type) {
