@@ -5,13 +5,13 @@ package streaming
 import (
 	"crypto/tls"
 	"errors"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"io"
 	"net/http"
 	"net/url"
 	"path"
 	"time"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 
 	restful "github.com/emicklei/go-restful"
 
@@ -93,7 +93,7 @@ func NewServer(config Config, runtime Runtime) (Server, error) {
 		runtime: &criAdapter{runtime},
 		cache:   newRequestCache(),
 	}
-	
+
 	if s.config.BaseURL == nil {
 		s.config.BaseURL = &url.URL{
 			Scheme: "http",
@@ -179,7 +179,7 @@ func (s *server) Start(stayUp bool) error {
 	if !stayUp {
 		// TODO(timstclair): Implement this.
 		return errors.New("stayUp=false is not yet implemented")
-	}   
+	}
 	server := &http.Server{
 		Addr:      s.config.Addr,
 		Handler:   s.handler,

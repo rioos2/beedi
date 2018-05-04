@@ -4,7 +4,6 @@ package horizontalscaler
 
 import (
 	"fmt"
-	scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -27,17 +26,9 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	}
 }
 
-func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization float64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization float64, timestamp time.Time, err error) {
-	metricss := make(map[string]float64, 0)
-
-	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
-
-	if err != nil {
-		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
-	}
-	metricss = scalingv1.GetMetricsData(metrics)
+func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization float64, resource v1.ResourceName, resourceMetrics map[string]float64, asmfid string) (replicaCount int32, utilization float64, timestamp time.Time, err error) {
 	timestamp = time.Now()
-	replicaCount, utilization, err = c.calcPlainMetricReplicas(metricss, currentReplicas, targetUtilization, asmfid)
+	replicaCount, utilization, err = c.calcPlainMetricReplicas(resourceMetrics, currentReplicas, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err
 }
 

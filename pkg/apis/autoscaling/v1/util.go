@@ -8,18 +8,16 @@ import (
 	"strconv"
 )
 
-func GetMetricsData(metrics *ScalingMetricList) map[string]float64 {
-	metricss := make(map[string]float64, 0)
-	for _, scalingList := range metrics.Items {
-		for assembly, metric := range scalingList.Metrics {
-			met_val, err := strconv.ParseFloat(metric, 64)
-			if err != nil {
-				fmt.Errorf("Error getting metrics value %s", err)
-			}
-			metricss[assembly] = met_val
+func GetMetricsData(resourceMetrics AssemblyMetricsInfo) map[string]float64 {
+	metrics := make(map[string]float64, 0)
+	for assembly, metric := range resourceMetrics {
+		met_val, err := strconv.ParseFloat(metric, 64)
+		if err != nil {
+			fmt.Errorf("Error parsing metrics value (%s) of assembly (%s) err :(%s)", metric, assembly, err)
 		}
+		metrics[assembly] = met_val
 	}
-	return metricss
+	return metrics
 }
 
 func GetFactoryIdInObjectMeta(objectmeta metav1.ObjectMeta) string {

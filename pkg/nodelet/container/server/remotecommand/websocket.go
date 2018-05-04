@@ -100,7 +100,7 @@ func createWebSocketStreams(req *http.Request, w http.ResponseWriter, opts *Opti
 		runtime.HandleError(fmt.Errorf("Unable to upgrade websocket connection: %v", err))
 		return nil, false
 	}
- 
+
 	// Send an empty message to the lowest writable channel to notify the client the connection is established
 	// TODO: make generic to SPDY and WebSockets and do it outside of this method?
 	switch {

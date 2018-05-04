@@ -110,7 +110,7 @@ func (s horizontalScalerAccountLister) Get(key string) (*v2.HorizontalScaler, er
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v2.Resource("horizontalscaler"), name)
+		return nil, errors.NewNotFound(v2.Resource("horizontalscaler"), key)
 	}
 	return obj.(*v2.HorizontalScaler), nil
 }
