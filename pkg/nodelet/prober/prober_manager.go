@@ -17,27 +17,27 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
-// Manager manages pod probing. It creates a probe "worker" for every container that specifies a
-// probe (AddPod). The worker periodically probes its assigned container and caches the results. The
-// manager use the cached probe results to set the appropriate Ready state in the PodStatus when
-// requested (UpdatePodStatus). Updating probe parameters is not currently supported.
+// Manager manages assembly probing. It creates a probe "worker" for every container that specifies a
+// probe (AddAssembly). The worker periodically probes its assigned container and caches the results. The
+// manager use the cached probe results to set the appropriate Ready state in the AssemblyStatus when
+// requested (UpdateAssemblyStatus). Updating probe parameters is not currently supported.
 // TODO: Move liveness probing out of the runtime, to here.
 type Manager interface {
-	// AddPod creates new probe workers for every container probe. This should be called for every
-	// pod created.
-	AddPod(pod *v1.Pod)
+	// AddAssembly creates new probe workers for every container probe. This should be called for every
+	// assembly created.
+	AddAssembly(assembly *v1.Assembly)
 
-	// RemovePod handles cleaning up the removed pod state, including terminating probe workers and
+	// RemoveAssembly handles cleaning up the removed assembly state, including terminating probe workers and
 	// deleting cached results.
-	RemovePod(pod *v1.Pod)
+	RemoveAssembly(assembly *v1.Assembly)
 
-	// CleanupPods handles cleaning up pods which should no longer be running.
-	// It takes a list of "active pods" which should not be cleaned up.
-	CleanupPods(activePods []*v1.Pod)
+	// CleanupAssemblys handles cleaning up assemblys which should no longer be running.
+	// It takes a list of "active assemblys" which should not be cleaned up.
+	CleanupAssemblys(activeAssemblys []*v1.Assembly)
 
-	// UpdatePodStatus modifies the given PodStatus with the appropriate Ready state for each
+	// UpdateAssemblyStatus modifies the given AssemblyStatus with the appropriate Ready state for each
 	// container based on container running status, cached probe results and worker states.
-	UpdatePodStatus(string, *v1.PodStatus)
+	UpdateAssemblyStatus(*v1.Assembly, *v1.AssemblyStatus)
 
 	// Start starts the Manager sync loops.
 	Start()
@@ -49,7 +49,7 @@ type manager struct {
 	// Lock for accessing & mutating workers
 	workerLock sync.RWMutex
 
-	// The statusManager cache provides pod IP and container IDs for probing.
+	// The statusManager cache provides assembly IP and container IDs for probing.
 	statusManager status.Manager
 
 	// readinessManager manages the results of readiness probes
@@ -88,9 +88,9 @@ func (m *manager) Start() {
 
 // Key uniquely identifying container probes
 type probeKey struct {
-	podUID        string
-	containerName string
-	probeType     probeType
+	assemblyId   string
+	assemblyName string
+	probeType    probeType
 }
 
 // Type of probe (readiness or liveness)
@@ -106,116 +106,95 @@ func (t probeType) String() string {
 	switch t {
 	case readiness:
 		return "Readiness"
-	case liveness:
-		return "Liveness"
 	default:
 		return "UNKNOWN"
 	}
 }
 
-func (m *manager) AddPod(pod *v1.Pod) {
+func (m *manager) AddAssembly(assembly *v1.Assembly) {
+	port := assembly.GetPlanFactory()
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 
-	key := probeKey{podUID: pod.UID}
-	for _, c := range pod.Spec.Containers {
-		key.containerName = c.Name
+	key := probeKey{assemblyId: assembly.Id}
+	key.assemblyName = assembly.Name
 
-		if c.ReadinessProbe != nil {
-			key.probeType = readiness
-			if _, ok := m.workers[key]; ok {
-				glog.Errorf("Readiness probe already exists! %v - %v",
-					format.Pod(pod), c.Name)
-				return
-			}
-			w := newWorker(m, readiness, pod, c)
-			m.workers[key] = w
-			go w.run()
+	if port.Lifecycle.ReadinessProbe != nil {
+		key.probeType = readiness
+		if _, ok := m.workers[key]; ok {
+			glog.Errorf("Readiness probe already exists! %v - %v",
+				format.Assembly(assembly), assembly.Name)
+			return
 		}
-
-		if c.LivenessProbe != nil {
-			key.probeType = liveness
-			if _, ok := m.workers[key]; ok {
-				glog.Errorf("Liveness probe already exists! %v - %v",
-					format.Pod(pod), c.Name)
-				return
-			}
-			w := newWorker(m, liveness, pod, c)
-			m.workers[key] = w
-			go w.run()
-		}
+		w := newWorker(m, readiness, assembly)
+		m.workers[key] = w
+		go w.run()
 	}
 }
 
-func (m *manager) RemovePod(pod *v1.Pod) {
+func (m *manager) RemoveAssembly(assembly *v1.Assembly) {
 	m.workerLock.RLock()
 	defer m.workerLock.RUnlock()
 
-	key := probeKey{podUID: pod.UID}
-	for _, c := range pod.Spec.Containers {
-		key.containerName = c.Name
-		for _, probeType := range [...]probeType{readiness, liveness} {
-			key.probeType = probeType
-			if worker, ok := m.workers[key]; ok {
-				worker.stop()
-			}
+	key := probeKey{assemblyId: assembly.Id}
+	key.assemblyName = assembly.Name
+	for _, probeType := range [...]probeType{readiness, liveness} {
+		key.probeType = probeType
+		if worker, ok := m.workers[key]; ok {
+			worker.stop()
 		}
 	}
 }
 
-func (m *manager) CleanupPods(activePods []*v1.Pod) {
-	desiredPods := make(map[string]sets.Empty)
-	for _, pod := range activePods {
-		desiredPods[pod.UID] = sets.Empty{}
+func (m *manager) CleanupAssemblys(activeAssemblys []*v1.Assembly) {
+	desiredAssemblys := make(map[string]sets.Empty)
+	for _, assembly := range activeAssemblys {
+		desiredAssemblys[assembly.Id] = sets.Empty{}
 	}
 
 	m.workerLock.RLock()
 	defer m.workerLock.RUnlock()
 
 	for key, worker := range m.workers {
-		if _, ok := desiredPods[key.podUID]; !ok {
+		if _, ok := desiredAssemblys[key.assemblyId]; !ok {
 			worker.stop()
 		}
 	}
 }
 
-func (m *manager) UpdatePodStatus(podUID string, podStatus *v1.PodStatus) {
-	for i, c := range podStatus.ContainerStatuses {
-		var ready bool
-		if c.State.Running == nil {
-			ready = false
-		} else if result, ok := m.readinessManager.Get(riocontainer.ParseContainerID(c.ContainerID)); ok {
+func (m *manager) UpdateAssemblyStatus(assembly *v1.Assembly, assemblyStatus *v1.AssemblyStatus) {
+	var ready bool
+	for _, assemblyCondition := range assemblyStatus.Conditions {
+		if assemblyCondition.ConditionType == v1.AssemblyReady {
+			ready = true
+		} else if result, ok := m.readinessManager.Get(riocontainer.ParseContainerID(assembly.Id)); ok {
 			ready = result == results.Success
 		} else {
 			// The check whether there is a probe which hasn't run yet.
-			_, exists := m.getWorker(podUID, c.Name, readiness)
+			_, exists := m.getWorker(assembly.Id, assembly.Name, readiness)
 			ready = !exists
 		}
-		podStatus.ContainerStatuses[i].Ready = ready
-	}
-	// init containers are ready if they have exited with success or if a readiness probe has
-	// succeeded.
-	for i, c := range podStatus.InitContainerStatuses {
-		var ready bool
-		if c.State.Terminated != nil && c.State.Terminated.ExitCode == 0 {
-			ready = true
+		if ready == true {
+			assemblyCondition.Status = v1.ConditionTrue
+		} else {
+			assemblyCondition.Status = v1.ConditionFalse
 		}
-		podStatus.InitContainerStatuses[i].Ready = ready
+
 	}
 }
 
-func (m *manager) getWorker(podUID string, containerName string, probeType probeType) (*worker, bool) {
+func (m *manager) getWorker(assemblyId string, assemblyName string, probeType probeType) (*worker, bool) {
 	m.workerLock.RLock()
 	defer m.workerLock.RUnlock()
-	worker, ok := m.workers[probeKey{podUID, containerName, probeType}]
+	worker, ok := m.workers[probeKey{assemblyId, assemblyName, probeType}]
 	return worker, ok
 }
 
 // Called by the worker after exiting.
-func (m *manager) removeWorker(podUID string, containerName string, probeType probeType) {
+func (m *manager) removeWorker(assemblyId string, assemblyName string, probeType probeType) {
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
-	delete(m.workers, probeKey{podUID, containerName, probeType})
+	delete(m.workers, probeKey{assemblyId, assemblyName, probeType})
 }
 
 // workerCount returns the total number of probe workers. For testing.
@@ -229,5 +208,5 @@ func (m *manager) updateReadiness() {
 	update := <-m.readinessManager.Updates()
 
 	ready := update.Result == results.Success
-	m.statusManager.SetContainerReadiness(update.PodUID, update.ContainerID, ready)
+	m.statusManager.SetContainerReadiness(update.PodUID, update.InstanceID, ready)
 }

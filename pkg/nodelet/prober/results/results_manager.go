@@ -13,12 +13,12 @@ import (
 // Manager provides a probe results cache and channel of updates.
 type Manager interface {
 	// Get returns the cached result for the container with the given ID.
-	Get(riocontainer.ContainerID) (Result, bool)
+	Get(riocontainer.InstanceID) (Result, bool)
 	// Set sets the cached result for the container with the given ID.
 	// The pod is only included to be sent with the update.
-	Set(riocontainer.ContainerID, Result, *v1.Pod)
+	Set(riocontainer.InstanceID, Result, *v1.Assembly)
 	// Remove clears the cached result for the container with the given ID.
-	Remove(riocontainer.ContainerID)
+	Remove(riocontainer.InstanceID)
 	// Updates creates a channel that receives an Update whenever its result changes (but not
 	// removed).
 	// NOTE: The current implementation only supports a single updates channel.
@@ -46,9 +46,9 @@ func (r Result) String() string {
 
 // Update is an enum of the types of updates sent over the Updates channel.
 type Update struct {
-	ContainerID riocontainer.ContainerID
-	Result      Result
-	PodUID      string
+	InstanceID riocontainer.InstanceID
+	Result     Result
+	PodUID     string
 }
 
 // Manager implementation.
@@ -56,7 +56,7 @@ type manager struct {
 	// guards the cache
 	sync.RWMutex
 	// map of container ID -> probe Result
-	cache map[riocontainer.ContainerID]Result
+	cache map[riocontainer.InstanceID]Result
 	// channel of updates
 	updates chan Update
 }
@@ -66,26 +66,26 @@ var _ Manager = &manager{}
 // NewManager creates ane returns an empty results manager.
 func NewManager() Manager {
 	return &manager{
-		cache:   make(map[riocontainer.ContainerID]Result),
+		cache:   make(map[riocontainer.InstanceID]Result),
 		updates: make(chan Update, 20),
 	}
 }
 
-func (m *manager) Get(id riocontainer.ContainerID) (Result, bool) {
+func (m *manager) Get(id riocontainer.InstanceID) (Result, bool) {
 	m.RLock()
 	defer m.RUnlock()
 	result, found := m.cache[id]
 	return result, found
 }
 
-func (m *manager) Set(id riocontainer.ContainerID, result Result, pod *v1.Pod) {
+func (m *manager) Set(id riocontainer.InstanceID, result Result, pod *v1.Assembly) {
 	if m.setInternal(id, result) {
 		m.updates <- Update{id, result, pod.UID}
 	}
 }
 
 // Internal helper for locked portion of set. Returns whether an update should be sent.
-func (m *manager) setInternal(id riocontainer.ContainerID, result Result) bool {
+func (m *manager) setInternal(id riocontainer.InstanceID, result Result) bool {
 	m.Lock()
 	defer m.Unlock()
 	prev, exists := m.cache[id]
@@ -96,7 +96,7 @@ func (m *manager) setInternal(id riocontainer.ContainerID, result Result) bool {
 	return false
 }
 
-func (m *manager) Remove(id riocontainer.ContainerID) {
+func (m *manager) Remove(id riocontainer.InstanceID) {
 	m.Lock()
 	defer m.Unlock()
 	delete(m.cache, id)

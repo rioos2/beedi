@@ -58,30 +58,37 @@ func newProber(
 	}
 }
 
+func findAssemblyIPaddress(subsets v1.EndpointSubset) string {
+	var assemblyIP string
+	for _, endpoint := range subsets.Addresses {
+		assemblyIP = endpoint.IP
+	}
+	return assemblyIP
+}
+
 // probe probes the container.
-func (pb *prober) probe(probeType probeType, pod *v1.Pod, status v1.PodStatus, container v1.Container, containerID riocontainer.ContainerID) (results.Result, error) {
+func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID riocontainer.InstanceID) (results.Result, error) {
+	port := assembly.GetPlanFactory()
 	var probeSpec *v1.Probe
 	switch probeType {
 	case readiness:
-		probeSpec = container.ReadinessProbe
-	case liveness:
-		probeSpec = container.LivenessProbe
+		probeSpec = port.Lifecycle.ReadinessProbe
 	default:
 		return results.Failure, fmt.Errorf("Unknown probe type: %q", probeType)
 	}
 
-	ctrName := fmt.Sprintf("%s:%s", format.Pod(pod), container.Name)
+	ctrName := fmt.Sprintf("%s:%s", format.Assembly(assembly), assembly.Name)
 	if probeSpec == nil {
 		glog.Warningf("%s probe for %s is nil", probeType, ctrName)
 		return results.Success, nil
 	}
 
-	result, output, err := pb.runProbeWithRetries(probeSpec, pod, status, container, containerID, maxProbeRetries)
+	result, output, err := pb.runProbeWithRetries(probeSpec, assembly, status, instanceID, maxProbeRetries)
 	if err != nil || result != probe.Success {
 		// Probe failed in one way or another.
-		ref, hasRef := pb.refManager.GetRef(containerID)
+		ref, hasRef := pb.refManager.GetRef(instanceID)
 		if !hasRef {
-			glog.Warningf("No ref for container %q (%s)", containerID.String(), ctrName)
+			glog.Warningf("No ref for assembly %q (%s)", instanceID.String(), ctrName)
 		}
 		if err != nil {
 			glog.V(1).Infof("%s probe for %q errored: %v", probeType, ctrName, err)
@@ -102,12 +109,12 @@ func (pb *prober) probe(probeType probeType, pod *v1.Pod, status v1.PodStatus, c
 
 // runProbeWithRetries tries to probe the container in a finite loop, it returns the last result
 // if it never succeeds.
-func (pb *prober) runProbeWithRetries(p *v1.Probe, pod *v1.Pod, status v1.PodStatus, container v1.Container, containerID riocontainer.ContainerID, retries int) (probe.Result, string, error) {
+func (pb *prober) runProbeWithRetries(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID riocontainer.InstanceID, retries int) (probe.Result, string, error) {
 	var err error
 	var result probe.Result
 	var output string
 	for i := 0; i < retries; i++ {
-		result, output, err = pb.runProbe(p, pod, status, container, containerID)
+		result, output, err = pb.runProbe(p, assembly, status, instanceID)
 		if err == nil {
 			return result, output, nil
 		}
@@ -117,67 +124,60 @@ func (pb *prober) runProbeWithRetries(p *v1.Probe, pod *v1.Pod, status v1.PodSta
 
 // buildHeaderMap takes a list of HTTPHeader <name, value> string
 // pairs and returns a populated string->[]string http.Header map.
-func buildHeader(headerList []v1.HTTPHeader) http.Header {
+func buildHeader(headerList map[string]string) http.Header {
 	headers := make(http.Header)
-	for _, header := range headerList {
-		headers[header.Name] = append(headers[header.Name], header.Value)
+	for name, value := range headerList {
+		headers[name] = append(headers[name], value)
 	}
 	return headers
 }
 
-func (pb *prober) runProbe(p *v1.Probe, pod *v1.Pod, status v1.PodStatus, container v1.Container, containerID riocontainer.ContainerID) (probe.Result, string, error) {
-	timeout := time.Duration(p.TimeoutSeconds) * time.Second
+func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID riocontainer.InstanceID) (probe.Result, string, error) {
+	timeout := time.Duration(TimeoutSeconds) * time.Second
+	assemblyIP := findAssemblyIPaddress(assembly.Spec.Endpoints.Subsets)
 	if p.Exec != nil {
-		glog.V(4).Infof("Exec-Probe Pod: %v, Container: %v, Command: %v", pod, container, p.Exec.Command)
-		command := riocontainer.ExpandContainerCommandOnlyStatic(p.Exec.Command, container.Env)
-		return pb.exec.Probe(pb.newExecInContainer(container, containerID, command, timeout))
+		glog.V(4).Infof("Exec-Probe Assembly: %v, Command: %v", assembly, p.Exec.Command)
+		command := riocontainer.ExpandContainerCommandOnlyStatic(p.Exec.Command, p.Env)
+		return pb.exec.Probe(pb.newExecInContainer(instanceID, command, timeout))
 	}
 	if p.HTTPGet != nil {
 		scheme := strings.ToLower(string(p.HTTPGet.Scheme))
 		host := p.HTTPGet.Host
 		if host == "" {
-			host = status.PodIP
+			host = assemblyIP
 		}
-		port, err := extractPort(p.HTTPGet.Port, container)
+		port, err := extractPort(p.HTTPGet.Port)
 		if err != nil {
 			return probe.Unknown, "", err
 		}
 		path := p.HTTPGet.Path
 		glog.V(4).Infof("HTTP-Probe Host: %v://%v, Port: %v, Path: %v", scheme, host, port, path)
 		url := formatURL(scheme, host, port, path)
-		headers := buildHeader(p.HTTPGet.HTTPHeaders)
+		headers := buildHeader(p.HTTPHeaders)
 		glog.V(4).Infof("HTTP-Probe Headers: %v", headers)
 		return pb.http.Probe(url, headers, timeout)
 	}
 	if p.TCPSocket != nil {
-		port, err := extractPort(p.TCPSocket.Port, container)
+		port, err := extractPort(p.TCPSocket.Port)
 		if err != nil {
 			return probe.Unknown, "", err
 		}
 		host := p.TCPSocket.Host
 		if host == "" {
-			host = status.PodIP
+			host = assemblyIP
 		}
 		glog.V(4).Infof("TCP-Probe Host: %v, Port: %v, Timeout: %v", host, port, timeout)
 		return pb.tcp.Probe(host, port, timeout)
 	}
-	glog.Warningf("Failed to find probe builder for container: %v", container)
-	return probe.Unknown, "", fmt.Errorf("Missing probe handler for %s:%s", format.Pod(pod), container.Name)
+	glog.Warningf("Failed to find probe builder for assembly: %v", assembly)
+	return probe.Unknown, "", fmt.Errorf("Missing probe handler for %s:%s", format.Assembly(assembly), assembly.Name)
 }
 
-func extractPort(param intstr.IntOrString, container v1.Container) (int, error) {
+func extractPort(param intstr.IntOrString) (int, error) {
 	port := -1
-	var err error
 	switch param.Type {
 	case intstr.Int:
 		port = param.IntValue()
-	case intstr.String:
-		if port, err = findPortByName(container, param.StrVal); err != nil {
-			// Last ditch effort - maybe it was an int stored as string?
-			if port, err = strconv.Atoi(param.StrVal); err != nil {
-				return port, err
-			}
-		}
 	default:
 		return port, fmt.Errorf("IntOrString had no kind: %+v", param)
 	}
@@ -185,16 +185,6 @@ func extractPort(param intstr.IntOrString, container v1.Container) (int, error) 
 		return port, nil
 	}
 	return port, fmt.Errorf("invalid port number: %v", port)
-}
-
-// findPortByName is a helper function to look up a port in a container by name.
-func findPortByName(container v1.Container, portName string) (int, error) {
-	for _, port := range container.Ports {
-		if port.Name == portName {
-			return int(port.ContainerPort), nil
-		}
-	}
-	return 0, fmt.Errorf("port %s not found", portName)
 }
 
 // formatURL formats a URL from args.  For testability.
@@ -217,9 +207,9 @@ type execInContainer struct {
 	run func() ([]byte, error)
 }
 
-func (pb *prober) newExecInContainer(container v1.Container, containerID riocontainer.ContainerID, cmd []string, timeout time.Duration) exec.Cmd {
+func (pb *prober) newExecInContainer(instanceID riocontainer.InstanceID, cmd []string, timeout time.Duration) exec.Cmd {
 	return execInContainer{func() ([]byte, error) {
-		return pb.runner.RunInContainer(containerID, cmd, timeout)
+		return pb.runner.RunInContainer(instanceID, cmd, timeout)
 	}}
 }
 

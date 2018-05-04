@@ -23,7 +23,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/api/v1/resource"
 	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
 	"gitlab.com/rioos/beedi/pkg/fieldpath"
@@ -837,10 +837,10 @@ func hasHostPortConflicts(pods []*v1.Pod) bool {
 func (kl *Nodelet) validateContainerLogStatus(podName string, podStatus *v1.PodStatus, containerName string, previous bool) (containerID riocontainer.ContainerID, err error) {
 	var cID string
 
-	cStatus, found := podutil.GetContainerStatus(podStatus.ContainerStatuses, containerName)
+	cStatus, found := assemblyutil.GetContainerStatus(podStatus.ContainerStatuses, containerName)
 	// if not found, check the init containers
 	if !found {
-		cStatus, found = podutil.GetContainerStatus(podStatus.InitContainerStatuses, containerName)
+		cStatus, found = assemblyutil.GetContainerStatus(podStatus.InitContainerStatuses, containerName)
 	}
 	if !found {
 		return riocontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is not available", containerName, podName)
@@ -944,7 +944,7 @@ func GetPhase(spec *v1.PodSpec, info []v1.ContainerStatus) v1.PodPhase {
 	pendingInitialization := 0
 	failedInitialization := 0
 	for _, container := range spec.InitContainers {
-		containerStatus, ok := podutil.GetContainerStatus(info, container.Name)
+		containerStatus, ok := assemblyutil.GetContainerStatus(info, container.Name)
 		if !ok {
 			pendingInitialization++
 			continue
@@ -981,7 +981,7 @@ func GetPhase(spec *v1.PodSpec, info []v1.ContainerStatus) v1.PodPhase {
 	failed := 0
 	succeeded := 0
 	for _, container := range spec.Containers {
-		containerStatus, ok := podutil.GetContainerStatus(info, container.Name)
+		containerStatus, ok := assemblyutil.GetContainerStatus(info, container.Name)
 		if !ok {
 			unknown++
 			continue
@@ -1076,10 +1076,10 @@ func (kl *Nodelet) generateAPIPodStatus(pod *v1.Pod, podStatus *riocontainer.Pod
 	// s (the PodStatus we are creating) will not have a PodScheduled condition yet, because converStatusToAPIStatus()
 	// does not create one. If the existing PodStatus has a PodScheduled condition, then copy it into s and make sure
 	// it is set to true. If the existing PodStatus does not have a PodScheduled condition, then create one that is set to true.
-	if _, oldPodScheduled := podutil.GetPodCondition(&pod.Status, v1.PodScheduled); oldPodScheduled != nil {
+	if _, oldPodScheduled := assemblyutil.GetPodCondition(&pod.Status, v1.PodScheduled); oldPodScheduled != nil {
 		s.Conditions = append(s.Conditions, *oldPodScheduled)
 	}
-	podutil.UpdatePodCondition(&pod.Status, &v1.PodCondition{
+	assemblyutil.UpdatePodCondition(&pod.Status, &v1.PodCondition{
 		Type:   v1.PodScheduled,
 		Status: v1.ConditionTrue,
 	})

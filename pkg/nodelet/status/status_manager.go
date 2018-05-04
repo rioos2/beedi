@@ -79,7 +79,7 @@ type Manager interface {
 
 	// SetContainerReadiness updates the cached container status with the given readiness, and
 	// triggers a status update.
-	SetContainerReadiness(assemblyUID string, containerID riocontainer.ContainerID, ready bool)
+	SetContainerReadiness(assemblyUID string, instanceID riocontainer.InstanceID, ready bool)
 
 	// TerminateAssembly resets the container status for the provided assembly to terminated and triggers
 	// a status update.
@@ -155,7 +155,7 @@ func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblySt
 	m.updateStatusInternal(assembly, status, assembly.DeletionTimestamp != nil)
 }
 
-func (m *manager) SetContainerReadiness(assemblyUID string, containerID riocontainer.ContainerID, ready bool) {
+func (m *manager) SetContainerReadiness(assemblyUID string, instanceID riocontainer.InstanceID, ready bool) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 
@@ -168,21 +168,21 @@ func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioconta
 	oldStatus, found := m.assemblyStatuses[assembly.Id]
 	if !found {
 		glog.Warningf("Container readiness changed before assembly has synced: %q - %q",
-			format.Assembly(assembly), containerID.String())
+			format.Assembly(assembly), instanceID.String())
 		return
 	}
 
 	// Find the container to update.
-	containerStatus, _, ok := findContainerStatus(oldStatus.status, containerID.String())
+	containerStatus, _, ok := findContainerStatus(oldStatus.status, instanceID.String())
 	if !ok {
 		glog.Warningf("Container readiness changed for unknown container: %q - %q",
-			format.Assembly(assembly), containerID.String())
+			format.Assembly(assembly), instanceID.String())
 		return
 	}
 
 	if containerStatus.Ready == ready {
 		glog.V(4).Infof("Container readiness unchanged (%v): %q - %q", ready,
-			format.Assembly(assembly), containerID.String())
+			format.Assembly(assembly), instanceID.String())
 		return
 	}
 
@@ -191,7 +191,7 @@ func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioconta
 	if err != nil {
 		return
 	}
-	containerStatus, _, _ = findContainerStatus(status, containerID.String())
+	containerStatus, _, _ = findContainerStatus(status, instanceID.String())
 	containerStatus.Ready = ready
 
 	// Update assembly condition.

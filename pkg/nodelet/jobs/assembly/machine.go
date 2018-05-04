@@ -153,7 +153,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	if volErr == riovolume.ErrImageNotFound {
 		cond := corev1.AssemblyCondition{
 			ConditionType: corev1.ImageNotFound,
-			Status:        corev1.ConditionTrue,
+			Status:        corev1.ConditionFalse,
 		}
 		assembly.Status.Conditions = append(assembly.Status.Conditions, cond)
 	} else {
@@ -170,6 +170,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		glog.V(4).Infof(msg)
 		cond.Reason = "Storage volume is ready"
 		cond.Message = msg
+		cond.ConditionType = corev1.ImageCloned
 		cond.Status = corev1.ConditionTrue
 		assembly.Status.Phase = corev1.AssemblyInitialized
 		assembly.Status.Reason = "VolumeCreateOK"
@@ -182,7 +183,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	if vol == nil {
 		glog.V(4).Infof("Primary disk not available for digitalcloud (%s)", assembly.Name)
-		return fmt.Errorf("Cloud not create digitalcloud (%s) primary volumes : %v", assembly.Name, volErr)
+		return fmt.Errorf("Could not create digitalcloud (%s) primary volumes : %v", assembly.Name, volErr)
 	}
 	diskDriver := assembly.DiskDriver()
 	if diskDriver != "" {
