@@ -33,7 +33,6 @@ func (c *assemblysmetrics) List(id string) (result *v2.ScalingMetricList, err er
 	result = &v2.ScalingMetricList{}
 	opts := metav1.ListOptions{}
 	opts.JobSelector = "rioos_sh_containers"
-	opts.SourceSelector = "container_cpu_user_seconds_total"
 	err = c.client.Get().
 		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).

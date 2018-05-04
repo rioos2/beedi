@@ -161,6 +161,10 @@ func BinarySINumber(s uint64, to IEC) uint64 {
 	return uint64(humanateBytes(s, 1024, uint64(to)))
 }
 
+func BinarySIVal(s uint64, to IEC) float64 {
+	return humanateBytes(s, 1024, uint64(to))
+}
+
 // ParseBytes parses a string representation of bytes into the number
 // of bytes it represents.
 //

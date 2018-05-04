@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	algorithmpredicates "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	algorithmpriorities "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities"
@@ -479,7 +478,6 @@ func TestZeroRequest(t *testing.T) {
 				Function: algorithmpriorities.NewSelectorSpreadPriority(
 					schedulertesting.FakeServiceLister([]*v1.Service{}),
 					schedulertesting.FakeControllerLister([]*v1.ReplicationController{}),
-					schedulertesting.FakeReplicaSetLister([]*extensions.ReplicaSet{}),
 					nil,
 				),
 				Weight: 1,

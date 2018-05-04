@@ -159,9 +159,18 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 
 	metricSpecs := vs.Spec.Metrics
 	currentResources := vs.Status.CurrentResource
-
+	asmfid := autoscalingv2.GetFactoryIdInObjectMeta(vs.ObjectMeta)
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
-
+	resourcesMetrics, err := a.aranClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
+	if err != nil {
+		return autoscalingv2.VerticalScalerResource{}, "", nil, time.Time{}, fmt.Errorf("Unable to get metrics for resources: %v", err)
+	}
+	scalingMetrics := make(map[string]autoscalingv2.AssemblyMetricsInfo)
+	for _, scalingMetric := range resourcesMetrics.Items {
+		if len(scalingMetric.Metrics) > 0 {
+			scalingMetrics = scalingMetric.Metrics
+		}
+	}
 	for i, metricSpec := range metricSpecs {
 
 		var resourceCountProposal int32
@@ -169,6 +178,7 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 		var metricNameProposal string
 		var currentUtilization float64
 		var currentResource int32
+		metricName := string(metricSpec.Resource.Name)
 		glog.Infof("%#v", currentUtilization)
 		switch metricSpec.Type {
 
@@ -183,7 +193,8 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 			}
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
-				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, autoscalingv2.GetFactoryIdInObjectMeta(vs.ObjectMeta))
+				metricss := autoscalingv2.GetMetricsData(scalingMetrics[metricName])
+				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, metricss, asmfid)
 				if err != nil {
 					a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return autoscalingv2.VerticalScalerResource{}, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)

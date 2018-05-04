@@ -24,8 +24,6 @@ import (
 	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1/fake"
 	dcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
 	fakedcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1/fake"
-	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
-	fakeextensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1/fake"
 	jobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1"
 	fakejobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1/fake"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1"
@@ -160,16 +158,6 @@ func (c *Clientset) BuildV1() buildv1.BuildV1Interface {
 // Core retrieves the CoreV1Client
 func (c *Clientset) Image() buildv1.BuildV1Interface {
 	return &fakebuildv1.FakeBuildV1{Fake: &c.Fake}
-}
-
-// ExtensionsV1beta1 retrieves the ExtensionsV1beta1Client
-func (c *Clientset) ExtensionsV1beta1() extensionsv1beta1.ExtensionsV1beta1Interface {
-	return &fakeextensionsv1beta1.FakeExtensionsV1beta1{Fake: &c.Fake}
-}
-
-// Extensions retrieves the ExtensionsV1beta1Client
-func (c *Clientset) Extensions() extensionsv1beta1.ExtensionsV1beta1Interface {
-	return &fakeextensionsv1beta1.FakeExtensionsV1beta1{Fake: &c.Fake}
 }
 
 // NetworkingV1 retrieves the NetworkingV1Client
