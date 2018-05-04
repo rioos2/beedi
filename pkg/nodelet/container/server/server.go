@@ -3,7 +3,9 @@
 package server
 
 import (
+	"bytes"
 	"crypto/tls"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -151,7 +153,8 @@ type HostInterface interface {
 	GetCachedMachineInfo() (*cadvisorapi.MachineInfo, error)
 	GetAssemblys() []*v1.Assembly
 	GetRunningAssemblys() ([]*v1.Assembly, error)
-	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
+	GetAssemblyByName(account, assemblyName string) (*v1.Assembly, bool)
+	GetAssemblyByUID(uid string) (*v1.Assembly, bool)
 	RunInContainer(name string, uid string, container string, cmd []string) ([]byte, error)
 	ExecInContainer(name string, uid string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error
 	AttachContainer(name string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error
@@ -288,7 +291,8 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 
 	ws = new(restful.WebService)
 	ws.
-		Path("/exec/accounts")
+		Path("/exec/accounts").
+		Produces(restful.MIME_JSON)
 	ws.Route(ws.GET("/{accountID}/assemblys/{assemblyID}").
 		To(s.getExec).
 		Operation("getExec"))
@@ -393,7 +397,7 @@ func (s *Server) InstallDebuggingHandlers(criHandler http.Handler) {
 	s.restfulCont.Add(ws)
 
 	if criHandler != nil {
-		s.restfulCont.Handle("/cri/exec/", criHandler)
+		s.restfulCont.Handle("/cri/", criHandler)
 	}
 }
 
@@ -455,7 +459,7 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		return
 	}
 
-	assembly, ok := s.host.GetAssemblyByName(accountID, assemblyID)
+	assembly, ok := s.host.GetAssemblyByUID(assemblyID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly %q does not exist\n", assemblyID))
 		return
@@ -589,7 +593,7 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -618,6 +622,10 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		remotecommandconsts.SupportedStreamingProtocols)
 }
 
+type ExecResponse struct {
+	Redirect string `json:"url"`
+}
+
 // getExec handles requests to run a command inside a container.
 func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 	params := getExecRequestParams(request)
@@ -627,23 +635,28 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
 	}
-
 	assemblyFullName := riocontainer.GetAssemblyFullName(assembly)
 	redirect, err := s.host.GetExec(assemblyFullName, params.assemblyUID, params.containerName, params.cmd, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
 		return
 	}
-	if redirect != nil {
+
+	testStruct := ExecResponse{Redirect: redirect.String()}
+	reqBodyBytes := new(bytes.Buffer)
+	json.NewEncoder(reqBodyBytes).Encode(testStruct)
+
+	data := reqBodyBytes.Bytes()
+	writeJsonResponse(response, data)
+	/*if redirect != nil {
 		http.Redirect(response.ResponseWriter, request.Request, redirect.String(), http.StatusFound)
 		return
 	}
-
 	remotecommandserver.ServeExec(response.ResponseWriter,
 		request.Request,
 		s.host,
@@ -654,13 +667,13 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		streamOpts,
 		s.host.StreamingConnectionIdleTimeout(),
 		remotecommandconsts.DefaultStreamCreationTimeout,
-		remotecommandconsts.SupportedStreamingProtocols)
+		remotecommandconsts.SupportedStreamingProtocols)*/
 }
 
 // getRun handles requests to run a command inside a container.
 func (s *Server) getRun(request *restful.Request, response *restful.Response) {
 	params := getExecRequestParams(request)
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return
@@ -701,7 +714,7 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 		response.WriteError(http.StatusBadRequest, err)
 		return
 	}
-	assembly, ok := s.host.GetAssemblyByName(params.accountID, params.assemblyName)
+	assembly, ok := s.host.GetAssemblyByUID(params.assemblyUID)
 	if !ok {
 		response.WriteError(http.StatusNotFound, fmt.Errorf("assembly does not exist"))
 		return

@@ -137,10 +137,7 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 		}
 	}
 
-	err = aj.updateAssemblyStatus(assembly, nil)
-	if err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
-	}
+	aj.updateAssemblyStatus(assembly, nil)
 
 	return err
 }
@@ -199,10 +196,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		}
 	}
 
-	err = aj.updateAssemblyStatus(assembly, nil)
-	if err != nil {
-		glog.V(4).Infof("Failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
-	}
+	aj.updateAssemblyStatus(assembly, nil)
 
 	return err
 }

@@ -796,11 +796,10 @@ const (
 	ReasonHypervisorRemoveOK = "HypervisorProcessRemoveOK"
 
 	NetworkAddressRemove AssemblyConditionType = "NetworkRemoveOK"
-
-	UnknownFailure AssemblyConditionType = "Unknown"
 )
 
 var DeploymentSuccessConditions []AssemblyConditionType = []AssemblyConditionType{AssemblyStorageReady, NetworkAddressReady, BluePrintReady, HypervisorReady, AssemblyStorageReady}
+var DeploymentFailureConditions []AssemblyConditionType = []AssemblyConditionType{ImageNotCloned, ImageNotFound}
 
 // AssemblyLogOptions is the query options for a Pod's logs REST call.
 type AssemblyLogOptions struct {

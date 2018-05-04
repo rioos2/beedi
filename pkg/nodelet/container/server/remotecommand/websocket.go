@@ -111,7 +111,6 @@ func createWebSocketStreams(req *http.Request, w http.ResponseWriter, opts *Opti
 	default:
 		streams[errorChannel].Write([]byte{})
 	}
-
 	ctx := &context{
 		conn:         conn,
 		stdinStream:  streams[stdinChannel],
@@ -127,6 +126,5 @@ func createWebSocketStreams(req *http.Request, w http.ResponseWriter, opts *Opti
 	default:
 		ctx.writeStatus = v1WriteStatusFunc(streams[errorChannel])
 	}
-
 	return ctx, true
 }

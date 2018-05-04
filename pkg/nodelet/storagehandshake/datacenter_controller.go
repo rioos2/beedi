@@ -315,7 +315,8 @@ func (ac *StorageHandshakeManager) storageServerHandshake(dc *dcv1.Datacenter, n
 	}
 
 	if len(node.DockerPool()) == 0 {
-		dockerMigrate = true
+		//Disable docker slink to defauls storage  https://gitlab.com/rioos/beedi/issues/142
+		dockerMigrate = false
 	}
 
 	for _, stgpool := range stgPools.Items {
@@ -347,7 +348,7 @@ func (ac *StorageHandshakeManager) storageServerHandshake(dc *dcv1.Datacenter, n
 
 	if dockerMigrate {
 		stgpool := ac.pickMaxStorage(stgPools.Items)
-		if err := ac.configureDockerDefaulStorage(storage, &stgpool, true); err == nil {
+		if err := ac.configureDockerDefaulStorage(storage, &stgpool, dockerMigrate); err == nil {
 			node.Labels[v1.RioOSDockerStoragePool] = stgpool.Id
 			if err := ac.updateNode(node); err != nil {
 				glog.V(4).Infof("Error update docker pool id on Node (%s) labels (%s) : %v ", node.Name, stgpool.Id, err)

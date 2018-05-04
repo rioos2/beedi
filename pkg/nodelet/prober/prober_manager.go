@@ -9,6 +9,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -208,5 +209,5 @@ func (m *manager) updateReadiness() {
 	update := <-m.readinessManager.Updates()
 
 	ready := update.Result == results.Success
-	m.statusManager.SetContainerReadiness(update.PodUID, update.InstanceID, ready)
+	m.statusManager.SetContainerReadiness(update.PodUID, rioruntime.InstanceID{}, ready)
 }

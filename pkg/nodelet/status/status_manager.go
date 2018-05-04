@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -27,9 +27,10 @@ type versionedAssemblyStatus struct {
 	status *v1.AssemblyStatus
 	// Monotonically increasing version number (per assembly).
 	version uint64
-	// Assembly name & namespace, for sending updates to API server.
-	assemblyName      string
-	assemblyNamespace string
+	// Assembly name & account, for sending updates to API server.
+	assemblyUID     string
+	assemblyName    string
+	assemblyAccount string
 }
 
 type assemblyStatusSyncRequest struct {
@@ -79,7 +80,7 @@ type Manager interface {
 
 	// SetContainerReadiness updates the cached container status with the given readiness, and
 	// triggers a status update.
-	SetContainerReadiness(assemblyUID string, instanceID riocontainer.InstanceID, ready bool)
+	SetContainerReadiness(assemblyUID string, containerID rioruntime.InstanceID, ready bool)
 
 	// TerminateAssembly resets the container status for the provided assembly to terminated and triggers
 	// a status update.
@@ -152,10 +153,14 @@ func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblySt
 	// Force a status update if deletion timestamp is set. This is necessary
 	// because if the assembly is in the non-running state, the assembly worker still
 	// needs to be able to trigger an update and/or deletion.
-	m.updateStatusInternal(assembly, status, assembly.DeletionTimestamp != nil)
+	m.updateStatusInternal(assembly, status, assembly.DeletedAt != "")
 }
 
+<<<<<<< HEAD
 func (m *manager) SetContainerReadiness(assemblyUID string, instanceID riocontainer.InstanceID, ready bool) {
+=======
+func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioruntime.InstanceID, ready bool) {
+>>>>>>> origin/2-0-stable
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 
@@ -172,37 +177,28 @@ func (m *manager) SetContainerReadiness(assemblyUID string, instanceID riocontai
 		return
 	}
 
-	// Find the container to update.
-	containerStatus, _, ok := findContainerStatus(oldStatus.status, instanceID.String())
-	if !ok {
-		glog.Warningf("Container readiness changed for unknown container: %q - %q",
-			format.Assembly(assembly), instanceID.String())
-		return
-	}
-
-	if containerStatus.Ready == ready {
-		glog.V(4).Infof("Container readiness unchanged (%v): %q - %q", ready,
-			format.Assembly(assembly), instanceID.String())
-		return
-	}
-
 	// Make sure we're not updating the cached version.
 	status, err := copyStatus(oldStatus.status)
 	if err != nil {
 		return
 	}
-	containerStatus, _, _ = findContainerStatus(status, instanceID.String())
-	containerStatus.Ready = ready
 
 	// Update assembly condition.
 	readyConditionIndex := -1
 	for i, condition := range status.Conditions {
-		if condition.ConditionType == v1.NetworkAddressReady {
+		if condition.ConditionType == v1.AssemblyReady {
 			readyConditionIndex = i
 			break
 		}
 	}
-	readyCondition := GenerateAssemblyReadyCondition(assembly.Spec, []v1.ContainerStatus{}, status.Phase)
+
+	if readyConditionIndex != -1 && (status.Conditions[readyConditionIndex].Status == v1.ConditionTrue) == ready {
+		glog.V(4).Infof("Container readiness unchanged (%v): %q - %q", ready,
+			format.Assembly(assembly), containerID.String())
+		return
+	}
+
+	readyCondition := GenerateAssemblyReadyCondition(assembly.Spec, status.Conditions, status.Phase)
 	if readyConditionIndex != -1 {
 		status.Conditions[readyConditionIndex] = readyCondition
 	} else {
@@ -211,24 +207,6 @@ func (m *manager) SetContainerReadiness(assemblyUID string, instanceID riocontai
 	}
 
 	m.updateStatusInternal(assembly, status, false)
-}
-
-func findContainerStatus(status *v1.AssemblyStatus, containerID string) (containerStatus *v1.ContainerStatus, init bool, ok bool) {
-	// Find the container to update.
-	// for i, c := range status.ContainerStatuses {
-	// 	if c.ContainerID == containerID {
-	// 		return &status.ContainerStatuses[i], false, true
-	// 	}
-	// }
-
-	// for i, c := range status.InitContainerStatuses {
-	// 	if c.ContainerID == containerID {
-	// 		return &status.InitContainerStatuses[i], true, true
-	// 	}
-	// }
-
-	return nil, false, false
-
 }
 
 func (m *manager) TerminateAssembly(assembly *v1.Assembly) {
@@ -242,7 +220,7 @@ func (m *manager) TerminateAssembly(assembly *v1.Assembly) {
 	if err != nil {
 		return
 	}
-	// for i := range status.ContainerStatuses {
+	// for i := range status.Condtions {
 	// 	status.ContainerStatuses[i].State = v1.ContainerState{
 	// 		Terminated: &v1.ContainerStateTerminated{},
 	// 	}
@@ -307,10 +285,11 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.Assembl
 	}
 
 	newStatus := versionedAssemblyStatus{
-		status:            status,
-		version:           cachedStatus.version + 1,
-		assemblyName:      assembly.Name,
-		assemblyNamespace: assembly.Namespace,
+		status:          status,
+		version:         cachedStatus.version + 1,
+		assemblyUID:     assembly.Id,
+		assemblyName:    assembly.Name,
+		assemblyAccount: assembly.Account,
 	}
 	m.assemblyStatuses[assembly.Id] = newStatus
 
@@ -350,7 +329,6 @@ func (m *manager) RemoveOrphanedStatuses(assemblyUIDs map[string]bool) {
 // syncBatch syncs assemblys statuses with the apiserver.
 func (m *manager) syncBatch() {
 	var updatedStatuses []assemblyStatusSyncRequest
-	assemblyToMirror, mirrorToAssembly := m.assemblyManager.GetUIDTranslations()
 	func() { // Critical section
 		m.assemblyStatusesLock.RLock()
 		defer m.assemblyStatusesLock.RUnlock()
@@ -358,21 +336,13 @@ func (m *manager) syncBatch() {
 		// Clean up orphaned versions.
 		for uid := range m.apiStatusVersions {
 			_, hasAssembly := m.assemblyStatuses[uid]
-			_, hasMirror := mirrorToAssembly[uid]
-			if !hasAssembly && !hasMirror {
+			if !hasAssembly {
 				delete(m.apiStatusVersions, uid)
 			}
 		}
 
 		for uid, status := range m.assemblyStatuses {
 			syncedUID := uid
-			if mirrorUID, ok := assemblyToMirror[uid]; ok {
-				if mirrorUID == "" {
-					glog.V(5).Infof("Static assembly %q (%s/%s) does not have a corresponding mirror assembly; skipping", uid, status.assemblyName, status.assemblyNamespace)
-					continue
-				}
-				syncedUID = mirrorUID
-			}
 			if m.needsUpdate(syncedUID, status) {
 				updatedStatuses = append(updatedStatuses, assemblyStatusSyncRequest{uid, status})
 			} else if m.needsReconcile(uid, status.status) {
@@ -400,7 +370,7 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 	}
 
 	// TODO: make me easier to express from client code
-	assembly, err := m.rioClient.Core().Assemblys().Get(status.assemblyName, metav1.GetOptions{})
+	assembly, err := m.rioClient.Core().Assemblys().Get(status.assemblyUID, metav1.GetOptions{})
 	if errors.IsNotFound(err) {
 		glog.V(3).Infof("Assembly %q (%s) does not exist on the server", status.assemblyName, uid)
 		// If the Assembly is deleted the status will be cleared in
@@ -408,21 +378,15 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 		return
 	}
 	if err != nil {
-		glog.Warningf("Failed to get status for assembly %q: %v", format.AssemblyDesc(status.assemblyName, status.assemblyNamespace, uid), err)
+		glog.Warningf("Failed to get status for assembly %q: %v", format.AssemblyDesc(status.assemblyName, status.assemblyAccount, uid), err)
 		return
 	}
 
-	translatedUID := m.assemblyManager.TranslateAssemblyUID(assembly.Id)
-	if len(translatedUID) > 0 && translatedUID != uid {
-		glog.V(2).Infof("Assembly %q was deleted and then recreated, skipping status update; old UID %q, new UID %q", format.Assembly(assembly), uid, translatedUID)
-		m.deleteAssemblyStatus(uid)
-		return
-	}
 	assembly.Status = status.status
 	// TODO: handle conflict as a retry, make that easier too.
 	newAssembly, err := m.rioClient.Core().Assemblys().UpdateStatus(assembly)
 	if err != nil {
-		glog.Warningf("Failed to update status for assembly %q: %v", format.Assembly(assembly), err)
+		glog.Warningf("Failed to update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 		return
 	}
 	assembly = newAssembly
@@ -433,7 +397,7 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 	// We don't handle graceful deletion of mirror assemblys.
 	if m.canBeDeleted(assembly, status.status) {
 		deleteOptions := metav1.NewDeleteOptions(0)
-		// Use the assembly UID as the precondition for deletion to prevent deleting a newly created assembly with the same name and namespace.
+		// Use the assembly UID as the precondition for deletion to prevent deleting a newly created assembly with the same name and account.
 		deleteOptions.Preconditions = metav1.NewUIDPreconditions(string(assembly.Id))
 		err = m.rioClient.Core().Assemblys().Delete(assembly.Name, deleteOptions)
 		if err != nil {
@@ -482,15 +446,6 @@ func (m *manager) needsReconcile(uid string, status *v1.AssemblyStatus) bool {
 		glog.V(4).Infof("Assembly %q has been deleted, no need to reconcile", string(uid))
 		return false
 	}
-	// If the assembly is a static assembly, we should check its mirror assembly, because only status in mirror assembly is meaningful to us.
-	if rioassembly.IsStaticAssembly(assembly) {
-		// mirrorAssembly, ok := m.assemblyManager.GetMirrorAssemblyByAssembly(assembly)
-		// if !ok {
-		// 	glog.V(4).Infof("Static assembly %q has no corresponding mirror assembly, no need to reconcile", format.Assembly(assembly))
-		// 	return false
-		// }
-		// assembly = mirrorAssembly
-	}
 
 	assemblyStatus, err := copyStatus(assembly.Status)
 	if err != nil {
@@ -517,7 +472,7 @@ func (m *manager) needsReconcile(uid string, status *v1.AssemblyStatus) bool {
 // nodelet temporarily.
 // TODO(random-liu): Remove timestamp related logic after apiserver supports nanosecond or makes it consistent.
 func normalizeStatus(assembly *v1.Assembly, status *v1.AssemblyStatus) *v1.AssemblyStatus {
-	// bytesPerStatus := riocontainer.MaxAssemblyTerminationMessageLogLength
+	// bytesPerStatus := rioruntime.MaxAssemblyTerminationMessageLogLength
 	// if containers := len(assembly.Spec.Containers) + len(assembly.Spec.InitContainers); containers > 0 {
 	// 	bytesPerStatus = bytesPerStatus / containers
 	// }

@@ -5,14 +5,13 @@ package streaming
 import (
 	"crypto/tls"
 	"errors"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"io"
 	"net/http"
 	"net/url"
 	"path"
 	"time"
-
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 
 	restful "github.com/emicklei/go-restful"
 
@@ -127,7 +126,6 @@ func NewServer(config Config, runtime Runtime) (Server, error) {
 	handler := restful.NewContainer()
 	handler.Add(ws)
 	s.handler = handler
-
 	return s, nil
 }
 
@@ -182,7 +180,6 @@ func (s *server) Start(stayUp bool) error {
 		// TODO(timstclair): Implement this.
 		return errors.New("stayUp=false is not yet implemented")
 	}
-
 	server := &http.Server{
 		Addr:      s.config.Addr,
 		Handler:   s.handler,
@@ -222,14 +219,12 @@ func (s *server) serveExec(req *restful.Request, resp *restful.Response) {
 		http.NotFound(resp.ResponseWriter, req.Request)
 		return
 	}
-
 	streamOpts := &remotecommandserver.Options{
 		Stdin:  exec.Stdin,
 		Stdout: true,
 		Stderr: !exec.Tty,
 		TTY:    exec.Tty,
 	}
-
 	remotecommandserver.ServeExec(
 		resp.ResponseWriter,
 		req.Request,
