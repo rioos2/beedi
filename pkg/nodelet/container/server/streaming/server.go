@@ -14,6 +14,7 @@ import (
 	"time"
 
 	restful "github.com/emicklei/go-restful"
+	"github.com/golang/glog"
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
@@ -208,6 +209,7 @@ func (s *server) buildURL(method, token string) string {
 }
 
 func (s *server) serveExec(req *restful.Request, resp *restful.Response) {
+	glog.Infof("GET request (%s) ", req.SelectedRoutePath())
 	token := req.PathParameter("token")
 	cachedRequest, ok := s.cache.Consume(token)
 	if !ok {

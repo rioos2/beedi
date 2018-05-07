@@ -132,7 +132,7 @@ func (*NativeExecHandler) ExecInContainer(client libdocker.Interface, container 
 	}
 	execObj, err := client.CreateExec(container.ID, createOpts)
 	if err != nil {
-		return fmt.Errorf("failed to exec in container - Exec setup failed - %v", err)
+		return fmt.Errorf("Failed to exec in container (%s) - Exec setup failed err: (%v)", container.ID, err)
 	}
 
 	// Have to start this before the call to client.StartExec because client.StartExec is a blocking

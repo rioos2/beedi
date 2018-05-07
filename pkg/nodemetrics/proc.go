@@ -73,7 +73,7 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 	}
 	tcpu := stat.CPUTotal
 	totcpu := tcpu.User + tcpu.Nice + tcpu.System + tcpu.Idle + tcpu.Iowait + tcpu.IRQ + tcpu.SoftIRQ + tcpu.Steal + tcpu.Guest + tcpu.GuestNice
-	freeCPU := tcpu.Idle + tcpu.Iowait
+	freeCPU := float64((float64(tcpu.Idle+tcpu.Iowait) / totcpu) * 100)
 	cpuCount := float64(len(stat.CPU))
 	totcpu = totcpu / cpuCount
 	memInfo, err := new(meminfoCollector).getMemInfo()
@@ -81,7 +81,7 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 		return fmt.Errorf("couldn't get meminfo: %s", err)
 	}
 	totalMem := memInfo["MemTotal"]
-	freeMem := memInfo["MemFree"] + memInfo["Cached"]
+	freeMem := float64((float64(memInfo["MemFree"]+memInfo["Cached"]) / totalMem) * 100)
 
 	var cpuProcs, memProcs []procfs.ProcStat
 	cpuProcs, memProcs = procInfos, procInfos
@@ -117,7 +117,7 @@ func (c *procinfoCollector) Update(ch chan<- prometheus.Metric) error {
 
 	ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, freeMem,
 		"noPID", "free", "Idle", "0 GiB", "0 GiB", "0s")
-	ch <- prometheus.MustNewConstMetric(c.mem, prometheus.CounterValue, freeCPU,
+	ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, freeCPU,
 		"noPID", "free", "Idle", "0 GiB", "0 GiB", "0s")
 	return nil
 
