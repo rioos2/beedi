@@ -641,6 +641,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		return
 	}
 	assemblyFullName := riocontainer.GetAssemblyFullName(assembly)
+	params.cmd = []string{"/bin/sh", "-c", `TERM=xterm-256color; export TERM; [ -x /bin/bash ] && ([ -x /usr/bin/script ] && /usr/bin/script -q -c "/bin/bash" /dev/null || exec /bin/bash) || exec /bin/sh`}
 	redirect, err := s.host.GetExec(assemblyFullName, params.assemblyUID, params.containerName, params.cmd, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)

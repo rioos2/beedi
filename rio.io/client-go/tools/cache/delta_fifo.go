@@ -438,6 +438,7 @@ func (f *DeltaFIFO) Pop(process PopProcessFunc) (interface{}, error) {
 
 			f.cond.Wait()
 		}
+		glog.Infof("Queue length [%d]  & initial population count [%d]", len(f.queue), f.initialPopulationCount)
 		id := f.queue[0]
 		f.queue = f.queue[1:]
 		item, ok := f.items[id]

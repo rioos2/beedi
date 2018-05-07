@@ -129,7 +129,7 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 // applyDefaultImageTag parses a docker image string, if it doesn't contain any tag or digest,
 // a default tag will be applied.
 func applyDefaultImageTag(image string) (string, error) {
-	named, err := dockerref.ParseNamed(image)
+	named, err := dockerref.ParseNormalizedNamed(image)
 	if err != nil {
 		return "", fmt.Errorf("Couldn't parse image reference %q: %v", image, err)
 	}
