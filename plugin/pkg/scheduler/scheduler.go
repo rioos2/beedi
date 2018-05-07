@@ -270,7 +270,7 @@ func handleResourceError(err string) []string {
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
-	glog.V(4).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
+	glog.V(4).Infof("Attempting to schedule assembly: %v/%v", assembly.Account, assembly.Name)
 	if assembly.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
@@ -278,7 +278,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	}
 
 	if assembly.Status.Phase != v1.AssemblyPending {
-		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
+		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Account, assembly.Name, assembly.Status.Phase)
 		return
 	}
 
@@ -298,7 +298,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		}
 		af = assemblyfactory
 	}
-	glog.V(3).Infof("Attempting to schedule assembly: %v/%v OK", assembly.Namespace, assembly.Name)
+	glog.V(3).Infof("Attempting to schedule assembly: %v/%v OK", assembly.Account, assembly.Name)
 	suggestedHost, err := sched.schedule(af)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {

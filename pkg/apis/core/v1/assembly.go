@@ -337,6 +337,7 @@ func (a *Assembly) ContainerV1() *Container {
 	container := &Container{
 		Name:  a.Name,
 		Image: a.ContainerImageName(),
+		TTY:   true,
 	}
 	ports := []ContainerPort{}
 	for _, port := range a.Ports() {

@@ -15,7 +15,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/log"
-	"gopkg.in/alecthomas/kingpin.v2"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 const (
@@ -25,12 +25,13 @@ const (
 
 var (
 	defaultIgnoredDevicesPattern = "^(ram|loop|fd|(h|s|v|xv)d[a-z]|nvme\\d+n\\d+p)\\d+$"
-	ignoredDevices               = kingpin.Flag("collector.diskstats.ignored-devices", "Regexp of devices to ignore for diskstats.").Default(defaultIgnoredDevicesPattern).String()
+	ignoredDevices               = defaultIgnoredDevicesPattern
 )
 
 type diskstatsCollector struct {
 	ignoredDevicesPattern *regexp.Regexp
 	descs                 []typedDesc
+	totIO                 typedDesc
 }
 
 func init() {
@@ -135,20 +136,28 @@ func NewDiskstatsCollector() (Collector, error) {
 			},
 			{
 				desc: prometheus.NewDesc(
-					prometheus.BuildFQName(namespace, diskSubsystem, "bytes_read"),
-					"The total number of bytes read successfully.",
+					prometheus.BuildFQName(namespace, diskSubsystem, "mega_bytes_read"),
+					"The total number of mega bytes read successfully.",
 					diskLabelNames,
 					nil,
 				), valueType: prometheus.CounterValue,
 			},
 			{
 				desc: prometheus.NewDesc(
-					prometheus.BuildFQName(namespace, diskSubsystem, "bytes_written"),
+					prometheus.BuildFQName(namespace, diskSubsystem, "mega_bytes_written"),
 					"The total number of bytes written successfully.",
 					diskLabelNames,
 					nil,
 				), valueType: prometheus.CounterValue,
 			},
+		},
+		totIO: typedDesc{
+			desc: prometheus.NewDesc(
+				prometheus.BuildFQName(namespace, diskSubsystem, "mega_bytes_io_total"),
+				"The total number of mega bytes of io read and write successfully.",
+				diskLabelNames,
+				nil,
+			), valueType: prometheus.CounterValue,
 		},
 	}, nil
 }
@@ -169,14 +178,23 @@ func (c *diskstatsCollector) Update(ch chan<- prometheus.Metric) error {
 		if len(stats) != len(c.descs) {
 			return fmt.Errorf("invalid line for %s for %s", procDiskStats, dev)
 		}
+		var totIO float64
 
 		for i, value := range stats {
 			v, err := strconv.ParseFloat(value, 64)
 			if err != nil {
 				return fmt.Errorf("invalid value %s in diskstats: %s", value, err)
 			}
-			ch <- c.descs[i].mustNewConstMetric(v, dev)
+			// prometheus.Disc index value for read and write bytes
+			if i == 11 || i == 12 {
+				// Convert bytes to MiB
+				v = bytefmt.BinarySIVal(uint64(v), bytefmt.MiB)
+				ch <- c.descs[i].mustNewConstMetric(v, dev)
+			} else {
+				ch <- c.descs[i].mustNewConstMetric(v, dev)
+			}
 		}
+		ch <- c.totIO.mustNewConstMetric(totIO, dev)
 	}
 	return nil
 }

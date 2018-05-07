@@ -428,9 +428,9 @@ type ScalingMetricList struct {
 	Items []ScalingMetric `json:"items"`
 }
 
-type AssemblyMetricsInfo map[string]int64
+type AssemblyMetricsInfo map[string]string
 
 // func (a *AssemblyMetricsInfo) GetObjectKind() schema.ObjectKind { return AssemblyMetricsInfo }
 type ScalingMetric struct {
-	Metrics map[string]string `json:"metrics"`
+	Metrics map[string]AssemblyMetricsInfo `json:"metrics"`
 }

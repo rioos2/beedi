@@ -156,31 +156,47 @@ func (a *HorizontalScalerController) processNextWorkItem() bool {
 	return true
 }
 
-func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv2.HorizontalScaler) (replicas int32, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
+func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv2.HorizontalScaler) (replicas int32, resources []string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
 
 	metricSpecs := hs.Spec.Metrics
 	currentReplicas := hs.Status.CurrentReplicas
-
+	asmfid := autoscalingv2.GetFactoryIdInObjectMeta(hs.ObjectMeta)
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
+	resourcesMetrics, err := a.aranClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
+	if err != nil {
+		return 0, resources, nil, time.Time{}, fmt.Errorf("Unable to get metrics for resources: %v", err)
+	}
+	scalingMetrics := make(map[string]autoscalingv2.AssemblyMetricsInfo)
+	for _, scalingMetric := range resourcesMetrics.Items {
+		if len(scalingMetric.Metrics) > 0 {
+			scalingMetrics = scalingMetric.Metrics
+		}
+	}
+
+	if len(scalingMetrics) <= 0 {
+		return 0, resources, nil, time.Time{}, fmt.Errorf("Unable to process metrics emptry: %v", err)
+	}
+
+	var totalReplicaProposals map[string]int32
 
 	for i, metricSpec := range metricSpecs {
 		var replicaCountProposal int32
 		var timestampProposal time.Time
-		var metricNameProposal string
 		var currentUtilization float64
+		metricName := string(metricSpec.Resource.Name)
 		glog.Infof("%#v", currentUtilization)
 		switch metricSpec.Type {
 
 		case autoscalingv2.ResourceMetricSourceType:
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
-				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, autoscalingv2.GetFactoryIdInObjectMeta(hs.ObjectMeta))
+				metricss := autoscalingv2.GetMetricsData(scalingMetrics[metricName])
+				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, metricss, asmfid)
 				if err != nil {
 					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
-					return 0, "", nil, time.Time{}, fmt.Errorf("Failed to get %s utilization: %v", metricSpec.Resource.Name, err)
+					return 0, resources, nil, time.Time{}, fmt.Errorf("Failed to get %s utilization: %v", metricSpec.Resource.Name, err)
 				}
 				//TODO proper status update and take look at set conditions
-				metricNameProposal = fmt.Sprintf("%s resource", metricSpec.Resource.Name)
 				statuses[i] = autoscalingv2.MetricStatus{
 					Type: autoscalingv2.ResourceMetricSourceType,
 					Resource: &autoscalingv2.ResourceMetricStatus{
@@ -193,18 +209,25 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 			errMsg := fmt.Sprintf("unknown metric source type %q", string(metricSpec.Type))
 			a.eventRecorder.Event(hs, v1.EventTypeWarning, "InvalidMetricSourceType", errMsg)
 			// setCondition(hs, autoscalingv2.ScalingActive, v1.ConditionFalse, "InvalidMetricSourceType", "the HPA was unable to compute the replica count: %s", errMsg)
-			return 0, "", nil, time.Time{}, fmt.Errorf(errMsg)
+			return 0, resources, nil, time.Time{}, fmt.Errorf(errMsg)
 		}
 		//TODO decide scale up or down by using relicas count
 		if replicas == 0 || replicaCountProposal > replicas {
 			timestamp = timestampProposal
-			replicas = replicaCountProposal
-			metric = metricNameProposal
+			totalReplicaProposals[metricName] = replicaCountProposal
+			resources = append(resources, metricName)
+		}
+	}
+
+	for _, proposalcount := range totalReplicaProposals {
+		if proposalcount > replicas {
+			// Have decide to choose which proposal
+			replicas = proposalcount
 		}
 	}
 
 	// setCondition(hs, autoscalingv2.ScalingActive, v1.ConditionTrue, "ValidMetricFound", "the HPA was able to succesfully calculate a replica count from %s", metric)
-	return replicas, metric, statuses, timestamp, nil
+	return replicas, resources, statuses, timestamp, nil
 }
 
 func (a *HorizontalScalerController) reconcileKey(key string) error {
@@ -263,7 +286,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	var metricStatuses []autoscalingv2.MetricStatus
 	glog.V(4).Infof("%v", metricStatuses)
 	metricDesiredReplicas := int32(0)
-	metricName := ""
+	resources := []string{}
 	metricTimestamp := time.Time{}
 
 	desiredReplicas := int32(0)
@@ -282,7 +305,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		rescaleReason = "Current number of replicas must be greater than 0"
 		desiredReplicas = 1
 	} else {
-		metricDesiredReplicas, metricName, metricStatuses, metricTimestamp, err = a.computeResourcesForMetrics(hs)
+		metricDesiredReplicas, resources, metricStatuses, metricTimestamp, err = a.computeResourcesForMetrics(hs)
 		if err != nil {
 			//need to enable
 			a.setCurrentReplicasInStatus(hs, currentReplicas)
@@ -292,16 +315,14 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 			a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedComputeMetricsReplicas", err.Error())
 			return fmt.Errorf("failed to compute desired number of replicas based on listed metrics for %v", err)
 		}
-		glog.V(4).Infof("proposing %s desired replicas (based on %s from %s) %s", metricDesiredReplicas, metricName, timestamp, metricStatuses)
+		glog.V(4).Infof("proposing %s desired replicas (based on %v from %s) %s", metricDesiredReplicas, resources, timestamp, metricStatuses)
 
-		rescaleMetric := ""
 		if metricDesiredReplicas > desiredReplicas {
 			desiredReplicas = metricDesiredReplicas
 			timestamp = metricTimestamp
-			rescaleMetric = metricName
 		}
 		if desiredReplicas > currentReplicas {
-			rescaleReason = fmt.Sprintf("%s above target", rescaleMetric)
+			rescaleReason = fmt.Sprintf("%s above target", resources)
 		}
 		if desiredReplicas < currentReplicas {
 			rescaleReason = "All metrics below target"
