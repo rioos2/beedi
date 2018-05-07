@@ -232,7 +232,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.CloudProvider = AutoDetectCloudProvider
 	}
 	if obj.CAdvisorPort == 0 {
-		obj.CAdvisorPort = int32(10254)
+		obj.CAdvisorPort = ports.NodeletCadvisorPort
 	}
 
 	if obj.VolumeStatsAggPeriod == zeroDuration {
@@ -435,7 +435,7 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 		obj.Address = "0.0.0.0"
 	}
 	if obj.CAdvisorPort == 0 {
-		obj.CAdvisorPort = int32(10254)
+		obj.CAdvisorPort = ports.StorletCadvisorPort
 	}
 
 	var riohome string
