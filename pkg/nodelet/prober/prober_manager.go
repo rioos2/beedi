@@ -7,7 +7,6 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/status"
@@ -66,8 +65,8 @@ type manager struct {
 func NewManager(
 	statusManager status.Manager,
 	livenessManager results.Manager,
-	runner riocontainer.ContainerCommandRunner,
-	refManager *riocontainer.RefManager,
+	runner rioruntime.ContainerCommandRunner,
+	refManager *rioruntime.RefManager,
 	recorder record.EventRecorder) Manager {
 
 	prober := newProber(runner, refManager, recorder)
@@ -168,7 +167,7 @@ func (m *manager) UpdateAssemblyStatus(assembly *v1.Assembly, assemblyStatus *v1
 	for _, assemblyCondition := range assemblyStatus.Conditions {
 		if assemblyCondition.ConditionType == v1.AssemblyReady {
 			ready = true
-		} else if result, ok := m.readinessManager.Get(riocontainer.ParseContainerID(assembly.Id)); ok {
+		} else if result, ok := m.readinessManager.Get(rioruntime.ParseInstanceID(assembly.Id)); ok {
 			ready = result == results.Success
 		} else {
 			// The check whether there is a probe which hasn't run yet.

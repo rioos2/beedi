@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
@@ -45,7 +45,7 @@ type worker struct {
 	probeManager   *manager
 
 	// The last known container ID for this worker.
-	instanceID riocontainer.InstanceID
+	instanceID rioruntime.InstanceID
 	// The last probe result for this worker.
 	lastResult results.Result
 	// How many times in a row the probe has returned the same result.
@@ -151,7 +151,7 @@ func (w *worker) doProbe() (keepGoing bool) {
 		if !w.instanceID.IsEmpty() {
 			w.resultsManager.Remove(w.instanceID)
 		}
-		w.instanceID = riocontainer.ParseContainerID(instanceID)
+		w.instanceID = rioruntime.ParseInstanceID(instanceID)
 		w.resultsManager.Set(w.instanceID, w.initialValue, w.assembly)
 		// We've got a new container; resume probing.
 		w.onHold = false

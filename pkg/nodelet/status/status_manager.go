@@ -156,11 +156,7 @@ func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblySt
 	m.updateStatusInternal(assembly, status, assembly.DeletedAt != "")
 }
 
-<<<<<<< HEAD
-func (m *manager) SetContainerReadiness(assemblyUID string, instanceID riocontainer.InstanceID, ready bool) {
-=======
 func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioruntime.InstanceID, ready bool) {
->>>>>>> origin/2-0-stable
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 
@@ -173,7 +169,7 @@ func (m *manager) SetContainerReadiness(assemblyUID string, containerID riorunti
 	oldStatus, found := m.assemblyStatuses[assembly.Id]
 	if !found {
 		glog.Warningf("Container readiness changed before assembly has synced: %q - %q",
-			format.Assembly(assembly), instanceID.String())
+			format.Assembly(assembly), containerID.String())
 		return
 	}
 

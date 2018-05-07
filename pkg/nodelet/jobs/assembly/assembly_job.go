@@ -21,6 +21,7 @@ import (
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	probe "gitlab.com/rioos/beedi/pkg/nodelet/prober"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riostatus "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -97,6 +98,8 @@ type AssemblyJob struct {
 	assemblyManager rioassembly.Manager
 
 	statusManager riostatus.Manager
+
+	probeManager probe.Manager
 }
 
 func NewAssemblyJob(
@@ -107,6 +110,7 @@ func NewAssemblyJob(
 	port int32,
 	assemblyManager rioassembly.Manager,
 	statusManager riostatus.Manager,
+	probeManager probe.Manager,
 ) jobs.JobInterface {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -131,6 +135,7 @@ func NewAssemblyJob(
 		nodePort:         port,
 		assemblyManager:  assemblyManager,
 		statusManager:    statusManager,
+		probeManager:     probeManager,
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -237,6 +242,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		err = fn(assembly)
 		if err == nil && action == v1.ActionDeploy {
 			aj.assemblyManager.AddAssembly(assembly)
+			aj.probeManager.AddAssembly(assembly)
 		} else {
 			aj.assemblyManager.UpdateAssembly(assembly)
 		}

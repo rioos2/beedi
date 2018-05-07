@@ -14,8 +14,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/probe"
 	execprobe "gitlab.com/rioos/beedi/pkg/probe/exec"
@@ -35,17 +35,17 @@ type prober struct {
 	exec   execprobe.ExecProber
 	http   httprobe.HTTPProber
 	tcp    tcprobe.TCPProber
-	runner riocontainer.ContainerCommandRunner
+	runner rioruntime.ContainerCommandRunner
 
-	refManager *riocontainer.RefManager
+	refManager *rioruntime.RefManager
 	recorder   record.EventRecorder
 }
 
 // NewProber creates a Prober, it takes a command runner and
 // several container info managers.
 func newProber(
-	runner riocontainer.ContainerCommandRunner,
-	refManager *riocontainer.RefManager,
+	runner rioruntime.ContainerCommandRunner,
+	refManager *rioruntime.RefManager,
 	recorder record.EventRecorder) *prober {
 
 	return &prober{
@@ -67,7 +67,7 @@ func findAssemblyIPaddress(subsets v1.EndpointSubset) string {
 }
 
 // probe probes the container.
-func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID riocontainer.InstanceID) (results.Result, error) {
+func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID rioruntime.InstanceID) (results.Result, error) {
 	port := assembly.GetPlanFactory()
 	var probeSpec *v1.Probe
 	switch probeType {
@@ -109,7 +109,7 @@ func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status v1.As
 
 // runProbeWithRetries tries to probe the container in a finite loop, it returns the last result
 // if it never succeeds.
-func (pb *prober) runProbeWithRetries(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID riocontainer.InstanceID, retries int) (probe.Result, string, error) {
+func (pb *prober) runProbeWithRetries(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID rioruntime.InstanceID, retries int) (probe.Result, string, error) {
 	var err error
 	var result probe.Result
 	var output string
@@ -132,12 +132,12 @@ func buildHeader(headerList map[string]string) http.Header {
 	return headers
 }
 
-func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID riocontainer.InstanceID) (probe.Result, string, error) {
+func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID rioruntime.InstanceID) (probe.Result, string, error) {
 	timeout := time.Duration(TimeoutSeconds) * time.Second
 	assemblyIP := findAssemblyIPaddress(assembly.Spec.Endpoints.Subsets)
-	if p.Exec != nil {
-		glog.V(4).Infof("Exec-Probe Assembly: %v, Command: %v", assembly, p.Exec.Command)
-		command := riocontainer.ExpandContainerCommandOnlyStatic(p.Exec.Command, p.Env)
+	if len(p.Command) != 0 {
+		glog.V(4).Infof("Exec-Probe Assembly: %v, Command: %v", assembly, p.Command)
+		command := rioruntime.ExpandContainerCommandOnlyStatic(p.Command, p.Env)
 		return pb.exec.Probe(pb.newExecInContainer(instanceID, command, timeout))
 	}
 	if p.HTTPGet != nil {
@@ -207,7 +207,7 @@ type execInContainer struct {
 	run func() ([]byte, error)
 }
 
-func (pb *prober) newExecInContainer(instanceID riocontainer.InstanceID, cmd []string, timeout time.Duration) exec.Cmd {
+func (pb *prober) newExecInContainer(instanceID rioruntime.InstanceID, cmd []string, timeout time.Duration) exec.Cmd {
 	return execInContainer{func() ([]byte, error) {
 		return pb.runner.RunInContainer(instanceID, cmd, timeout)
 	}}

@@ -2326,13 +2326,15 @@ type ExecAction struct {
 // alive or ready to receive traffic.
 // Probe describes a health check to be performed against a container to determine whether it is
 type Probe struct {
-	HTTPHeaders map[string]string `json:"httpHeaders,omitempty" protobuf:"bytes,5,rep,name=httpHeaders"`
+	HTTPHeaders map[string]string `json:"http_headers,omitempty" protobuf:"bytes,5,rep,name=httpHeaders"`
 
-	TCPSocket *TCPSocketAction `json:"tcpSocket,omitempty" protobuf:"bytes,3,opt,name=tcpSocket"`
+	TCPSocket *TCPSocketAction `json:"tcp_socket,omitempty" protobuf:"bytes,3,opt,name=tcpSocket"`
 
-	Exec *ExecAction `json:"exec,omitempty" protobuf:"bytes,1,opt,name=exec"`
+	// Exec *ExecAction `json:"exec,omitempty" protobuf:"bytes,1,opt,name=exec"`
 
-	HTTPGet *HTTPGetAction `json:"httpGet,omitempty" protobuf:"bytes,2,opt,name=httpGet"`
+	Command []string `json:"exec,omitempty" protobuf:"bytes,1,opt,name=exec"`
+
+	HTTPGet *HTTPGetAction `json:"http_get,omitempty" protobuf:"bytes,2,opt,name=httpGet"`
 
 	Env map[string]string `json:"env,omitempty" patchStrategy:"merge" patchMergeKey:"name" protobuf:"bytes,7,rep,name=env"`
 }
