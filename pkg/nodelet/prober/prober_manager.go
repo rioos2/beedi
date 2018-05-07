@@ -118,8 +118,9 @@ func (m *manager) AddAssembly(assembly *v1.Assembly) {
 
 	key := probeKey{assemblyId: assembly.Id}
 	key.assemblyName = assembly.Name
-
-	if port.Lifecycle.ReadinessProbe != nil {
+	if len(port.Lifecycle.ReadinessProbe.Command) != 0 ||
+		port.Lifecycle.ReadinessProbe.TCPSocket.Port != "" ||
+		port.Lifecycle.ReadinessProbe.HTTPGet.Port != "" {
 		key.probeType = readiness
 		if _, ok := m.workers[key]; ok {
 			glog.Errorf("Readiness probe already exists! %v - %v",

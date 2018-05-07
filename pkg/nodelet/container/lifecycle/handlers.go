@@ -7,7 +7,6 @@ import (
 	"io/ioutil"
 	"net"
 	"net/http"
-	"strconv"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -16,7 +15,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
 type HandlerRunner struct {
@@ -69,22 +67,22 @@ func (hr *HandlerRunner) Run(containerID riocontainer.InstanceID, assembly *v1.A
 // an attempt is made to find a port with the same name in the container spec.
 // If a port with the same name is found, it's ContainerPort value is returned.  If no matching
 // port is found, an error is returned.
-func resolvePort(portReference intstr.IntOrString, container *v1.Container) (int, error) {
-	if portReference.Type == intstr.Int {
-		return portReference.IntValue(), nil
-	}
-	portName := portReference.StrVal
-	port, err := strconv.Atoi(portName)
-	if err == nil {
-		return port, nil
-	}
-	for _, portSpec := range container.Ports {
-		if portSpec.Name == portName {
-			return int(portSpec.ContainerPort), nil
-		}
-	}
-	return -1, fmt.Errorf("couldn't find port: %v in %v", portReference, container)
-}
+// func resolvePort(port string, container *v1.Container) (int, error) {
+// 	if portReference.Type == intstr.Int {
+// 		return portReference.IntValue(), nil
+// 	}
+// 	portName := portReference.StrVal
+// 	port, err := strconv.Atoi(portName)
+// 	if err == nil {
+// 		return port, nil
+// 	}
+// 	for _, portSpec := range container.Ports {
+// 		if portSpec.Name == portName {
+// 			return int(portSpec.ContainerPort), nil
+// 		}
+// 	}
+// 	return -1, fmt.Errorf("couldn't find port: %v in %v", portReference, container)
+// }
 
 func (hr *HandlerRunner) runHTTPHandler(assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
 	host := handler.HTTPGet.Host
@@ -99,17 +97,13 @@ func (hr *HandlerRunner) runHTTPHandler(assembly *v1.Assembly, container *v1.Con
 		}
 		host = status.IP
 	}
-	var port int
-	if handler.HTTPGet.Port.Type == intstr.String && len(handler.HTTPGet.Port.StrVal) == 0 {
-		port = 80
+	var port string
+	if len(handler.HTTPGet.Port) == 0 {
+		port = "80"
 	} else {
-		var err error
-		port, err = resolvePort(handler.HTTPGet.Port, container)
-		if err != nil {
-			return "", err
-		}
+		port = handler.HTTPGet.Port
 	}
-	url := fmt.Sprintf("http://%s/%s", net.JoinHostPort(host, strconv.Itoa(port)), handler.HTTPGet.Path)
+	url := fmt.Sprintf("http://%s/%s", net.JoinHostPort(host, port), handler.HTTPGet.Path)
 	resp, err := hr.httpGetter.Get(url)
 	return getHttpRespBody(resp), err
 }

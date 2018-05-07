@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -22,7 +21,6 @@ import (
 	httprobe "gitlab.com/rioos/beedi/pkg/probe/http"
 	tcprobe "gitlab.com/rioos/beedi/pkg/probe/tcp"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 
 	"github.com/golang/glog"
@@ -67,7 +65,7 @@ func findAssemblyIPaddress(subsets v1.EndpointSubset) string {
 }
 
 // probe probes the container.
-func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID rioruntime.InstanceID) (results.Result, error) {
+func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID) (results.Result, error) {
 	port := assembly.GetPlanFactory()
 	var probeSpec *v1.Probe
 	switch probeType {
@@ -109,7 +107,7 @@ func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status v1.As
 
 // runProbeWithRetries tries to probe the container in a finite loop, it returns the last result
 // if it never succeeds.
-func (pb *prober) runProbeWithRetries(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID rioruntime.InstanceID, retries int) (probe.Result, string, error) {
+func (pb *prober) runProbeWithRetries(p *v1.Probe, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID, retries int) (probe.Result, string, error) {
 	var err error
 	var result probe.Result
 	var output string
@@ -132,7 +130,7 @@ func buildHeader(headerList map[string]string) http.Header {
 	return headers
 }
 
-func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.AssemblyStatus, instanceID rioruntime.InstanceID) (probe.Result, string, error) {
+func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID) (probe.Result, string, error) {
 	timeout := time.Duration(TimeoutSeconds) * time.Second
 	assemblyIP := findAssemblyIPaddress(assembly.Spec.Endpoints.Subsets)
 	if len(p.Command) != 0 {
@@ -146,10 +144,7 @@ func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.Assembl
 		if host == "" {
 			host = assemblyIP
 		}
-		port, err := extractPort(p.HTTPGet.Port)
-		if err != nil {
-			return probe.Unknown, "", err
-		}
+		port := p.HTTPGet.Port
 		path := p.HTTPGet.Path
 		glog.V(4).Infof("HTTP-Probe Host: %v://%v, Port: %v, Path: %v", scheme, host, port, path)
 		url := formatURL(scheme, host, port, path)
@@ -158,10 +153,7 @@ func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.Assembl
 		return pb.http.Probe(url, headers, timeout)
 	}
 	if p.TCPSocket != nil {
-		port, err := extractPort(p.TCPSocket.Port)
-		if err != nil {
-			return probe.Unknown, "", err
-		}
+		port := p.TCPSocket.Port
 		host := p.TCPSocket.Host
 		if host == "" {
 			host = assemblyIP
@@ -173,22 +165,8 @@ func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status v1.Assembl
 	return probe.Unknown, "", fmt.Errorf("Missing probe handler for %s:%s", format.Assembly(assembly), assembly.Name)
 }
 
-func extractPort(param intstr.IntOrString) (int, error) {
-	port := -1
-	switch param.Type {
-	case intstr.Int:
-		port = param.IntValue()
-	default:
-		return port, fmt.Errorf("IntOrString had no kind: %+v", param)
-	}
-	if port > 0 && port < 65536 {
-		return port, nil
-	}
-	return port, fmt.Errorf("invalid port number: %v", port)
-}
-
 // formatURL formats a URL from args.  For testability.
-func formatURL(scheme string, host string, port int, path string) *url.URL {
+func formatURL(scheme string, host string, port string, path string) *url.URL {
 	u, err := url.Parse(path)
 	// Something is busted with the path, but it's too late to reject it. Pass it along as is.
 	if err != nil {
@@ -197,7 +175,7 @@ func formatURL(scheme string, host string, port int, path string) *url.URL {
 		}
 	}
 	u.Scheme = scheme
-	u.Host = net.JoinHostPort(host, strconv.Itoa(port))
+	u.Host = net.JoinHostPort(host, port)
 	return u
 }
 
