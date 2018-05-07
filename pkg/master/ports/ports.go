@@ -23,6 +23,9 @@ const (
 	// This is necessary for heapster to collect monitoring stats from the nodelet
 	// until heapster can transition to using the SSL endpoint.
 	// TODO(roberthbailey): Remove this once we have a better solution for heapster.
+
+	NodeletCadvisorPort = 10254
+
 	NodeletReadOnlyPort = 10255
 	// ProxyHealthzPort is the default port for the proxy healthz server.
 	// May be overridden by a flag at startup.
@@ -33,4 +36,6 @@ const (
 	// StorletPort is the default port for the storlet manager status server.
 	// May be overridden by a flag at startup.
 	StorletPort = 10259
+
+	StorletCadvisorPort = 10260
 )
