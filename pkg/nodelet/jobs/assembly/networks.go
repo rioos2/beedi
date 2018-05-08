@@ -20,8 +20,10 @@ const (
 	defaultBridge = "rioos_sh/linux"
 )
 
-func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
-
+func (aj *AssemblyJob) updateNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
+	if len(assembly.Spec.Endpoints.Subsets.Addresses) > 0 {
+		return aj.assemblyToNetworkMap(assembly)
+	}
 	networkMap := make([]rioruntime.Network, 0)
 	cond := &v1.AssemblyCondition{
 		ConditionType: v1.NetworkAddressReady,
@@ -42,6 +44,7 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 		if err := aj.updateAssembly(assembly); err != nil {
 			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
 		}
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.AddNewNetwork, "An ipaddress %s added for digital cloud %s", networkMap[0].IP, assembly.Name)
 	}
 	aj.updateAssemblyStatus(assembly, cond)
 
@@ -83,7 +86,7 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 	if vport, found := assembly.Metadata[v1.RioosMachineVNCPort]; found && vport != "" {
 		return nil
 	}
-	for i := 0; i < maxPortRetry; i++ {
+	for i := 0; i < aj.portMgr.RangeSize(); i++ {
 		if port, err = aj.portMgr.GetNewVNCPort(); err == nil {
 			if port != 0 && !aj.checkIsLivePort(port) {
 				break

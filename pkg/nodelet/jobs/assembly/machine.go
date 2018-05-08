@@ -37,16 +37,10 @@ func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface,
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("Deploying machine for assembly (%s)", assembly.Name)
 	var err error
-	networkMap := make([]rioruntime.Network, 0)
 	labels := make(map[string]string, 0)
-	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
-
-		networkMap, err = aj.addNewNetwork(assembly)
-		if err != nil {
-			return err
-		}
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.AddNewNetwork, "An ipaddress %s added for digital cloud %s", networkMap[0].IP, assembly.Name)
-
+	networkMap, err := aj.updateNetwork(assembly)
+	if err != nil {
+		return err
 	}
 
 	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {

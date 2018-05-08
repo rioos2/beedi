@@ -183,7 +183,7 @@ func (aj *AssemblyJob) syncJob() {
 			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker receives a job(%s) Group (%v) with action (%v)", job.Id, job.Spec.Group, job.Spec.Action)
 			switch {
-			case job.Status.Phase == v1.JobPending:
+			case job.Status.Phase == v1.JobPending || job.Status.Phase == v1.JobInitializing:
 				go aj.serve(job)
 			case job.Status.Phase == v1.JobDone:
 				go aj.resyncJobs(job)
@@ -391,7 +391,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 
 	aj.updateAssemblyStatus(assembly, nil)
 
-	return nil
+	return err
 }
 
 func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
