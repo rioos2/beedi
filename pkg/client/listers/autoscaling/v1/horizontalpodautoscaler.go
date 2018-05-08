@@ -14,8 +14,8 @@ import (
 )
 
 type HorizontalLister interface {
-	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
-	Get(name string) (*v2.HorizontalScaler, error)
+	List(selector labels.Selector) (ret []*v2.HorizontalScaling, err error)
+	Get(name string) (*v2.HorizontalScaling, error)
 }
 
 type horizontalLister struct {
@@ -26,16 +26,16 @@ func NewHorizontalLister(indexer cache.Indexer) HorizontalLister {
 	return &horizontalLister{indexer: indexer}
 }
 
-func (s *horizontalLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
+func (s *horizontalLister) List(selector labels.Selector) (ret []*v2.HorizontalScaling, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.HorizontalScaler))
+		ret = append(ret, m.(*v2.HorizontalScaling))
 	})
 	return ret, err
 }
 
 // Get retrieves the Assembly from the index for a given name.
-func (s *horizontalLister) Get(name string) (*v2.HorizontalScaler, error) {
-	key := &v2.HorizontalScaler{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+func (s *horizontalLister) Get(name string) (*v2.HorizontalScaling, error) {
+	key := &v2.HorizontalScaling{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
 	obj, exists, err := s.indexer.Get(key)
 	if err != nil {
 		return nil, err
@@ -43,13 +43,13 @@ func (s *horizontalLister) Get(name string) (*v2.HorizontalScaler, error) {
 	if !exists {
 		return nil, errors.NewNotFound(v2.Resource("horizontalscaling"), name)
 	}
-	return obj.(*v2.HorizontalScaler), nil
+	return obj.(*v2.HorizontalScaling), nil
 }
 
 // HorizontalScalingLister helps list HorizontalScalers.
 type HorizontalScalingLister interface {
 	// List lists all HorizontalScalers in the indexer.
-	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
+	List(selector labels.Selector) (ret []*v2.HorizontalScaling, err error)
 	// HorizontalScalers returns an object that can list and get HorizontalScalers.
 	HorizontalScalers(account string) HorizontalScalerAccountLister
 	HorizontalScalingListerExpansion
@@ -66,9 +66,9 @@ func NewHorizontalScalingLister(indexer cache.Indexer) HorizontalScalingLister {
 }
 
 // List lists all HorizontalScalers in the indexer.
-func (s *horizontalScalerLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
+func (s *horizontalScalerLister) List(selector labels.Selector) (ret []*v2.HorizontalScaling, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.HorizontalScaler))
+		ret = append(ret, m.(*v2.HorizontalScaling))
 	})
 	return ret, err
 }
@@ -81,9 +81,9 @@ func (s *horizontalScalerLister) HorizontalScalers(account string) HorizontalSca
 // HorizontalScalerAccountLister helps list and get HorizontalScalers.
 type HorizontalScalerAccountLister interface {
 	// List lists all HorizontalScalers in the indexer for a given account.
-	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
-	// Get retrieves the HorizontalScaler from the indexer for a given account and name.
-	Get(name string) (*v2.HorizontalScaler, error)
+	List(selector labels.Selector) (ret []*v2.HorizontalScaling, err error)
+	// Get retrieves the HorizontalScaling from the indexer for a given account and name.
+	Get(name string) (*v2.HorizontalScaling, error)
 	HorizontalScalerAccountListerExpansion
 }
 
@@ -95,15 +95,15 @@ type horizontalScalerAccountLister struct {
 }
 
 // List lists all HorizontalScalers in the indexer for a given account.
-func (s horizontalScalerAccountLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
+func (s horizontalScalerAccountLister) List(selector labels.Selector) (ret []*v2.HorizontalScaling, err error) {
 	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.HorizontalScaler))
+		ret = append(ret, m.(*v2.HorizontalScaling))
 	})
 	return ret, err
 }
 
-// Get retrieves the HorizontalScaler from the indexer for a given account and name.
-func (s horizontalScalerAccountLister) Get(key string) (*v2.HorizontalScaler, error) {
+// Get retrieves the HorizontalScaling from the indexer for a given account and name.
+func (s horizontalScalerAccountLister) Get(key string) (*v2.HorizontalScaling, error) {
 	obj, exists, err := s.indexer.GetByKey(key)
 
 	if err != nil {
@@ -112,5 +112,5 @@ func (s horizontalScalerAccountLister) Get(key string) (*v2.HorizontalScaler, er
 	if !exists {
 		return nil, errors.NewNotFound(v2.Resource("horizontalscaler"), key)
 	}
-	return obj.(*v2.HorizontalScaler), nil
+	return obj.(*v2.HorizontalScaling), nil
 }

@@ -62,14 +62,6 @@ func NewSharedInformer(lw ListerWatcher, objType runtime.Object, resyncPeriod ti
 	return NewSharedIndexInformer(lw, objType, resyncPeriod, Indexers{})
 }
 
-// &cache.ListWatch{
-// 	ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
-// 		return client.Autoscalingv1().HorizontalScalers(v1.NamespaceAll).List(options)
-// 	},
-// //	WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
-// 	//	return client.Autoscalingv1().HorizontalScalers(v1.NamespaceAll).Watch(options)
-// 	//},
-// },
 // NewSharedIndexInformer creates a new instance for the listwatcher.
 func NewSharedIndexInformer(lw ListerWatcher, objType runtime.Object, defaultEventHandlerResyncPeriod time.Duration, indexers Indexers) SharedIndexInformer {
 	realClock := &clock.RealClock{}

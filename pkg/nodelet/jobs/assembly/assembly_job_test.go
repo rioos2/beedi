@@ -130,7 +130,7 @@ func (tc *testCase) testJobs() []*v1.Job {
 //   jobCtrl := tc.setupController(t)
 // 	done := make(chan struct{})
 // 		jobCtrl.Run(done,tc.nodeId, "127.0.0.1")
-//     jobCtrl.SetJob(nodetypes.JobUpdate{
+//     jobCtrl.SyncJobs(nodetypes.JobUpdate{
 //        Jobs: testJob(tc.resource.name, tc.resource.kind),
 //        Op: v1.AssemblyJob,
 //     })

@@ -104,12 +104,9 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 		return err
 	}
 
-	netLabels := make([]rioruntime.Network, 0)
-	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
-		netLabels, err = aj.addNewNetwork(assembly)
-		if err != nil {
-			return err
-		}
+	netLabels, err := aj.updateNetwork(assembly)
+	if err != nil {
+		return err
 	}
 
 	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels, imageName)
@@ -148,13 +145,12 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	if err != nil {
 		return err
 	}
-	netLabels := make([]rioruntime.Network, 0)
-	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
-		netLabels, err = aj.addNewNetwork(assembly)
-		if err != nil {
-			return err
-		}
+
+	netLabels, err := aj.updateNetwork(assembly)
+	if err != nil {
+		return err
 	}
+
 	imageName := assembly.ContainerImageName()
 	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels, imageName)
 	config.Object.Secrets = []corev1.Secret{}
