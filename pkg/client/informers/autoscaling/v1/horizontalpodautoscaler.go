@@ -37,7 +37,7 @@ func newHorizontalScalerInformer(client clientset.Interface, resyncPeriod time.D
 				return client.Autoscalingv1().HorizontalScalers().Watch(options)
 			},
 		},
-		&autoscaling_v2.HorizontalScaler{},
+		&autoscaling_v2.HorizontalScaling{},
 		resyncPeriod,
 		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
@@ -46,7 +46,7 @@ func newHorizontalScalerInformer(client clientset.Interface, resyncPeriod time.D
 }
 
 func (f *horizontalScalerInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&autoscaling_v2.HorizontalScaler{}, newHorizontalScalerInformer)
+	return f.factory.InformerFor(&autoscaling_v2.HorizontalScaling{}, newHorizontalScalerInformer)
 }
 
 func (f *horizontalScalerInformer) Lister() v2.HorizontalLister {

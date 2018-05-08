@@ -18,19 +18,19 @@ type HorizontalScalersGetter interface {
 	HorizontalScalers() HorizontalScalerInterface
 }
 
-// HorizontalScalerInterface has methods to work with HorizontalScaler resources.
+// HorizontalScalerInterface has methods to work with HorizontalScaling resources.
 type HorizontalScalerInterface interface {
-	Create(*v2.HorizontalScaler) (*v2.HorizontalScaler, error)
-	Update(*v2.HorizontalScaler) (*v2.HorizontalScaler, error)
-	UpdateStatus(*v2.HorizontalScaler) (*v2.HorizontalScaler, error)
+	Create(*v2.HorizontalScaling) (*v2.HorizontalScaling, error)
+	Update(*v2.HorizontalScaling) (*v2.HorizontalScaling, error)
+	UpdateStatus(*v2.HorizontalScaling) (*v2.HorizontalScaling, error)
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
-	Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error)
-	GetByAssemblyFactory(id string) (*v2.HorizontalScaler, error)
+	Get(name string, options v1.GetOptions) (*v2.HorizontalScaling, error)
+	GetByAssemblyFactory(id string) (*v2.HorizontalScaling, error)
 	ScaleGet(name string) (*corev1.AssemblyFactory, error)
 	List(opts v1.ListOptions) (*v2.HorizontalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error)
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaling, err error)
 	HorizontalScalerExpansion
 }
 
@@ -48,8 +48,8 @@ func newHorizontalScalers(c *Autoscalingv1Client) *horizontalScalers {
 }
 
 // Create takes the representation of a horizontalScaler and creates it.  Returns the server's representation of the horizontalScaler, and an error, if there is any.
-func (c *horizontalScalers) Create(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) Create(horizontalScaler *v2.HorizontalScaling) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
@@ -60,8 +60,8 @@ func (c *horizontalScalers) Create(horizontalScaler *v2.HorizontalScaler) (resul
 }
 
 // Update takes the representation of a horizontalScaler and updates it. Returns the server's representation of the horizontalScaler, and an error, if there is any.
-func (c *horizontalScalers) Update(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) Update(horizontalScaler *v2.HorizontalScaling) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
@@ -75,8 +75,8 @@ func (c *horizontalScalers) Update(horizontalScaler *v2.HorizontalScaler) (resul
 // UpdateStatus was generated because the type contains a Status member.
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
-func (c *horizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaling) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
 	err = c.client.Put().
 		Resource("horizontalscaling").
 		Name(horizontalScaler.Id).
@@ -110,8 +110,8 @@ func (c *horizontalScalers) DeleteCollection(options *v1.DeleteOptions, listOpti
 }
 
 // Get takes name of the horizontalScaler, and returns the corresponding horizontalScaler object, and an error if there is any.
-func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
@@ -123,8 +123,8 @@ func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.
 }
 
 // Get takes id of the assemblyfactory's horizontalScaler, and returns the corresponding horizontalScaler object, and an error if there is any.
-func (c *horizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
 	err = c.client.Get().
 		Resource("horizontalscaling").
 		SubResource(factoryId).
@@ -169,8 +169,8 @@ func (c *horizontalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) 
 }
 
 // Patch applies the patch and returns the patched horizontalScaler.
-func (c *horizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error) {
-	result = &v2.HorizontalScaler{}
+func (c *horizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
 	err = c.client.Patch(pt).
 		Namespace(c.ns).
 		Resource("horizontalscaling").
