@@ -107,9 +107,6 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	if iSpec := config.GetImage(); iSpec != nil {
 		image = iSpec.Image
 	}
-	glog.V(4).Info("--------- container labels --------")
-	glog.V(4).Info(labels)
-	glog.V(4).Info("--------- container labels --------")
 	createConfig := dockertypes.ContainerCreateConfig{
 		Name: makeContainerName(sandboxConfig, config),
 		Config: &dockercontainer.Config{
@@ -167,9 +164,6 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		return "", err
 	}
 
-	glog.V(4).Info("--------- container ipaddress --------")
-	glog.V(4).Info(config.Labels[runtimeapi.RioosContainerIPAddress])
-	glog.V(4).Info("--------- container ipaddress --------")
 	endpointsConfig := map[string]*dockernetwork.EndpointSettings{}
 	iface := config.Labels[runtimeapi.RioosContainerNetwork]
 	prefixLen, _ := strconv.Atoi(config.Labels[runtimeapi.RioosContainerIPPrefixLen])
