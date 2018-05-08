@@ -12,5 +12,5 @@ import (
 
 type JobInterface interface {
 	Run(stopCh <-chan struct{}, nodeID, nodeIP string)
-	SetJob(job nodetypes.JobUpdate)
+	SyncJobs(job nodetypes.JobUpdate)
 }

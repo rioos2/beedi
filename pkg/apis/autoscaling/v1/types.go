@@ -20,7 +20,7 @@ type CrossVersionObjectReference struct {
 	APIVersion string `json:"api_version,omitempty" protobuf:"bytes,3,opt,name=api_version"`
 }
 
-// HorizontalScalerSpec describes the desired functionality of the HorizontalScaler.
+// HorizontalScalerSpec describes the desired functionality of the HorizontalScaling.
 type HorizontalScalerSpec struct {
 	// scaleTargetRef points to the target resource to scale, and is used to the assemblys for which metrics
 	// should be collected, as well as to actually change the replica count.
@@ -140,7 +140,7 @@ type ResourceMetricSource struct {
 // HorizontalScalerStatus describes the current status of a horizontal assembly autoscaler.
 type HorizontalScalerStatus struct {
 
-	// lastScaleTime is the last time the HorizontalScaler scaled the number of assemblys,
+	// lastScaleTime is the last time the HorizontalScaling scaled the number of assemblys,
 	// used by the autoscaler to control how often the number of assemblys is changed.
 	// +optional
 	// LastScaleTime string `json:"lastScaleTime,omitempty"`
@@ -182,7 +182,7 @@ type VerticalScalerDesiredResource struct {
 }
 
 // HorizontalScalerConditionType are the valid conditions of
-// a HorizontalScaler.
+// a HorizontalScaling.
 type HorizontalScalerConditionType string
 
 var (
@@ -198,7 +198,7 @@ var (
 )
 
 // HorizontalScalerCondition describes the state of
-// a HorizontalScaler at a certain point.
+// a HorizontalScaling at a certain point.
 type HorizontalScalerCondition struct {
 	// type describes the current condition
 	Type HorizontalScalerConditionType `json:"type"`
@@ -299,10 +299,10 @@ type ResourceMetricStatus struct {
 
 // +genclient=true
 
-// HorizontalScaler is the configuration for a horizontal assembly
+// HorizontalScaling is the configuration for a horizontal assembly
 // autoscaler, which automatically manages the replica count of any resource
 // implementing the scale subresource based on the metrics specified.
-type HorizontalScaler struct {
+type HorizontalScaling struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -397,7 +397,7 @@ const (
 	VSStateLimitReached VSState = "LIMITREACHED"
 )
 
-// HorizontalScaler is a list of horizontal assembly autoscaler objects.
+// HorizontalScaling is a list of horizontal assembly autoscaler objects.
 type HorizontalScalingList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 	// metadata is the standard list metadata.
@@ -405,7 +405,7 @@ type HorizontalScalingList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 
 	// items is the list of horizontal assembly autoscaler objects.
-	Items []HorizontalScaler `json:"items"`
+	Items []HorizontalScaling `json:"items"`
 }
 
 // VerticalScaler is a list of vertical assembly autoscaler objects.

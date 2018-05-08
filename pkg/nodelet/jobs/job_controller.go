@@ -107,7 +107,7 @@ func (jc *JobController) Merge(updates nodetypes.JobUpdate) error {
 		return err
 	} else {
 		glog.V(4).Infof("merge job for group channel:  %v", opGroup)
-		worker.SetJob(updates)
+		worker.SyncJobs(updates)
 	}
 	return nil
 }

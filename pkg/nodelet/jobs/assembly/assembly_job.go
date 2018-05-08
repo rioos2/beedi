@@ -171,12 +171,12 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 
 	glog.Infof("Starting assembly job worker")
 
-	go wait.Until(aj.SyncJob, time.Second, stopCh)
+	go wait.Until(aj.syncJob, time.Second, stopCh)
 
 	<-stopCh
 }
 
-func (aj *AssemblyJob) SyncJob() {
+func (aj *AssemblyJob) syncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker (%s) received [%d] jobs ", aj.nodeID, len(updates.Jobs))
 		for _, job := range updates.Jobs {
@@ -187,7 +187,14 @@ func (aj *AssemblyJob) SyncJob() {
 			}
 			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker receives a job(%s) Group (%v) with action (%v)", job.Id, job.Spec.Group, job.Spec.Action)
-			go aj.serve(job)
+			switch {
+			case job.Status.Phase == v1.JobPending || job.Status.Phase == v1.JobInitializing:
+				go aj.serve(job)
+			case job.Status.Phase == v1.JobDone:
+				go aj.resyncJobs(job)
+			default:
+				glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
+			}
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
 	}
@@ -215,7 +222,7 @@ func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
 	return nil, fmt.Errorf("Could not convert to machine runtime")
 }
 
-func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
+func (aj *AssemblyJob) SyncJobs(job nodetypes.JobUpdate) {
 	glog.V(4).Infof("assemblyJob controller received %d jobs", len(job.Jobs))
 	assemblyJob <- job
 }
@@ -267,6 +274,20 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	if err := aj.updateJobStatus(job); err != nil {
 		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
 	}
+}
+
+func (aj *AssemblyJob) resyncJobs(job *v1.Job) error {
+	ref, _ := job.Ref()
+	assembly, err := aj.getAssembly(ref)
+	if err != nil {
+		msg := fmt.Sprintf("Failed to get assembly (%s) from api server : %v", ref, err)
+		glog.V(4).Infof(msg)
+		return fmt.Errorf(msg)
+	}
+	if assembly.DeletedAt == "" && assembly.Status.Phase != corev1.AssemblyDestroyed {
+		aj.assemblyManager.UpdateAssembly(assembly)
+	}
+	return nil
 }
 
 func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
@@ -391,7 +412,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 
 	aj.updateAssemblyStatus(assembly, nil)
 
-	return nil
+	return err
 }
 
 func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {

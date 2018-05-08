@@ -21,42 +21,42 @@ type FakeHorizontalScalers struct {
 
 var horizontalscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalscaling"}
 
-var horizontalscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalScaler"}
+var horizontalscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalScaling"}
 
-func (c *FakeHorizontalScalers) Create(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+func (c *FakeHorizontalScalers) Create(horizontalScaler *v2.HorizontalScaling) (result *v2.HorizontalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(horizontalscalersResource, c.ns, horizontalScaler), &v2.HorizontalScaler{})
+		Invokes(testing.NewCreateAction(horizontalscalersResource, c.ns, horizontalScaler), &v2.HorizontalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalScaler), err
+	return obj.(*v2.HorizontalScaling), err
 }
 
-func (c *FakeHorizontalScalers) Update(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+func (c *FakeHorizontalScalers) Update(horizontalScaler *v2.HorizontalScaling) (result *v2.HorizontalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(horizontalscalersResource, c.ns, horizontalScaler), &v2.HorizontalScaler{})
+		Invokes(testing.NewUpdateAction(horizontalscalersResource, c.ns, horizontalScaler), &v2.HorizontalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalScaler), err
+	return obj.(*v2.HorizontalScaling), err
 }
 
-func (c *FakeHorizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaler) (*v2.HorizontalScaler, error) {
+func (c *FakeHorizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaling) (*v2.HorizontalScaling, error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateSubresourceAction(horizontalscalersResource, "status", c.ns, horizontalScaler), &v2.HorizontalScaler{})
+		Invokes(testing.NewUpdateSubresourceAction(horizontalscalersResource, "status", c.ns, horizontalScaler), &v2.HorizontalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
 
-	return obj.(*v2.HorizontalScaler), err
+	return obj.(*v2.HorizontalScaling), err
 }
 
 func (c *FakeHorizontalScalers) Delete(name string, options *v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(horizontalscalersResource, c.ns, name), &v2.HorizontalScaler{})
+		Invokes(testing.NewDeleteAction(horizontalscalersResource, c.ns, name), &v2.HorizontalScaling{})
 
 	return err
 }
@@ -68,24 +68,24 @@ func (c *FakeHorizontalScalers) DeleteCollection(options *v1.DeleteOptions, list
 	return err
 }
 
-func (c *FakeHorizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaler, err error) {
+func (c *FakeHorizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, name), &v2.HorizontalScaler{})
+		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, name), &v2.HorizontalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalScaler), err
+	return obj.(*v2.HorizontalScaling), err
 }
 
-func (c *FakeHorizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.HorizontalScaler, err error) {
+func (c *FakeHorizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.HorizontalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, factoryId), &v2.HorizontalScaler{})
+		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, factoryId), &v2.HorizontalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalScaler), err
+	return obj.(*v2.HorizontalScaling), err
 }
 
 func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
@@ -129,12 +129,12 @@ func (c *FakeHorizontalScalers) ScaleGet(id string) (result *corev1.AssemblyFact
 }
 
 // Patch applies the patch and returns the patched horizontalScaler.
-func (c *FakeHorizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error) {
+func (c *FakeHorizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewPatchSubresourceAction(horizontalscalersResource, c.ns, name, data, subresources...), &v2.HorizontalScaler{})
+		Invokes(testing.NewPatchSubresourceAction(horizontalscalersResource, c.ns, name, data, subresources...), &v2.HorizontalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalScaler), err
+	return obj.(*v2.HorizontalScaling), err
 }

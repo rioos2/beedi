@@ -201,7 +201,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset /*, *metrics
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalScaler)
+		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalScaling)
 		assert.Equal(t, namespace, obj.Namespace, "the HPA namespace should be as expected")
 		assert.Equal(t, hpaName, obj.Name, "the HPA name should be as expected")
 		assert.Equal(t, tc.desiredReplicas, obj.Status.DesiredReplicas, "the desired replica count reported in the object status should be as expected")
@@ -274,7 +274,7 @@ func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.HorizontalScalingL
 	namespace := "test-namespace"
 	hpaName := "test-hpa"
 	return &autoscalingv1.HorizontalScalingList{
-		Items: []autoscalingv1.HorizontalScaler{
+		Items: []autoscalingv1.HorizontalScaling{
 			{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      hpaName,

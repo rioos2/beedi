@@ -125,9 +125,20 @@ func (bj *BuildJob) SyncJob() {
 		glog.V(4).Infof("Build worker received some jobs ")
 		for _, job := range updates.Jobs {
 			glog.V(4).Infof("Build worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
-			go bj.serve(job)
+			switch {
+			case job.Status.Phase == v1.JobPending:
+				go bj.serve(job)
+			case job.Status.Phase == v1.JobDone:
+				go bj.resyncJobs(job)
+			default:
+				glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
+			}
 		}
 	}
+}
+
+func (bj *BuildJob) resyncJobs(job *v1.Job) error {
+	return fmt.Errorf("Not yet implemented")
 }
 
 func (bj *BuildJob) FindPluginByType(builder string) (builderclient.BuilderInterface, error) {
@@ -137,7 +148,7 @@ func (bj *BuildJob) FindPluginByType(builder string) (builderclient.BuilderInter
 	return nil, fmt.Errorf("could not find %v builder server or not registers ", builder)
 }
 
-func (bj *BuildJob) SetJob(jobs nodetypes.JobUpdate) {
+func (bj *BuildJob) SyncJobs(jobs nodetypes.JobUpdate) {
 	glog.V(4).Infof("build job controller received %d jobs", len(jobs.Jobs))
 	buildJob <- jobs
 }
