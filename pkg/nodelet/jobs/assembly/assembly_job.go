@@ -242,7 +242,6 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		err = fn(assembly)
 		if err == nil && action == v1.ActionDeploy {
 			aj.assemblyManager.AddAssembly(assembly)
-			aj.probeManager.AddAssembly(assembly)
 		} else {
 			aj.assemblyManager.UpdateAssembly(assembly)
 		}
@@ -367,9 +366,15 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "container"):
 		err = aj.deployAssemblyContainer(assembly)
 		assembly.Status.Phase = corev1.AssemblyRunning
+		as, _ := aj.getAssembly(assembly.Id)
+		if err != nil {
+			glog.V(4).Info("Faild to get assembly data %s error:%s", assembly.Id, err)
+		}
+		aj.probeManager.AddAssembly(as)
 	case strings.Contains(pr, apihelpers.DigitalCloud):
 		err = aj.deployAssemblyMachine(assembly)
 		assembly.Status.Phase = corev1.AssemblyBooting
+		aj.probeManager.AddAssembly(assembly)
 	case strings.Contains(pr, "template"):
 		err = aj.deployBlockchainApplication(assembly)
 	default:

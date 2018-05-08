@@ -61,16 +61,20 @@ func findAssemblyIPaddress(subsets v1.EndpointSubset) string {
 	for _, endpoint := range subsets.Addresses {
 		assemblyIP = endpoint.IP
 	}
+	glog.V(4).Info("---- address -----")
+	glog.V(4).Info(assemblyIP)
+	glog.V(4).Info("---- address -----")
 	return assemblyIP
 }
 
 // probe probes the container.
 func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID) (results.Result, error) {
-	port := assembly.GetPlanFactory()
+	glog.V(4).Info("**** prober probe *****")
+	plan := assembly.GetPlanFactory()
 	var probeSpec *v1.Probe
 	switch probeType {
 	case readiness:
-		probeSpec = port.Lifecycle.ReadinessProbe
+		probeSpec = plan.Lifecycle.ReadinessProbe
 	default:
 		return results.Failure, fmt.Errorf("Unknown probe type: %q", probeType)
 	}
@@ -81,8 +85,14 @@ func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status *v1.A
 		return results.Success, nil
 	}
 
+	glog.V(4).Info("---- prober value ----")
+	glog.V(4).Info(instanceID)
+	glog.V(4).Info(maxProbeRetries)
+	glog.V(4).Info("---- prober value ----")
+	glog.V(4).Info("**** calling prober runProbeWithRetries *****")
 	result, output, err := pb.runProbeWithRetries(probeSpec, assembly, status, instanceID, maxProbeRetries)
 	if err != nil || result != probe.Success {
+		glog.V(4).Info("**** result error *****")
 		// Probe failed in one way or another.
 		ref, hasRef := pb.refManager.GetRef(instanceID)
 		if !hasRef {
@@ -101,6 +111,7 @@ func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status *v1.A
 		}
 		return results.Failure, err
 	}
+	glog.V(4).Info("**** result success *****")
 	glog.V(3).Infof("%s probe for %q succeeded", probeType, ctrName)
 	return results.Success, nil
 }
@@ -108,14 +119,21 @@ func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status *v1.A
 // runProbeWithRetries tries to probe the container in a finite loop, it returns the last result
 // if it never succeeds.
 func (pb *prober) runProbeWithRetries(p *v1.Probe, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID, retries int) (probe.Result, string, error) {
+	glog.V(4).Info("**** prober runProbeWithRetries *****")
 	var err error
 	var result probe.Result
 	var output string
 	for i := 0; i < retries; i++ {
+		glog.V(4).Info("**** calling prober runProbe *****")
 		result, output, err = pb.runProbe(p, assembly, status, instanceID)
 		if err == nil {
 			return result, output, nil
 		}
+		glog.V(4).Info("-------------result-----------------------")
+		glog.V(4).Info(result)
+		glog.V(4).Info(output)
+		glog.V(4).Info(err)
+		glog.V(4).Info("-------------result-----------------------")
 	}
 	return result, output, err
 }
@@ -131,6 +149,7 @@ func buildHeader(headerList map[string]string) http.Header {
 }
 
 func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID) (probe.Result, string, error) {
+	glog.V(4).Info("**** prober runProbe *****")
 	timeout := time.Duration(TimeoutSeconds) * time.Second
 	assemblyIP := findAssemblyIPaddress(assembly.Spec.Endpoints.Subsets)
 	if len(p.Command) != 0 {
@@ -139,6 +158,7 @@ func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status *v1.Assemb
 		return pb.exec.Probe(pb.newExecInContainer(instanceID, command, timeout))
 	}
 	if p.HTTPGet != nil {
+		glog.V(4).Info("**** prober runProbe HTTPGet *****")
 		scheme := strings.ToLower(string(p.HTTPGet.Scheme))
 		host := p.HTTPGet.Host
 		if host == "" {
@@ -148,6 +168,9 @@ func (pb *prober) runProbe(p *v1.Probe, assembly *v1.Assembly, status *v1.Assemb
 		path := p.HTTPGet.Path
 		glog.V(4).Infof("HTTP-Probe Host: %v://%v, Port: %v, Path: %v", scheme, host, port, path)
 		url := formatURL(scheme, host, port, path)
+		glog.V(4).Info("**** prober runProbe url *****")
+		glog.V(4).Info(url)
+		glog.V(4).Info("**** prober runProbe url *****")
 		headers := buildHeader(p.HTTPHeaders)
 		glog.V(4).Infof("HTTP-Probe Headers: %v", headers)
 		return pb.http.Probe(url, headers, timeout)

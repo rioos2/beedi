@@ -112,15 +112,24 @@ func (t probeType) String() string {
 }
 
 func (m *manager) AddAssembly(assembly *v1.Assembly) {
-	port := assembly.GetPlanFactory()
+	glog.V(4).Info("--- enter into probe add assembly ---")
+	plan := assembly.GetPlanFactory()
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 
 	key := probeKey{assemblyId: assembly.Id}
 	key.assemblyName = assembly.Name
-	if len(port.Lifecycle.ReadinessProbe.Command) != 0 ||
-		port.Lifecycle.ReadinessProbe.TCPSocket.Port != "" ||
-		port.Lifecycle.ReadinessProbe.HTTPGet.Port != "" {
+	glog.V(4).Info("--- enter into probe assembly data---")
+	glog.V(4).Info(key)
+	glog.V(4).Info(key.assemblyName)
+	glog.V(4).Info(len(plan.Lifecycle.ReadinessProbe.Command))
+	glog.V(4).Info(plan.Lifecycle.ReadinessProbe.TCPSocket.Port)
+	glog.V(4).Info(plan.Lifecycle.ReadinessProbe.HTTPGet.Port)
+	glog.V(4).Info("--- enter into probe assembly data---")
+	if len(plan.Lifecycle.ReadinessProbe.Command) != 0 ||
+		plan.Lifecycle.ReadinessProbe.TCPSocket.Port != "" ||
+		plan.Lifecycle.ReadinessProbe.HTTPGet.Port != "" {
+		glog.V(4).Info("--- enter into probe worker---")
 		key.probeType = readiness
 		if _, ok := m.workers[key]; ok {
 			glog.Errorf("Readiness probe already exists! %v - %v",
@@ -131,6 +140,7 @@ func (m *manager) AddAssembly(assembly *v1.Assembly) {
 		m.workers[key] = w
 		go w.run()
 	}
+	glog.V(4).Info("--- exit into probe worker---")
 }
 
 func (m *manager) RemoveAssembly(assembly *v1.Assembly) {
@@ -193,6 +203,7 @@ func (m *manager) getWorker(assemblyId string, assemblyName string, probeType pr
 
 // Called by the worker after exiting.
 func (m *manager) removeWorker(assemblyId string, assemblyName string, probeType probeType) {
+	glog.V(4).Info("**** enter into remove worker *****")
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 	delete(m.workers, probeKey{assemblyId, assemblyName, probeType})

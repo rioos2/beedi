@@ -113,6 +113,11 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 		containerConfig.Labels[runtimeapi.RioosCotainerGateway] = config.NetworkMap[0].Gateway
 		containerConfig.Labels[runtimeapi.RioosContainerIPAddress] = config.NetworkMap[0].IP
 		containerConfig.Labels[runtimeapi.RioosContainerIPPrefixLen] = strconv.Itoa(0)
+		glog.V(4).Info("-*-*-*-* assemby *-*-*-*-")
+		glog.V(4).Info(config.NetworkMap[0].Bridge)
+		glog.V(4).Info(config.NetworkMap[0].Gateway)
+		glog.V(4).Info(config.NetworkMap[0].IP)
+		glog.V(4).Info("-*-*-*-* assemby *-*-*-*-")
 	}
 
 	containerID, err := m.runtimeService.CreateContainer(assemblySandboxID, containerConfig, assemblySandboxConfig)
