@@ -28,7 +28,7 @@ func ParseDockerTimestamp(s string) (time.Time, error) {
 func matchImageTagOrSHA(inspected dockertypes.ImageInspect, image string) bool {
 	// The image string follows the grammar specified here
 	// https://github.com/docker/distribution/blob/master/reference/reference.go#L4
-	named, err := dockerref.ParseNamed(image)
+	named, err := dockerref.ParseNormalizedNamed(image)
 	if err != nil {
 		glog.V(4).Infof("couldn't parse image reference %q: %v", image, err)
 		return false
@@ -54,7 +54,7 @@ func matchImageTagOrSHA(inspected dockertypes.ImageInspect, image string) bool {
 
 	if isDigested {
 		for _, repoDigest := range inspected.RepoDigests {
-			named, err := dockerref.ParseNamed(repoDigest)
+			named, err := dockerref.ParseNormalizedNamed(repoDigest)
 			if err != nil {
 				glog.V(4).Infof("couldn't parse image RepoDigest reference %q: %v", repoDigest, err)
 				continue

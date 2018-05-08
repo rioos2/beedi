@@ -15,7 +15,7 @@ import (
 	"github.com/docker/docker/pkg/term"
 	"github.com/golang/glog"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 
@@ -67,7 +67,7 @@ func (*NsenterExecHandler) ExecInContainer(client libdocker.Interface, container
 	command := exec.Command(nsenter, args...)
 	var cmdErr error
 	if tty {
-		p, err := riocontainer.StartPty(command)
+		p, err := rioruntime.StartPty(command)
 		if err != nil {
 			return err
 		}
@@ -76,7 +76,7 @@ func (*NsenterExecHandler) ExecInContainer(client libdocker.Interface, container
 		// make sure to close the stdout stream
 		defer stdout.Close()
 
-		riocontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+		rioruntime.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 			term.SetWinsize(p.Fd(), &term.Winsize{Height: size.Height, Width: size.Width})
 		})
 
@@ -137,7 +137,7 @@ func (*NativeExecHandler) ExecInContainer(client libdocker.Interface, container 
 
 	// Have to start this before the call to client.StartExec because client.StartExec is a blocking
 	// call :-( Otherwise, resize events don't get processed and the terminal never resizes.
-	riocontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+	rioruntime.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 		client.ResizeExecTTY(execObj.ID, uint(size.Height), uint(size.Width))
 	})
 
