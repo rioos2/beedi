@@ -107,6 +107,7 @@ func (va *vnetAllocator) getBridges() ([]v1.Bridge, error) {
 
 type PortManager interface {
 	GetNewVNCPort() (int, error)
+	RangeSize() int
 }
 
 type portAllocator struct {
@@ -127,4 +128,8 @@ func NewPortAllocator(prange utilnet.PortRange, apiclient clientset.Interface) P
 
 func (pa *portAllocator) GetNewVNCPort() (int, error) {
 	return pa.alloc.AllocateNext()
+}
+
+func (pa *portAllocator) RangeSize() int {
+	return pa.portRange.Size
 }

@@ -24,7 +24,7 @@ func TestNetworkAllocateSuccess(t *testing.T) {
 	asmJob, ok := jobIfc.(*AssemblyJob)
 	require.True(t, ok)
 
-	_, err := asmJob.addNewNetwork(obj)
+	_, err := asmJob.updateNetwork(obj)
 
 	assert.NoError(t, err)
 	// actions := tc.testClient.Actions()
@@ -49,7 +49,7 @@ func TestNetworkAllocateFailureInvalidSubnet(t *testing.T) {
 
 	asm := tc.testAssembly()
 	delete(asm.Spec.AssemblyFactory.Resources, "private_ipv4")
-	_, err := asmJob.addNewNetwork(asm)
+	_, err := asmJob.updateNetwork(asm)
 	assert.Error(t, err)
 	actions := tc.testClient.Actions()
 	require.Len(t, actions, 3)

@@ -99,9 +99,20 @@ func (sj *ServiceJob) SyncJob() {
 		glog.V(4).Infof("Service worker received some jobs ")
 		for _, job := range updates.Jobs {
 			glog.V(4).Infof("Service worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
-			go sj.serve(job)
+			switch {
+			case job.Status.Phase == v1.JobPending:
+				go sj.serve(job)
+			case job.Status.Phase == v1.JobDone:
+				go sj.resyncJobs(job)
+			default:
+				glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
+			}
 		}
 	}
+}
+
+func (sj *ServiceJob) resyncJobs(job *v1.Job) error {
+	return fmt.Errorf("Not yet implemented")
 }
 
 func (sj *ServiceJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
@@ -133,7 +144,7 @@ func (sj *ServiceJob) ProvisionableContainer() (rioruntime.Containers, error) {
 	return nil, fmt.Errorf("Could not convert to container runtime")
 }
 
-func (sj *ServiceJob) SetJob(jobs nodetypes.JobUpdate) {
+func (sj *ServiceJob) SyncJobs(jobs nodetypes.JobUpdate) {
 	glog.V(4).Infof("Service job controller received %d jobs", len(jobs.Jobs))
 	serviceJob <- jobs
 }

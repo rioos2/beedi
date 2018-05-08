@@ -516,7 +516,7 @@ func (afc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 
 func (afc *AssemblyFactoryController) manageCurrentReplicas(af *v1.AssemblyFactory, filteredAssemblys []*v1.Assembly) error {
 	hs, err := afc.client.Autoscalingv1().HorizontalScalers().GetByAssemblyFactory(af.Id)
-	if !apierrors.IsNotFound(err) && hs != nil {
+	if !apierrors.IsNotFound(err) && hs != nil && hs.Status.CurrentReplicas != int32(len(filteredAssemblys)) {
 		hs.Status.CurrentReplicas = int32(len(filteredAssemblys))
 		if _, err := afc.client.Autoscalingv1().HorizontalScalers().UpdateStatus(hs); err != nil {
 			return err
