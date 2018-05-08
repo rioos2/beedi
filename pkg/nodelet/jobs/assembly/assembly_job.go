@@ -273,14 +273,15 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 
 func (aj *AssemblyJob) resyncJobs(job *v1.Job) error {
 	ref, _ := job.Ref()
-	action := job.Spec.Action
 	assembly, err := aj.getAssembly(ref)
 	if err != nil {
 		msg := fmt.Sprintf("Failed to get assembly (%s) from api server : %v", ref, err)
 		glog.V(4).Infof(msg)
 		return fmt.Errorf(msg)
 	}
-	aj.assemblyManager.UpdateAssembly(assembly)
+	if assembly.DeletedAt == "" && assembly.Status.Phase != corev1.AssemblyDestroyed {
+		aj.assemblyManager.UpdateAssembly(assembly)
+	}
 	return nil
 }
 
