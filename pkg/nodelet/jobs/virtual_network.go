@@ -74,11 +74,11 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 		return networkMaps, err
 	} else {
 		cond.Status = v1.ConditionTrue
-		networkMaps = netMappping.NetworkMap()
 	}
 
 	va.updateAssemblyStatus(assembly, cond)
 	err = va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
+	networkMaps = netMappping.NetworkMap()
 	return networkMaps, err
 }
 
