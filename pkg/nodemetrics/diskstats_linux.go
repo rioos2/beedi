@@ -178,7 +178,7 @@ func (c *diskstatsCollector) Update(ch chan<- prometheus.Metric) error {
 		if len(stats) != len(c.descs) {
 			return fmt.Errorf("invalid line for %s for %s", procDiskStats, dev)
 		}
-		var totIO, read_ms, write_ms, readsp, writesp float64
+		var totIO, read_ms, write_ms float64
 
 		for i, value := range stats {
 			v, err := strconv.ParseFloat(value, 64)
