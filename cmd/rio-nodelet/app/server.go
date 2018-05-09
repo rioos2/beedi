@@ -207,6 +207,7 @@ func (ns *nodeServer) newJobWorkers() error {
 		ns.server.NodeletConfiguration.Port,
 		ns.bootstrap.GetNodelet().GetAssemblyManager(),
 		ns.bootstrap.GetNodelet().GetStatusManager(),
+		ns.bootstrap.GetNodelet().GetProbeManager(),
 	)
 
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(

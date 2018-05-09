@@ -1,6 +1,6 @@
 // Copyright (c) 2018 Rio Advancement Inc.
 
-package pod
+package assembly
 
 import (
 	"encoding/json"

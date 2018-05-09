@@ -18,7 +18,6 @@ package tcp
 
 import (
 	"net"
-	"strconv"
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/probe"
@@ -31,13 +30,13 @@ func New() TCPProber {
 }
 
 type TCPProber interface {
-	Probe(host string, port int, timeout time.Duration) (probe.Result, string, error)
+	Probe(host string, port string, timeout time.Duration) (probe.Result, string, error)
 }
 
 type tcpProber struct{}
 
-func (pr tcpProber) Probe(host string, port int, timeout time.Duration) (probe.Result, string, error) {
-	return DoTCPProbe(net.JoinHostPort(host, strconv.Itoa(port)), timeout)
+func (pr tcpProber) Probe(host, port string, timeout time.Duration) (probe.Result, string, error) {
+	return DoTCPProbe(net.JoinHostPort(host, port), timeout)
 }
 
 // DoTCPProbe checks that a TCP socket to the address can be opened.

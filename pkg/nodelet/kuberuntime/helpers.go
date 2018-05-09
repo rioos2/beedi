@@ -111,10 +111,10 @@ func EnvVarsToMap(envs []EnvVar) map[string]string {
 
 // V1EnvVarsToMap constructs a map of environment name to value from a slice
 // of env vars.
-func V1EnvVarsToMap(envs []v1.EnvVar) map[string]string {
+func V1EnvVarsToMap(envs map[string]string) map[string]string {
 	result := map[string]string{}
-	for _, env := range envs {
-		result[env.Name] = env.Value
+	for name, value := range envs {
+		result[name] = value
 	}
 
 	return result
@@ -123,7 +123,7 @@ func V1EnvVarsToMap(envs []v1.EnvVar) map[string]string {
 // ExpandContainerCommandOnlyStatic substitutes only static environment variable values from the
 // container environment definitions. This does *not* include valueFrom substitutions.
 // TODO: callers should use ExpandContainerCommandAndArgs with a fully resolved list of environment.
-func ExpandContainerCommandOnlyStatic(containerCommand []string, envs []v1.EnvVar) (command []string) {
+func ExpandContainerCommandOnlyStatic(containerCommand []string, envs map[string]string) (command []string) {
 	mapping := expansion.MappingFuncFor(V1EnvVarsToMap(envs))
 	if len(containerCommand) != 0 {
 		for _, cmd := range containerCommand {
@@ -269,7 +269,7 @@ func DirectStreamingRunner(runtime DirectStreamingRuntime) ContainerCommandRunne
 	return &containerCommandRunnerWrapper{runtime}
 }
 
-func (r *containerCommandRunnerWrapper) RunInContainer(id ContainerID, cmd []string, timeout time.Duration) ([]byte, error) {
+func (r *containerCommandRunnerWrapper) RunInContainer(id InstanceID, cmd []string, timeout time.Duration) ([]byte, error) {
 	var buffer bytes.Buffer
 	output := ioutils.WriteCloserWrapper(&buffer)
 	err := r.ExecInContainer(id, cmd, nil, output, output, false, nil, timeout)

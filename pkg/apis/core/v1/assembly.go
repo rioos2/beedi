@@ -317,6 +317,14 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	return *obj
 }
 
+func (a *Assembly) GetPlanFactory() *PlanFactory {
+	af := a.getFactory()
+	if af != nil {
+		return af.PlanFactory()
+	}
+	return nil
+}
+
 func (a *Assembly) Ports() []Port {
 	af := a.getFactory()
 	if af != nil {
@@ -613,6 +621,13 @@ func (af *AssemblyFactory) Ports() []Port {
 		return af.Spec.Plan.Ports
 	}
 	return []Port{}
+}
+
+func (af *AssemblyFactory) PlanFactory() *PlanFactory {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan
+	}
+	return nil
 }
 
 func (af *AssemblyFactory) ImageExtension() string {
