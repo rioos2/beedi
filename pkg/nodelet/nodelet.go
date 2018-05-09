@@ -519,13 +519,13 @@ func NewMainNodelet(
 		}
 	}
 	// TODO: open when enable probe manager
-	// containerRefManager := kuberuntime.NewRefManager()
-	// nlet.probeManager = prober.NewManager(
-	// 	nlet.statusManager,
-	// 	nlet.livenessManager,
-	// 	nlet.runner,
-	// 	containerRefManager,
-	// 	nodeDeps.Recorder)
+	containerRefManager := rioruntime.NewRefManager()
+	nlet.probeManager = prober.NewManager(
+		nlet.statusManager,
+		nlet.livenessManager,
+		nlet.runner,
+		containerRefManager,
+		nodeDeps.Recorder)
 
 	nlet.volumePluginMgr, err =
 		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
@@ -770,6 +770,10 @@ func (nlet *Nodelet) GetAssemblyManager() rioassembly.Manager {
 
 func (nlet *Nodelet) GetStatusManager() status.Manager {
 	return nlet.statusManager
+}
+
+func (nlet *Nodelet) GetProbeManager() prober.Manager {
+	return nlet.probeManager
 }
 
 type serviceLister interface {
@@ -1305,7 +1309,7 @@ func (kl *Nodelet) Run() {
 	//
 	// // Start component sync loops.
 	kl.statusManager.Start()
-	// kl.probeManager.Start()
+	kl.probeManager.Start()
 	//
 	// // Start the pod lifecycle event generator.
 	// kl.pleg.Start()

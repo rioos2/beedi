@@ -5,7 +5,7 @@ package conditions
 import (
 	"fmt"
 
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -70,7 +70,7 @@ func PodRunningAndReady(event watch.Event) (bool, error) {
 		case v1.PodFailed, v1.PodSucceeded:
 			return false, ErrPodCompleted
 		case v1.PodRunning:
-			return podutil.IsPodReady(t), nil
+			return assemblyutil.IsPodReady(t), nil
 		}
 	}
 	return false, nil
