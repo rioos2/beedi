@@ -15,7 +15,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/log"
-	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	// bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 const (
@@ -178,19 +178,32 @@ func (c *diskstatsCollector) Update(ch chan<- prometheus.Metric) error {
 		if len(stats) != len(c.descs) {
 			return fmt.Errorf("invalid line for %s for %s", procDiskStats, dev)
 		}
-		var totIO float64
+		var totIO, read_ms, write_ms float64
 
 		for i, value := range stats {
 			v, err := strconv.ParseFloat(value, 64)
 			if err != nil {
 				return fmt.Errorf("invalid value %s in diskstats: %s", value, err)
 			}
-			// prometheus.Disc index value for read and write bytes
-			if i == 11 || i == 12 {
-				// Convert bytes to MiB
-				v = bytefmt.BinarySIVal(uint64(v), bytefmt.MiB)
+
+			switch i {
+			case 3:
+				read_ms = v
+			case 7:
+				write_ms = v
+			case 11:
+				if read_ms != 0 {
+					v = (float64(v) / read_ms) / 1024
+				}
 				ch <- c.descs[i].mustNewConstMetric(v, dev)
-			} else {
+				totIO += v
+			case 12:
+				if write_ms != 0 {
+					v = (float64(v) / write_ms) / 1024
+				}
+				ch <- c.descs[i].mustNewConstMetric(v, dev)
+				totIO += v
+			default:
 				ch <- c.descs[i].mustNewConstMetric(v, dev)
 			}
 		}
