@@ -126,6 +126,7 @@ func (w *worker) stop() {
 // doProbe probes the container once and records the result.
 // Returns whether the worker should continue.
 func (w *worker) doProbe() (keepGoing bool) {
+	var lastTransitionTime string
 	defer func() { recover() }() // Actually eat panics (HandleCrash takes care of logging)
 	defer runtime.HandleCrash(func(_ interface{}) { keepGoing = true })
 
@@ -171,7 +172,12 @@ func (w *worker) doProbe() (keepGoing bool) {
 		return w.assembly.ObjectMeta.DeletedAt == "" ||
 			af.Spec.RestartPolicy != v1.RestartPolicyNever
 	}
-	createdAt, err := time.Parse(time.RFC3339, w.assembly.ObjectMeta.CreatedAt)
+	for _, condition := range w.assembly.Status.Conditions {
+		if condition.ConditionType == v1.HypervisorReady {
+			lastTransitionTime = condition.LastTransitionTime
+		}
+	}
+	createdAt, err := time.Parse(time.RFC3339, lastTransitionTime)
 	if err != nil {
 		glog.V(4).Infof("Assembly created time format is wrong")
 		return

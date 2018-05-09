@@ -289,6 +289,7 @@ func (aj *AssemblyJob) resyncJobs(job *v1.Job) error {
 		aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
 		aj.probeManager.AddAssembly(assembly)
 		aj.probeManager.UpdateAssemblyStatus(assembly, assembly.Status)
+		aj.updateAssemblyStatus(assembly, nil)
 	}
 	return nil
 }
