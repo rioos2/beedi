@@ -141,7 +141,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	if volErr == riovolume.ErrImageNotFound {
 		cond := corev1.AssemblyCondition{
 			ConditionType: corev1.ImageNotFound,
-			Status:        corev1.ConditionFalse,
+			Status:        corev1.ConditionTrue,
 		}
 		assembly.Status.Conditions = append(assembly.Status.Conditions, cond)
 	} else {

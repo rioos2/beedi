@@ -18,6 +18,8 @@ const (
 	PeriodSeconds       = 5
 	TimeoutSeconds      = 5
 	InitialDelaySeconds = 10
+	FailureThreshold    = 5
+	SuccessThreshold    = 5
 )
 
 // worker handles the periodic probing of its assigned container. Each worker has a go-routine
@@ -61,6 +63,10 @@ func newWorker(
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
 	plan := assembly.GetPlanFactory()
+	if plan == nil {
+		glog.Errorf("Unable to get readiness probe records from plan %v - %v",
+			format.Assembly(assembly), assembly.Name)
+	}
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
 		assembly:     assembly,
@@ -145,7 +151,6 @@ func (w *worker) doProbe() (keepGoing bool) {
 		if !w.instanceID.IsEmpty() {
 			w.resultsManager.Remove(w.instanceID)
 		}
-		// w.instanceID = rioruntime.ParseInstanceID(instanceID)
 		w.resultsManager.Set(w.instanceID, w.initialValue, w.assembly)
 		// We've got a new container; resume probing.
 		w.onHold = false
@@ -191,11 +196,11 @@ func (w *worker) doProbe() (keepGoing bool) {
 		w.resultRun = 1
 	}
 
-	// if (result == results.Failure && w.resultRun < int(w.spec.FailureThreshold)) ||
-	// 	(result == results.Success && w.resultRun < int(w.spec.SuccessThreshold)) {
-	// 	// Success or failure is below threshold - leave the probe state unchanged.
-	// 	return true
-	// }
+	if (result == results.Failure && w.resultRun < int(FailureThreshold)) ||
+		(result == results.Success && w.resultRun < int(SuccessThreshold)) {
+		// Success or failure is below threshold - leave the probe state unchanged.
+		return true
+	}
 
 	w.resultsManager.Set(w.instanceID, result, w.assembly)
 

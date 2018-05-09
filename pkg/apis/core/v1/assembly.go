@@ -322,7 +322,7 @@ func (a *Assembly) GetPlanFactory() *PlanFactory {
 	if af != nil {
 		return af.PlanFactory()
 	}
-	return &PlanFactory{}
+	return nil
 }
 
 func (a *Assembly) Ports() []Port {
@@ -627,7 +627,7 @@ func (af *AssemblyFactory) PlanFactory() *PlanFactory {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan
 	}
-	return &PlanFactory{}
+	return nil
 }
 
 func (af *AssemblyFactory) ImageExtension() string {
