@@ -6,7 +6,6 @@ import (
 	"math/rand"
 	"time"
 
-	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
@@ -61,7 +60,6 @@ func newWorker(
 	m *manager,
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
-	glog.V(4).Info("**** enter into new worker *****")
 	plan := assembly.GetPlanFactory()
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
@@ -70,24 +68,17 @@ func newWorker(
 		probeManager: m,
 	}
 
-	glog.V(4).Info("**** probe type *****")
-	glog.V(4).Info(probeType)
-	glog.V(4).Info("**** probe type *****")
 	switch probeType {
 	case readiness:
 		w.spec = plan.Lifecycle.ReadinessProbe
 		w.resultsManager = m.readinessManager
 		w.initialValue = results.Failure
 	}
-	glog.V(4).Info("**** worker *****")
-	glog.V(4).Info(w)
-	glog.V(4).Info("**** worker *****")
 	return w
 }
 
 // run periodically probes the container.
 func (w *worker) run() {
-	glog.V(4).Info("**** enter into worker run *****")
 	// TODO: Rio/OS PeriodSeconds is not enabled in v1.Probe. Now we used static value
 	probeTickerPeriod := time.Duration(PeriodSeconds) * time.Second
 	probeTicker := time.NewTicker(probeTickerPeriod)
@@ -98,12 +89,6 @@ func (w *worker) run() {
 		if !w.instanceID.IsEmpty() {
 			w.resultsManager.Remove(w.instanceID)
 		}
-		glog.V(4).Info("**** enter into worker run *****")
-		glog.V(4).Info(w.instanceID)
-		glog.V(4).Info(w.assembly.Id)
-		glog.V(4).Info(w.assembly.Name)
-		glog.V(4).Info(w.probeType)
-		glog.V(4).Info("**** enter into worker run *****")
 		w.probeManager.removeWorker(w.assembly.Id, w.assembly.Name, w.probeType)
 	}()
 
@@ -111,7 +96,6 @@ func (w *worker) run() {
 	// Let the worker wait for a random portion of tickerPeriod before probing.
 	time.Sleep(time.Duration(rand.Float64() * float64(probeTickerPeriod)))
 
-	glog.V(4).Info("**** enter into worker run method *****")
 probeLoop:
 	for w.doProbe() {
 		// Wait for next probe tick.
@@ -136,18 +120,11 @@ func (w *worker) stop() {
 // doProbe probes the container once and records the result.
 // Returns whether the worker should continue.
 func (w *worker) doProbe() (keepGoing bool) {
-	glog.V(4).Info("**** enter into worker doProbe *****")
 	defer func() { recover() }() // Actually eat panics (HandleCrash takes care of logging)
 	defer runtime.HandleCrash(func(_ interface{}) { keepGoing = true })
 
 	status := w.assembly.Status
-	glog.V(4).Info("**** enter into worker assembly status *****")
-	fmt.Printf("%#v", status)
-	glog.V(4).Info("**** enter into worker assembly status *****")
 	af := w.assembly.GetFactory()
-	glog.V(4).Info("**** enter into worker assemblyfactory *****")
-	fmt.Printf("%#v", af)
-	glog.V(4).Info("**** enter into worker assemblyfactory *****")
 	// Worker should terminate if assembly is terminated.
 	if status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblyDestroyed {
 		glog.V(3).Infof("Assembly %v %v, exiting probe worker",
@@ -155,9 +132,8 @@ func (w *worker) doProbe() (keepGoing bool) {
 		return false
 	}
 	instanceID := w.assembly.Metadata[v1.RioosInstanceID]
-	glog.V(4).Info("**** enter into worker instanceID1 *****")
-	glog.V(4).Info(instanceID)
-	glog.V(4).Info("**** enter into worker instanceID1 *****")
+	w.instanceID.ID = w.assembly.InstanceID()
+	w.instanceID.Type = w.assembly.InstanceType()
 	if len(instanceID) == 0 {
 		// Either the container has not been created yet, or it was deleted.
 		glog.V(3).Infof("Probe target container not found: %v - %v",
@@ -165,26 +141,16 @@ func (w *worker) doProbe() (keepGoing bool) {
 		return true // Wait for more information.
 	}
 
-	glog.V(4).Info("**** enter into worker instanceID *****")
-	glog.V(4).Info(w.instanceID.String())
-	glog.V(4).Info(instanceID)
-	glog.V(4).Info("**** enter into worker instanceID *****")
 	if w.instanceID.String() != instanceID {
 		if !w.instanceID.IsEmpty() {
 			w.resultsManager.Remove(w.instanceID)
 		}
-		w.instanceID = rioruntime.ParseInstanceID(instanceID)
+		// w.instanceID = rioruntime.ParseInstanceID(instanceID)
 		w.resultsManager.Set(w.instanceID, w.initialValue, w.assembly)
 		// We've got a new container; resume probing.
 		w.onHold = false
-		glog.V(4).Info("**** enter into worker w.instanceID *****")
-		glog.V(4).Info(w.instanceID)
-		glog.V(4).Info("**** enter into worker w.instanceID *****")
 	}
 
-	glog.V(4).Info("**** enter into worker onhold *****")
-	glog.V(4).Info(w.onHold)
-	glog.V(4).Info("**** enter into worker onhold *****")
 	if w.onHold {
 		// Worker is on hold until there is a new container.
 		return true
@@ -209,7 +175,6 @@ func (w *worker) doProbe() (keepGoing bool) {
 		return true
 	}
 
-	glog.V(4).Info("**** calling prober probe *****")
 	// TODO: in order for exec probes to correctly handle downward API env, we must be able to reconstruct
 	// the full container environment here, OR we must make a call to the CRI in order to get those environment
 	// values from the running container.

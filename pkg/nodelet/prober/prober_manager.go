@@ -112,24 +112,15 @@ func (t probeType) String() string {
 }
 
 func (m *manager) AddAssembly(assembly *v1.Assembly) {
-	glog.V(4).Info("--- enter into probe add assembly ---")
 	plan := assembly.GetPlanFactory()
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 
 	key := probeKey{assemblyId: assembly.Id}
 	key.assemblyName = assembly.Name
-	glog.V(4).Info("--- enter into probe assembly data---")
-	glog.V(4).Info(key)
-	glog.V(4).Info(key.assemblyName)
-	glog.V(4).Info(len(plan.Lifecycle.ReadinessProbe.Command))
-	glog.V(4).Info(plan.Lifecycle.ReadinessProbe.TCPSocket.Port)
-	glog.V(4).Info(plan.Lifecycle.ReadinessProbe.HTTPGet.Port)
-	glog.V(4).Info("--- enter into probe assembly data---")
 	if len(plan.Lifecycle.ReadinessProbe.Command) != 0 ||
 		plan.Lifecycle.ReadinessProbe.TCPSocket.Port != "" ||
 		plan.Lifecycle.ReadinessProbe.HTTPGet.Port != "" {
-		glog.V(4).Info("--- enter into probe worker---")
 		key.probeType = readiness
 		if _, ok := m.workers[key]; ok {
 			glog.Errorf("Readiness probe already exists! %v - %v",
@@ -140,7 +131,6 @@ func (m *manager) AddAssembly(assembly *v1.Assembly) {
 		m.workers[key] = w
 		go w.run()
 	}
-	glog.V(4).Info("--- exit into probe worker---")
 }
 
 func (m *manager) RemoveAssembly(assembly *v1.Assembly) {
@@ -175,23 +165,34 @@ func (m *manager) CleanupAssemblys(activeAssemblys []*v1.Assembly) {
 
 func (m *manager) UpdateAssemblyStatus(assembly *v1.Assembly, assemblyStatus *v1.AssemblyStatus) {
 	var ready bool
-	for _, assemblyCondition := range assemblyStatus.Conditions {
-		if assemblyCondition.ConditionType == v1.AssemblyReady {
-			ready = true
-		} else if result, ok := m.readinessManager.Get(rioruntime.ParseInstanceID(assembly.Id)); ok {
-			ready = result == results.Success
-		} else {
-			// The check whether there is a probe which hasn't run yet.
-			_, exists := m.getWorker(assembly.Id, assembly.Name, readiness)
-			ready = !exists
+	_, assemblyCondition := assembly.Status.GetAssemblyCondition(v1.AssemblyReady)
+	if assemblyCondition == nil {
+		assemblyCondition = &v1.AssemblyCondition{
+			ConditionType: v1.AssemblyReady,
 		}
-		if ready == true {
-			assemblyCondition.Status = v1.ConditionTrue
-		} else {
-			assemblyCondition.Status = v1.ConditionFalse
-		}
-
 	}
+
+	instanceID := rioruntime.InstanceID{
+		ID:   assembly.InstanceID(),
+		Type: assembly.InstanceType(),
+	}
+
+	if result, ok := m.readinessManager.Get(instanceID); ok {
+		ready = result == results.Success
+	} else {
+		// The check whether there is a probe which hasn't run yet.
+		_, exists := m.getWorker(assembly.Id, assembly.Name, readiness)
+		ready = !exists
+	}
+
+	if ready == true {
+		assemblyCondition.Status = v1.ConditionTrue
+		assemblyCondition.Message = "Asssembly readiness probe successed"
+		assemblyCondition.Reason = "ReadinessProbeSuccess"
+	} else {
+		assemblyCondition.Status = v1.ConditionFalse
+	}
+	assembly.Status.UpdateAssemblyCondition(assemblyCondition)
 }
 
 func (m *manager) getWorker(assemblyId string, assemblyName string, probeType probeType) (*worker, bool) {
@@ -203,7 +204,6 @@ func (m *manager) getWorker(assemblyId string, assemblyName string, probeType pr
 
 // Called by the worker after exiting.
 func (m *manager) removeWorker(assemblyId string, assemblyName string, probeType probeType) {
-	glog.V(4).Info("**** enter into remove worker *****")
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 	delete(m.workers, probeKey{assemblyId, assemblyName, probeType})
@@ -220,5 +220,5 @@ func (m *manager) updateReadiness() {
 	update := <-m.readinessManager.Updates()
 
 	ready := update.Result == results.Success
-	m.statusManager.SetContainerReadiness(update.PodUID, rioruntime.InstanceID{}, ready)
+	m.statusManager.SetContainerReadiness(update.AssemblyId, update.InstanceID, ready)
 }

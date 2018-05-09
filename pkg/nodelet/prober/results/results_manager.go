@@ -15,7 +15,7 @@ type Manager interface {
 	// Get returns the cached result for the container with the given ID.
 	Get(rioruntime.InstanceID) (Result, bool)
 	// Set sets the cached result for the container with the given ID.
-	// The pod is only included to be sent with the update.
+	// The assembly is only included to be sent with the update.
 	Set(rioruntime.InstanceID, Result, *v1.Assembly)
 	// Remove clears the cached result for the container with the given ID.
 	Remove(rioruntime.InstanceID)
@@ -48,7 +48,7 @@ func (r Result) String() string {
 type Update struct {
 	InstanceID rioruntime.InstanceID
 	Result     Result
-	PodUID     string
+	AssemblyId string
 }
 
 // Manager implementation.
@@ -78,9 +78,9 @@ func (m *manager) Get(id rioruntime.InstanceID) (Result, bool) {
 	return result, found
 }
 
-func (m *manager) Set(id rioruntime.InstanceID, result Result, pod *v1.Assembly) {
+func (m *manager) Set(id rioruntime.InstanceID, result Result, assembly *v1.Assembly) {
 	if m.setInternal(id, result) {
-		m.updates <- Update{id, result, pod.UID}
+		m.updates <- Update{id, result, assembly.Id}
 	}
 }
 
