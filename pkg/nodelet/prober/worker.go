@@ -7,12 +7,19 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+)
+
+const (
+	PeriodSeconds       = 5
+	TimeoutSeconds      = 5
+	InitialDelaySeconds = 10
+	FailureThreshold    = 5
+	SuccessThreshold    = 5
 )
 
 // worker handles the periodic probing of its assigned container. Each worker has a go-routine
@@ -24,10 +31,7 @@ type worker struct {
 	stopCh chan struct{}
 
 	// The pod containing this probe (read-only)
-	pod *v1.Pod
-
-	// The container to probe (read-only)
-	container v1.Container
+	assembly *v1.Assembly
 
 	// Describes the probe configuration (read-only)
 	spec *v1.Probe
@@ -43,7 +47,7 @@ type worker struct {
 	probeManager   *manager
 
 	// The last known container ID for this worker.
-	containerID riocontainer.ContainerID
+	instanceID rioruntime.InstanceID
 	// The last probe result for this worker.
 	lastResult results.Result
 	// How many times in a row the probe has returned the same result.
@@ -57,44 +61,41 @@ type worker struct {
 func newWorker(
 	m *manager,
 	probeType probeType,
-	pod *v1.Pod,
-	container v1.Container) *worker {
-
+	assembly *v1.Assembly) *worker {
+	plan := assembly.GetPlanFactory()
+	if plan == nil {
+		glog.Errorf("Unable to get readiness probe records from plan %v - %v",
+			format.Assembly(assembly), assembly.Name)
+	}
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
-		pod:          pod,
-		container:    container,
+		assembly:     assembly,
 		probeType:    probeType,
 		probeManager: m,
 	}
 
 	switch probeType {
 	case readiness:
-		w.spec = container.ReadinessProbe
+		w.spec = plan.Lifecycle.ReadinessProbe
 		w.resultsManager = m.readinessManager
 		w.initialValue = results.Failure
-	case liveness:
-		w.spec = container.LivenessProbe
-		w.resultsManager = m.livenessManager
-		w.initialValue = results.Success
 	}
-
 	return w
 }
 
 // run periodically probes the container.
 func (w *worker) run() {
-	probeTickerPeriod := time.Duration(w.spec.PeriodSeconds) * time.Second
+	// TODO: Rio/OS PeriodSeconds is not enabled in v1.Probe. Now we used static value
+	probeTickerPeriod := time.Duration(PeriodSeconds) * time.Second
 	probeTicker := time.NewTicker(probeTickerPeriod)
 
 	defer func() {
 		// Clean up.
 		probeTicker.Stop()
-		if !w.containerID.IsEmpty() {
-			w.resultsManager.Remove(w.containerID)
+		if !w.instanceID.IsEmpty() {
+			w.resultsManager.Remove(w.instanceID)
 		}
-
-		w.probeManager.removeWorker(w.pod.UID, w.container.Name, w.probeType)
+		w.probeManager.removeWorker(w.assembly.Id, w.assembly.Name, w.probeType)
 	}()
 
 	// If nodelet restarted the probes could be started in rapid succession.
@@ -125,38 +126,33 @@ func (w *worker) stop() {
 // doProbe probes the container once and records the result.
 // Returns whether the worker should continue.
 func (w *worker) doProbe() (keepGoing bool) {
+	var lastTransitionTime string
 	defer func() { recover() }() // Actually eat panics (HandleCrash takes care of logging)
 	defer runtime.HandleCrash(func(_ interface{}) { keepGoing = true })
 
-	// status, ok := w.probeManager.statusManager.GetPodStatus(w.pod.UID)
-	// if !ok {
-	// 	// Either the pod has not been created yet, or it was already deleted.
-	// 	glog.V(3).Infof("No status for pod: %v", format.Pod(w.pod))
-	// 	return true
-	// }
-	status := v1.PodStatus{}
-
-	// Worker should terminate if pod is terminated.
-	if status.Phase == v1.PodFailed || status.Phase == v1.PodSucceeded {
-		glog.V(3).Infof("Pod %v %v, exiting probe worker",
-			format.Pod(w.pod), status.Phase)
+	status := w.assembly.Status
+	af := w.assembly.GetFactory()
+	// Worker should terminate if assembly is terminated.
+	if status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblyDestroyed {
+		glog.V(3).Infof("Assembly %v %v, exiting probe worker",
+			format.Assembly(w.assembly), status.Phase)
 		return false
 	}
-
-	c, ok := podutil.GetContainerStatus(status.ContainerStatuses, w.container.Name)
-	if !ok || len(c.ContainerID) == 0 {
+	instanceID := w.assembly.Metadata[v1.RioosInstanceID]
+	w.instanceID.ID = w.assembly.InstanceID()
+	w.instanceID.Type = w.assembly.InstanceType()
+	if len(instanceID) == 0 {
 		// Either the container has not been created yet, or it was deleted.
 		glog.V(3).Infof("Probe target container not found: %v - %v",
-			format.Pod(w.pod), w.container.Name)
+			format.Assembly(w.assembly), w.assembly.Name)
 		return true // Wait for more information.
 	}
 
-	if w.containerID.String() != c.ContainerID {
-		if !w.containerID.IsEmpty() {
-			w.resultsManager.Remove(w.containerID)
+	if w.instanceID.String() != instanceID {
+		if !w.instanceID.IsEmpty() {
+			w.resultsManager.Remove(w.instanceID)
 		}
-		w.containerID = riocontainer.ParseContainerID(c.ContainerID)
-		w.resultsManager.Set(w.containerID, w.initialValue, w.pod)
+		w.resultsManager.Set(w.instanceID, w.initialValue, w.assembly)
 		// We've got a new container; resume probing.
 		w.onHold = false
 	}
@@ -166,25 +162,34 @@ func (w *worker) doProbe() (keepGoing bool) {
 		return true
 	}
 
-	if c.State.Running == nil {
+	if status.Phase != v1.AssemblyRunning {
 		glog.V(3).Infof("Non-running container probed: %v - %v",
-			format.Pod(w.pod), w.container.Name)
-		if !w.containerID.IsEmpty() {
-			w.resultsManager.Set(w.containerID, results.Failure, w.pod)
+			format.Assembly(w.assembly), w.assembly.Name)
+		if !w.instanceID.IsEmpty() {
+			w.resultsManager.Set(w.instanceID, results.Failure, w.assembly)
 		}
 		// Abort if the container will not be restarted.
-		return c.State.Terminated == nil ||
-			w.pod.Spec.RestartPolicy != v1.RestartPolicyNever
+		return w.assembly.ObjectMeta.DeletedAt == "" ||
+			af.Spec.RestartPolicy != v1.RestartPolicyNever
 	}
-
-	if int32(time.Since(c.State.Running.StartedAt.Time).Seconds()) < w.spec.InitialDelaySeconds {
+	for _, condition := range w.assembly.Status.Conditions {
+		if condition.ConditionType == v1.HypervisorReady {
+			lastTransitionTime = condition.LastTransitionTime
+		}
+	}
+	createdAt, err := time.Parse(time.RFC3339, lastTransitionTime)
+	if err != nil {
+		glog.V(4).Infof("Assembly created time format is wrong")
+		return
+	}
+	if int32(time.Since(createdAt).Seconds()) < InitialDelaySeconds {
 		return true
 	}
 
 	// TODO: in order for exec probes to correctly handle downward API env, we must be able to reconstruct
 	// the full container environment here, OR we must make a call to the CRI in order to get those environment
 	// values from the running container.
-	result, err := w.probeManager.prober.probe(w.probeType, w.pod, status, w.container, w.containerID)
+	result, err := w.probeManager.prober.probe(w.probeType, w.assembly, status, w.instanceID)
 	if err != nil {
 		// Prober error, throw away the result.
 		return true
@@ -197,22 +202,13 @@ func (w *worker) doProbe() (keepGoing bool) {
 		w.resultRun = 1
 	}
 
-	if (result == results.Failure && w.resultRun < int(w.spec.FailureThreshold)) ||
-		(result == results.Success && w.resultRun < int(w.spec.SuccessThreshold)) {
+	if (result == results.Failure && w.resultRun < int(FailureThreshold)) ||
+		(result == results.Success && w.resultRun < int(SuccessThreshold)) {
 		// Success or failure is below threshold - leave the probe state unchanged.
 		return true
 	}
 
-	w.resultsManager.Set(w.containerID, result, w.pod)
-
-	if w.probeType == liveness && result == results.Failure {
-		// The container fails a liveness check, it will need to be restarted.
-		// Stop probing until we see a new container ID. This is to reduce the
-		// chance of hitting #21751, where running `docker exec` when a
-		// container is being stopped may lead to corrupted container state.
-		w.onHold = true
-		w.resultRun = 1
-	}
+	w.resultsManager.Set(w.instanceID, result, w.assembly)
 
 	return true
 }

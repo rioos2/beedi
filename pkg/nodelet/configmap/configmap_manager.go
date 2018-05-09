@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
@@ -250,7 +250,7 @@ func (c *cachingConfigMapManager) GetConfigMap(namespace, name string) (*v1.Conf
 
 func getConfigMapNames(pod *v1.Pod) sets.String {
 	result := sets.NewString()
-	podutil.VisitPodConfigmapNames(pod, func(name string) bool {
+	assemblyutil.VisitPodConfigmapNames(pod, func(name string) bool {
 		result.Insert(name)
 		return true
 	})

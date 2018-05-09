@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
@@ -265,7 +265,7 @@ func (c *cachingSecretManager) GetSecret(namespace, name string) (*v1.Secret, er
 
 func getSecretNames(pod *v1.Pod) sets.String {
 	result := sets.NewString()
-	podutil.VisitPodSecretNames(pod, func(name string) bool {
+	assemblyutil.VisitPodSecretNames(pod, func(name string) bool {
 		result.Insert(name)
 		return true
 	})

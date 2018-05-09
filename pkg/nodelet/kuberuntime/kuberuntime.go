@@ -119,7 +119,7 @@ type DirectStreamingRuntime interface {
 	// Runs the command in the container of the specified pod using nsenter.
 	// Attaches the processes stdin, stdout, and stderr. Optionally uses a
 	// tty.
-	ExecInContainer(containerID ContainerID, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error
+	ExecInContainer(instanceID InstanceID, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error
 	// Forward the specified port from the specified pod to the stream.
 	PortForward(pod *Pod, port int32, stream io.ReadWriteCloser) error
 	// ContainerAttach encapsulates the attaching to containers for testability
@@ -157,7 +157,7 @@ type ContainerAttacher interface {
 type ContainerCommandRunner interface {
 	// RunInContainer synchronously executes the command in the container, and returns the output.
 	// If the command completes with a non-0 exit code, a pkg/util/exec.ExitError will be returned.
-	RunInContainer(id ContainerID, cmd []string, timeout time.Duration) ([]byte, error)
+	RunInContainer(id InstanceID, cmd []string, timeout time.Duration) ([]byte, error)
 }
 
 // Pod is a group of containers.
@@ -198,7 +198,7 @@ type ContainerID struct {
 
 // ContainerID is a type that identifies a container.
 type InstanceID struct {
-	// The type of the container runtime. e.g. 'virtualmachin:libvirt', 'container:docker', 'container:rkt'.
+	// The type of the container runtime. e.g. 'virtualmachine:libvirt', 'container:docker', 'container:rkt'.
 	Type string
 	// The identification of the container, this is comsumable by
 	// the underlying container runtime. (Note that the container
@@ -211,9 +211,9 @@ func BuildContainerID(typ, ID string) ContainerID {
 }
 
 // Convenience method for creating a ContainerID from an ID string.
-func ParseContainerID(containerID string) ContainerID {
-	var id ContainerID
-	if err := id.ParseString(containerID); err != nil {
+func ParseContainerID(instanceID string) InstanceID {
+	var id InstanceID
+	if err := id.ParseString(instanceID); err != nil {
 		glog.Error(err)
 	}
 	return id
