@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"path/filepath"
 	"strconv"
@@ -348,6 +349,11 @@ func (a *Assembly) ContainerV1() *Container {
 			Protocol:      port.Protocol,
 		}
 		ports = append(ports, c)
+	}
+	container.Resources.Limits = ResourceList{
+		ResourceCPU:     resource.MustParse(a.Cpu()),
+		ResourceMemory:  resource.MustParse(strings.Replace(strings.Replace(a.Memory(), "B", "", -1), " ", "", -1)),
+		ResourceStorage: resource.MustParse(strings.Replace(strings.Replace(a.Storage(), "B", "", -1), " ", "", -1)),
 	}
 
 	container.Ports = ports
