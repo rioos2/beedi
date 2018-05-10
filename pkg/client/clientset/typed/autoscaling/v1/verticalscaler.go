@@ -12,43 +12,43 @@ import (
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
-// VerticalScalersGetter has a method to return a VerticalScalerInterface.
+// VerticalScalingsGetter has a method to return a VerticalScalingInterface.
 // A group's client should implement this interface.
-type VerticalScalersGetter interface {
-	VerticalScalers() VerticalScalerInterface
+type VerticalScalingsGetter interface {
+	VerticalScalings() VerticalScalingInterface
 }
 
-// VerticalScalerInterface has methods to work with VerticalScaler resources.
-type VerticalScalerInterface interface {
-	Create(*v2.VerticalScaler) (*v2.VerticalScaler, error)
-	Update(*v2.VerticalScaler) (*v2.VerticalScaler, error)
-	UpdateStatus(*v2.VerticalScaler) (*v2.VerticalScaler, error)
+// VerticalScalingInterface has methods to work with VerticalScaling resources.
+type VerticalScalingInterface interface {
+	Create(*v2.VerticalScaling) (*v2.VerticalScaling, error)
+	Update(*v2.VerticalScaling) (*v2.VerticalScaling, error)
+	UpdateStatus(*v2.VerticalScaling) (*v2.VerticalScaling, error)
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
-	Get(name string, options v1.GetOptions) (*v2.VerticalScaler, error)
+	Get(name string, options v1.GetOptions) (*v2.VerticalScaling, error)
 	ScaleGet(name string) (*corev1.AssemblyFactory, error)
-	List(opts v1.ListOptions) (*v2.VerticalScalerList, error)
+	List(opts v1.ListOptions) (*v2.VerticalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaler, err error)
-	VerticalScalerExpansion
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaling, err error)
+	VerticalScalingExpansion
 }
 
-// verticalScalers implements VerticalScalerInterface
+// verticalScalers implements VerticalScalingInterface
 type verticalScalers struct {
 	client rest.Interface
 	ns     string
 }
 
-// newVerticalScalers returns a VerticalScalers
-func newVerticalScalers(c *Autoscalingv1Client) *verticalScalers {
+// newVerticalScalings returns a VerticalScalings
+func newVerticalScalings(c *Autoscalingv1Client) *verticalScalers {
 	return &verticalScalers{
 		client: c.RESTClient(),
 	}
 }
 
 // Create takes the representation of a verticalScaler and creates it.  Returns the server's representation of the verticalScaler, and an error, if there is any.
-func (c *verticalScalers) Create(verticalScaler *v2.VerticalScaler) (result *v2.VerticalScaler, err error) {
-	result = &v2.VerticalScaler{}
+func (c *verticalScalers) Create(verticalScaler *v2.VerticalScaling) (result *v2.VerticalScaling, err error) {
+	result = &v2.VerticalScaling{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("verticalscaling").
@@ -59,8 +59,8 @@ func (c *verticalScalers) Create(verticalScaler *v2.VerticalScaler) (result *v2.
 }
 
 // Update takes the representation of a verticalScaler and updates it. Returns the server's representation of the verticalScaler, and an error, if there is any.
-func (c *verticalScalers) Update(verticalScaler *v2.VerticalScaler) (result *v2.VerticalScaler, err error) {
-	result = &v2.VerticalScaler{}
+func (c *verticalScalers) Update(verticalScaler *v2.VerticalScaling) (result *v2.VerticalScaling, err error) {
+	result = &v2.VerticalScaling{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("verticalscaling").
@@ -74,8 +74,8 @@ func (c *verticalScalers) Update(verticalScaler *v2.VerticalScaler) (result *v2.
 // UpdateStatus was generated because the type contains a Status member.
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
-func (c *verticalScalers) UpdateStatus(verticalScaler *v2.VerticalScaler) (result *v2.VerticalScaler, err error) {
-	result = &v2.VerticalScaler{}
+func (c *verticalScalers) UpdateStatus(verticalScaler *v2.VerticalScaling) (result *v2.VerticalScaling, err error) {
+	result = &v2.VerticalScaling{}
 	err = c.client.Put().
 		Resource("verticalscaling").
 		Name(verticalScaler.Id).
@@ -109,8 +109,8 @@ func (c *verticalScalers) DeleteCollection(options *v1.DeleteOptions, listOption
 }
 
 // Get takes name of the verticalScaler, and returns the corresponding verticalScaler object, and an error if there is any.
-func (c *verticalScalers) Get(name string, options v1.GetOptions) (result *v2.VerticalScaler, err error) {
-	result = &v2.VerticalScaler{}
+func (c *verticalScalers) Get(name string, options v1.GetOptions) (result *v2.VerticalScaling, err error) {
+	result = &v2.VerticalScaling{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("verticalscaling").
@@ -133,9 +133,9 @@ func (c *verticalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, e
 	return
 }
 
-// List takes label and field selectors, and returns the list of VerticalScalers that match those selectors.
-func (c *verticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScalerList, err error) {
-	result = &v2.VerticalScalerList{}
+// List takes label and field selectors, and returns the list of VerticalScalings that match those selectors.
+func (c *verticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScalingList, err error) {
+	result = &v2.VerticalScalingList{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("verticalscaling").
@@ -156,8 +156,8 @@ func (c *verticalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 }
 
 // Patch applies the patch and returns the patched verticalScaler.
-func (c *verticalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaler, err error) {
-	result = &v2.VerticalScaler{}
+func (c *verticalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaling, err error) {
+	result = &v2.VerticalScaling{}
 	err = c.client.Patch(pt).
 		Namespace(c.ns).
 		Resource("verticalscaling").

@@ -32,8 +32,8 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&HorizontalScaling{},
 		&HorizontalScalingList{},
-		&VerticalScaler{},
-		&VerticalScalerList{},
+		&VerticalScaling{},
+		&VerticalScalingList{},
 		&ScalingMetricList{},
 	)
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)

@@ -12,10 +12,10 @@ type HorizontalScalingListerExpansion interface{}
 // HorizontalScalerAccountLister.
 type HorizontalScalerAccountListerExpansion interface{}
 
-// VerticalScalerListerExpansion allows custom methods to be added to
-// VerticalScalerLister.
-type VerticalScalerListerExpansion interface{}
+// VerticalScalingListerExpansion allows custom methods to be added to
+// VerticalScalingLister.
+type VerticalScalingListerExpansion interface{}
 
-// VerticalScalerAccountListerExpansion allows custom methods to be added to
-// VerticalScalerAccountLister.
-type VerticalScalerAccountListerExpansion interface{}
+// VerticalScalingAccountListerExpansion allows custom methods to be added to
+// VerticalScalingAccountLister.
+type VerticalScalingAccountListerExpansion interface{}

@@ -12,7 +12,7 @@ import (
 type Autoscalingv1Interface interface {
 	RESTClient() rest.Interface
 	HorizontalScalersGetter
-	VerticalScalersGetter
+	VerticalScalingsGetter
 	AssemblysmetricsGetter
 }
 
@@ -25,8 +25,8 @@ func (c *Autoscalingv1Client) HorizontalScalers() HorizontalScalerInterface {
 	return newHorizontalScalers(c)
 }
 
-func (c *Autoscalingv1Client) VerticalScalers() VerticalScalerInterface {
-	return newVerticalScalers(c)
+func (c *Autoscalingv1Client) VerticalScalings() VerticalScalingInterface {
+	return newVerticalScalings(c)
 }
 
 func (c *Autoscalingv1Client) Assemblysmetrics() AssemblysmetricInterface {
