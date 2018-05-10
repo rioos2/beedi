@@ -3,7 +3,9 @@
 package apihelpers
 
 import (
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"math/rand"
 	"reflect"
 )
 
@@ -72,4 +74,42 @@ func (s *Storage) DiskToSlice() (res []string) {
 		res = append(res, d.Disk)
 	}
 	return
+}
+
+const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+
+func RandStringBytes(n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = letterBytes[rand.Intn(len(letterBytes))]
+	}
+	return string(b)
+}
+
+func ConcatRandonString(name string, n int) string {
+	return name + "-" + RandStringBytes(n)
+}
+
+func FormObjectMeta(obj interface{}, id, name string) metav1.ObjectMeta {
+	block := true
+	m, _ := meta.Accessor(obj)
+	objectMeta := metav1.ObjectMeta{
+		Name:    name,
+		Account: m.GetAccount(),
+		UID:     m.GetUID(),
+		DeletionGracePeriodSeconds: m.GetDeletionGracePeriodSeconds(),
+		Labels:      m.GetLabels(),
+		Annotations: m.GetAnnotations(),
+		ClusterName: m.GetClusterName(),
+	}
+	objectMeta.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion:         RioOSDefaultVersion,
+			Kind:               GetKind(obj),
+			UID:                id,
+			Name:               m.GetName(),
+			BlockOwnerDeletion: &block,
+		},
+	})
+	return objectMeta
 }

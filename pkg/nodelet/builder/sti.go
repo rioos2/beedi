@@ -192,6 +192,8 @@ func (s *S2IBuilder) Build() error {
 		return err
 	}
 
+	glog.V(4).Infof("Build (%s) container from source image (%s)", s.build.Name, s.build.Spec.Strategy.SourceStrategy.From.Name)
+
 	config := &s2iapi.Config{
 		// Save some processing time by not cleaning up (the container will go away anyway)
 		PreserveWorkingDir: false,

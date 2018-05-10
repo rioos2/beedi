@@ -247,11 +247,9 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 }
 
 func (bc *BuildConfigController) CreateImageReference(bconfig *buildapi.BuildConfig) error {
-	obj := bconfig.NewObject()
-	obj.Name = bconfig.Name
 	repo, _ := docker.ParseRepositoryTag(bconfig.Spec.Output.To.Name)
 	imgref := &buildapi.ImageReference{
-		ObjectMeta: obj,
+		ObjectMeta: apihelpers.FormObjectMeta(bconfig, bconfig.Id, bconfig.Name),
 		Spec: buildapi.ImageReferenceSpec{
 			// LookupPolicy bool
 			MapMarks: map[string]string{},

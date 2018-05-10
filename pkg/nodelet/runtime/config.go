@@ -3,11 +3,11 @@
 package runtime
 
 import (
+	helpers "gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"strconv"
 )
 
@@ -146,16 +146,14 @@ type Network struct {
 
 func (config *ContainerConfig) Assembly() *v1.Assembly {
 	assembly := &v1.Assembly{
-		ObjectMeta: config.AssemblyFactory.NewObject(),
+		ObjectMeta: helpers.FormObjectMeta(config.AssemblyFactory, config.AssemblyFactory.Id, config.Name),
 		Id:         config.Id,
 		Spec: &v1.AssemblySpec{
 			AssemblyFactory: config.AssemblyFactory,
 		},
 	}
-	assembly.ObjectMeta.Name = config.Name
 	assembly.ObjectMeta.UID = config.Id
 	assembly.ObjectMeta.Labels = config.Labels
-	assembly.ObjectMeta.Account = config.Account
 	return assembly
 }
 
@@ -185,8 +183,8 @@ func (config *MachineConfig) Assembly() *v1.Assembly {
 func (v Volume) NewAssemblyVolume(assembly *v1.Assembly, pool *sv1.StoragePool) *v1.Volume {
 	block := true
 	volume := &v1.Volume{
-		ObjectMeta: assembly.NewObject(),
-		TypeMeta:   metav1.TypeMeta{Kind: "Volume", APIVersion: "v1"},
+		ObjectMeta: helpers.FormObjectMeta(assembly, assembly.Id, helpers.ConcatRandonString(assembly.Name, 3)),
+		TypeMeta:   helpers.TypeMeta(v1.Volume{}),
 		Target:     v.VolumePath,
 		Size:       strconv.Itoa(int(v.SizeInMB)) + " MiB",
 	}

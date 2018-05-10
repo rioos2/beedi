@@ -147,7 +147,7 @@ func (jb *JobManager) syncStorageJob(key string) error {
 
 	if err != nil {
 		job.Status.Phase = jobv1.JobFailed
-		job.Status.Reason = err.Error()
+		job.Status.Message = err.Error()
 		ownerId, _ := job.Ref()
 		glog.V(4).Infof("Error on process planjob (%v) job (%v) action (%v) : ERROR : %v", ownerId, job.Id, job.Spec.Action, err)
 	} else {
@@ -181,12 +181,10 @@ func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
 	}
 
 	if plan.IsPhaseTrue(corev1.PlanJobInitialized) && !plan.IsConditionTrue(corev1.PlanImageReady) {
-		img := &imageserver.ImageCreateRequest{
+		return jb.imageManager.CreateImage(&imageserver.ImageCreateRequest{
 			Plan:    plan,
 			Secrets: []corev1.Secret{},
-		}
-		err = jb.imageManager.CreateImage(img)
-		return err
+		})
 	}
 	glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)
 	return nil

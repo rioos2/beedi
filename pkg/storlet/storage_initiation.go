@@ -199,7 +199,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
 		storage.Type = stgType
 		if storage.Type == sv1.CEPHOSD {
-			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecret(v1.SecurtySSHAuth, storage.NewObject(sv1.RioosCephSecretKey)))
+			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecret(v1.SecurtySSHAuth, apihelpers.FormObjectMeta(storage, storage.Id, sv1.RioosCephSecretKey)))
 			if err != nil {
 				glog.V(4).Infof("Unable to create secret used for performing passwordless access between Ceph cluster and OSD. err: %v", err)
 				return
@@ -520,7 +520,7 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 	}
 	disks := []sv1.Disk{}
 	pool := &sv1.StoragePool{
-		ObjectMeta: storage.NewObject("default"),
+		ObjectMeta: apihelpers.FormObjectMeta(storage, storage.Id, "default"),
 		TypeMeta:   apihelpers.TypeMeta(sv1.StoragePool{}),
 		StorageInfo: &sv1.StorageSettings{
 			Disks: append(disks, storage.GetRootDisk()),

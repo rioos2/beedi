@@ -390,7 +390,7 @@ func (v *AssemblyController) updateAssemblyStatus(assembly *corev1.Assembly, con
 func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
-		ObjectMeta: assembly.NewObject(),
+		ObjectMeta: apihelpers.FormObjectMeta(assembly, assembly.Id, apihelpers.ConcatRandonString(assembly.Name, 5)),
 		Spec: &jobv1.Spec{
 			Group:  jobv1.AssemblyJob,
 			Action: action,
