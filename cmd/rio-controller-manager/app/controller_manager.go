@@ -302,7 +302,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers["horizontalscaler"] = startHorizontalScalerController
 
 	// controllers["build"] = startBuildController
-	// controllers["verticalscaler"] = startVerticalScalerController
+	// controllers["verticalscaler"] = startVerticalScalingController
 	// controllers["bootstrapsigner"] = startBootstrapSignerController
 	return controllers
 }
