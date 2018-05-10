@@ -16,9 +16,9 @@ import (
 	time "time"
 )
 
-// VerticalScalersInformer provides access to a shared informer and lister for
-// VerticalScalers.
-type VerticalScalersInformer interface {
+// VerticalScalingsInformer provides access to a shared informer and lister for
+// VerticalScalings.
+type VerticalScalingsInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() v2.VerticalLister
 }
@@ -27,17 +27,17 @@ type verticalScalerInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newVerticalScalerInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newVerticalScalingInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
-				return client.Autoscalingv1().VerticalScalers().List(options)
+				return client.Autoscalingv1().VerticalScalings().List(options)
 			},
 			WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
-				return client.Autoscalingv1().VerticalScalers().Watch(options)
+				return client.Autoscalingv1().VerticalScalings().Watch(options)
 			},
 		},
-		&autoscaling_v2.VerticalScaler{},
+		&autoscaling_v2.VerticalScaling{},
 		resyncPeriod,
 		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
@@ -46,7 +46,7 @@ func newVerticalScalerInformer(client clientset.Interface, resyncPeriod time.Dur
 }
 
 func (f *verticalScalerInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&autoscaling_v2.VerticalScaler{}, newVerticalScalerInformer)
+	return f.factory.InformerFor(&autoscaling_v2.VerticalScaling{}, newVerticalScalingInformer)
 }
 
 func (f *verticalScalerInformer) Lister() v2.VerticalLister {

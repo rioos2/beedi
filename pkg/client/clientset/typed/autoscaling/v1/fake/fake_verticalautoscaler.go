@@ -13,73 +13,73 @@ import (
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
-// FakeVerticalScalers implements VerticalScalerInterface
-type FakeVerticalScalers struct {
+// FakeVerticalScalings implements VerticalScalingInterface
+type FakeVerticalScalings struct {
 	Fake *FakeAutoscalingv1
 	ns   string
 }
 
 var verticalscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "verticalscaling"}
 
-var verticalscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "VerticalScaler"}
+var verticalscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "VerticalScaling"}
 
-func (c *FakeVerticalScalers) Create(verticalScaler *v2.VerticalScaler) (result *v2.VerticalScaler, err error) {
+func (c *FakeVerticalScalings) Create(verticalScaler *v2.VerticalScaling) (result *v2.VerticalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(verticalscalersResource, c.ns, verticalScaler), &v2.VerticalScaler{})
+		Invokes(testing.NewCreateAction(verticalscalersResource, c.ns, verticalScaler), &v2.VerticalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.VerticalScaler), err
+	return obj.(*v2.VerticalScaling), err
 }
 
-func (c *FakeVerticalScalers) Update(verticalScaler *v2.VerticalScaler) (result *v2.VerticalScaler, err error) {
+func (c *FakeVerticalScalings) Update(verticalScaler *v2.VerticalScaling) (result *v2.VerticalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(verticalscalersResource, c.ns, verticalScaler), &v2.VerticalScaler{})
+		Invokes(testing.NewUpdateAction(verticalscalersResource, c.ns, verticalScaler), &v2.VerticalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.VerticalScaler), err
+	return obj.(*v2.VerticalScaling), err
 }
 
-func (c *FakeVerticalScalers) UpdateStatus(verticalScaler *v2.VerticalScaler) (*v2.VerticalScaler, error) {
+func (c *FakeVerticalScalings) UpdateStatus(verticalScaler *v2.VerticalScaling) (*v2.VerticalScaling, error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateSubresourceAction(verticalscalersResource, "status", c.ns, verticalScaler), &v2.VerticalScaler{})
+		Invokes(testing.NewUpdateSubresourceAction(verticalscalersResource, "status", c.ns, verticalScaler), &v2.VerticalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.VerticalScaler), err
+	return obj.(*v2.VerticalScaling), err
 }
 
-func (c *FakeVerticalScalers) Delete(name string, options *v1.DeleteOptions) error {
+func (c *FakeVerticalScalings) Delete(name string, options *v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(verticalscalersResource, c.ns, name), &v2.VerticalScaler{})
+		Invokes(testing.NewDeleteAction(verticalscalersResource, c.ns, name), &v2.VerticalScaling{})
 
 	return err
 }
 
-func (c *FakeVerticalScalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
+func (c *FakeVerticalScalings) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	action := testing.NewDeleteCollectionAction(verticalscalersResource, c.ns, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v2.VerticalScalerList{})
+	_, err := c.Fake.Invokes(action, &v2.VerticalScalingList{})
 	return err
 }
 
-func (c *FakeVerticalScalers) Get(name string, options v1.GetOptions) (result *v2.VerticalScaler, err error) {
+func (c *FakeVerticalScalings) Get(name string, options v1.GetOptions) (result *v2.VerticalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(verticalscalersResource, c.ns, name), &v2.VerticalScaler{})
+		Invokes(testing.NewGetAction(verticalscalersResource, c.ns, name), &v2.VerticalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.VerticalScaler), err
+	return obj.(*v2.VerticalScaling), err
 }
 
-func (c *FakeVerticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScalerList, err error) {
+func (c *FakeVerticalScalings) List(opts v1.ListOptions) (result *v2.VerticalScalingList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewListAction(verticalscalersResource, verticalscalersKind, c.ns, opts), &v2.VerticalScalerList{})
+		Invokes(testing.NewListAction(verticalscalersResource, verticalscalersKind, c.ns, opts), &v2.VerticalScalingList{})
 
 	if obj == nil {
 		return nil, err
@@ -89,8 +89,8 @@ func (c *FakeVerticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScal
 	if label == nil {
 		label = labels.Everything()
 	}
-	list := &v2.VerticalScalerList{}
-	for _, item := range obj.(*v2.VerticalScalerList).Items {
+	list := &v2.VerticalScalingList{}
+	for _, item := range obj.(*v2.VerticalScalingList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
@@ -99,13 +99,13 @@ func (c *FakeVerticalScalers) List(opts v1.ListOptions) (result *v2.VerticalScal
 }
 
 // Watch returns a watch.Interface that watches the requested verticalScalers.
-func (c *FakeVerticalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
+func (c *FakeVerticalScalings) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(verticalscalersResource, c.ns, opts))
 
 }
 
-func (c *FakeVerticalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
+func (c *FakeVerticalScalings) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewGetAction(verticalscalersResource, c.ns, id), &corev1.AssemblyFactory{})
 
@@ -117,12 +117,12 @@ func (c *FakeVerticalScalers) ScaleGet(id string) (result *corev1.AssemblyFactor
 }
 
 // Patch applies the patch and returns the patched verticalScaler.
-func (c *FakeVerticalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaler, err error) {
+func (c *FakeVerticalScalings) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.VerticalScaling, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewPatchSubresourceAction(verticalscalersResource, c.ns, name, data, subresources...), &v2.VerticalScaler{})
+		Invokes(testing.NewPatchSubresourceAction(verticalscalersResource, c.ns, name, data, subresources...), &v2.VerticalScaling{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.VerticalScaler), err
+	return obj.(*v2.VerticalScaling), err
 }

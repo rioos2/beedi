@@ -14,8 +14,8 @@ import (
 )
 
 type VerticalLister interface {
-	List(selector labels.Selector) (ret []*v2.VerticalScaler, err error)
-	Get(name string) (*v2.VerticalScaler, error)
+	List(selector labels.Selector) (ret []*v2.VerticalScaling, err error)
+	Get(name string) (*v2.VerticalScaling, error)
 }
 
 type verticalLister struct {
@@ -26,16 +26,16 @@ func NewVerticalLister(indexer cache.Indexer) VerticalLister {
 	return &verticalLister{indexer: indexer}
 }
 
-func (s *verticalLister) List(selector labels.Selector) (ret []*v2.VerticalScaler, err error) {
+func (s *verticalLister) List(selector labels.Selector) (ret []*v2.VerticalScaling, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.VerticalScaler))
+		ret = append(ret, m.(*v2.VerticalScaling))
 	})
 	return ret, err
 }
 
 // Get retrieves the Assembly from the index for a given name.
-func (s *verticalLister) Get(name string) (*v2.VerticalScaler, error) {
-	key := &v2.VerticalScaler{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+func (s *verticalLister) Get(name string) (*v2.VerticalScaling, error) {
+	key := &v2.VerticalScaling{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
 	obj, exists, err := s.indexer.Get(key)
 	if err != nil {
 		return nil, err
@@ -43,67 +43,67 @@ func (s *verticalLister) Get(name string) (*v2.VerticalScaler, error) {
 	if !exists {
 		return nil, errors.NewNotFound(v2.Resource("verticalscaling"), name)
 	}
-	return obj.(*v2.VerticalScaler), nil
+	return obj.(*v2.VerticalScaling), nil
 }
 
-// VerticalScalerLister helps list VerticalScalers.
-type VerticalScalerLister interface {
-	// List lists all VerticalScalers in the indexer.
-	List(selector labels.Selector) (ret []*v2.VerticalScaler, err error)
-	// VerticalScalers returns an object that can list and get VerticalScalers.
-	VerticalScalers(account string) VerticalScalerAccountLister
-	VerticalScalerListerExpansion
+// VerticalScalingLister helps list VerticalScalings.
+type VerticalScalingLister interface {
+	// List lists all VerticalScalings in the indexer.
+	List(selector labels.Selector) (ret []*v2.VerticalScaling, err error)
+	// VerticalScalings returns an object that can list and get VerticalScalings.
+	VerticalScalings(account string) VerticalScalingAccountLister
+	VerticalScalingListerExpansion
 }
 
-// verticalScalerLister implements the VerticalScalerLister interface.
+// verticalScalerLister implements the VerticalScalingLister interface.
 type verticalScalerLister struct {
 	indexer cache.Indexer
 }
 
-// NewVerticalScalerLister returns a new VerticalScalerLister.
-func NewVerticalScalerLister(indexer cache.Indexer) VerticalScalerLister {
+// NewVerticalScalingLister returns a new VerticalScalingLister.
+func NewVerticalScalingLister(indexer cache.Indexer) VerticalScalingLister {
 	return &verticalScalerLister{indexer: indexer}
 }
 
-// List lists all VerticalScalers in the indexer.
-func (s *verticalScalerLister) List(selector labels.Selector) (ret []*v2.VerticalScaler, err error) {
+// List lists all VerticalScalings in the indexer.
+func (s *verticalScalerLister) List(selector labels.Selector) (ret []*v2.VerticalScaling, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.VerticalScaler))
+		ret = append(ret, m.(*v2.VerticalScaling))
 	})
 	return ret, err
 }
 
-// VerticalScalers returns an object that can list and get VerticalScalers.
-func (s *verticalScalerLister) VerticalScalers(account string) VerticalScalerAccountLister {
+// VerticalScalings returns an object that can list and get VerticalScalings.
+func (s *verticalScalerLister) VerticalScalings(account string) VerticalScalingAccountLister {
 	return verticalScalerAccountLister{indexer: s.indexer, account: account}
 }
 
-// VerticalScalerAccountLister helps list and get VerticalScalers.
-type VerticalScalerAccountLister interface {
-	// List lists all VerticalScalers in the indexer for a given account.
-	List(selector labels.Selector) (ret []*v2.VerticalScaler, err error)
-	// Get retrieves the VerticalScaler from the indexer for a given account and name.
-	Get(name string) (*v2.VerticalScaler, error)
-	VerticalScalerAccountListerExpansion
+// VerticalScalingAccountLister helps list and get VerticalScalings.
+type VerticalScalingAccountLister interface {
+	// List lists all VerticalScalings in the indexer for a given account.
+	List(selector labels.Selector) (ret []*v2.VerticalScaling, err error)
+	// Get retrieves the VerticalScaling from the indexer for a given account and name.
+	Get(name string) (*v2.VerticalScaling, error)
+	VerticalScalingAccountListerExpansion
 }
 
-// verticalScalerAccountLister implements the VerticalScalerAccountLister
+// verticalScalerAccountLister implements the VerticalScalingAccountLister
 // interface.
 type verticalScalerAccountLister struct {
 	indexer cache.Indexer
 	account string
 }
 
-// List lists all VerticalScalers in the indexer for a given account.
-func (s verticalScalerAccountLister) List(selector labels.Selector) (ret []*v2.VerticalScaler, err error) {
+// List lists all VerticalScalings in the indexer for a given account.
+func (s verticalScalerAccountLister) List(selector labels.Selector) (ret []*v2.VerticalScaling, err error) {
 	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.VerticalScaler))
+		ret = append(ret, m.(*v2.VerticalScaling))
 	})
 	return ret, err
 }
 
-// Get retrieves the VerticalScaler from the indexer for a given account and name.
-func (s verticalScalerAccountLister) Get(name string) (*v2.VerticalScaler, error) {
+// Get retrieves the VerticalScaling from the indexer for a given account and name.
+func (s verticalScalerAccountLister) Get(name string) (*v2.VerticalScaling, error) {
 	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
 
 	if err != nil {
@@ -112,5 +112,5 @@ func (s verticalScalerAccountLister) Get(name string) (*v2.VerticalScaler, error
 	if !exists {
 		return nil, errors.NewNotFound(v2.Resource("verticalscaler"), name)
 	}
-	return obj.(*v2.VerticalScaler), nil
+	return obj.(*v2.VerticalScaling), nil
 }

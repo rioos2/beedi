@@ -50,14 +50,14 @@ type HorizontalScalerSpec struct {
 	ScaleDownWaitTime int32 `json:"scale_down_wait_time"`
 }
 
-// VerticalScalerSpec describes the desired functionality of the VerticalScaler.
-type VerticalScalerSpec struct {
+// VerticalScalingSpec describes the desired functionality of the VerticalScaling.
+type VerticalScalingSpec struct {
 	//need to get from owner reference
 	ScaleTargetRef string `json:"scale_target_ref"`
 
-	MinResource VerticalScalerResource `json:"min_resource"`
+	MinResource VerticalScalingResource `json:"min_resource"`
 
-	MaxResource VerticalScalerResource `json:"max_resource"`
+	MaxResource VerticalScalingResource `json:"max_resource"`
 
 	Metrics []MetricSpec `json:"metrics,omitempty"`
 }
@@ -164,21 +164,21 @@ type HorizontalScalerStatus struct {
 	//Conditions []HorizontalScalerCondition `json:"conditions" protobuf:"bytes,6,rep,name=conditions"`
 }
 
-// VerticalScalerStatus describes the current status of a vertical assembly autoscaler.
-type VerticalScalerStatus struct {
-	LastScaleTime   string                 `json:"last_scale_time"`
-	CurrentResource VerticalScalerResource `json:"current_resource"`
-	// DesiredResource VerticalScalerDesiredResource `json:"desired_resource"`
-	DesiredResource VerticalScalerResource `json:"desired_resource"`
+// VerticalScalingStatus describes the current status of a vertical assembly autoscaler.
+type VerticalScalingStatus struct {
+	LastScaleTime   string                  `json:"last_scale_time"`
+	CurrentResource VerticalScalingResource `json:"current_resource"`
+	// DesiredResource VerticalScalingDesiredResource `json:"desired_resource"`
+	DesiredResource VerticalScalingResource `json:"desired_resource"`
 }
 
-type VerticalScalerResource struct {
+type VerticalScalingResource struct {
 	CPU int32 `json:"cpu"`
 	RAM int32 `json:"ram"`
 }
 
-type VerticalScalerDesiredResource struct {
-	Resource VerticalScalerResource `json:"resource"`
+type VerticalScalingDesiredResource struct {
+	Resource VerticalScalingResource `json:"resource"`
 }
 
 // HorizontalScalerConditionType are the valid conditions of
@@ -324,7 +324,7 @@ type HorizontalScaling struct {
 	Status HorizontalScalerStatus `json:"status,omitempty"`
 }
 
-type VerticalScaler struct {
+type VerticalScaling struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -337,11 +337,11 @@ type VerticalScaler struct {
 
 	Metadata map[string]string `json:"metadata,omitempty"`
 
-	Spec VerticalScalerSpec `json:"spec,omitempty"`
+	Spec VerticalScalingSpec `json:"spec,omitempty"`
 
 	UserPolicy Userpolicy `json:"updatePolicy,omitempty"`
 
-	Status VerticalScalerStatus `json:"status,omitempty"`
+	Status VerticalScalingStatus `json:"status,omitempty"`
 }
 
 type Userpolicy struct {
@@ -355,9 +355,9 @@ type HorizontalScalerJsonPair struct {
 	Value string `json:"value"`
 }
 
-type VerticalScalerJsonPairs []VerticalScalerJsonPair
+type VerticalScalingJsonPairs []VerticalScalingJsonPair
 
-type VerticalScalerJsonPair struct {
+type VerticalScalingJsonPair struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
@@ -408,15 +408,15 @@ type HorizontalScalingList struct {
 	Items []HorizontalScaling `json:"items"`
 }
 
-// VerticalScaler is a list of vertical assembly autoscaler objects.
-type VerticalScalerList struct {
+// VerticalScaling is a list of vertical assembly autoscaler objects.
+type VerticalScalingList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 	// metadata is the standard list metadata.
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty"`
 
 	// items is the list of vertical assembly autoscaler objects.
-	Items []VerticalScaler `json:"items"`
+	Items []VerticalScaling `json:"items"`
 }
 
 type ScalingMetricList struct {
