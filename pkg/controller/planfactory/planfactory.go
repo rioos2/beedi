@@ -219,7 +219,7 @@ func (pc *PlanController) affinityCheckOK(plan *corev1.PlanFactory, stg *sv1.Sto
 func (pc *PlanController) newPlanJob(nodeId string, plan *corev1.PlanFactory, action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
-		ObjectMeta: plan.NewObject(),
+		ObjectMeta: apihelpers.FormObjectMeta(plan, plan.Id, apihelpers.ConcatRandonString(plan.Name, 5)),
 		Spec: &jobv1.Spec{
 			Group:  jobv1.PlanJob,
 			Action: action,

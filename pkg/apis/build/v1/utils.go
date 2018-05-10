@@ -8,7 +8,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 	"time"
 )
@@ -297,54 +296,10 @@ func (b *Build) TagReference() *TagReference {
 	return tg
 }
 
-func (b *Build) NewObject() metav1.ObjectMeta {
-	del := int64(2)
-	block := true
-	obj := &metav1.ObjectMeta{
-		Namespace:                  b.Namespace,
-		Account:                    b.Account,
-		ClusterName:                b.ClusterName,
-		DeletionGracePeriodSeconds: &del,
-	}
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         b.APIVersion,
-			Kind:               b.Kind,
-			UID:                b.Id,
-			Name:               b.Name,
-			BlockOwnerDeletion: &block,
-		},
-	})
-	return *obj
-}
-
-func (bc *BuildConfig) NewObject() metav1.ObjectMeta {
-	del := int64(2)
-	block := true
-	obj := &metav1.ObjectMeta{
-		Namespace:                  bc.Namespace,
-		Account:                    bc.Account,
-		ClusterName:                bc.ClusterName,
-		DeletionGracePeriodSeconds: &del,
-	}
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         bc.APIVersion,
-			Kind:               apihelpers.GetKind(bc),
-			UID:                bc.Id,
-			Name:               bc.Name,
-			BlockOwnerDeletion: &block,
-		},
-	})
-	return *obj
-}
-
 func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
-		ObjectMeta: b.NewObject(),
+		ObjectMeta: apihelpers.FormObjectMeta(b, b.Id, apihelpers.ConcatRandonString(b.Name, 5)),
 		Spec: &jobv1.Spec{
 			Group:  jobv1.BuildJob,
 			Action: action,

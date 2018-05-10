@@ -5,7 +5,6 @@ package docker
 import (
 	"errors"
 	"fmt"
-	"math/rand"
 	"os"
 	"time"
 
@@ -530,16 +529,6 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	}
 
 	return instanceID, err
-}
-
-const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
-
-func randStringBytes(n int) string {
-	b := make([]byte, n)
-	for i := range b {
-		b[i] = letterBytes[rand.Intn(len(letterBytes))]
-	}
-	return string(b)
 }
 
 // If a container is still in backoff, the function will return a brief backoff error and

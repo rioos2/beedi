@@ -113,6 +113,11 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 				glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
 				alreadyExist = true
 				existingNode = &oldnode
+				existingNode.NodeIP = node.NodeIP
+				existingNode.Status = node.Status
+				if _, err = kl.aranClient.Core().Nodes().Update(existingNode); err != nil {
+					glog.Warningf("Failed to update current node status err: (%v)", err)
+				}
 				// break
 				return oldnode.Id, true
 			}

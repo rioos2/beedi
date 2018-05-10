@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"strconv"
 )
 
@@ -61,35 +60,10 @@ func (sc *Service) NodeName() string {
 	return sc.Metadata[RioosServiceNode]
 }
 
-func (s *Service) NewObject() metav1.ObjectMeta {
-	del := int64(2)
-	block := true
-	obj := &metav1.ObjectMeta{
-		Namespace:   s.Namespace,
-		Account:     s.Account,
-		ClusterName: s.ClusterName,
-		Name:        s.Name,
-		Annotations: map[string]string{"rioos_sh/service": s.Name},
-		Labels:      map[string]string{"group": "development"},
-		DeletionGracePeriodSeconds: &del,
-	}
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         s.APIVersion,
-			Kind:               s.Kind,
-			UID:                s.Id,
-			Name:               s.Name,
-			BlockOwnerDeletion: &block,
-		},
-	})
-	return *obj
-}
-
 func (s *Service) NewServiceJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
-		ObjectMeta: s.NewObject(),
+		ObjectMeta: apihelpers.FormObjectMeta(s, s.Id, apihelpers.ConcatRandonString(s.Name, 5)),
 		Spec: &jobv1.Spec{
 			Group:  jobv1.ServiceJob,
 			Action: action,

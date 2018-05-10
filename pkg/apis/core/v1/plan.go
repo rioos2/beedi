@@ -131,31 +131,6 @@ func (p *PlanFactory) Match(key string) string {
 	return ""
 }
 
-func (a *PlanFactory) NewObject() metav1.ObjectMeta {
-	BlockOwnerDeletion := true
-	del := int64(2)
-	obj := &metav1.ObjectMeta{
-		Name:                       a.ImageName(),
-		Namespace:                  a.Namespace,
-		Account:                    a.Account,
-		Labels:                     a.Labels,
-		ClusterName:                a.ClusterName,
-		DeletionGracePeriodSeconds: &del,
-	}
-	obj.Initializers = nil
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         apiVersion,
-			Kind:               KindPlanFactory,
-			UID:                a.Id,
-			Name:               a.Name,
-			BlockOwnerDeletion: &BlockOwnerDeletion,
-		},
-	})
-	return *obj
-}
-
 func (pf *PlanFactory) ImageNameWithExtension() (result string) {
 	result = pf.ImageName()
 	if extension := pf.ImageExtension(); extension != "" {
