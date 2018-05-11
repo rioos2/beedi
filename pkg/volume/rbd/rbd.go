@@ -765,7 +765,7 @@ func (b *rbdMounter) GrandAccess(hostIPs []string) error {
 	if err != nil {
 		return err
 	}
-	secret := v1.NewSecret(v1.SecretTypeBasicAuth, b.storage.NewObject(sv1.RioosCephSecretKey))
+	secret := v1.NewSecret(v1.SecretTypeBasicAuth, apihelpers.FormObjectMeta(b.storage, b.storage.Id, sv1.RioosCephSecretKey))
 	secret.Data = map[string]string{sv1.RioosCephSecretKey: string(content)}
 	secret, err = b.plugin.host.GetAranClient().CoreV1().Secrets("").Create(secret)
 	if err != nil {

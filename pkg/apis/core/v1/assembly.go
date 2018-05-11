@@ -292,32 +292,6 @@ func (a *Assembly) SecretId() string {
 	return ""
 }
 
-func (a *Assembly) NewObject() metav1.ObjectMeta {
-	del := int64(2)
-	block := true
-	obj := &metav1.ObjectMeta{
-		Namespace:   a.Namespace,
-		Account:     a.Account,
-		Labels:      a.Labels,
-		ClusterName: a.ClusterName,
-		Annotations: a.Annotations,
-		Name:        a.Name,
-		DeletionGracePeriodSeconds: &del,
-	}
-	// obj.Initializers = &metav1.Initializers{}
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         apiVersion,
-			Kind:               KindAssembly,
-			UID:                a.Id,
-			Name:               a.Name,
-			BlockOwnerDeletion: &block,
-		},
-	})
-	return *obj
-}
-
 func (a *Assembly) GetPlanFactory() *PlanFactory {
 	af := a.getFactory()
 	if af != nil {
@@ -358,28 +332,6 @@ func (a *Assembly) ContainerV1() *Container {
 
 	container.Ports = ports
 	return container
-}
-
-func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
-	obj := &metav1.ObjectMeta{
-		Namespace:   a.Namespace,
-		Account:     a.Account,
-		Labels:      a.Labels,
-		ClusterName: a.ClusterName,
-		Annotations: a.Annotations,
-		Name:        a.Name,
-	}
-	// obj.Initializers = &metav1.Initializers{}
-	obj.Finalizers = []string{}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion: apiVersion,
-			Kind:       KindAssemblyFactory,
-			UID:        a.Id,
-			Name:       a.Name,
-		},
-	})
-	return *obj
 }
 
 func Device(path string) string {
@@ -710,7 +662,7 @@ func (i InstanceType) Instance() string {
 func (a *Assembly) NewAssemblyJob(action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta:   apihelpers.TypeMeta(jobv1.Job{}),
-		ObjectMeta: a.NewObject(),
+		ObjectMeta: apihelpers.FormObjectMeta(a, a.Id, apihelpers.ConcatRandonString(a.Name, 8)),
 		Spec: &jobv1.Spec{
 			Group:  jobv1.AssemblyJob,
 			Action: action,

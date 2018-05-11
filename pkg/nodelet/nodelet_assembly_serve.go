@@ -28,12 +28,13 @@ func (nl *Nodelet) findContainer(assemblyFullName string, assemblyUID string, co
 	if err != nil {
 		return nil, err
 	}
-	if len(assemblys) > 0 && len(assemblys[0].Containers) > 0 {
-		return assemblys[0].Containers[0], nil
+
+	assembly := rioruntime.Assemblys(assemblys).FindAssemblyByID(assemblyUID)
+	if len(assembly.Containers) > 0 {
+		return assembly.Containers[0], nil
 	}
 
-	assembly := rioruntime.Assemblys(assemblys).FindAssembly(assemblyFullName, assemblyUID)
-	return assembly.FindContainerByName(containerName), nil
+	return nil, fmt.Errorf("Container (%s) not found ", assemblyFullName)
 }
 
 // Run a command in a container, returns the combined stdout, stderr as an array of bytes

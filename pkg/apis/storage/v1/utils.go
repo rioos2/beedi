@@ -2,7 +2,6 @@ package v1
 
 import (
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
@@ -141,21 +140,4 @@ func (s *Storage) IsReady() bool {
 
 func (s *Storage) MachineID() string {
 	return s.NodeInfo.MachineID
-}
-
-func (s *Storage) NewObject(name string) metav1.ObjectMeta {
-	block := true
-	obj := metav1.ObjectMeta{
-		Name: name,
-	}
-	obj.SetOwnerReferences([]metav1.OwnerReference{
-		{
-			APIVersion:         "v1",
-			Kind:               "StorageConnector",
-			UID:                s.Id,
-			Name:               s.Name,
-			BlockOwnerDeletion: &block,
-		},
-	})
-	return obj
 }

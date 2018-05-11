@@ -3,11 +3,10 @@
 package storlet
 
 import (
-	cadvisorapi "github.com/google/cadvisor/info/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	// "gitlab.com/rioos/beedi/pkg/cadvisor"
 	"github.com/golang/glog"
+	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	utildisk "gitlab.com/rioos/beedi/pkg/util/disk"
 	"gitlab.com/rioos/beedi/pkg/version"
 	goruntime "runtime"

@@ -3,9 +3,10 @@
 package storlet
 
 import (
-	// "fmt"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -15,10 +16,6 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 type fixture struct {

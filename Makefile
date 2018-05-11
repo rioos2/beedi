@@ -33,6 +33,11 @@ GO           := GO15VENDOREXPERIMENT=1 go
 PROMU   := $(HOME)/.go/bin/promu
 PREFIX  ?= $(shell pwd)
 
+ifeq ($(HOME), /root)
+FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
+PROMU   = $(FIRST_GOPATH)/bin/promu
+endif
+
 define HG_ERROR
 
 FATAL: you need mercurial (hg) to download vertice dependencies.

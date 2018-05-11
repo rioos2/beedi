@@ -122,16 +122,16 @@ func (bj *BuildJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 
 func (bj *BuildJob) SyncJob() {
 	for updates := range bj.queue {
-		glog.V(4).Infof("Build worker received some jobs ")
+		glog.V(4).Infof("Build worker (%s) received [%d] jobs ", bj.nodeID, len(updates.Jobs))
 		for _, job := range updates.Jobs {
-			glog.V(4).Infof("Build worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
+			glog.V(4).Infof("Build worker job receives a job (%v) with action (%v)", job.Spec.Group, job.Spec.Action)
 			switch {
 			case job.Status.Phase == v1.JobPending:
 				go bj.serve(job)
 			case job.Status.Phase == v1.JobDone:
 				go bj.resyncJobs(job)
 			default:
-				glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
+				glog.V(4).Infof("Unable to process job (%s) phase %v", job.Id, job.Status.Phase)
 			}
 		}
 	}
@@ -168,9 +168,9 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 	glog.V(4).Infof("Build :%#v", build)
 	switch defaultBuilder {
 	case "docker":
-		provisioner, err := bj.FindPluginByType(defaultBuilder)
-		if err != nil {
-			return err
+		provisioner, perr := bj.FindPluginByType(defaultBuilder)
+		if perr != nil {
+			return perr
 		}
 
 		err = provisioner.Build(build)
@@ -191,8 +191,8 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 		return fmt.Errorf("Unknown builder type %s", defaultBuilder)
 	}
 
-	if err := bj.updateBuildStatus(build, cond); err != nil {
-		glog.V(4).Infof("Failed to update build %s status %v : %v", build.Name, build.Status.Phase, err)
+	if erro := bj.updateBuildStatus(build, cond); erro != nil {
+		glog.V(4).Infof("Failed to update build %s status %v : %v", build.Name, build.Status.Phase, erro)
 	}
 	if err != nil {
 		return err
@@ -222,17 +222,13 @@ func (bj *BuildJob) CreateImageMark(build *buildv1.Build) error {
 		glog.V(4).Infof("Failed to create ImageMark for build %s status %v : %v", build.Name, err)
 		return err
 	}
-	img := bj.toDockerImage(image)
-	tg := build.TagReference()
 
-	obj := build.NewObject()
-	obj.Name = build.Name
 	imk := &buildv1.ImageMark{
-		ObjectMeta: obj,
+		TypeMeta:   apihelpers.TypeMeta(&buildv1.ImageMark{}),
+		ObjectMeta: apihelpers.FormObjectMeta(build, build.Id, apihelpers.ConcatRandonString(build.Name, 5)),
+		Image:      bj.toDockerImage(image),
+		Tag:        build.TagReference(),
 	}
-	imk.TypeMeta = apihelpers.TypeMeta(imk)
-	imk.Image = img
-	imk.Tag = tg
 	_, err = bj.aranClient.BuildV1().ImageMarks("").Create(imk)
 	return err
 }
@@ -273,8 +269,8 @@ func (bj *BuildJob) serve(job *v1.Job) {
 	}
 }
 
-func (aj *BuildJob) updateJobStatus(job *v1.Job) error {
-	_, err := aj.aranClient.JobV1().Jobs().UpdateStatus(job)
+func (bj *BuildJob) updateJobStatus(job *v1.Job) error {
+	_, err := bj.aranClient.JobV1().Jobs().UpdateStatus(job)
 	if err != nil {
 		return err
 	}
