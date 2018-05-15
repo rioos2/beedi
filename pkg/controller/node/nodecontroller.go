@@ -414,14 +414,8 @@ func (nc *NodeController) doEvictionPass() {
 }
 
 func (nc *NodeController) doTaintingPass() {
-	glog.V(4).Info("------doTaintingPass-----")
-	glog.V(4).Info("------doTaintingPass-----")
 	nc.evictorLock.Lock()
 	defer nc.evictorLock.Unlock()
-	glog.V(4).Info("------val doTaintingPass-----")
-	as, _ := json.Marshal(nc.zoneNotReadyOrUnreachableTainer)
-	glog.V(4).Info(string(as))
-	glog.V(4).Info("------val doTaintingPass-----")
 	for k := range nc.zoneNotReadyOrUnreachableTainer {
 		// Function should return 'false' and a time after which it should be retried, or 'true' if it shouldn't (it succeeded).
 		nc.zoneNotReadyOrUnreachableTainer[k].Try(func(value TimedValue) (bool, time.Duration) {

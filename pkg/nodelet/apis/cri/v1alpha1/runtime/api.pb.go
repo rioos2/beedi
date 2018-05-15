@@ -117,7 +117,6 @@ import math "math"
 import _ "github.com/gogo/protobuf/gogoproto"
 
 import (
-	"github.com/golang/glog"
 	context "golang.org/x/net/context"
 	grpc "google.golang.org/grpc"
 )
@@ -4383,13 +4382,6 @@ func (c *imageServiceClient) ImageStatus(ctx context.Context, in *ImageStatusReq
 
 func (c *imageServiceClient) PullImage(ctx context.Context, in *PullImageRequest, opts ...grpc.CallOption) (*PullImageResponse, error) {
 	out := new(PullImageResponse)
-	glog.V(4).Info("-----------PullImage----------------------")
-	glog.V(4).Info(in)
-	glog.V(4).Info(out)
-	glog.V(4).Info(c.cc)
-	fmt.Printf("ctx values %#v", ctx)
-	fmt.Printf("opts values %#v", opts)
-	glog.V(4).Info("-----------PullImage----------------------")
 	err := grpc.Invoke(ctx, "/runtime.ImageService/PullImage", in, out, c.cc, opts...)
 	if err != nil {
 		return nil, err
