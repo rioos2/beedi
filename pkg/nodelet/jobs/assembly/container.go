@@ -17,6 +17,7 @@ import (
 	alertevents "gitlab.com/rioos/beedi/pkg/events/alerts"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -156,20 +157,32 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	instanceId, err := provisioner.CreateContainer(config)
+
+	finalCond := &corev1.AssemblyCondition{
+		ConditionType: corev1.HypervisorReady,
+		Status:        corev1.ConditionTrue,
+	}
+
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = "ContainerCreateFailed"
 		assembly.Status.Message = err.Error()
+		finalCond.Status = corev1.ConditionFalse
+		finalCond.Message = err.Error()
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "Container (%s) is deploying in (%s)", assembly.Name, assembly.Region())
 		return err
 	} else {
+		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Metadata[corev1.RioosMachineVNCHost] = aj.nodeIP
 		assembly.Metadata[corev1.RioosMachineVNCPort] = strconv.Itoa(int(aj.nodePort))
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "ContainerCreatedSuccessfully"
-		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
+		finalCond.Status = corev1.ConditionTrue
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Container created successfully %s/%v", assembly.Name, instance_id), "cyan", "", "bold"))
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreated, "Container created successfully (%s) in (%s) ", assembly.Name, assembly.Region())
 
 		account, err := aj.getUserAccount(assembly.GetAccount())
 		if err != nil {
@@ -192,7 +205,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		}
 	}
 
-	aj.updateAssemblyStatus(assembly, nil)
+	aj.updateAssemblyStatus(assembly, finalCond)
 
 	return err
 }
@@ -204,19 +217,6 @@ func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.A
 func (aj *AssemblyJob) containerRemove(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("container remove process start (%s) ", assembly.Name)
 
-	instanceid := assembly.InstanceID()
-	if instanceid == "" {
-		return fmt.Errorf("cloud not process with empty instanceid")
-	}
-	in := rioruntime.InstanceID{
-		ID:   instanceid,
-		Type: assembly.InstanceType(),
-	}
-
-	provisioner, err := aj.ProvisionableContainer()
-	if err != nil {
-		return err
-	}
 	netLabels, err := aj.assemblyToNetworkMap(assembly)
 	if err != nil {
 		return err
@@ -231,10 +231,46 @@ func (aj *AssemblyJob) containerRemove(assembly *corev1.Assembly) error {
 		glog.V(4).Infof("Failed to remove network (%s)  err: %v", assembly.Name, err)
 	}
 
+	provisioner, err := aj.ProvisionableContainer()
+	if err != nil {
+		return err
+	}
+
+	instanceid := assembly.InstanceID()
+	if instanceid == "" {
+		glog.Warningf("cloud not process with empty instanceid")
+		return nil
+	}
+
+	in := rioruntime.InstanceID{
+		ID:   instanceid,
+		Type: assembly.InstanceType(),
+	}
+
 	if !assembly.IsConditionTrue(corev1.HypervisorReady) || assembly.IsConditionTrue(corev1.AssemblyHypervisorRemove) {
 		glog.V(4).Infof("No operation need for deletion container (%s) ", assembly.Name)
 		return nil
 	}
 
-	return provisioner.DeleteContainer(in)
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyHypervisorRemove,
+		Status:        corev1.ConditionFalse,
+	}
+
+	err = provisioner.DeleteContainer(in)
+	if err != nil {
+		msg := fmt.Sprintf("Failed to remove container (%s). err: (%v)", assembly.Name, err)
+		glog.V(4).Infof(msg)
+		cond.Reason = "HypervisorRemoveFailed"
+		cond.Message = msg
+	} else {
+		glog.Warningf("Container (%s) removed. There may remain volumes of the container", assembly.Name)
+		cond.Reason = corev1.ReasonHypervisorRemoveOK
+		cond.Message = fmt.Sprintf("Removed container (%s)", assembly.Name)
+		cond.Status = corev1.ConditionTrue
+	}
+
+	aj.updateAssemblyStatus(assembly, cond)
+
+	return nil
 }

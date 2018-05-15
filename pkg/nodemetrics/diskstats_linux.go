@@ -15,7 +15,6 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/log"
-	// bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 const (
@@ -194,6 +193,7 @@ func (c *diskstatsCollector) Update(ch chan<- prometheus.Metric) error {
 			case 11:
 				if read_ms != 0 {
 					v = (float64(v) / read_ms) / 1024
+
 				}
 				ch <- c.descs[i].mustNewConstMetric(v, dev)
 				totIO += v
