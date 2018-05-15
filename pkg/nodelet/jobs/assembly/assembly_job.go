@@ -397,7 +397,13 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 
+	cond := &corev1.AssemblyCondition{}
 	if err != nil {
+		if strings.Contains(err.Error(), "no basic auth credentials") {
+			cond.ConditionType = corev1.DockerAuthFailure
+			cond.Status = corev1.ConditionTrue
+			cond.Message = err.Error()
+		}
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = "DeploymentFailed"
 		assembly.Status.Message = err.Error()
@@ -405,7 +411,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		assembly.Status.Reason = "DeploymentCompleted"
 	}
 
-	aj.updateAssemblyStatus(assembly, nil)
+	aj.updateAssemblyStatus(assembly, cond)
 
 	return err
 }

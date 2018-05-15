@@ -779,6 +779,8 @@ const (
 
 	BluePrintReady AssemblyConditionType = "BluePrintReady"
 
+	DockerAuthFailure AssemblyConditionType = "DockerAuthFailure"
+
 	ImageNotFound AssemblyConditionType = "ImageNotFound"
 
 	ImageNotCloned AssemblyConditionType = "ImageNotCloned"
