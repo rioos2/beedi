@@ -401,7 +401,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 		return nil
 	}
 	cond := &corev1.AssemblyCondition{
-		ConditionType: corev1.AssemblyStorageClean,
+		ConditionType: corev1.AssemblyHypervisorRemove,
 		Status:        corev1.ConditionFalse,
 	}
 

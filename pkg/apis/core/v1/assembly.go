@@ -292,6 +292,14 @@ func (a *Assembly) SecretId() string {
 	return ""
 }
 
+func (a *Assembly) GetPlanEnvironments() (envs map[string]Environment) {
+	if pf := a.GetPlanFactory(); pf != nil {
+		envs = pf.Environments
+		return
+	}
+	return
+}
+
 func (a *Assembly) GetPlanFactory() *PlanFactory {
 	af := a.getFactory()
 	if af != nil {
