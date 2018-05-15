@@ -1,8 +1,9 @@
-// Copyright (c) 2018 Rio Advancement Inc.
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package app implements a server that runs a set of active
 // components.  This includes namespace controllers and  nodes
 //
+
 package app
 
 import (
@@ -60,7 +61,7 @@ func startNodeController(ctx ControllerContext) (bool, error) {
 		ctx.Options.AllocateNodeCIDRs,
 		nodecontroller.CIDRAllocatorType(ctx.Options.CIDRAllocatorType),
 		ctx.Options.EnableTaintManager,
-		true, // utilfeature.DefaultFeatureGate.Enabled(features.TaintBasedEvictions),
+		false, // utilfeature.DefaultFeatureGate.Enabled(features.TaintBasedEvictions),
 	)
 	if err != nil {
 		return true, err

@@ -1,9 +1,10 @@
-// Copyright (c) 2018 Rio Advancement Inc.
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package app implements a server that runs a set of active
 // components.  This includes controllers assembly, assemblyfactory, service,  planfactory, horizontalscaler,
 // verticalscaler, buildconfig and build.
 //
+
 package app
 
 import (
@@ -300,9 +301,10 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers["service"] = startServiceController
 	controllers["buildconfig"] = startBuildConfigController
 	controllers["horizontalscaler"] = startHorizontalScalerController
+	controllers["node"] = startNodeController
 
 	// controllers["build"] = startBuildController
-	// controllers["verticalscaler"] = startVerticalScalerController
+	// controllers["verticalscaler"] = startVerticalScalingController
 	// controllers["bootstrapsigner"] = startBootstrapSignerController
 	return controllers
 }

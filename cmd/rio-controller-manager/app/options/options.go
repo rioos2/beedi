@@ -1,7 +1,7 @@
-// Copyright (c) 2018 Rio Advancement Inc.
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package options provides the flags used for the controller manager.
-//
+
 package options
 
 import (
@@ -51,7 +51,7 @@ func NewCMServer() *CMServer {
 			HorizontalAutoscalerSyncPeriod:        metav1.Duration{Duration: 30 * time.Second},
 			HorizontalScalerSyncPeriod:            metav1.Duration{Duration: 30 * time.Second},
 			VerticalPodAutoscalerSyncPeriod:       metav1.Duration{Duration: 30 * time.Second},
-			VerticalScalerSyncPeriod:              metav1.Duration{Duration: 30 * time.Second},
+			VerticalScalingSyncPeriod:             metav1.Duration{Duration: 30 * time.Second},
 			DeploymentControllerSyncPeriod:        metav1.Duration{Duration: 30 * time.Second},
 			MinResyncPeriod:                       metav1.Duration{Duration: 12 * time.Hour},
 			RegisterRetryCount:                    10,

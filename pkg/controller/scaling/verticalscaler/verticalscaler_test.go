@@ -35,10 +35,10 @@ type fakeResource struct {
 
 type testCase struct {
 	sync.Mutex
-	minResource     v2.VerticalScalerResource
-	maxResource     v2.VerticalScalerResource
-	initialResource v2.VerticalScalerResource
-	desiredResource v2.VerticalScalerResource
+	minResource     v2.VerticalScalingResource
+	maxResource     v2.VerticalScalingResource
+	initialResource v2.VerticalScalingResource
+	desiredResource v2.VerticalScalingResource
 
 	// CPU target utilization as a percentage of the requested resources.
 	CPUTarget                 int32
@@ -180,7 +180,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset /*, *metrics
 
 		defer tc.Unlock()
 
-		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.VerticalScaler)
+		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.VerticalScaling)
 		assert.Equal(t, namespace, obj.Namespace, "the VS namespace should be as expected")
 		assert.Equal(t, vsName, obj.Name, "the VS name should be as expected")
 		assert.Equal(t, tc.desiredResource, obj.Status.DesiredResource, "the desired resource count reported in the object status should be as expected")
@@ -258,11 +258,11 @@ func (tc *testCase) verifyResults(t *testing.T) {
 	}
 	// t.Fatal("verify events")
 }
-func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.VerticalScalerList {
+func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.VerticalScalingList {
 	namespace := "test-namespace"
 	vsName := "test-vs"
-	return &autoscalingv1.VerticalScalerList{
-		Items: []autoscalingv1.VerticalScaler{
+	return &autoscalingv1.VerticalScalingList{
+		Items: []autoscalingv1.VerticalScaling{
 			{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      vsName,
@@ -282,12 +282,12 @@ func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.VerticalScalerList
 					Kind:       "VerticalScaling",
 				},
 				Id: string("vs1234"),
-				Spec: autoscalingv1.VerticalScalerSpec{
+				Spec: autoscalingv1.VerticalScalingSpec{
 					ScaleTargetRef: tc.resource.name,
-					MinResource: v2.VerticalScalerResource{
+					MinResource: v2.VerticalScalingResource{
 						CPU: 1,
 					},
-					MaxResource: v2.VerticalScalerResource{
+					MaxResource: v2.VerticalScalingResource{
 						CPU: 3,
 					},
 					Metrics: []autoscalingv1.MetricSpec{
@@ -306,11 +306,11 @@ func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.VerticalScalerList
 						},
 					},
 				},
-				Status: autoscalingv1.VerticalScalerStatus{
-					CurrentResource: v2.VerticalScalerResource{
+				Status: autoscalingv1.VerticalScalingStatus{
+					CurrentResource: v2.VerticalScalingResource{
 						CPU: 1,
 					},
-					DesiredResource: v2.VerticalScalerResource{
+					DesiredResource: v2.VerticalScalingResource{
 						CPU: 1,
 					},
 					LastScaleTime: tc.lastScaleTime,
@@ -320,7 +320,7 @@ func (tc *testCase) getScaleData(t *testing.T) *autoscalingv1.VerticalScalerList
 	}
 }
 
-func (tc *testCase) setupController(t *testing.T) (*VerticalScalerController, informers.SharedInformerFactory) {
+func (tc *testCase) setupController(t *testing.T) (*VerticalScalingController, informers.SharedInformerFactory) {
 	testClient := tc.prepareTestClient(t)
 
 	if tc.testClient != nil {
@@ -357,10 +357,10 @@ func (tc *testCase) setupController(t *testing.T) (*VerticalScalerController, in
 
 	informerFactory := informers.NewSharedInformerFactory(testClient, controller.NoResyncPeriodFunc())
 
-	vsController := NewVerticalScalerController(
+	vsController := NewVerticalScalingController(
 		testClient.Core(),
 		testClient.Autoscalingv1(),
-		informerFactory.Autoscaling().V1().VerticalScalers(),
+		informerFactory.Autoscaling().V1().VerticalScalings(),
 		controller.NoResyncPeriodFunc(),
 		testClient,
 	)
@@ -370,7 +370,7 @@ func (tc *testCase) setupController(t *testing.T) (*VerticalScalerController, in
 	return vsController, informerFactory
 }
 
-func (tc *testCase) runTestWithController(t *testing.T, vsController *VerticalScalerController, informerFactory informers.SharedInformerFactory) {
+func (tc *testCase) runTestWithController(t *testing.T, vsController *VerticalScalingController, informerFactory informers.SharedInformerFactory) {
 	stop := make(chan struct{})
 	defer close(stop)
 
@@ -402,16 +402,16 @@ func (tc *testCase) runTest(t *testing.T) {
 
 func TestScaleUp(t *testing.T) {
 	tc := &testCase{
-		minResource: v2.VerticalScalerResource{
+		minResource: v2.VerticalScalingResource{
 			CPU: 1,
 		},
-		maxResource: v2.VerticalScalerResource{
+		maxResource: v2.VerticalScalingResource{
 			CPU: 3,
 		},
-		initialResource: v2.VerticalScalerResource{
+		initialResource: v2.VerticalScalingResource{
 			CPU: 1,
 		},
-		desiredResource: v2.VerticalScalerResource{
+		desiredResource: v2.VerticalScalingResource{
 			CPU: 3,
 		},
 		CPUTarget:           60,

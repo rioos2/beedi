@@ -270,6 +270,7 @@ func checkAndUpdateJob(existing, ref *v1.Job) (needUpdate bool) {
 		existing.Spec = ref.Spec
 		existing.Status = ref.Status
 		needUpdate = true
+		return
 	}
 	needUpdate = false
 	return

@@ -928,7 +928,7 @@ type RioControllerManagerConfiguration struct {
 	// case of node failure.
 	HorizontalScalerSyncPeriod metav1.Duration
 
-	VerticalScalerSyncPeriod metav1.Duration
+	VerticalScalingSyncPeriod metav1.Duration
 
 	DeletingPodsQps float32
 	// DEPRECATED: deletingPodsBurst is the number of nodes on which pods are bursty deleted in

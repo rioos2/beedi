@@ -1,9 +1,10 @@
-// Copyright (c) 2018 Rio Advancement Inc.
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package app implements a server that runs a set of active
 // components.  This includes replication controllers, service endpoints and
 // nodes.
 //
+
 package app
 
 import (
@@ -23,13 +24,13 @@ func startHorizontalScalerController(ctx ControllerContext) (bool, error) {
 	return true, nil
 }
 
-func startVerticalScalerController(ctx ControllerContext) (bool, error) {
+func startVerticalScalingController(ctx ControllerContext) (bool, error) {
 	haaClient := ctx.Client
-	go verticalscaler.NewVerticalScalerController(
+	go verticalscaler.NewVerticalScalingController(
 		ctx.Client.Core(),
 		haaClient.Autoscalingv1(),
-		ctx.InformerFactory.Autoscaling().V1().VerticalScalers(),
-		ctx.Options.VerticalScalerSyncPeriod.Duration,
+		ctx.InformerFactory.Autoscaling().V1().VerticalScalings(),
+		ctx.Options.VerticalScalingSyncPeriod.Duration,
 		haaClient,
 	).Run(ctx.Stop)
 	return true, nil
