@@ -1,6 +1,4 @@
-/*
- Copyright (c) 2018 Rio Advancement Inc.
-*/
+/*  Copyright (c) 2018 Rio Advancement Inc. */
 
 package node
 
@@ -20,7 +18,6 @@ import (
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -148,8 +145,7 @@ type NodeController struct {
 	nodeLister         corelisters.NodeLister
 	nodeInformerSynced cache.InformerSynced
 
-	// daemonSetStore          extensionslisters.DaemonSetLister
-	// daemonSetInformerSynced cache.InformerSynced
+	assemblyInformer coreinformers.AssemblyInformer
 
 	assemblyInformerSynced cache.InformerSynced
 
@@ -202,7 +198,7 @@ func NewNodeController(
 	runTaintManager bool,
 	useTaintBasedEvictions bool) (*NodeController, error) {
 	eventBroadcaster := record.NewBroadcaster()
-	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controllermanager"})
+	recorder := eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "controllermanager"})
 	eventBroadcaster.StartLogging(glog.Infof)
 	if aranClient != nil {
 		glog.V(0).Infof("Sending events to api server.")
@@ -227,6 +223,7 @@ func NewNodeController(
 
 	nc := &NodeController{
 		// cloud:                           cloud,
+		assemblyInformer:                assemblyInformer,
 		knownNodeSet:                    make(map[string]*v1.Node),
 		aranClient:                      aranClient,
 		recorder:                        recorder,
@@ -261,42 +258,42 @@ func NewNodeController(
 	nc.enterFullDisruptionFunc = nc.HealthyQPSFunc
 	nc.computeZoneStateFunc = nc.ComputeZoneState
 
-	// assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-	// 	AddFunc: func(obj interface{}) {
-	// 		nc.maybeDeleteTerminatingAssembly(obj)
-	// 		assembly := obj.(*v1.Assembly)
-	// 		if nc.taintManager != nil {
-	// 			nc.taintManager.AssemblyUpdated(nil, assembly)
-	// 		}
-	// 	},
-	// 	UpdateFunc: func(prev, obj interface{}) {
-	// 		nc.maybeDeleteTerminatingAssembly(obj)
-	// 		prevAssembly := prev.(*v1.Assembly)
-	// 		newAssembly := obj.(*v1.Assembly)
-	// 		if nc.taintManager != nil {
-	// 			nc.taintManager.AssemblyUpdated(prevAssembly, newAssembly)
-	// 		}
-	// 	},
-	// 	DeleteFunc: func(obj interface{}) {
-	// 		assembly, isAssembly := obj.(*v1.Assembly)
-	// 		// We can get DeletedFinalStateUnknown instead of *v1.Assembly here and we need to handle that correctly.
-	// 		if !isAssembly {
-	// 			deletedState, ok := obj.(cache.DeletedFinalStateUnknown)
-	// 			if !ok {
-	// 				glog.Errorf("Received unexpected object: %v", obj)
-	// 				return
-	// 			}
-	// 			assembly, ok = deletedState.Obj.(*v1.Assembly)
-	// 			if !ok {
-	// 				glog.Errorf("DeletedFinalStateUnknown contained non-Assembly object: %v", deletedState.Obj)
-	// 				return
-	// 			}
-	// 		}
-	// 		if nc.taintManager != nil {
-	// 			nc.taintManager.AssemblyUpdated(assembly, nil)
-	// 		}
-	// 	},
-	// })
+	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc: func(obj interface{}) {
+			nc.maybeDeleteTerminatingAssembly(obj)
+			assembly := obj.(*v1.Assembly)
+			if nc.taintManager != nil {
+				nc.taintManager.AssemblyUpdated(nil, assembly)
+			}
+		},
+		UpdateFunc: func(prev, obj interface{}) {
+			nc.maybeDeleteTerminatingAssembly(obj)
+			prevAssembly := prev.(*v1.Assembly)
+			newAssembly := obj.(*v1.Assembly)
+			if nc.taintManager != nil {
+				nc.taintManager.AssemblyUpdated(prevAssembly, newAssembly)
+			}
+		},
+		DeleteFunc: func(obj interface{}) {
+			assembly, isAssembly := obj.(*v1.Assembly)
+			// We can get DeletedFinalStateUnknown instead of *v1.Assembly here and we need to handle that correctly.
+			if !isAssembly {
+				deletedState, ok := obj.(cache.DeletedFinalStateUnknown)
+				if !ok {
+					glog.Errorf("Received unexpected object: %v", obj)
+					return
+				}
+				assembly, ok = deletedState.Obj.(*v1.Assembly)
+				if !ok {
+					glog.Errorf("DeletedFinalStateUnknown contained non-Assembly object: %v", deletedState.Obj)
+					return
+				}
+			}
+			if nc.taintManager != nil {
+				nc.taintManager.AssemblyUpdated(assembly, nil)
+			}
+		},
+	})
 	nc.assemblyInformerSynced = assemblyInformer.Informer().HasSynced
 
 	if nc.allocateNodeCIDRs {
@@ -384,9 +381,6 @@ func NewNodeController(
 	nc.nodeLister = nodeInformer.Lister()
 	nc.nodeInformerSynced = nodeInformer.Informer().HasSynced
 
-	// nc.daemonSetStore = daemonSetInformer.Lister()
-	// nc.daemonSetInformerSynced = daemonSetInformer.Informer().HasSynced
-
 	return nc, nil
 }
 
@@ -406,7 +400,7 @@ func (nc *NodeController) doEvictionPass() {
 				EvictionsNumber.WithLabelValues(zone).Inc()
 			}
 			nodeUid, _ := value.UID.(string)
-			remaining, err := updateTaintAssemblys(nc.aranClient, nc.recorder, value.Value, nodeUid) //, nc.daemonSetStore
+			remaining, err := updateTaintAssemblys(nc.aranClient, nc.assemblyInformer, nc.recorder, value.Value, nodeUid)
 			if err != nil {
 				utilruntime.HandleError(fmt.Errorf("unable to evict node %q: %v", value.Value, err))
 				return false, 0
