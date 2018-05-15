@@ -1,5 +1,10 @@
 /* Copyright (c) 2018 Rio Advancement Inc. */
 
+// Package app implements a server that runs a set of active
+// components.  This includes controllers assembly, assemblyfactory, service,  planfactory, horizontalscaler,
+// verticalscaler, buildconfig and build.
+//
+
 package app
 
 import (

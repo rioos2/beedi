@@ -400,7 +400,7 @@ func (nc *NodeController) doEvictionPass() {
 				EvictionsNumber.WithLabelValues(zone).Inc()
 			}
 			nodeUid, _ := value.UID.(string)
-			remaining, err := updateTaintAssemblys(nc.aranClient, nc.assemblyInformer, nc.recorder, value.Value, nodeUid) //, nc.daemonSetStore
+			remaining, err := updateTaintAssemblys(nc.aranClient, nc.assemblyInformer, nc.recorder, value.Value, nodeUid)
 			if err != nil {
 				utilruntime.HandleError(fmt.Errorf("unable to evict node %q: %v", value.Value, err))
 				return false, 0
