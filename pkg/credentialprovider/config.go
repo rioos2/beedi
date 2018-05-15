@@ -11,6 +11,7 @@ import (
 	"io/ioutil"
 	"net/http"
 	"os"
+	"os/user"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -70,7 +71,11 @@ func DefaultDockercfgPaths() []string {
 
 //DefaultDockerConfigJSONPaths returns default search paths of .docker/config.json
 func DefaultDockerConfigJSONPaths() []string {
-	return []string{GetPreferredDockercfgPath(), workingDirPath, homeJsonDirPath, rootJsonDirPath}
+	var sudoerUserJsonDirPath string
+	if u, err := user.Lookup(os.Getenv("SUDO_USER")); err == nil {
+		sudoerUserJsonDirPath = filepath.Join(u.HomeDir, ".docker")
+	}
+	return []string{GetPreferredDockercfgPath(), workingDirPath, homeJsonDirPath, rootJsonDirPath, sudoerUserJsonDirPath}
 }
 
 // ReadDockercfgFile attempts to read a legacy dockercfg file from the given paths.

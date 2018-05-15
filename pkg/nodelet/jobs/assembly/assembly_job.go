@@ -228,10 +228,10 @@ func (aj *AssemblyJob) SyncJobs(job nodetypes.JobUpdate) {
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
-	ref, _ := job.Ref()
-	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, ref)
 	var err error
+	ref, _ := job.Ref()
 	action := job.Spec.Action
+	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, ref)
 	assembly, err := aj.getAssembly(ref)
 	if err != nil {
 		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", ref, err)
@@ -247,20 +247,10 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	case v1.ActionDeploy, v1.ActionDelete, v1.ActionScaleUp, v1.ActionScaleDown:
 		fn := aj.actionHandlers[action]
 		err = fn(assembly)
-		if err == nil && action == v1.ActionDeploy {
-			aj.assemblyManager.AddAssembly(assembly)
-		} else {
-			aj.assemblyManager.UpdateAssembly(assembly)
-		}
 	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
 		err = aj.handleLifecycle(assembly, action)
-		aj.assemblyManager.UpdateAssembly(assembly)
 	default:
 		glog.V(4).Infof("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
-	}
-
-	if err == sessionErr {
-		return
 	}
 
 	if err != nil {
@@ -278,6 +268,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 
 func (aj *AssemblyJob) resyncJobs(job *v1.Job) error {
 	ref, _ := job.Ref()
+	// action := job.Spec.Action
 	assembly, err := aj.getAssembly(ref)
 	if err != nil {
 		msg := fmt.Sprintf("Failed to get assembly (%s) from api server : %v", ref, err)
@@ -286,11 +277,17 @@ func (aj *AssemblyJob) resyncJobs(job *v1.Job) error {
 	}
 	if assembly.DeletedAt == "" && assembly.Status.Phase != corev1.AssemblyDestroyed {
 		aj.assemblyManager.UpdateAssembly(assembly)
-		aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
-		aj.probeManager.AddAssembly(assembly)
-		aj.probeManager.UpdateAssemblyStatus(assembly, assembly.Status)
-		aj.updateAssemblyStatus(assembly, nil)
+		// aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
+		// aj.probeManager.AddAssembly(assembly)
+		// aj.probeManager.UpdateAssemblyStatus(assembly, assembly.Status)
+		// aj.updateAssemblyStatus(assembly, nil)
+	} else {
+		aj.assemblyManager.DeleteAssembly(assembly)
+		aj.statusManager.TerminateAssembly(assembly)
+		// aj.probeManager.RemoveAssembly(assembly)
+		// remove assembly id from cache
 	}
+
 	return nil
 }
 
@@ -455,10 +452,10 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
-	glog.V(4).Infof("Start deleting assembly (%s)", assembly.Name)
-	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
+	if err := aj.sessionOK(assembly.Id, v1.ActionDelete); err != nil {
 		return sessionErr
 	}
+	glog.V(4).Infof("Start deleting assembly (%s)", assembly.Name)
 	var err error
 	pr := assembly.ProvisionerType()
 

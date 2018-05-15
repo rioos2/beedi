@@ -794,7 +794,7 @@ func IsAssemblyActive(p *v1.Assembly) bool {
 // It does exactly what cache.MetaOriginKeyFunc would have done
 // except there's not possibility for error since we know the exact type.
 func AssemblyKey(assembly *v1.Assembly) string {
-	return fmt.Sprintf("%v/%v", assembly.Namespace, assembly.Name)
+	return fmt.Sprintf("%v/%v", assembly.Account, assembly.Name)
 }
 
 // ControllersByCreationTimestamp sorts a list of ReplicationControllers by creation timestamp, using their names as a tie breaker.
