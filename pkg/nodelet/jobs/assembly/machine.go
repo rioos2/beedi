@@ -92,20 +92,20 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		Status:        corev1.ConditionTrue,
 	}
 
-	aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreating, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
+	aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.MachineCreating, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Reason = err.Error()
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceFailed, "Digital cloud (%s) is deploying in (%s)", assembly.Name, assembly.Region())
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.MachineCreated, "Digital cloud (%s) is deploying in (%s)", assembly.Name, assembly.Region())
 
 	} else {
 		finalCond.Status = corev1.ConditionTrue
 		aj.instanceIDs[assembly.Id] = vmid
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.InstanceCreated, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.NodeName(), err)
+		aj.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, events.MachineFailed, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.NodeName(), err)
 	}
 
 	if vmid != "" {
