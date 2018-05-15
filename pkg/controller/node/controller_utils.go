@@ -22,43 +22,49 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	// "gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 
 	"github.com/golang/glog"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 )
 
 // updateTaintAssemblys will update as NotTaint all assemblys from master running on given node, and return true
 // if any assemblys were deleted, or were found pending deletion.
-func updateTaintAssemblys(aranClient clientset.Interface, recorder record.EventRecorder, nodeName, nodeUID string) (bool, error) {
+func updateTaintAssemblys(aranClient clientset.Interface, assemblyInformer coreinformers.AssemblyInformer, recorder record.EventRecorder, nodeName, nodeUID string) (bool, error) {
 	remaining := false
-	selector := fields.OneTermEqualSelector(api.AssemblyHostField, nodeUID).String()
-	options := metav1.ListOptions{FieldSelector: selector}
-	assemblys, err := aranClient.Core().Assemblys().List(options)
-	var updateErrList []error
-
-	if err != nil {
-		return remaining, err
+	nodeAssemblys := []*v1.Assembly{}
+	assemblyLister := assemblyInformer.Lister()
+	assemblys, err := assemblyLister.Assemblys("").List(labels.Everything())
+	for _, assembly := range assemblys {
+		if assembly.Metadata[v1.RioosAssemblyNode] == nodeUID {
+			nodeAssemblys = append(nodeAssemblys, assembly)
+		}
 	}
 
-	if len(assemblys.Items) > 0 {
+	if err != nil {
+		return remaining, fmt.Errorf("Failed to get assemblys err:%v", err)
+	}
+	var updateErrList []error
+
+	if len(nodeAssemblys) > 0 {
 		recordNodeEvent(recorder, nodeName, nodeUID, v1.EventTypeNormal, "EvictingAllAssemblys", fmt.Sprintf("Evicting all Assemblys from Node %v.", nodeName))
 	}
 
-	for _, assembly := range assemblys.Items {
+	for _, assembly := range nodeAssemblys {
 		// Defensive check, also needed for tests.
 		if assembly.NodeName() != nodeName {
 			continue
 		}
 
 		// Set reason and message in the assembly object.
-		if _, err = setAssemblyTerminationReason(aranClient, &assembly, nodeName); err != nil {
+		if _, err = setAssemblyTerminationReason(aranClient, assembly, nodeName); err != nil {
 			if errors.IsConflict(err) {
 				updateErrList = append(updateErrList,
-					fmt.Errorf("update status failed for assembly %q: %v", format.Assembly(&assembly), err))
+					fmt.Errorf("update status failed for assembly %q: %v", format.Assembly(assembly), err))
 				continue
 			}
 		}
