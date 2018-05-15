@@ -1,7 +1,5 @@
-// Copyright (c) 2018 Rio Advancement Inc.
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
-// Package options provides the flags used for the controller manager.
-//
 package options
 
 import (
