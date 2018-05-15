@@ -123,7 +123,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
 		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), ErrCreateContainer)
 	}
-	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.CreatedContainer, "Created container")
+	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.ContainerCreate, "Created container")
 
 	if ref != nil {
 		m.containerRefManager.SetRef(rioInstanceID, ref)
@@ -134,7 +134,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
 		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
 	}
-	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.StartedContainer, "Started container")
+	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.ContainerStarted, "Started container")
 
 	// Symlink container logs to the legacy container log location for cluster logging
 	// support.

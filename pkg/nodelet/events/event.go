@@ -8,11 +8,11 @@ import (
 
 const (
 	// Container event reason list
-	CreatedContainer        = "Created"
-	StartedContainer        = "Started"
-	FailedToCreateContainer = "Failed"
-	FailedToStartContainer  = "Failed"
-	KillingContainer        = "Killing"
+	ContainerCreate         = "ContainerCreate"
+	ContainerStarted        = "ContainerStart"
+	FailedToCreateContainer = "ContainerCreateFailed"
+	FailedToStartContainer  = "ContainerStartFailed"
+	KillingContainer        = "ContainerDeleted"
 	PreemptContainer        = "Preempting"
 	BackOffStartContainer   = "BackOff"
 	ExceededGracePeriod     = "ExceededGracePeriod"
@@ -22,12 +22,13 @@ const (
 	// Scheduled event reason list
 	FailedScheduling = "FailedScheduling"
 	Scheduled        = "Scheduled"
+
 	// Nodelet event reason list
 	NewJobReceived          = "NewJobReceived"
 	AddNewNetwork           = "AddNewNetwork"
-	InstanceCreating        = "InstanceCreating"
-	InstanceCreated         = "InstanceCreated"
-	InstanceFailed          = "InstanceFailed"
+	MachineCreating         = "DigitalCloudCreate"
+	MachineCreated          = "DigitalCloudCreated"
+	MachineFailed           = "DigitalCloudFailed"
 	PullingImage            = "PullingImage"
 	SourceImageCloning      = "CloningImage"
 	PulledImage             = "PulledImage"
@@ -37,12 +38,18 @@ const (
 	BackOffPullImage        = "BackOffPullImage"
 
 	// nodelet event reason list
-	NodeReady                            = "NodeReady"
+	NodeReady                            = "NodeAddedToCluster"
 	NodeNotReady                         = "NodeNotReady"
 	NodeSchedulable                      = "NodeSchedulable"
 	NodeNotSchedulable                   = "NodeNotSchedulable"
 	StartingNodelet                      = "Starting"
 	NodeletSetupFailed                   = "NodeletSetupFailed"
+	NodeRebooted                         = "Rebooted"
+	NodeHasSufficientMemory              = "NodeHasSufficientMemory"
+	NodeHasDiskPressure                  = "NodeHasDiskPressure"
+	NodeHasNoDiskPressure                = "NodeHasNoDiskPressure"
+	NodeOutOfDisk                        = "NodeOutOfDisk"
+	NodeHasSufficientDisk                = "NodeHasSufficientDisk"
 	FailedAttachVolume                   = "FailedAttachVolume"
 	FailedDetachVolume                   = "FailedDetachVolume"
 	FailedMountVolume                    = "FailedMount"
@@ -57,7 +64,6 @@ const (
 	OutOfDisk                            = "OutOfDisk"
 	HostNetworkNotSupported              = "HostNetworkNotSupported"
 	UndefinedShaper                      = "NilShaper"
-	NodeRebooted                         = "Rebooted"
 	ContainerGCFailed                    = "ContainerGCFailed"
 	ImageGCFailed                        = "ImageGCFailed"
 	FailedNodeAllocatableEnforcement     = "FailedNodeAllocatableEnforcement"
