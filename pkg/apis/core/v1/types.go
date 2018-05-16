@@ -779,6 +779,10 @@ const (
 
 	BluePrintReady AssemblyConditionType = "BluePrintReady"
 
+	BluePrintFailReason = "BluePrintDataInvalid"
+
+	BluePrintReadyReason = "BluePrintDataValid"
+
 	DockerAuthFailure AssemblyConditionType = "DockerAuthFailure"
 
 	DeleteInProgress AssemblyConditionType = "DeleteInProgress"
