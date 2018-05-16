@@ -238,9 +238,35 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		return
 	}
 
-	job.Status.Phase = v1.JobInitializing
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.BluePrintReady,
+	}
+
+	ok, reason := assembly.ValidateAssemblyBluePrint()
+	if !ok {
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = corev1.BluePrintFailReason
+		assembly.Status.Message = reason
+		cond.Status = corev1.ConditionFalse
+		cond.Reason = corev1.BluePrintFailReason
+		cond.Message = reason
+		job.Status.Phase = v1.JobFailed
+		job.Status.Reason = corev1.BluePrintFailReason
+		job.Status.Message = reason
+	} else {
+		cond.Status = corev1.ConditionTrue
+		cond.Reason = corev1.BluePrintReadyReason
+		job.Status.Phase = v1.JobInitializing
+	}
+
 	if err := aj.updateJobStatus(job); err != nil {
 		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
+	}
+
+	aj.updateAssemblyStatus(assembly, cond)
+
+	if !ok {
+		return
 	}
 
 	switch action {
