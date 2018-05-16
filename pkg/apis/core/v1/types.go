@@ -781,6 +781,8 @@ const (
 
 	DockerAuthFailure AssemblyConditionType = "DockerAuthFailure"
 
+	DeleteInProgress AssemblyConditionType = "DeleteInProgress"
+
 	ImageNotFound AssemblyConditionType = "ImageNotFound"
 
 	ImageNotCloned AssemblyConditionType = "ImageNotCloned"

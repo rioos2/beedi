@@ -263,6 +263,7 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 }
 
 func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key string) error {
+	var err error
 	as.expectations.DeleteExpectations(key)
 
 	if as.deletionAvoidSatisfied(assembly) {
@@ -270,10 +271,18 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 		assembly.Status.Reason = corev1.PipelineSkipNoOperationNeed
 		return as.updateAssemblyStatus(assembly, nil)
 	}
+	if !assembly.IsConditionTrue(corev1.DeleteInProgress) {
+		err = as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+		if err != nil {
+			glog.V(1).Infof("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
+		}
+		cond := &corev1.AssemblyCondition{
+			ConditionType: corev1.DeleteInProgress,
+			Status:        corev1.ConditionTrue,
+			Message:       "Assembly has been deleting",
+		}
 
-	err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
-	if err != nil {
-		glog.V(1).Infof("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
+		return as.updateAssemblyStatus(assembly, cond)
 	}
 	return err
 }
@@ -282,7 +291,6 @@ func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) 
 	return ((assembly.Status.Phase == corev1.AssemblyPending ||
 		assembly.Status.Phase == corev1.AssemblyFailed) && assembly.Status.IsConditionEmpty()) ||
 		assembly.IsDeploymentConditionsFalse()
-	return false
 }
 
 // Management of condition have to updated properly at both side controller and server
