@@ -779,6 +779,9 @@ const (
 
 	BluePrintReady AssemblyConditionType = "BluePrintReady"
 
+	BluePrintFailReason  = "BluePrintDataInvalid"
+	BluePrintReadyReason = "BluePrintDataValid"
+
 	ImageNotFound AssemblyConditionType = "ImageNotFound"
 
 	ImageNotCloned AssemblyConditionType = "ImageNotCloned"

@@ -11,6 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -19,6 +20,12 @@ import (
 const (
 	// defaultCpu throttle value is 100%
 	defaultThrottle = 100
+	emptySize       = "0 GiB"
+	splitREString   = "^([+-]?[0-9.]+)([eEinumkKMGTP]*[-+]?[0-9]*)$"
+)
+
+var (
+	splitRE = regexp.MustCompile(splitREString)
 )
 
 // Returns the CPU limit if specified.
@@ -36,7 +43,7 @@ func (asm *Assembly) Memory() string {
 	if af != nil {
 		return af.Memory()
 	}
-	return "0 GiB"
+	return emptySize
 }
 
 func (asm *Assembly) CpuShares() int {
@@ -66,7 +73,7 @@ func (asm *Assembly) Storage() string {
 	if af != nil {
 		return af.Storage()
 	}
-	return "0 GiB"
+	return emptySize
 }
 
 func (asm *Assembly) GetImageName() string {
@@ -332,14 +339,23 @@ func (a *Assembly) ContainerV1() *Container {
 		}
 		ports = append(ports, c)
 	}
+	quantityRegex := regexp.MustCompile("[Bb].*")
+	mem := strings.Replace(strings.TrimSpace(quantityRegex.ReplaceAllString(a.Memory(), "")), " ", "", -1)
+	stg := strings.Replace(strings.TrimSpace(quantityRegex.ReplaceAllString(a.Storage(), "")), " ", "", -1)
 	container.Resources.Limits = ResourceList{
 		ResourceCPU:     resource.MustParse(a.Cpu()),
-		ResourceMemory:  resource.MustParse(strings.Replace(strings.Replace(a.Memory(), "B", "", -1), " ", "", -1)),
-		ResourceStorage: resource.MustParse(strings.Replace(strings.Replace(a.Storage(), "B", "", -1), " ", "", -1)),
+		ResourceMemory:  resource.MustParse(mem),
+		ResourceStorage: resource.MustParse(stg),
 	}
 
 	container.Ports = ports
 	return container
+}
+
+func resourceUnitValidate(s string) bool {
+	quantityRegex := regexp.MustCompile("[Bb].*")
+	mem := strings.Replace(strings.TrimSpace(quantityRegex.ReplaceAllString(s, "")), " ", "", -1)
+	return splitRE.MatchString(mem)
 }
 
 func Device(path string) string {
@@ -696,4 +712,29 @@ func (v *Volume) OwnerId(kind string) string {
 		}
 	}
 	return ""
+}
+
+func (a *Assembly) ValidateAssemblyBluePrint() (ok bool, reason string) {
+	// Validating image name
+	if len(a.GetImageName()) <= 0 {
+		reason = "Image name empty"
+		return
+	}
+	if a.Storage() == emptySize || a.Cpu() == "0" || a.Memory() == emptySize {
+		reason = fmt.Sprintf("Resource value is empty {cpu: %s, memory: %s ,storage: %s} : Must have atleast minimum quantity value {cpu: 1, memory: 1 GiB,storage: 2 GiB}", a.Cpu(), a.Memory(), a.Storage())
+		return
+	}
+	// validation system unit size (GiB, MiB..)
+	if !resourceUnitValidate(a.Memory()) || !resourceUnitValidate(a.Storage()) {
+		reason = fmt.Sprintf("Wrong format of size memory(%s) or stroage (%s) : quantities must match the regular expression [Gib/gib, Mib/mib, Tib/tib]", a.Memory(), a.Storage())
+		return
+	}
+
+	if len(a.provisionName()) <= 0 {
+		reason = "Plan category empty"
+		return
+	}
+
+	ok = true
+	return
 }
