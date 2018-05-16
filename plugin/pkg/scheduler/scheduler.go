@@ -11,6 +11,7 @@ import (
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
@@ -211,7 +212,7 @@ func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, e
 	host, err := sched.config.Algorithm.Schedule(assemblyfactory, sched.config.NodeLister)
 	if err != nil {
 		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assemblyfactory.Namespace, assemblyfactory.Name)
-		sched.config.Recorder.Eventf(assemblyfactory, v1.EventTypeWarning, "FailedScheduling", "Failed to schedule assembly: %v", err)
+		sched.config.Recorder.Eventf(assemblyfactory, v1.EventTypeWarning, events.FailedScheduling, "Failed to schedule assembly: %v", err)
 		return "", err
 	}
 	return host, err
@@ -272,7 +273,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
 	glog.V(4).Infof("Attempting to schedule assembly: %v/%v", assembly.Account, assembly.Name)
 	if assembly.DeletionTimestamp != nil {
-		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
+		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, events.FailedScheduling, "Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
@@ -351,7 +352,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
-	sched.config.Recorder.Eventf(assembly, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", assembly.Name, suggestedHost)
+	sched.config.Recorder.Eventf(assembly, v1.EventTypeNormal, events.Scheduled, "Successfully assigned %v to %v", assembly.Name, suggestedHost)
 	glog.V(4).Infof("Attempting to schedule assembly: %v/%v on Host %s ", assembly.Namespace, assembly.Name, suggestedHost)
 	return
 }
@@ -392,7 +393,7 @@ func (sched *Scheduler) scheduleService() {
 		service.Metadata = make(map[string]string, 0)
 	}
 	if service.DeletionTimestamp != nil {
-		sched.config.Recorder.Eventf(service, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting service: %v/%v", service.Namespace, service.Name)
+		sched.config.Recorder.Eventf(service, v1.EventTypeWarning, events.FailedScheduling, "Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		glog.V(3).Infof("Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		return
 	}
@@ -449,7 +450,7 @@ func (sched *Scheduler) scheduleService() {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
-	sched.config.Recorder.Eventf(service, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", service.Name, suggestedHost)
+	sched.config.Recorder.Eventf(service, v1.EventTypeNormal, events.Scheduled, "Successfully assigned %v to %v", service.Name, suggestedHost)
 	return
 }
 
@@ -458,7 +459,7 @@ func (sched *Scheduler) scheduleBuild() {
 	build := sched.config.NextBuild()
 	glog.V(3).Infof("Sheduler new build to schedule : %v/%v", build.Namespace, build.Name)
 	if build.DeletionTimestamp != nil {
-		sched.config.Recorder.Eventf(build, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting build: %v/%v", build.Namespace, build.Name)
+		sched.config.Recorder.Eventf(build, v1.EventTypeWarning, events.FailedScheduling, "Skip schedule deleting build: %v/%v", build.Namespace, build.Name)
 		glog.V(3).Infof("Skip schedule deleting build: %v/%v", build.Namespace, build.Name)
 		return
 	}
@@ -521,7 +522,7 @@ func (sched *Scheduler) scheduleBuild() {
 		glog.V(4).Infof("Scheduler cache FinishBinding failed: %s", err.Error())
 	}
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
-	sched.config.Recorder.Eventf(build, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", build.Name, suggestedHost)
+	sched.config.Recorder.Eventf(build, v1.EventTypeNormal, events.Scheduled, "Successfully assigned %v to %v", build.Name, suggestedHost)
 	return
 }
 

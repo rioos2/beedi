@@ -760,7 +760,7 @@ func (kl *Nodelet) setNodeReadyCondition(node *v1.Node) {
 		if newNodeReadyCondition.Status == v1.ConditionTrue {
 			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeReady)
 		} else {
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeNotReady)
+			kl.recordNodeStatusEvent(v1.EventTypeWarning, events.NodeNotReady)
 			glog.Infof("Node became not ready: %+v", newNodeReadyCondition)
 		}
 	}
@@ -808,7 +808,7 @@ func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
 			condition.Reason = "NodeletHasInsufficientMemory"
 			condition.Message = "nodelet has insufficient memory available"
 			condition.LastTransitionTime = currentTime
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasInsufficientMemory")
+			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeHasSufficientMemory)
 		}
 	} else {
 		if condition.Status != v1.ConditionFalse {
@@ -816,7 +816,7 @@ func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
 			condition.Reason = "NodeletHasSufficientMemory"
 			condition.Message = "nodelet has sufficient memory available"
 			condition.LastTransitionTime = currentTime
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasSufficientMemory")
+			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeHasSufficientMemory)
 		}
 	}
 
@@ -867,7 +867,7 @@ func (kl *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
 			condition.Reason = "NodeletHasDiskPressure"
 			condition.Message = "nodelet has disk pressure"
 			condition.LastTransitionTime = currentTime
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasDiskPressure")
+			kl.recordNodeStatusEvent(v1.EventTypeWarning, events.NodeHasDiskPressure)
 		}
 	} else {
 		if condition.Status != v1.ConditionFalse {
@@ -875,7 +875,7 @@ func (kl *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
 			condition.Reason = "NodeletHasNoDiskPressure"
 			condition.Message = "nodelet has no disk pressure"
 			condition.LastTransitionTime = currentTime
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasNoDiskPressure")
+			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeHasNoDiskPressure)
 		}
 	}
 
@@ -925,7 +925,7 @@ func (kl *Nodelet) setNodeOODCondition(node *v1.Node) {
 			nodeOODCondition.Reason = "NodeletOutOfDisk"
 			nodeOODCondition.Message = "out of disk space"
 			nodeOODCondition.LastTransitionTime = currentTime
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, "NodeOutOfDisk")
+			kl.recordNodeStatusEvent(v1.EventTypeWarning, events.NodeOutOfDisk)
 		}
 	} else {
 		if nodeOODCondition.Status != v1.ConditionFalse {
@@ -939,7 +939,7 @@ func (kl *Nodelet) setNodeOODCondition(node *v1.Node) {
 				nodeOODCondition.Reason = "NodeletHasSufficientDisk"
 				nodeOODCondition.Message = "nodelet has sufficient disk space available"
 				nodeOODCondition.LastTransitionTime = currentTime
-				kl.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasSufficientDisk")
+				kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeHasSufficientDisk)
 			} else {
 				glog.Infof("Node condition status for OutOfDisk is false, but last transition time is less than %s", kl.outOfDiskTransitionFrequency)
 			}
@@ -959,7 +959,7 @@ var oldNodeUnschedulable bool
 func (kl *Nodelet) recordNodeSchedulableEvent(node *v1.Node) {
 	if oldNodeUnschedulable != node.Spec.Unschedulable {
 		if node.Spec.Unschedulable {
-			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeNotSchedulable)
+			kl.recordNodeStatusEvent(v1.EventTypeWarning, events.NodeNotSchedulable)
 		} else {
 			kl.recordNodeStatusEvent(v1.EventTypeNormal, events.NodeSchedulable)
 		}
