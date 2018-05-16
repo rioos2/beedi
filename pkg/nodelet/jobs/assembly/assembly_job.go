@@ -510,7 +510,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 		assembly.Status.Phase = corev1.AssemblyDestroyed
 		assembly.Status.Message = "Delete machine succeeded"
 	}
-
+	assembly.Status.RemoveCondition(corev1.DeleteInProgress)
 	aj.updateAssemblyStatus(assembly, nil)
 	return nil // aj.removeAssemblyAPI(assembly.Id)
 }
