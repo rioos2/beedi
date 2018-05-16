@@ -282,7 +282,9 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 			Status:        corev1.ConditionTrue,
 			Message:       "Assembly has been deleting",
 		}
-		as.updateAssemblyStatus(assembly, cond)
+		if err := as.updateAssemblyStatus(assembly, cond); err != nil {
+			glog.V(1).Infof("Failed to update assembly status (%s) err : %v", assembly.Name, err)
+		}
 		return err
 	}
 	return nil
