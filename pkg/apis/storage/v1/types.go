@@ -255,7 +255,7 @@ const (
 	// load balancing pools of all matching services.
 	StoragePoolReady PhaseType = "Ready"
 
-	StoragePoolPending PhaseType = "pending"
+	StoragePoolPending PhaseType = "Pending"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	StoragePoolInitialized PhaseType = "Initialized"
 

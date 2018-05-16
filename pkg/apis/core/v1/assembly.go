@@ -21,11 +21,11 @@ const (
 	// defaultCpu throttle value is 100%
 	defaultThrottle = 100
 	emptySize       = "0 GiB"
-	splitREString   = "^([+-]?[0-9.]+)([eEinumkKMGTP]*[-+]?[0-9]*)$"
+	unitParseRegex  = "^([+-]?[0-9.]+)([eEinumkKMGTP]*[-+]?[0-9]*)$"
 )
 
 var (
-	splitRE = regexp.MustCompile(splitREString)
+	unitParse = regexp.MustCompile(unitParseRegex)
 )
 
 // Returns the CPU limit if specified.
@@ -355,7 +355,7 @@ func (a *Assembly) ContainerV1() *Container {
 func resourceUnitValidate(s string) bool {
 	quantityRegex := regexp.MustCompile("[Bb].*")
 	mem := strings.Replace(strings.TrimSpace(quantityRegex.ReplaceAllString(s, "")), " ", "", -1)
-	return splitRE.MatchString(mem)
+	return unitParse.MatchString(mem)
 }
 
 func Device(path string) string {
