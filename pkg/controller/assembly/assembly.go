@@ -321,6 +321,8 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 			// trigger admin report event
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
+			glog.V(4).Infof("Invalid assembly data (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) invalid data refer [%s]: reason (%s) ", assembly.Name, apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 			// trigger admin report event
 		case c.ConditionType == corev1.ImageNotCloned && c.Status == corev1.ConditionTrue:
