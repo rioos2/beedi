@@ -270,19 +270,30 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 		assembly.Status.Reason = corev1.PipelineSkipNoOperationNeed
 		return as.updateAssemblyStatus(assembly, nil)
 	}
-
-	err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
-	if err != nil {
-		glog.V(1).Infof("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
+	if !assembly.IsConditionTrue(corev1.DeleteInProgress) {
+		err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+		if err != nil {
+			msg := fmt.Sprintf("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
+			glog.V(1).Infof(msg)
+			return fmt.Errorf(msg)
+		}
+		cond := &corev1.AssemblyCondition{
+			ConditionType: corev1.DeleteInProgress,
+			Status:        corev1.ConditionTrue,
+			Message:       "Assembly has been deleting",
+		}
+		if err := as.updateAssemblyStatus(assembly, cond); err != nil {
+			glog.V(1).Infof("Failed to update assembly status (%s) err : %v", assembly.Name, err)
+		}
+		return err
 	}
-	return err
+	return nil
 }
 
 func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) bool {
 	return ((assembly.Status.Phase == corev1.AssemblyPending ||
 		assembly.Status.Phase == corev1.AssemblyFailed) && assembly.Status.IsConditionEmpty()) ||
 		assembly.IsDeploymentConditionsFalse()
-	return false
 }
 
 // Management of condition have to updated properly at both side controller and server
@@ -305,16 +316,15 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 		case c.ConditionType == corev1.DockerAuthFailure && c.Status == corev1.ConditionTrue:
 			glog.V(4).Infof("Docker private registry authentication failure (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
 			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s), docker authentication failure at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
-			// trigger admin report event
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
 			glog.V(4).Infof("Could not find image (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
 			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
-			// trigger admin report event
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
+			glog.V(4).Infof("Invalid assembly data (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) invalid data refer [%s]: reason (%s) ", assembly.Name, apihelpers.RioOSUserReferenceURL, status.Message)
 			return
-			// trigger admin report event
 		case c.ConditionType == corev1.ImageNotCloned && c.Status == corev1.ConditionTrue:
 			redeploy = true
 			return
