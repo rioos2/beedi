@@ -18,6 +18,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -304,7 +305,7 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 	status := assembly.Status
 	account, err := as.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
 	if err != nil {
-		return err
+		glog.V(4).Info("Failed to get account %s information err % %v", account.Name, err)
 	}
 	email := account.Email
 	username := fmt.Sprintf("%s %s", account.FirstName, account.LastName)
