@@ -27,13 +27,13 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	}
 }
 
-func (c *ReplicaCalculator) GetRawResources(currentResourse int32, targetUtilization float64, resource v1.ResourceName, metrics map[string]float64, asmfid string) (replicaCount int32, utilization float64, timestamp time.Time, err error) {
-	replicaCount, utilization, err = c.calcPlainMetricResources(metrics, currentResourse, targetUtilization, asmfid)
-	return replicaCount, utilization, timestamp, err
+func (c *ReplicaCalculator) GetRawResources(currentResourse float64, targetUtilization float64, resource v1.ResourceName, metrics map[string]float64, asmfid string) (proposedResource float64, utilization float64, timestamp time.Time, err error) {
+	proposedResource, utilization, err = c.calcPlainMetricResources(metrics, currentResourse, targetUtilization, asmfid)
+	return proposedResource, utilization, timestamp, err
 }
 
 // calcPlainMetricReplicas calculates the desired replicas for plain (i.e. non-utilization percentage) metrics.
-func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64, currentResourse int32, targetUtilization float64, asmfid string) (replicaCount int32, utilization float64, err error) {
+func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64, currentResourse float64, targetUtilization float64, asmfid string) (proposedResource float64, utilization float64, err error) {
 
 	assemblyList, err := c.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
 	if err != nil {
@@ -79,7 +79,7 @@ func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64,
 			return currentResourse, utilization, nil
 		}
 		// if we don't have any unready or missing assemblys, we can calculate the new replica count now
-		return int32(math.Ceil(usageRatio * float64(readyAssemblyCount))), utilization, nil
+		return math.Ceil(usageRatio * float64(readyAssemblyCount)), utilization, nil
 	}
 
 	if len(missingAssemblys) > 0 {
@@ -106,7 +106,7 @@ func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64,
 	// re-run the utilization calculation with our new numbers
 	newUsageRatio, _ := metricsclient.GetMetricUtilizationRatio(metrics, targetUtilization)
 	if err != nil {
-		return 0, utilization, err
+		return currentResourse, utilization, err
 	}
 
 	if math.Abs(1.0-newUsageRatio) <= tolerance || (usageRatio < 1.0 && newUsageRatio > 1.0) || (usageRatio > 1.0 && newUsageRatio < 1.0) {
@@ -117,7 +117,7 @@ func (c *ReplicaCalculator) calcPlainMetricResources(metrics map[string]float64,
 
 	// return the result, where the number of replicas considered is
 	// however many replicas factored into our calculation
-	return int32(math.Ceil(newUsageRatio * float64(len(metrics)))), utilization, nil
+	return float64(math.Ceil(newUsageRatio * float64(len(metrics)))), utilization, nil
 }
 
 func assemblysFilter(assemblyList *clientv1.AssemblyList, asmfid string) (assemblyFiltered []clientv1.Assembly) {
