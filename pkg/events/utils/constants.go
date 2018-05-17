@@ -71,6 +71,7 @@ const (
 	DATASTORE        = "datastore"
 	RAW_IMAGE_ID     = "raw_image_id"
 	IMAGE_NAME       = "image_name"
+	CATEGORY         = "category"
 	INSTANCE_TYPE    = "instance_type"
 	IMAGE_ID         = "image_id"
 	INSTANCE_ID      = "instance_id"

@@ -185,7 +185,7 @@ func (aj *AssemblyJob) syncJob() {
 				// Job Not belongs this node , This may fix when jobs/watch for specific node
 				return
 			}
-			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
+			aj.eventRecorder.Eventf(job, nil, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker receives a job(%s) Group (%v) with action (%v)", job.Id, job.Spec.Group, job.Spec.Action)
 			switch {
 			case job.Status.Phase == v1.JobPending || job.Status.Phase == v1.JobInitializing:

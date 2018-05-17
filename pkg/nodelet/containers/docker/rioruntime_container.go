@@ -63,7 +63,7 @@ func (m *rioGenericRuntimeManager) recordContainerEvent(assembly *v1.Assembly, c
 	if containerID != "" {
 		eventMessage = strings.Replace(eventMessage, containerID, container.Name, -1)
 	}
-	m.recorder.Event(events.ToObjectReference(ref), eventType, reason, eventMessage)
+	m.recorder.Event(events.ToObjectReference(ref), nil, eventType, reason, eventMessage)
 }
 
 // startContainer starts a container and returns a message indicates why it is failed on error.

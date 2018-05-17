@@ -40,7 +40,7 @@ func (scs *StorletConnectorServer) setNodeStatusMachineInfo(storage *v1.Storage)
 			storage.NodeInfo.BootID != info.BootID {
 			// // TODO: This requires a transaction, either both node status is updated
 			// // and event is recorded or neither should happen, see issue #6055.
-			// scs.recorder.Eventf(scs.nodeRef, v1.EventTypeWarning, events.NodeRebooted,
+			// scs.recorder.Eventf(scs.nodeRef, nil, v1.EventTypeWarning, events.NodeRebooted,
 			// 	"Node %s has been rebooted, boot id: %s", scs.nodeName, info.BootID)
 		}
 		storage.NodeInfo.BootID = info.BootID

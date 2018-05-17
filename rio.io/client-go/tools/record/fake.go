@@ -1,18 +1,4 @@
-/*
-Copyright (c) 2018 Rio Advancement Inc.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package record
 
@@ -30,13 +16,13 @@ type FakeRecorder struct {
 	Events chan string
 }
 
-func (f *FakeRecorder) Event(object runtime.Object, eventtype, reason, message string) {
+func (f *FakeRecorder) Event(object runtime.Object, labels map[string]string, eventtype, reason, message string) {
 	if f.Events != nil {
-		f.Events <- fmt.Sprintf("%s %s %s", eventtype, reason, message)
+		f.Events <- fmt.Sprintf("%s %s %s", labels, eventtype, reason, message)
 	}
 }
 
-func (f *FakeRecorder) Eventf(object runtime.Object, eventtype, reason, messageFmt string, args ...interface{}) {
+func (f *FakeRecorder) Eventf(object runtime.Object, labels map[string]string, eventtype, reason, messageFmt string, args ...interface{}) {
 	if f.Events != nil {
 		f.Events <- fmt.Sprintf(eventtype+" "+reason+" "+messageFmt, args...)
 	}

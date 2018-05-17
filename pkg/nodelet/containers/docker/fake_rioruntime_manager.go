@@ -4,7 +4,6 @@ package docker
 
 import (
 	"net/http"
-	// "time"
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -14,9 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 type fakeHTTP struct {

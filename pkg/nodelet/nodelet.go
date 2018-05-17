@@ -1159,7 +1159,7 @@ func (kl *Nodelet) StartGarbageCollection() {
 	go wait.Until(func() {
 		if err := kl.containerGC.GarbageCollect(); err != nil {
 			glog.Errorf("Container garbage collection failed: %v", err)
-			kl.recorder.Eventf(kl.nodeRef, v1.EventTypeWarning, events.ContainerGCFailed, err.Error())
+			kl.recorder.Eventf(kl.nodeRef, nil, v1.EventTypeWarning, events.ContainerGCFailed, err.Error())
 			loggedContainerGCFailure = true
 		} else {
 			var vLevel glog.Level = 4
@@ -1178,7 +1178,7 @@ func (kl *Nodelet) StartGarbageCollection() {
 			if prevImageGCFailed {
 				glog.Errorf("Image garbage collection failed multiple times in a row: %v", err)
 				// Only create an event for repeated failures
-				kl.recorder.Eventf(kl.nodeRef, v1.EventTypeWarning, events.ImageGCFailed, err.Error())
+				kl.recorder.Eventf(kl.nodeRef, nil, v1.EventTypeWarning, events.ImageGCFailed, err.Error())
 			} else {
 				glog.Errorf("Image garbage collection failed once. Stats initialization may not have completed yet: %v", err)
 			}
@@ -1277,7 +1277,7 @@ func (kl *Nodelet) Run() {
 		glog.Warning("failed to register metrics ", err)
 	}
 	// if err := kl.initializeModules(); err != nil {
-	// 	kl.recorder.Eventf(kl.nodeRef, v1.EventTypeWarning, events.NodeletSetupFailed, err.Error())
+	// 	kl.recorder.Eventf(kl.nodeRef, nil, v1.EventTypeWarning, events.NodeletSetupFailed, err.Error())
 	// 	glog.Error(err)
 	// 	kl.runtimeState.setInitError(err)
 	// }
@@ -1346,9 +1346,9 @@ func (kl *Nodelet) GetClusterDNS(assemblyfactory *v1.AssemblyFactory) ([]string,
 	// if useClusterFirstPolicy && len(kl.clusterDNS) == 0 {
 	// 	// clusterDNS is not known.
 	// 	// pod with ClusterDNSFirst Policy cannot be created
-	// 	kl.recorder.Eventf(pod, v1.EventTypeWarning, "MissingClusterDNS", "nodelet does not have ClusterDNS IP configured and cannot create Pod using %q policy. Falling back to DNSDefault policy.", pod.Spec.DNSPolicy)
+	// 	kl.recorder.Eventf(pod, nil, v1.EventTypeWarning, "MissingClusterDNS", "nodelet does not have ClusterDNS IP configured and cannot create Pod using %q policy. Falling back to DNSDefault policy.", pod.Spec.DNSPolicy)
 	// 	log := fmt.Sprintf("nodelet does not have ClusterDNS IP configured and cannot create Pod using %q policy. pod: %q. Falling back to DNSDefault policy.", pod.Spec.DNSPolicy, format.Pod(pod))
-	// 	kl.recorder.Eventf(kl.nodeRef, v1.EventTypeWarning, "MissingClusterDNS", log)
+	// 	kl.recorder.Eventf(kl.nodeRef, nil, v1.EventTypeWarning, "MissingClusterDNS", log)
 	//
 	// 	// fallback to DNSDefault
 	// 	useClusterFirstPolicy = false
@@ -1407,7 +1407,7 @@ func (kl *Nodelet) isOutOfDisk() bool {
 // rejectPod records an event about the pod with the given reason and message,
 // and updates the pod to the failed phase in the status manage.
 func (kl *Nodelet) rejectPod(pod *v1.Pod, reason, message string) {
-	// kl.recorder.Eventf(pod, v1.EventTypeWarning, reason, message)
+	// kl.recorder.Eventf(pod, nil, v1.EventTypeWarning, reason, message)
 	// kl.statusManager.SetAssemblyStatus(pod, v1.PodStatus{
 	// 	Phase:   v1.PodFailed,
 	// 	Reason:  reason,
@@ -1550,7 +1550,7 @@ func (kl *Nodelet) GetConfiguration() componentconfig.NodeletConfiguration {
 // BirthCry sends an event that the nodelet has started up.
 func (kl *Nodelet) BirthCry() {
 	// Make an event that nodelet restarted.
-	kl.recorder.Eventf(kl.nodeRef, v1.EventTypeNormal, events.StartingNodelet, "Starting nodelet.")
+	kl.recorder.Eventf(kl.nodeRef, nil, v1.EventTypeNormal, events.StartingNodelet, "Starting nodelet.")
 }
 
 // StreamingConnectionIdleTimeout returns the timeout for streaming connections to the HTTP server.

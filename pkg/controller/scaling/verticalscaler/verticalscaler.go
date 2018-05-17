@@ -211,7 +211,7 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 				metricss := autoscalingv2.GetMetricsData(scalingMetrics[metricName])
 				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, metricss, asmfid)
 				if err != nil {
-					a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
+					a.eventRecorder.Event(vs, nil, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
 				}
 				//TODO proper status update and take look at set conditions
@@ -226,7 +226,7 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 			}
 		default:
 			errMsg := fmt.Sprintf("unknown metric source type %q", string(metricSpec.Type))
-			a.eventRecorder.Event(vs, v1.EventTypeWarning, "InvalidMetricSourceType", errMsg)
+			a.eventRecorder.Event(vs, nil, v1.EventTypeWarning, "InvalidMetricSourceType", errMsg)
 			// setCondition(vs, autoscalingv2.ScalingActive, v1.ConditionFalse, "InvalidMetricSourceType", "the HPA was unable to compute the replica count: %s", errMsg)
 			return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf(errMsg)
 		}
@@ -261,13 +261,13 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
 	vsv1Raw, err := api.Scheme.DeepCopy(vsv1Shared)
 	if err != nil {
-		a.eventRecorder.Event(vsv1Shared, v1.EventTypeWarning, "FailedConvertVS", err.Error())
+		a.eventRecorder.Event(vsv1Shared, nil, v1.EventTypeWarning, "FailedConvertVS", err.Error())
 		return fmt.Errorf("failed to deep-copy the VS: %v", err)
 	}
 
 	vsv1 := vsv1Raw.(*autoscalingv2.VerticalScaling)
 	if err != nil {
-		a.eventRecorder.Event(vsv1, v1.EventTypeWarning, "FailedConvertVS", err.Error())
+		a.eventRecorder.Event(vsv1, nil, v1.EventTypeWarning, "FailedConvertVS", err.Error())
 
 		return fmt.Errorf("failed to convert the given VS to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
 	}
@@ -287,13 +287,13 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 
 	vsStatusOriginalRaw, err := api.Scheme.DeepCopy(&vs.Status)
 	if err != nil {
-		a.eventRecorder.Event(vsv1Shared, v1.EventTypeWarning, "FailedConvertS", err.Error())
+		a.eventRecorder.Event(vsv1Shared, nil, v1.EventTypeWarning, "FailedConvertS", err.Error())
 		return fmt.Errorf("failed to deep-copy the HS status: %v", err)
 	}
 	vsStatusOriginal := vsStatusOriginalRaw.(*autoscalingv2.VerticalScalingStatus)
 
 	if err != nil {
-		a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetScale", err.Error())
+		a.eventRecorder.Event(vs, nil, v1.EventTypeWarning, "FailedGetScale", err.Error())
 		// setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedGetScale", "the HPA controller was unable to get the target's current scale: %v", err)
 		//has to be enabled
 		a.updateStatusIfNeeded(vsStatusOriginal, vs)
@@ -339,7 +339,7 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 			if err := a.updateStatusIfNeeded(vsStatusOriginal, vs); err != nil {
 				utilruntime.HandleError(err)
 			}
-			a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedComputeMetricsResources", err.Error())
+			a.eventRecorder.Event(vs, nil, v1.EventTypeWarning, "FailedComputeMetricsResources", err.Error())
 			return fmt.Errorf("failed to compute desired resource based on metrics for %v", err)
 		}
 		glog.V(4).Infof("proposing %s desired resource (based on %s from %s) %s", metricDesiredResources, metricName, timestamp, metricStatuses)
@@ -382,7 +382,7 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 	}
 	if rescale {
 		setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the VS controller was able to update the target scale to %d", desiredResource)
-		a.eventRecorder.Eventf(vs, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredResource, rescaleReason)
+		a.eventRecorder.Eventf(vs, nil, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredResource, rescaleReason)
 		glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",
 			vs.Name, currentResource, desiredResource, rescaleReason)
 	} else {
@@ -462,12 +462,12 @@ func (a *VerticalScalingController) toVerticalResouces(vs verticalScalingResourc
 func (a *VerticalScalingController) updateStatus(vs *autoscalingv2.VerticalScaling) error {
 	_, err := a.vsNamespacer.VerticalScalings().UpdateStatus(vs)
 	if err != nil {
-		a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
+		a.eventRecorder.Event(vs, nil, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
 		return fmt.Errorf("Failed to update status for %s: %v", vs.Name, err)
 	}
 	_, err = a.vsNamespacer.VerticalScalings().ScaleGet(vs.Id)
 	if err != nil {
-		a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedScale", err.Error())
+		a.eventRecorder.Event(vs, nil, v1.EventTypeWarning, "FailedScale", err.Error())
 		return fmt.Errorf("Failed to scale assembly for %s: %v", vs.Id, err)
 	}
 	glog.V(2).Infof("Successfully updated status for %s", vs.Name)

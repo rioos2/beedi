@@ -120,7 +120,7 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 	assembly.TypeMeta = apihelpers.TypeMeta(assembly)
 	go wait.Poll(cloneEventInterval, time.Duration(20*time.Minute), func() (bool, error) {
 		fmt.Printf("[VM:initializing] Trying to clone source image  %q\n", r.cloneImage)
-		r.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.SourceImageCloning, "Source image %s cloning for instance %s wait until %v ", r.cloneImage, r.assemblyId, cloneEventInterval)
+		r.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.SourceImageCloning, "Source image %s cloning for instance %s wait until %v ", r.cloneImage, r.assemblyId, cloneEventInterval)
 		if err != nil {
 			return false, err
 		}
@@ -176,7 +176,7 @@ func (r *runtimeParams) validateImageSize() (string, error) {
 		Id:         r.assemblyId,
 	}
 	assembly.TypeMeta = apihelpers.TypeMeta(assembly)
-	r.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.UsedDefaultImageSize, msg)
+	r.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.UsedDefaultImageSize, msg)
 	glog.Warningf("Image (%s) resize to (%s) ", r.cloneImage, r.imageSize)
 	return r.imageSize, nil
 }

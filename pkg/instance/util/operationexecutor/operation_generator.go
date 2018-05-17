@@ -236,7 +236,7 @@ func (og *operationGenerator) GenerateDeployInstanceFunc(
 			// On failure, return error. Caller will log and retry.
 			eventErr, detailedErr := instanceToDeploy.GenerateError("DeployInstance.Deploy failed", deployErr)
 			for _, asm := range instanceToDeploy.ScheduledAssembly {
-				og.recorder.Eventf(asm, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
+				og.recorder.Eventf(asm, nil, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
 			}
 			return detailedErr
 		}
@@ -376,7 +376,7 @@ func (og *operationGenerator) GenerateDestroyInstanceFunc(
 // 		err = util.CheckNodeAffinity(pv, nodeLabels)
 // 		if err != nil {
 // 			eventErr, detailedErr := instanceToMount.GenerateError("Storage node affinity check failed", err)
-// 			og.recorder.Eventf(instanceToMount.Assembly, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
+// 			og.recorder.Eventf(instanceToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
 // 			return detailedErr
 // 		}
 // 	}

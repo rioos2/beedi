@@ -560,7 +560,7 @@ func (r RealAssemblyControl) createAssemblys(nodeName, namespace string, templat
 		return fmt.Errorf("unable to create assemblys, no labels")
 	}
 	if newAssembly, err := r.AranClient.Core().Assemblys().Create(assembly); err != nil {
-		r.Recorder.Eventf(object, v1.EventTypeWarning, FailedCreateAssemblyReason, "Error creating: %v", err)
+		r.Recorder.Eventf(object, nil, v1.EventTypeWarning, FailedCreateAssemblyReason, "Error creating: %v", err)
 		return fmt.Errorf("unable to create assemblys: %v", err)
 	} else {
 		accessor, err := meta.Accessor(object)
@@ -569,7 +569,7 @@ func (r RealAssemblyControl) createAssemblys(nodeName, namespace string, templat
 			return nil
 		}
 		glog.V(4).Infof("Controller %v created assembly %v", accessor.GetName(), newAssembly.Name)
-		r.Recorder.Eventf(object, v1.EventTypeNormal, SuccessfulCreateAssemblyReason, "Created assembly: %v", newAssembly.Name)
+		r.Recorder.Eventf(object, nil, v1.EventTypeNormal, SuccessfulCreateAssemblyReason, "Created assembly: %v", newAssembly.Name)
 	}
 	return nil
 }
@@ -581,10 +581,10 @@ func (r RealAssemblyControl) DeleteAssembly(namespace string, assemblyID string,
 	}
 	glog.V(2).Infof("Controller %v deleting assembly %v/%v", accessor.GetName(), namespace, assemblyID)
 	if err := r.AranClient.Core().Assemblys().Delete(assemblyID, nil); err != nil {
-		r.Recorder.Eventf(object, v1.EventTypeWarning, FailedDeleteAssemblyReason, "Error deleting: %v", err)
+		r.Recorder.Eventf(object, nil, v1.EventTypeWarning, FailedDeleteAssemblyReason, "Error deleting: %v", err)
 		return fmt.Errorf("unable to delete assemblys: %v", err)
 	} else {
-		r.Recorder.Eventf(object, v1.EventTypeNormal, SuccessfulDeleteAssemblyReason, "Deleted assembly: %v", assemblyID)
+		r.Recorder.Eventf(object, nil, v1.EventTypeNormal, SuccessfulDeleteAssemblyReason, "Deleted assembly: %v", assemblyID)
 	}
 	return nil
 }
