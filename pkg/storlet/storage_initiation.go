@@ -529,7 +529,7 @@ func (scs *StorletConnectorServer) registerDefaultLocalStoragePool(plugin sv1.St
 		//TODO temp fix 'remove omitempty' unitl  https://gitlab.com/rioos/aran/issues/126
 		Parameters: make(map[string]string, 0),
 		Status: &sv1.Status{
-			Phase: sv1.StoragePoolReady,
+			Phase: sv1.StoragePoolPending,
 			Conditions: []sv1.Condition{
 				{
 					Type:           sv1.StorageConditionReady,

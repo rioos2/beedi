@@ -233,7 +233,7 @@ func (dc *StorletHanshakeManager) filterDataCenterNodes(ids []string) ([]v1.Node
 		}
 	}
 	if len(nodes) < 1 {
-		return nodes, fmt.Errorf("node matches found in api server")
+		return nodes, fmt.Errorf("Node matches not found in api server")
 	}
 	return nodes, nil
 }
@@ -355,11 +355,11 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 
 	err = pipeline.Execute(args)
 	if err != nil {
-		glog.V(4).Infof("--- create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+		glog.V(4).Infof("--- Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 		return err
 	}
 
-	glog.V(4).Infof("--- create  datacenter client pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	glog.V(4).Infof("--- Create  datacenter client pipeline (%s) for storage pool (%s)OK", task, stgPool.Name)
 	return nil
 }
 
