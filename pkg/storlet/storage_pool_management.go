@@ -299,14 +299,13 @@ func (spm *StorletPoolManager) setHealthStatus(spool *sv1.StoragePool) error {
 	}
 
 	if ok, status := conn.HealthState(); ok {
-		spool.Status.Phase = "Ready"
+		spool.Status.Phase = sv1.StorageReady
 		spool.Status.Reason = status
 	} else {
-		spool.Status.Phase = "NotReady"
+		spool.Status.Phase = sv1.StorageNotReady
 		spool.Status.Reason = status
-		spm.updateStoragePoolStatus(spool)
 	}
-
+	spm.updateStoragePoolStatus(spool)
 	return nil
 }
 
