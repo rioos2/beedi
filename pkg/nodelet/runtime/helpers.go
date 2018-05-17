@@ -181,15 +181,15 @@ func (irecorder *innerEventRecorder) shouldRecordEvent(object runtime.Object) (*
 	return nil, false
 }
 
-func (irecorder *innerEventRecorder) Event(object runtime.Object, eventtype, reason, message string) {
+func (irecorder *innerEventRecorder) Event(object runtime.Object, labels map[string]string, eventtype, reason, message string) {
 	if ref, ok := irecorder.shouldRecordEvent(object); ok {
-		irecorder.recorder.Event(ref, eventtype, reason, message)
+		irecorder.recorder.Event(ref, labels, eventtype, reason, message)
 	}
 }
 
-func (irecorder *innerEventRecorder) Eventf(object runtime.Object, eventtype, reason, messageFmt string, args ...interface{}) {
+func (irecorder *innerEventRecorder) Eventf(object runtime.Object, labels map[string]string, eventtype, reason, messageFmt string, args ...interface{}) {
 	if ref, ok := irecorder.shouldRecordEvent(object); ok {
-		irecorder.recorder.Eventf(ref, eventtype, reason, messageFmt, args...)
+		irecorder.recorder.Eventf(ref, labels, eventtype, reason, messageFmt, args...)
 	}
 
 }

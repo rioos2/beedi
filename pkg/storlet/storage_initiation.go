@@ -654,7 +654,7 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 // 	glog.V(2).Infof("Recording %s event message for node %s", event, scs.hostIP)
 // 	// TODO: This requires a transaction, either both node status is updated
 // 	// and event is recorded or neither should happen, see issue #6055.
-// 	scs.recorder.Eventf(scs.nodeRef, eventType, event, "Node %s status is now: %s", scs.hostIP, event)
+// 	scs.recorder.Eventf(scs.nodeRef, nil, eventType, event, "Node %s status is now: %s", scs.hostIP, event)
 // }
 
 // Set IP and hostname addresses for the node.

@@ -1282,13 +1282,13 @@ func (r *Runtime) generateEvents(runtimeAssembly *rioruntime.Assembly, reason st
 		uuid := utilstrings.ShortenString(id.uuid, 8)
 		switch reason {
 		case "Created":
-			r.recorder.Eventf(events.ToObjectReference(ref), v1.EventTypeNormal, events.ContainerCreate, "Created with rkt id %v", uuid)
+			r.recorder.Eventf(events.ToObjectReference(ref), nil, v1.EventTypeNormal, events.ContainerCreate, "Created with rkt id %v", uuid)
 		case "Started":
-			r.recorder.Eventf(events.ToObjectReference(ref), v1.EventTypeNormal, events.ContainerStarted, "Started with rkt id %v", uuid)
+			r.recorder.Eventf(events.ToObjectReference(ref), nil, v1.EventTypeNormal, events.ContainerStarted, "Started with rkt id %v", uuid)
 		case "Failed":
-			r.recorder.Eventf(events.ToObjectReference(ref), v1.EventTypeWarning, events.FailedToStartContainer, "Failed to start with rkt id %v with error %v", uuid, failure)
+			r.recorder.Eventf(events.ToObjectReference(ref), nil, v1.EventTypeWarning, events.FailedToStartContainer, "Failed to start with rkt id %v with error %v", uuid, failure)
 		case "Killing":
-			r.recorder.Eventf(events.ToObjectReference(ref), v1.EventTypeNormal, events.KillingContainer, "Killing with rkt id %v", uuid)
+			r.recorder.Eventf(events.ToObjectReference(ref), nil, v1.EventTypeNormal, events.KillingContainer, "Killing with rkt id %v", uuid)
 		default:
 			glog.Errorf("rkt: Unexpected event %q", reason)
 		}
@@ -1400,7 +1400,7 @@ func (r *Runtime) RunAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret) er
 	// 		continue
 	// 	}
 	// 	if prepareErr != nil {
-	// 		r.recorder.Eventf(ref, v1.EventTypeWarning, events.FailedToCreateContainer, "Failed to create rkt container with error: %v", prepareErr)
+	// 		r.recorder.Eventf(ref, nil, v1.EventTypeWarning, events.FailedToCreateContainer, "Failed to create rkt container with error: %v", prepareErr)
 	// 		continue
 	// 	}
 	// 	containerID := runtimeAssembly.Containers[i].ID
@@ -1455,7 +1455,7 @@ func (r *Runtime) runPreStopHook(containerID rioruntime.InstanceID, assembly *v1
 		if !ok {
 			glog.Warningf("No ref for container %q", containerID)
 		} else {
-			r.recorder.Eventf(ref, v1.EventTypeWarning, events.FailedPreStopHook, msg)
+			r.recorder.Eventf(ref, nil, v1.EventTypeWarning, events.FailedPreStopHook, msg)
 		}
 	}
 	return err
@@ -1497,7 +1497,7 @@ func (r *Runtime) runPostStartHook(containerID rioruntime.InstanceID, assembly *
 		if !ok {
 			glog.Warningf("No ref for container %q", containerID)
 		} else {
-			r.recorder.Eventf(ref, v1.EventTypeWarning, events.FailedPostStartHook, msg)
+			r.recorder.Eventf(ref, nil, v1.EventTypeWarning, events.FailedPostStartHook, msg)
 		}
 	}
 	return err

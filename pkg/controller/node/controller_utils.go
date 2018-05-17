@@ -75,7 +75,7 @@ func updateTaintAssemblys(aranClient clientset.Interface, assemblyInformer corei
 		// }
 		//
 		// glog.V(2).Infof("Starting deletion of assembly %v/%v", assembly.Namespace, assembly.Name)
-		// recorder.Eventf(&assembly, v1.EventTypeNormal, "NodeControllerEviction", "Marking for deletion Assembly %s from Node %s", assembly.Name, nodeName)
+		// recorder.Eventf(&assembly, nil, v1.EventTypeNormal, "NodeControllerEviction", "Marking for deletion Assembly %s from Node %s", assembly.Name, nodeName)
 		// if err := aranClient.Core().Assemblys().Update(assembly, nil); err != nil {
 		// 	return false, err
 		// }
@@ -261,7 +261,7 @@ func recordNodeEvent(recorder record.EventRecorder, nodeName, nodeUID, eventtype
 		Namespace: "",
 	}
 	glog.V(2).Infof("Recording %s event message for node %s", event, nodeName)
-	recorder.Eventf(ref, eventtype, reason, "Node %s event: %s", nodeName, event)
+	recorder.Eventf(ref, nil, eventtype, reason, "Node %s event: %s", nodeName, event)
 }
 
 func recordNodeStatusChange(recorder record.EventRecorder, node *v1.Node, new_status string) {
@@ -274,7 +274,7 @@ func recordNodeStatusChange(recorder record.EventRecorder, node *v1.Node, new_st
 	glog.V(2).Infof("Recording status change %s event message for node %s", new_status, node.Name)
 	// TODO: This requires a transaction, either both node status is updated
 	// and event is recorded or neither should happen, see issue #6055.
-	recorder.Eventf(ref, v1.EventTypeNormal, new_status, "Node %s status is now: %s", node.Name, new_status)
+	recorder.Eventf(ref, nil, v1.EventTypeNormal, new_status, "Node %s status is now: %s", node.Name, new_status)
 }
 
 // Returns true in case of success and false otherwise

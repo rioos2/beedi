@@ -623,7 +623,7 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 		update.setMessage(buildapi.StatusMessageInvalidOutputRef)
 		if err == errNoIntegratedRegistry {
 			e := fmt.Errorf("an image stream cannot be used as build output because the integrated Docker registry is not configured")
-			bc.recorder.Eventf(build, kapi.EventTypeWarning, "InvalidOutput", "Error starting build: %v", e)
+			bc.recorder.Eventf(build, nil, kapi.EventTypeWarning, "InvalidOutput", "Error starting build: %v", e)
 		}
 		return err
 	}
@@ -912,14 +912,14 @@ func (bc *BuildController) updateBuild(build *buildapi.Build, update *buildUpdat
 	if stateTransition {
 		switch *update.phase {
 		case buildapi.BuildPhaseRunning:
-			bc.recorder.Eventf(patchedBuild, kapi.EventTypeNormal, buildapi.BuildStartedEventReason, fmt.Sprintf(buildapi.BuildStartedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildStartedEventReason, fmt.Sprintf(buildapi.BuildStartedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
 		case buildapi.BuildPhaseCancelled:
-			bc.recorder.Eventf(patchedBuild, kapi.EventTypeNormal, buildapi.BuildCancelledEventReason, fmt.Sprintf(buildapi.BuildCancelledEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildCancelledEventReason, fmt.Sprintf(buildapi.BuildCancelledEventMessage, patchedBuild.Namespace, patchedBuild.Name))
 		case buildapi.BuildPhaseComplete:
-			bc.recorder.Eventf(patchedBuild, kapi.EventTypeNormal, buildapi.BuildCompletedEventReason, fmt.Sprintf(buildapi.BuildCompletedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildCompletedEventReason, fmt.Sprintf(buildapi.BuildCompletedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
 		case buildapi.BuildPhaseError,
 			buildapi.BuildPhaseFailed:
-			bc.recorder.Eventf(patchedBuild, kapi.EventTypeNormal, buildapi.BuildFailedEventReason, fmt.Sprintf(buildapi.BuildFailedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildFailedEventReason, fmt.Sprintf(buildapi.BuildFailedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
 		}
 		if buildutil.IsTerminalPhase(*update.phase) {
 			bc.handleBuildCompletion(patchedBuild)

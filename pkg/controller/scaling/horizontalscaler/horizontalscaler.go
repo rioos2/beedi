@@ -193,7 +193,7 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 				metricss := autoscalingv2.GetMetricsData(scalingMetrics[metricName])
 				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, metricss, asmfid)
 				if err != nil {
-					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
+					a.eventRecorder.Event(hs, nil, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return 0, resources, nil, time.Time{}, fmt.Errorf("Failed to get %s utilization: %v", metricSpec.Resource.Name, err)
 				}
 				//TODO proper status update and take look at set conditions
@@ -207,7 +207,7 @@ func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv
 			}
 		default:
 			errMsg := fmt.Sprintf("unknown metric source type %q", string(metricSpec.Type))
-			a.eventRecorder.Event(hs, v1.EventTypeWarning, "InvalidMetricSourceType", errMsg)
+			a.eventRecorder.Event(hs, nil, v1.EventTypeWarning, "InvalidMetricSourceType", errMsg)
 			// setCondition(hs, autoscalingv2.ScalingActive, v1.ConditionFalse, "InvalidMetricSourceType", "the HPA was unable to compute the replica count: %s", errMsg)
 			return 0, resources, nil, time.Time{}, fmt.Errorf(errMsg)
 		}
@@ -245,13 +245,13 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
 	hsv1Raw, err := api.Scheme.DeepCopy(hsv1Shared)
 	if err != nil {
-		a.eventRecorder.Event(hsv1Shared, v1.EventTypeWarning, "FailedConvertHS", err.Error())
+		a.eventRecorder.Event(hsv1Shared, nil, v1.EventTypeWarning, "FailedConvertHS", err.Error())
 		return fmt.Errorf("Failed to deep-copy the HS (%s): %v", hsv1Shared.Name, err)
 	}
 
 	hsv1 := hsv1Raw.(*autoscalingv2.HorizontalScaling)
 	if err != nil {
-		a.eventRecorder.Event(hsv1, v1.EventTypeWarning, "FailedConvertHS", err.Error())
+		a.eventRecorder.Event(hsv1, nil, v1.EventTypeWarning, "FailedConvertHS", err.Error())
 		return fmt.Errorf("Failed to convert the given HS to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
 	}
 	hs := hsv1Raw.(*autoscalingv2.HorizontalScaling)
@@ -268,13 +268,13 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 
 	hsStatusOriginalRaw, err := api.Scheme.DeepCopy(&hs.Status)
 	if err != nil {
-		a.eventRecorder.Event(hsv1Shared, v1.EventTypeWarning, "FailedConvertS", err.Error())
+		a.eventRecorder.Event(hsv1Shared, nil, v1.EventTypeWarning, "FailedConvertS", err.Error())
 		return fmt.Errorf("failed to deep-copy the HS status: %v", err)
 	}
 	hsStatusOriginal := hsStatusOriginalRaw.(*autoscalingv2.HorizontalScalerStatus)
 
 	if err != nil {
-		a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetScale", err.Error())
+		a.eventRecorder.Event(hs, nil, v1.EventTypeWarning, "FailedGetScale", err.Error())
 		// setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedGetScale", "the HPA controller was unable to get the target's current scale: %v", err)
 		//has to be enabled
 		a.updateStatusIfNeeded(hsStatusOriginal, hs)
@@ -312,7 +312,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 			if err := a.updateStatusIfNeeded(hsStatusOriginal, hs); err != nil {
 				utilruntime.HandleError(err)
 			}
-			a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedComputeMetricsReplicas", err.Error())
+			a.eventRecorder.Event(hs, nil, v1.EventTypeWarning, "FailedComputeMetricsReplicas", err.Error())
 			return fmt.Errorf("Failed to compute desired number of replicas based on listed metrics for %v", err)
 		}
 		glog.V(4).Infof("Proposing %s desired replicas (based on %v from %s) %s", metricDesiredReplicas, resources, timestamp, metricStatuses)
@@ -353,7 +353,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	}
 	if rescale {
 		setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the HPA controller was able to update the target scale to %d", desiredReplicas)
-		a.eventRecorder.Eventf(hs, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredReplicas, rescaleReason)
+		a.eventRecorder.Eventf(hs, nil, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredReplicas, rescaleReason)
 		glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",
 			hs.Name, currentReplicas, desiredReplicas, rescaleReason)
 	} else {
@@ -461,12 +461,12 @@ func (a *HorizontalScalerController) updateStatus(hs *autoscalingv2.HorizontalSc
 	hs.Status.LastScaleTime = currentTime.Format(time.RFC3339)
 	_, err := a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
 	if err != nil {
-		a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
+		a.eventRecorder.Event(hs, nil, v1.EventTypeWarning, "FailedUpdateStatus", err.Error())
 		return fmt.Errorf("Failed to update status for %s: %v", hs.Id, err)
 	}
 	_, err = a.hsNamespacer.HorizontalScalers().ScaleGet(hs.Id)
 	if err != nil {
-		a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedScale", err.Error())
+		a.eventRecorder.Event(hs, nil, v1.EventTypeWarning, "FailedScale", err.Error())
 		return fmt.Errorf("Failed to scale assembly for %s: %v", hs.Id, err)
 	}
 	glog.V(2).Infof("Successfully updated status for %s", hs.Id)

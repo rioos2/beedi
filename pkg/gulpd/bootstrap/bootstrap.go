@@ -8,7 +8,6 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
-	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -134,23 +133,30 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		})
 	}
 
+	var labels = map[string]string{
+		constants.VERTNAME:   assembly.Name,
+		constants.CATEGORY:   assembly.ProvisionerType(),
+		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
+		constants.USERMAIL:   email,
+		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
+	}
 	switch secret.Type {
 	case corev1.SecurityKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "KyrptoniteAccessFailed", "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, "KyrptoniteAccessFailed", "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "KryptoniteAccessGranted", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, "KryptoniteAccessGranted", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
 		}
 
 	default:
 		if err = boot.enableDefaultSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "SSHAccessFailed", "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, "SSHAccessFailed", "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
 			glog.Infof("error writing ssh publickey : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "SSHAccessGranted", "Granted access to digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, "SSHAccessGranted", "Granted access to digital cloud %s via SSH", assembly.Id)
 		}
 	}
 	cond := &corev1.AssemblyCondition{
@@ -216,16 +222,6 @@ func (boot *Bootstrap) makeSSHKeyPubKey(pubKeyPath string, secret *corev1.Secret
 	err = ioutil.WriteFile(pubKeyPath, []byte(secretPubKey), 0644)
 	if err != nil {
 		return err
-	}
-	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
-	event.Email = email
-	event.Metadata = map[string]string{constants.SECRET_ID: secret.Id,
-		constants.INSTANCE_TYPE: boot.assembly.ProvisionerType(),
-		constants.IMAGE_NAME:    boot.assembly.GetImageName(),
-		constants.VERTNAME:      boot.assembly.Name}
-	event.FileDescription = "private key to access server"
-	if eventErr := event.TriggerFile(); eventErr == nil {
-		fmt.Printf("\nEvent notify OK\n")
 	}
 	return nil
 }

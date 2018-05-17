@@ -238,7 +238,7 @@ func (rc *reconciler) reconcile() {
 			// 		if !instanceToDeploy.MultiDeployErrorReported {
 			// 			simpleMsg, detailedMsg := instanceToDeploy.GenerateMsg("Multi-Deploy error", "Instance is already exclusively attached to one node and can't be attached to another")
 			// 			for _, assembly := range instanceToDeploy.ScheduledAssemblys {
-			// 				rc.recorder.Eventf(assembly, v1.EventTypeWarning, kevents.FailedDeployInstance, simpleMsg)
+			// 				rc.recorder.Eventf(assembly, nil, v1.EventTypeWarning, kevents.FailedDeployInstance, simpleMsg)
 			// 			}
 			// 			instanceToDeploy.MultiDeployErrorReported = true
 			// 			glog.Warningf(detailedMsg)

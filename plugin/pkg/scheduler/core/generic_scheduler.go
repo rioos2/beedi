@@ -116,7 +116,7 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 
 	if len(dcNodes) <= 0 {
 		msg := fmt.Sprintf("Couldn't find a datacenter (%s) with nodes for assembly (%s).", assemblyfactory.Region(), assemblyfactory.Name)
-		g.recorder.Eventf(assemblyfactory, v1.EventTypeWarning, "CouldNotFindNode", msg)
+		g.recorder.Eventf(assemblyfactory, nil, v1.EventTypeWarning, "CouldNotFindNode", msg)
 		return "", fmt.Errorf(msg)
 	}
 

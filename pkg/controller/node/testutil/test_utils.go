@@ -342,7 +342,7 @@ func (f *FakeRecorder) Event(obj runtime.Object, eventtype, reason, message stri
 
 // Eventf emits a fake formatted event to the fake recorder
 func (f *FakeRecorder) Eventf(obj runtime.Object, eventtype, reason, messageFmt string, args ...interface{}) {
-	f.Event(obj, eventtype, reason, fmt.Sprintf(messageFmt, args...))
+	f.Event(obj, nil, eventtype, reason, fmt.Sprintf(messageFmt, args...))
 }
 
 // PastEventf is a no-op

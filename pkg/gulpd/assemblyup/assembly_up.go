@@ -5,7 +5,6 @@ package assemblyup
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -13,7 +12,6 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	eventactions "gitlab.com/rioos/beedi/pkg/events/alerts"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -121,17 +119,19 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	if err != nil {
 		return err
 	}
-	acc.eventRecorder.Eventf(assembly, clientv1.EventTypeNormal, "InstanceRunning", "SUCCESS: Running %s <name>", assembly.Id)
 
-	event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
-	event.Email = acc.userEmail
-	event.Metadata = map[string]string{
-		constants.INSTANCE_TYPE: assembly.ProvisionerType(),
-		constants.IMAGE_NAME:    assembly.GetImageName(),
-		constants.VERTNAME:      assembly.Name}
-	if eventErr := event.EventNotify("", eventactions.RUNNING); eventErr == nil {
-		fmt.Printf("\nEvent notify OK\n")
+	account, err := acc.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
+	if err != nil {
+		return err
 	}
 
+	var labels = map[string]string{
+		constants.VERTNAME:   assembly.Name,
+		constants.CATEGORY:   assembly.ProvisionerType(),
+		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
+		constants.USERMAIL:   account.Email,
+		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
+	}
+	acc.eventRecorder.Eventf(assembly, labels, clientv1.EventTypeNormal, "InstanceRunning", "SUCCESS: Running %s <name>", assembly.Id)
 	return nil
 }
