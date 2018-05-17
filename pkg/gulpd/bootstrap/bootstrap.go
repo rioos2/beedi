@@ -8,7 +8,6 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
-	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -113,7 +112,6 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 
 	email := account.Email
-	username := fmt.Sprintf("%s %s", account.FirstName, account.LastName)
 
 	copy, err := api.Scheme.DeepCopy(assembly)
 	if err != nil {
@@ -140,7 +138,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		constants.CATEGORY:   assembly.ProvisionerType(),
 		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
 		constants.USERMAIL:   email,
-		constants.USERNAME:   username,
+		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 	}
 	switch secret.Type {
 	case corev1.SecurityKryptonite:
@@ -224,16 +222,6 @@ func (boot *Bootstrap) makeSSHKeyPubKey(pubKeyPath string, secret *corev1.Secret
 	err = ioutil.WriteFile(pubKeyPath, []byte(secretPubKey), 0644)
 	if err != nil {
 		return err
-	}
-	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
-	event.Email = email
-	event.Metadata = map[string]string{constants.SECRET_ID: secret.Id,
-		constants.INSTANCE_TYPE: boot.assembly.ProvisionerType(),
-		constants.IMAGE_NAME:    boot.assembly.GetImageName(),
-		constants.VERTNAME:      boot.assembly.Name}
-	event.FileDescription = "private key to access server"
-	if eventErr := event.TriggerFile(); eventErr == nil {
-		fmt.Printf("\nEvent notify OK\n")
 	}
 	return nil
 }
