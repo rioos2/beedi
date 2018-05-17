@@ -235,8 +235,12 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
 func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	var needToDeploy, needToschedule, needToreboot bool
+	var err error
 	if assembly.DeletedAt == "" {
-		needToschedule, needToDeploy, needToreboot = as.manageConditions(assembly)
+		needToschedule, needToDeploy, needToreboot, err = as.manageConditions(assembly)
+		if err != nil {
+			return err
+		}
 	}
 
 	if needToDeploy {
@@ -298,10 +302,10 @@ func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) 
 		assembly.IsDeploymentConditionsFalse()
 }
 
-func (as *AssemblyController) getEventInfo(assembly *corev1.Assembly) map[string]string {
+func (as *AssemblyController) getEventInfo(assembly *corev1.Assembly) (map[string]string, error) {
 	account, err := as.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
 	if err != nil {
-		glog.V(4).Info("Failed to get account %s information err % %v", account.Name, err)
+		return nil, err
 	}
 
 	var labels = map[string]string{
@@ -311,15 +315,15 @@ func (as *AssemblyController) getEventInfo(assembly *corev1.Assembly) map[string
 		constants.USERMAIL:   account.Email,
 		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 	}
-	return labels
+	return labels, nil
 }
 
 // Management of condition have to updated properly at both side controller and server
 // once problem solved have to remove/update that condition at server side
-func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (reschedule bool, redeploy bool, reboot bool) {
+func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (reschedule bool, redeploy bool, reboot bool, err error) {
 	// refer deployment document failure condition actions
 	status := assembly.Status
-
+	labels := make(map[string]string, 0)
 	for _, c := range status.Conditions {
 		switch {
 		// Check Network OK
@@ -334,15 +338,27 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 			return
 		case c.ConditionType == corev1.DockerAuthFailure && c.Status == corev1.ConditionTrue:
 			glog.V(4).Infof("Docker private registry authentication failure (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
-			as.eventRecorder.Eventf(assembly, as.getEventInfo(assembly), corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s), docker authentication failure at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
+			labels, err = as.getEventInfo(assembly)
+			if err != nil {
+				return
+			}
+			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s), docker authentication failure at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
 			glog.V(4).Infof("Could not find image (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
-			as.eventRecorder.Eventf(assembly, as.getEventInfo(assembly), corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
+			labels, err = as.getEventInfo(assembly)
+			if err != nil {
+				return
+			}
+			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
 			glog.V(4).Infof("Invalid assembly data (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
-			as.eventRecorder.Eventf(assembly, as.getEventInfo(assembly), corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) invalid data refer [%s]: reason (%s) ", assembly.Name, apihelpers.RioOSUserReferenceURL, status.Message)
+			labels, err = as.getEventInfo(assembly)
+			if err != nil {
+				return
+			}
+			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) invalid data refer [%s]: reason (%s) ", assembly.Name, apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.ImageNotCloned && c.Status == corev1.ConditionTrue:
 			redeploy = true
@@ -363,7 +379,11 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 	}
 
 	if status.Phase == corev1.AssemblyFailed && status.Reason == corev1.InsufficientResource {
-		as.eventRecorder.Eventf(assembly, as.getEventInfo(assembly), corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try with another datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Reason)
+		labels, err = as.getEventInfo(assembly)
+		if err != nil {
+			return
+		}
+		as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try with another datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Reason)
 		glog.V(4).Infof("Assembly failed. error [%s]", status.Message)
 		return
 	}
