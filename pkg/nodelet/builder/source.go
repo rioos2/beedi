@@ -207,7 +207,7 @@ func checkSourceURI(gitClient GitClient, rawurl string, timeout time.Duration) e
 // into dir.
 func ExtractInputBinary(in io.Reader, source *buildapiv1.BinaryBuildSource, dir string) error {
 	os.MkdirAll(dir, 0777)
-	if source == nil {
+	if source == nil && len(source.AsFile) == 0 {
 		return nil
 	}
 

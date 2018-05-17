@@ -173,8 +173,8 @@ type VerticalScalingStatus struct {
 }
 
 type VerticalScalingResource struct {
-	CPU int32 `json:"cpu"`
-	RAM int32 `json:"ram"`
+	CPU string `json:"cpu"`
+	RAM string `json:"ram"`
 }
 
 type VerticalScalingDesiredResource struct {
