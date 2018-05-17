@@ -19,6 +19,7 @@ import (
 	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/autoscaling/v1"
 	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -34,8 +35,13 @@ var (
 	scaleUpLimitMinimum = 4.0
 )
 
-func calculateScaleUpLimit(resource int32) int32 {
-	return int32(math.Max(scaleUpLimitFactor*float64(resource), scaleUpLimitMinimum))
+func calculateScaleUpLimit(resource float64) float64 {
+	return math.Max(scaleUpLimitFactor*float64(resource), scaleUpLimitMinimum)
+}
+
+type verticalScalingResource struct {
+	CPU float64
+	RAM float64
 }
 
 type VerticalScalingController struct {
@@ -155,7 +161,7 @@ func (a *VerticalScalingController) processNextWorkItem() bool {
 	return true
 }
 
-func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2.VerticalScaling) (resource autoscalingv2.VerticalScalingResource, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
+func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2.VerticalScaling) (resource verticalScalingResource, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
 
 	metricSpecs := vs.Spec.Metrics
 	currentResources := vs.Status.CurrentResource
@@ -163,7 +169,7 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
 	resourcesMetrics, err := a.aranClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
 	if err != nil {
-		return autoscalingv2.VerticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("Unable to get metrics for resources: %v", err)
+		return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("Unable to get metrics for resources: %v", err)
 	}
 	scalingMetrics := make(map[string]autoscalingv2.AssemblyMetricsInfo)
 	for _, scalingMetric := range resourcesMetrics.Items {
@@ -173,11 +179,12 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 	}
 	for i, metricSpec := range metricSpecs {
 
-		var resourceCountProposal int32
+		var resourceCountProposal float64
 		var timestampProposal time.Time
 		var metricNameProposal string
 		var currentUtilization float64
-		var currentResource int32
+		// Current resouce size value Unit of GiB
+		var currentResource float64
 		metricName := string(metricSpec.Resource.Name)
 		glog.Infof("%#v", currentUtilization)
 		switch metricSpec.Type {
@@ -185,11 +192,19 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 		case autoscalingv2.ResourceMetricSourceType:
 			switch {
 			case metricSpec.Resource.Name == "cpu":
-				currentResource = currentResources.CPU
+				cpu, err := strconv.ParseFloat(currentResources.CPU, 64)
+				if err != nil {
+					return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("Failed to get %s utilization err: invalid cpu unit (%s)", metricSpec.Resource.Name, currentResources.CPU)
+				}
+				currentResource = cpu
 			case metricSpec.Resource.Name == "memory":
-				currentResource = currentResources.RAM
+				memBytes, err := bytefmt.ParseBytes(currentResources.RAM)
+				if err != nil {
+					return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("Failed to get %s utilization err: invalid memory unit (%s)", metricSpec.Resource.Name, currentResources.RAM)
+				}
+				currentResource = bytefmt.BinarySIVal(memBytes, bytefmt.GiB)
 			default:
-				currentResource = 0
+				currentResource = 0.0
 			}
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseFloat(metricSpec.Resource.MaxTargetValue, 64)
@@ -197,7 +212,7 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, metricss, asmfid)
 				if err != nil {
 					a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
-					return autoscalingv2.VerticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
+					return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
 				}
 				//TODO proper status update and take look at set conditions
 				metricNameProposal = fmt.Sprintf("%s resource", metricSpec.Resource.Name)
@@ -213,17 +228,17 @@ func (a *VerticalScalingController) computeResourcesForMetrics(vs *autoscalingv2
 			errMsg := fmt.Sprintf("unknown metric source type %q", string(metricSpec.Type))
 			a.eventRecorder.Event(vs, v1.EventTypeWarning, "InvalidMetricSourceType", errMsg)
 			// setCondition(vs, autoscalingv2.ScalingActive, v1.ConditionFalse, "InvalidMetricSourceType", "the HPA was unable to compute the replica count: %s", errMsg)
-			return autoscalingv2.VerticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf(errMsg)
+			return verticalScalingResource{}, "", nil, time.Time{}, fmt.Errorf(errMsg)
 		}
 
 		if metricSpec.Resource.Name == "cpu" {
 			timestamp = timestampProposal
-			resource.CPU = resourceCountProposal * vs.Status.CurrentResource.CPU
+			resource.CPU = resourceCountProposal
 			metric = metricNameProposal
 		}
 		if metricSpec.Resource.Name == "memory" {
 			timestamp = timestampProposal
-			resource.RAM = resourceCountProposal * vs.Status.CurrentResource.RAM
+			resource.RAM = resourceCountProposal
 			metric = metricNameProposal
 		}
 	}
@@ -285,30 +300,42 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 		return fmt.Errorf("failed to query scale subresource for %v", err)
 	}
 	setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededGetScale", "the metrics controller was able to get the target's current scale")
-	currentResource := vs.Status.CurrentResource
+	currentResource, err := a.fromVerticalResouces(vs.Status.CurrentResource)
+	if err != nil {
+		return err
+	}
+	minResource, err := a.fromVerticalResouces(vs.Spec.MinResource)
+	if err != nil {
+		return err
+	}
+	maxResource, err := a.fromVerticalResouces(vs.Spec.MaxResource)
+	if err != nil {
+		return err
+	}
 	var metricStatuses []autoscalingv2.MetricStatus
 	glog.V(4).Infof("%v", metricStatuses)
-	metricDesiredResources := autoscalingv2.VerticalScalingResource{}
+	metricDesiredResources := verticalScalingResource{}
 	metricName := ""
 	metricTimestamp := time.Time{}
 
-	desiredResource := autoscalingv2.VerticalScalingResource{}
+	desiredResource := verticalScalingResource{}
 	rescaleReason := ""
 	timestamp := time.Now()
 
 	rescale := true
 
-	if currentResource.CPU > vs.Spec.MaxResource.CPU || currentResource.RAM > vs.Spec.MaxResource.RAM {
+	if currentResource.CPU > maxResource.CPU || currentResource.RAM > maxResource.RAM {
 		rescaleReason = "Current number of resource above MaxResorce"
-		desiredResource = vs.Spec.MaxResource
-	} else if currentResource.CPU < vs.Spec.MinResource.CPU || currentResource.RAM < vs.Spec.MinResource.RAM {
+		desiredResource = maxResource
+	} else if currentResource.CPU < minResource.CPU || currentResource.RAM < minResource.RAM {
 		rescaleReason = "Current number of resource below MinResource"
-		desiredResource = vs.Spec.MinResource
+		desiredResource = minResource
 	} else {
 		metricDesiredResources, metricName, metricStatuses, metricTimestamp, err = a.computeResourcesForMetrics(vs)
 		if err != nil {
 			//need to enable
-			a.setcurrentResourceInStatus(vs, currentResource)
+			desiredResource, _ = a.fromVerticalResouces(vs.Status.DesiredResource)
+			a.setcurrentResourceInStatus(vs, currentResource, desiredResource)
 			if err := a.updateStatusIfNeeded(vsStatusOriginal, vs); err != nil {
 				utilruntime.HandleError(err)
 			}
@@ -339,14 +366,14 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 		case desiredResource.RAM > scaleUpLimitRam:
 			setCondition(vs, autoscalingv2.ScalingLimited, v1.ConditionTrue, "ScaleUpLimit", "the desired resource count is increasing faster than the maximum scale rate")
 			desiredResource.RAM = scaleUpLimitRam
-		case desiredResource.CPU < vs.Spec.MinResource.CPU || desiredResource.RAM < vs.Spec.MinResource.RAM:
+		case desiredResource.CPU < minResource.CPU || desiredResource.RAM < minResource.RAM:
 			// make sure we aren't below our minimum
 			setCondition(vs, autoscalingv2.ScalingLimited, v1.ConditionTrue, "TooFewReplicas", "the desired resource count was less than the minimum resource count")
-			desiredResource = vs.Spec.MinResource
-		case desiredResource.CPU > vs.Spec.MaxResource.CPU || desiredResource.RAM > vs.Spec.MaxResource.RAM:
+			desiredResource = minResource
+		case desiredResource.CPU > maxResource.CPU || desiredResource.RAM > maxResource.RAM:
 			// make sure we aren't above our maximum
 			setCondition(vs, autoscalingv2.ScalingLimited, v1.ConditionTrue, "TooManyReplicas", "the desired resource count was more than the maximum resource count")
-			desiredResource = vs.Spec.MaxResource
+			desiredResource = maxResource
 		default:
 			// mark that we're within acceptible limits
 			setCondition(vs, autoscalingv2.ScalingLimited, v1.ConditionFalse, "DesiredWithinRange", "the desired resource count is within the acceptible range")
@@ -366,7 +393,7 @@ func (a *VerticalScalingController) reconcileAutoscaler(vsv1Shared *autoscalingv
 	return a.updateStatusIfNeeded(vsStatusOriginal, vs)
 }
 
-func (a *VerticalScalingController) shouldScale(currentResource, desiredResource autoscalingv2.VerticalScalingResource) bool {
+func (a *VerticalScalingController) shouldScale(currentResource, desiredResource verticalScalingResource) bool {
 
 	if desiredResource == currentResource {
 		glog.V(4).Infof("Rescale can't processing desiredResource:%#v and currentResource:%#v are same", desiredResource, currentResource)
@@ -386,16 +413,16 @@ func (a *VerticalScalingController) shouldScale(currentResource, desiredResource
 }
 
 // setcurrentResourceInStatus sets the current replica count in the status of the HPA.
-func (a *VerticalScalingController) setcurrentResourceInStatus(vs *autoscalingv2.VerticalScaling, currentResource autoscalingv2.VerticalScalingResource) {
-	a.setStatus(vs, currentResource, vs.Status.DesiredResource, false)
+func (a *VerticalScalingController) setcurrentResourceInStatus(vs *autoscalingv2.VerticalScaling, currentResource, desiredResource verticalScalingResource) {
+	a.setStatus(vs, currentResource, desiredResource, false)
 }
 
 // setStatus recreates the status of the given HPA, updating the current and
 // desired replicas, as well as the metric statuses
-func (a *VerticalScalingController) setStatus(vs *autoscalingv2.VerticalScaling, currentResource autoscalingv2.VerticalScalingResource, desiredResource autoscalingv2.VerticalScalingResource, rescale bool) {
+func (a *VerticalScalingController) setStatus(vs *autoscalingv2.VerticalScaling, currentResource verticalScalingResource, desiredResource verticalScalingResource, rescale bool) {
 	vs.Status = autoscalingv2.VerticalScalingStatus{
-		CurrentResource: currentResource,
-		DesiredResource: desiredResource,
+		CurrentResource: a.toVerticalResouces(currentResource),
+		DesiredResource: a.toVerticalResouces(desiredResource),
 		LastScaleTime:   vs.Status.LastScaleTime,
 		// CurrentMetrics:  metricStatuses,
 		// Conditions:      vs.Status.Conditions,
@@ -409,6 +436,27 @@ func (a *VerticalScalingController) updateStatusIfNeeded(oldStatus *autoscalingv
 		return nil
 	}
 	return a.updateStatus(newHS)
+}
+
+func (a *VerticalScalingController) fromVerticalResouces(vsResource autoscalingv2.VerticalScalingResource) (resource verticalScalingResource, err error) {
+	resource.CPU, err = strconv.ParseFloat(vsResource.CPU, 64)
+	if err != nil {
+		err = fmt.Errorf("Failed to get CPU utilization err: invalid cpu unit (%s)", vsResource.CPU)
+		return
+	}
+	memBytes, err := bytefmt.ParseBytes(vsResource.RAM)
+	if err != nil {
+		err = fmt.Errorf("Failed to get memory utilization err: invalid memory unit (%s)", vsResource.RAM)
+		return
+	}
+	resource.RAM = bytefmt.BinarySIVal(memBytes, bytefmt.GiB)
+	return
+}
+
+func (a *VerticalScalingController) toVerticalResouces(vs verticalScalingResource) (resource autoscalingv2.VerticalScalingResource) {
+	resource.CPU = fmt.Sprintf("%0.2f", vs.CPU)
+	resource.RAM = fmt.Sprintf("%0.2f GiB", vs.RAM)
+	return
 }
 
 func (a *VerticalScalingController) updateStatus(vs *autoscalingv2.VerticalScaling) error {
