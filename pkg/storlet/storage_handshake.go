@@ -318,7 +318,7 @@ func isStoragePoolConditionTrue(stgPool *sv1.StoragePool, ctype sv1.StorageCondi
 
 func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Storage, stgPool *sv1.StoragePool, nodes []v1.Node) error {
 	task := acs.STORAGE_HANDSHAKE_CREATE
-	glog.V(4).Infof("--- create  datacenter client access pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	glog.V(4).Infof("Create  datacenter client access pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 
 	hostIps := []string{}
 	nodeIDs := []string{}
@@ -355,11 +355,11 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 
 	err = pipeline.Execute(args)
 	if err != nil {
-		glog.V(4).Infof("--- Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+		glog.V(4).Infof("Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 		return err
 	}
 
-	glog.V(4).Infof("--- Create  datacenter client pipeline (%s) for storage pool (%s)OK", task, stgPool.Name)
+	glog.V(4).Infof("Create  datacenter client pipeline (%s) for storage pool (%s)OK", task, stgPool.Name)
 	return nil
 }
 

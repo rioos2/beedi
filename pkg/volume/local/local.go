@@ -538,8 +538,9 @@ func (lvm *localVolumeMounter) DiskCluster() error {
 	disks := lvm.filterDisks()
 	mountPath := filepath.Join(lvm.plugin.globalPath, lvm.poolId)
 	if len(disks) < 1 {
-		err := os.MkdirAll(mountPath, 0750)
-		glog.V(4).Info("Failed to create mountpath repository err : %v", err)
+		if err := os.MkdirAll(mountPath, 0750); err != nil {
+			glog.V(4).Info("Failed to create mountpath repository err : %v", err)
+		}
 		return fmt.Errorf("%s: No free disk avail in pool", labelError)
 	}
 	notMnt, err := lvm.mounter.IsLikelyNotMountPoint(mountPath)
