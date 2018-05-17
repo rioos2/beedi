@@ -364,7 +364,7 @@ func (ac *StorageHandshakeManager) storageServerHandshake(dc *dcv1.Datacenter, n
 func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
 	plugin, err := ctrl.findProvisionablePlugin(stg.Type)
 	if err != nil {
-		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
+		// ac.eventRecorder.Event(stg, nil, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
 		// The controller will retry provisioning the volume in every
 		// syncVolume() call.
 		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
@@ -477,7 +477,7 @@ func (shm *StorageHandshakeManager) pickMaxStorage(pools []sv1.StoragePool) sv1.
 func (shm *StorageHandshakeManager) configureDockerDefaulStorage(stg *sv1.Storage, stgPool *sv1.StoragePool, dockerMigrate bool) error {
 	plugin, err := shm.findProvisionablePlugin(stg.Type)
 	if err != nil {
-		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
+		// ac.eventRecorder.Event(stg, nil, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
 		// The controller will retry provisioning the volume in every
 		// syncVolume() call.
 		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)

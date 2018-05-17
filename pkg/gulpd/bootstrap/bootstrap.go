@@ -113,6 +113,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 
 	email := account.Email
+	username := fmt.Sprintf("%s %s", account.FirstName, account.LastName)
 
 	copy, err := api.Scheme.DeepCopy(assembly)
 	if err != nil {
@@ -134,23 +135,30 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		})
 	}
 
+	var labels = map[string]string{
+		constants.VERTNAME:   assembly.Name,
+		constants.CATEGORY:   assembly.ProvisionerType(),
+		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
+		constants.USERMAIL:   email,
+		constants.USERNAME:   username,
+	}
 	switch secret.Type {
 	case corev1.SecurityKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "KyrptoniteAccessFailed", "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, "KyrptoniteAccessFailed", "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "KryptoniteAccessGranted", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, "KryptoniteAccessGranted", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
 		}
 
 	default:
 		if err = boot.enableDefaultSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "SSHAccessFailed", "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, "SSHAccessFailed", "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
 			glog.Infof("error writing ssh publickey : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "SSHAccessGranted", "Granted access to digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, "SSHAccessGranted", "Granted access to digital cloud %s via SSH", assembly.Id)
 		}
 	}
 	cond := &corev1.AssemblyCondition{

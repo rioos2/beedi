@@ -121,7 +121,22 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	if err != nil {
 		return err
 	}
-	acc.eventRecorder.Eventf(assembly, clientv1.EventTypeNormal, "InstanceRunning", "SUCCESS: Running %s <name>", assembly.Id)
+
+	account, err := boot.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+	email := account.Email
+	username := fmt.Sprintf("%s %s", account.FirstName, account.LastName)
+
+	var labels = map[string]string{
+		constants.VERTNAME:   assembly.Name,
+		constants.CATEGORY:   assembly.ProvisionerType(),
+		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
+		constants.USERMAIL:   email,
+		constants.USERNAME:   username,
+	}
+	acc.eventRecorder.Eventf(assembly, labels, clientv1.EventTypeNormal, "InstanceRunning", "SUCCESS: Running %s <name>", assembly.Id)
 
 	event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
 	event.Email = acc.userEmail

@@ -16,6 +16,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -301,6 +302,21 @@ func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) 
 func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (reschedule bool, redeploy bool, reboot bool) {
 	// refer deployment document failure condition actions
 	status := assembly.Status
+	account, err := as.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+	email := account.Email
+	username := fmt.Sprintf("%s %s", account.FirstName, account.LastName)
+
+	var labels = map[string]string{
+		constants.VERTNAME:   assembly.Name,
+		constants.CATEGORY:   assembly.ProvisionerType(),
+		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
+		constants.USERMAIL:   email,
+		constants.USERNAME:   username,
+	}
+
 	for _, c := range status.Conditions {
 		switch {
 		// Check Network OK
@@ -315,15 +331,15 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 			return
 		case c.ConditionType == corev1.DockerAuthFailure && c.Status == corev1.ConditionTrue:
 			glog.V(4).Infof("Docker private registry authentication failure (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
-			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s), docker authentication failure at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
+			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s), docker authentication failure at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
 			glog.V(4).Infof("Could not find image (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
-			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
+			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
 			glog.V(4).Infof("Invalid assembly data (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
-			as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) invalid data refer [%s]: reason (%s) ", assembly.Name, apihelpers.RioOSUserReferenceURL, status.Message)
+			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) invalid data refer [%s]: reason (%s) ", assembly.Name, apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.ImageNotCloned && c.Status == corev1.ConditionTrue:
 			redeploy = true
@@ -344,7 +360,7 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 	}
 
 	if status.Phase == corev1.AssemblyFailed && status.Reason == corev1.InsufficientResource {
-		as.eventRecorder.Eventf(assembly, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try with another datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Reason)
+		as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try with another datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Reason)
 		glog.V(4).Infof("Assembly failed. error [%s]", status.Message)
 		return
 	}

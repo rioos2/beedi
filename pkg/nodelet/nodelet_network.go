@@ -84,7 +84,7 @@ func omitDuplicates(kl *Nodelet, pod *v1.Pod, combinedSearch []string) []string 
 			uniqueDomains[dnsDomain] = true
 		} else {
 			log := fmt.Sprintf("Found and omitted duplicated dns domain in host search line: '%s' during merging with cluster dns domains", dnsDomain)
-			kl.recorder.Event(pod, v1.EventTypeWarning, "DNSSearchForming", log)
+			kl.recorder.Event(pod, nil, v1.EventTypeWarning, "DNSSearchForming", log)
 			glog.Error(log)
 		}
 	}
@@ -120,7 +120,7 @@ func formDNSSearchFitsLimits(kl *Nodelet, pod *v1.Pod, composedSearch []string) 
 
 	if limitsExceeded {
 		log := fmt.Sprintf("Search Line limits were exceeded, some dns names have been omitted, the applied search line is: %s", strings.Join(composedSearch, " "))
-		kl.recorder.Event(pod, v1.EventTypeWarning, "DNSSearchForming", log)
+		kl.recorder.Event(pod, nil, v1.EventTypeWarning, "DNSSearchForming", log)
 		glog.Error(log)
 	}
 	return composedSearch
@@ -153,7 +153,7 @@ func (kl *Nodelet) checkLimitsForResolvConf() {
 
 	f, err := os.Open(kl.resolverConfig)
 	if err != nil {
-		kl.recorder.Event(kl.nodeRef, v1.EventTypeWarning, "checkLimitsForResolvConf", err.Error())
+		kl.recorder.Event(kl.nodeRef, nil, v1.EventTypeWarning, "checkLimitsForResolvConf", err.Error())
 		glog.Error("checkLimitsForResolvConf: " + err.Error())
 		return
 	}
@@ -161,7 +161,7 @@ func (kl *Nodelet) checkLimitsForResolvConf() {
 
 	_, hostSearch, err := kl.parseResolvConf(f)
 	if err != nil {
-		kl.recorder.Event(kl.nodeRef, v1.EventTypeWarning, "checkLimitsForResolvConf", err.Error())
+		kl.recorder.Event(kl.nodeRef, nil, v1.EventTypeWarning, "checkLimitsForResolvConf", err.Error())
 		glog.Error("checkLimitsForResolvConf: " + err.Error())
 		return
 	}
@@ -174,14 +174,14 @@ func (kl *Nodelet) checkLimitsForResolvConf() {
 
 	if len(hostSearch) > domainCntLimit {
 		log := fmt.Sprintf("Resolv.conf file '%s' contains search line consisting of more than %d domains!", kl.resolverConfig, domainCntLimit)
-		kl.recorder.Event(kl.nodeRef, v1.EventTypeWarning, "checkLimitsForResolvConf", log)
+		kl.recorder.Event(kl.nodeRef, nil, v1.EventTypeWarning, "checkLimitsForResolvConf", log)
 		glog.Error("checkLimitsForResolvConf: " + log)
 		return
 	}
 
 	if len(strings.Join(hostSearch, " ")) > resolvSearchLineLenLimit {
 		log := fmt.Sprintf("Resolv.conf file '%s' contains search line which length is more than allowed %d chars!", kl.resolverConfig, resolvSearchLineLenLimit)
-		kl.recorder.Event(kl.nodeRef, v1.EventTypeWarning, "checkLimitsForResolvConf", log)
+		kl.recorder.Event(kl.nodeRef, nil, v1.EventTypeWarning, "checkLimitsForResolvConf", log)
 		glog.Error("checkLimitsForResolvConf: " + log)
 		return
 	}

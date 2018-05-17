@@ -93,7 +93,7 @@ func (c *CriticalPodAdmissionHandler) evictPodsToFreeRequests(insufficientResour
 		}
 		glog.V(4).Infof(status)
 		// record that we are evicting the pod
-		c.recorder.Eventf(pod, v1.EventTypeWarning, events.PreemptContainer, message)
+		c.recorder.Eventf(pod, nil, v1.EventTypeWarning, events.PreemptContainer, message)
 		// this is a blocking call and should only return when the pod and its containers are killed.
 		// err := c.killPodFunc(pod, status, nil)
 		// if err != nil {

@@ -93,11 +93,11 @@ func (dc *AssemblyFactoryController) rollbackToTemplate(d *v1.AssemblyFactory, r
 }
 
 func (dc *AssemblyFactoryController) emitRollbackWarningEvent(d *v1.AssemblyFactory, reason, message string) {
-	dc.eventRecorder.Eventf(d, v1.EventTypeWarning, reason, message)
+	dc.eventRecorder.Eventf(d, nil, v1.EventTypeWarning, reason, message)
 }
 
 func (dc *AssemblyFactoryController) emitRollbackNormalEvent(d *v1.AssemblyFactory, message string) {
-	dc.eventRecorder.Eventf(d, v1.EventTypeNormal, deploymentutil.RollbackDone, message)
+	dc.eventRecorder.Eventf(d, nil, v1.EventTypeNormal, deploymentutil.RollbackDone, message)
 }
 
 // updateAssemblyFactoryAndClearRollbackTo sets .spec.rollbackTo to nil and update the input deployment

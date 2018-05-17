@@ -409,7 +409,7 @@ func (tc *NoExecuteTaintManager) emitAssemblyDeletionEvent(nsName types.Namespac
 		Name:      nsName.Name,
 		Namespace: nsName.Namespace,
 	}
-	tc.recorder.Eventf(ref, clientv1.EventTypeNormal, "TaintManagerEviction", "Marking for deletion Assembly %s", nsName.String())
+	tc.recorder.Eventf(ref, nil, clientv1.EventTypeNormal, "TaintManagerEviction", "Marking for deletion Assembly %s", nsName.String())
 }
 
 func (tc *NoExecuteTaintManager) emitCancelAssemblyDeletionEvent(nsName types.NamespacedName) {
@@ -421,5 +421,5 @@ func (tc *NoExecuteTaintManager) emitCancelAssemblyDeletionEvent(nsName types.Na
 		Name:      nsName.Name,
 		Namespace: nsName.Namespace,
 	}
-	tc.recorder.Eventf(ref, clientv1.EventTypeNormal, "TaintManagerEviction", "Cancelling deletion of Assembly %s", nsName.String())
+	tc.recorder.Eventf(ref, nil, clientv1.EventTypeNormal, "TaintManagerEviction", "Cancelling deletion of Assembly %s", nsName.String())
 }
