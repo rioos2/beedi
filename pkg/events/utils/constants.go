@@ -125,7 +125,7 @@ const (
 	NILAVU       = "nilavu"
 	LOGO         = "logo"
 	NAME         = "name"
-	VERTNAME     = "appname"
+	VERTNAME     = "app_name"
 	TEAM         = "team"
 	VERTTYPE     = "type"
 	EMAIL        = "email"

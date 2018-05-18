@@ -10,6 +10,7 @@ const (
 	// Container event reason list
 	ContainerCreate         = "ContainerCreate"
 	ContainerStarted        = "ContainerStart"
+	ContainerRunning        = "ContainerRunning"
 	FailedToCreateContainer = "ContainerCreateFailed"
 	FailedToStartContainer  = "ContainerStartFailed"
 	KillingContainer        = "ContainerDeleted"
