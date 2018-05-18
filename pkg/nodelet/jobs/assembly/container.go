@@ -132,8 +132,9 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 				constants.USERMAIL:   account.Email,
 				constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 			}
-		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
-		aj.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, events.ContainerRunning, "Container running successfully (%s) in (%s) ", assembly.Name, assembly.Region())
+			glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Container running successfully %s/%v", assembly.Name, instance_id), "cyan", "", "bold"))
+			aj.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, events.ContainerRunning, "Container running successfully (%s) in (%s) ", assembly.Name, assembly.Region())
+		}
 	}
 
 	if instance_id != "" || len(config.Volumes) > 0 {
