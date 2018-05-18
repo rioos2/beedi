@@ -508,6 +508,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 		assembly.Status.Reason = err.Error()
 	} else {
 		assembly.Status.Phase = corev1.AssemblyDestroyed
+		assembly.Status.Reason = "TerminationCompleted"
 		assembly.Status.Message = "Delete machine succeeded"
 	}
 	assembly.Status.RemoveCondition(corev1.DeleteInProgress)

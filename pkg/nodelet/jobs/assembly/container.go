@@ -8,13 +8,11 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/alerts"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
-	alertevents "gitlab.com/rioos/beedi/pkg/events/alerts"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
@@ -124,8 +122,9 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Status.Phase = corev1.AssemblyRunning
-		assembly.Status.Reason = "ContainerCreatedSuccessfully"
+		assembly.Status.Reason = "ContainerRunningSuccessfully"
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.ContainerRunning, "Container running successfully (%s) in (%s) ", assembly.Name, assembly.Region())
 	}
 
 	if instance_id != "" || len(config.Volumes) > 0 {
@@ -170,8 +169,14 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		assembly.Status.Message = err.Error()
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Message = err.Error()
-		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is deploying in (%s)", assembly.Name, assembly.Region())
-		return err
+		// TODO: Validate ImageNotFound condition for container
+		// if strings.Contains(err.Error(), fmt.Sprintf("%s%s", assembly.GetImageName(), " not found")) {
+		// 	finalCond.ConditionType = corev1.ImageNotFound
+		// 	finalCond.Status = corev1.ConditionTrue
+		// 	finalCond.Message = err.Error()
+		// 	assembly.Status.Message = err.Error()
+		// }
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is not deploying in (%s)", assembly.Name, assembly.Region())
 	} else {
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
 		instance_id = instanceId.ID
@@ -179,23 +184,22 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		assembly.Metadata[corev1.RioosMachineVNCHost] = aj.nodeIP
 		assembly.Metadata[corev1.RioosMachineVNCPort] = strconv.Itoa(int(aj.nodePort))
 		assembly.Status.Phase = corev1.AssemblyRunning
-		assembly.Status.Reason = "ContainerCreatedSuccessfully"
+		assembly.Status.Reason = "ContainerRunningSuccessfully"
 		finalCond.Status = corev1.ConditionTrue
-		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Container created successfully %s/%v", assembly.Name, instance_id), "cyan", "", "bold"))
-		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.ContainerCreate, "Container created successfully (%s) in (%s) ", assembly.Name, assembly.Region())
 
-		account, err := aj.getUserAccount(assembly.GetAccount())
-		if err != nil {
-			return err
-		}
-		event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
-		event.Email = account.Email
-		if eventErr := event.EventNotify("", alertevents.RUNNING); eventErr == nil {
-			fmt.Printf("\nEvent notify OK\n")
-		}
-		event.Metadata = map[string]string{
-			constants.IMAGE_NAME: assembly.GetImageName(),
-			// constants.INSTANCE_TYPE: assembly.ProvisionerType(),
+		account, errr := aj.getUserAccount(assembly.GetAccount())
+		if errr == nil {
+			var labels = map[string]string{
+				constants.VERTNAME:   assembly.Name,
+				constants.CATEGORY:   assembly.ProvisionerType(),
+				constants.IMAGE_NAME: assembly.GetImageName(),
+				constants.USERMAIL:   account.Email,
+				constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
+			}
+			glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Container running successfully %s/%v", assembly.Name, instance_id), "cyan", "", "bold"))
+			aj.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, events.ContainerRunning, "Container running successfully (%s) in (%s) ", assembly.Name, assembly.Region())
+		} else {
+			glog.V(4).Info("Failed to get account information from assembly %s err:%v", account.Name, errr)
 		}
 	}
 	if instance_id != "" || len(config.Volumes) > 0 {

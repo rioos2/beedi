@@ -136,7 +136,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	var labels = map[string]string{
 		constants.VERTNAME:   assembly.Name,
 		constants.CATEGORY:   assembly.ProvisionerType(),
-		constants.IMAGE_NAME: assembly.GetImageNameWithExtension(),
+		constants.IMAGE_NAME: assembly.GetImageName(),
 		constants.USERMAIL:   email,
 		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 	}
