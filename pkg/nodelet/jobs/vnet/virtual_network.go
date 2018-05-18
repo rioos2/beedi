@@ -1,6 +1,6 @@
 /* Copyright (c) 2018 Rio Advancement Inc. */
 
-package jobs
+package vnet
 
 import (
 	"fmt"

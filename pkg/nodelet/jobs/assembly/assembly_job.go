@@ -21,6 +21,7 @@ import (
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	"gitlab.com/rioos/beedi/pkg/nodelet/jobs/vnet"
 	probe "gitlab.com/rioos/beedi/pkg/nodelet/prober"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riostatus "gitlab.com/rioos/beedi/pkg/nodelet/status"
@@ -71,9 +72,9 @@ type AssemblyJob struct {
 
 	nodePort int32
 
-	portMgr jobs.PortManager
+	portMgr vnet.PortManager
 
-	vnetMgr jobs.VnetManager
+	vnetMgr vnet.VnetManager
 
 	bridgeMgr *bridge.BridgeManager
 
@@ -125,8 +126,8 @@ func NewAssemblyJob(
 		queue:            assemblyJob,
 		aranClient:       aranClient,
 		runtimes:         runtimes,
-		portMgr:          jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:          jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr, statusManager),
+		portMgr:          vnet.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
+		vnetMgr:          vnet.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr, statusManager),
 		bridgeMgr:        bridgeMgr,
 		processQueue:     make(map[string]v1.ActionType, 0),
 		instanceIDs:      make(map[string]string, 0),
@@ -190,8 +191,6 @@ func (aj *AssemblyJob) syncJob() {
 			switch {
 			case job.Status.Phase == v1.JobPending || job.Status.Phase == v1.JobInitializing:
 				go aj.serve(job)
-			case job.Status.Phase == v1.JobDone:
-				go aj.resyncJobs(job)
 			default:
 				glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
 			}
@@ -212,7 +211,7 @@ func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (riorunt
 }
 
 func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
-	runtime, err := aj.FindPluginByType(rioruntime.MACHINE)
+	runtime, err := aj.FindPluginByType(rioruntime.DIGITALCLOUD)
 	if err != nil {
 		return nil, err
 	}
@@ -225,6 +224,46 @@ func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
 func (aj *AssemblyJob) SyncJobs(job nodetypes.JobUpdate) {
 	glog.V(4).Infof("assemblyJob controller received %d jobs", len(job.Jobs))
 	assemblyJob <- job
+}
+
+func (aj *AssemblyJob) ReSyncJobs(updates nodetypes.JobUpdate) error {
+	glog.V(4).Infof("assemblyJob controller received sync %d jobs", len(updates.Jobs))
+	for _, job := range updates.Jobs {
+		if !aj.isValidNodeJob(job) {
+			glog.V(4).Infof("Job doesn't belongs this node (%s) received (%s) jobs ", aj.nodeID, job.Name)
+			// Job Not belongs this node , This may fix when jobs/watch for specific node
+			continue
+		}
+		var err error
+		aj.eventRecorder.Eventf(job, nil, corev1.EventTypeNormal, events.NewJobReceived, "Job resync (%s) for action (%s)", job.Id, job.Spec.Action)
+		if err = aj.handleJob(job); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (aj *AssemblyJob) handleJob(job *v1.Job) error {
+	ref, _ := job.Ref()
+	action := job.Spec.Action
+	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, ref)
+	assembly, err := aj.getAssembly(ref)
+	if err != nil {
+		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", ref, err)
+		return err
+	}
+
+	switch action {
+	case v1.ActionDeploy, v1.ActionDelete, v1.ActionScaleUp, v1.ActionScaleDown:
+		fn := aj.actionHandlers[action]
+		return fn(assembly)
+	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
+		return aj.handleLifecycle(assembly, action)
+	default:
+		return fmt.Errorf("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
+	}
+
+	return nil
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
@@ -285,36 +324,23 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 	} else {
 		job.Status.Phase = v1.JobDone
-	}
-
-	if err := aj.updateJobStatus(job); err != nil {
-		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
-	}
-}
-
-func (aj *AssemblyJob) resyncJobs(job *v1.Job) error {
-	ref, _ := job.Ref()
-	// action := job.Spec.Action
-	assembly, err := aj.getAssembly(ref)
-	if err != nil {
-		msg := fmt.Sprintf("Failed to get assembly (%s) from api server : %v", ref, err)
-		glog.V(4).Infof(msg)
-		return fmt.Errorf(msg)
-	}
-	if assembly.DeletedAt == "" && assembly.Status.Phase != corev1.AssemblyDestroyed {
 		aj.assemblyManager.UpdateAssembly(assembly)
 		// aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
 		// aj.probeManager.AddAssembly(assembly)
 		// aj.probeManager.UpdateAssemblyStatus(assembly, assembly.Status)
 		// aj.updateAssemblyStatus(assembly, nil)
-	} else {
+	}
+
+	if err := aj.updateJobStatus(job); err != nil {
+		glog.V(4).Infof("Failed update job (%s) from informer chache : %v", job.Id, err)
+	}
+
+	if assembly.DeletedAt != "" && assembly.Status.Phase == corev1.AssemblyDestroyed {
 		aj.assemblyManager.DeleteAssembly(assembly)
 		aj.statusManager.TerminateAssembly(assembly)
 		// aj.probeManager.RemoveAssembly(assembly)
 		// remove assembly id from cache
 	}
-
-	return nil
 }
 
 func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {

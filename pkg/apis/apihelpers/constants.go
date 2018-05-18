@@ -15,6 +15,12 @@ const (
 
 // Events
 const (
-	LaunchFailed = "LaunchFailed"
-	DigitalCloud = "digitalcloud"
+	LaunchFailed               = "LaunchFailed"
+	SecurityKryptoEnabled      = "KryptoniteAccessGranted"
+	SecurityKryptoEnableFailed = "KyrptoniteAccessFailed"
+	SecuritySshEnableFailed    = "SSHAccessFailed"
+	SecuritySshEnabled         = "SSHAccessGranted"
+	DigitalCloudRunning        = "DigitalCloudRunning"
+	ContainerRunning           = "ContainerRunning"
+	DigitalCloud               = "digitalcloud"
 )

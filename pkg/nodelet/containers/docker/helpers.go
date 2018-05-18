@@ -37,7 +37,7 @@ func (b podsByID) Len() int           { return len(b) }
 func (b podsByID) Swap(i, j int)      { b[i], b[j] = b[j], b[i] }
 func (b podsByID) Less(i, j int) bool { return b[i].ID < b[j].ID }
 
-type containersByID []*riocontainer.Container
+type containersByID []*riocontainer.Instance
 
 func (b containersByID) Len() int           { return len(b) }
 func (b containersByID) Swap(i, j int)      { b[i], b[j] = b[j], b[i] }
@@ -85,14 +85,14 @@ func toRuntimeProtocol(protocol v1.Protocol) runtimeapi.Protocol {
 	return runtimeapi.Protocol_TCP
 }
 
-// toRioContainer converts runtimeapi.Container to riocontainer.Container.
-func (m *rioGenericRuntimeManager) toRioContainer(c *runtimeapi.Container) (*riocontainer.Container, error) {
+// toRioContainer converts runtimeapi.Container to riocontainer.Instance.
+func (m *rioGenericRuntimeManager) toRioContainer(c *runtimeapi.Container) (*riocontainer.Instance, error) {
 	if c == nil || c.Id == "" || c.Image == nil {
 		return nil, fmt.Errorf("unable to convert a nil pointer to a runtime container")
 	}
 
 	annotatedInfo := getContainerInfoFromAnnotations(c.Annotations)
-	return &riocontainer.Container{
+	return &riocontainer.Instance{
 		ID:      riocontainer.InstanceID{Type: m.runtimeName, ID: c.Id},
 		Name:    c.GetMetadata().GetName(),
 		ImageID: c.ImageRef,
@@ -102,16 +102,16 @@ func (m *rioGenericRuntimeManager) toRioContainer(c *runtimeapi.Container) (*rio
 	}, nil
 }
 
-// sandboxToRioContainer converts runtimeapi.PodSandbox to riocontainer.Container.
+// sandboxToRioContainer converts runtimeapi.PodSandbox to riocontainer.Instance.
 // This is only needed because we need to return sandboxes as if they were
-// riocontainer.Containers to avoid substantial changes to PLEG.
+// riocontainer.Instances to avoid substantial changes to PLEG.
 // TODO: Remove this once it becomes obsolete.
-func (m *rioGenericRuntimeManager) sandboxToRioContainer(s *runtimeapi.PodSandbox) (*riocontainer.Container, error) {
+func (m *rioGenericRuntimeManager) sandboxToRioContainer(s *runtimeapi.PodSandbox) (*riocontainer.Instance, error) {
 	if s == nil || s.Id == "" {
 		return nil, fmt.Errorf("unable to convert a nil pointer to a runtime container")
 	}
 
-	return &riocontainer.Container{
+	return &riocontainer.Instance{
 		ID:    riocontainer.InstanceID{Type: m.runtimeName, ID: s.Id},
 		State: riocontainer.SandboxToInstanceState(s.State),
 	}, nil

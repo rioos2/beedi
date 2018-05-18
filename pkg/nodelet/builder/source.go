@@ -207,7 +207,7 @@ func checkSourceURI(gitClient GitClient, rawurl string, timeout time.Duration) e
 // into dir.
 func ExtractInputBinary(in io.Reader, source *buildapiv1.BinaryBuildSource, dir string) error {
 	os.MkdirAll(dir, 0777)
-	if source == nil && len(source.AsFile) == 0 {
+	if source == nil || len(source.AsFile) == 0 {
 		return nil
 	}
 
@@ -312,6 +312,7 @@ func extractGitSource(ctx context.Context, gitClient GitClient, gitSource *build
 
 func copyImageSource(dockerClient DockerClient, containerID, sourceDir, destDir string, tarHelper tar.Tar) error {
 	// Setup destination directory
+	glog.V(4).Infof("Creating image destination directory: %s", destDir)
 	fi, err := os.Stat(destDir)
 	if err != nil {
 		if !os.IsNotExist(err) {

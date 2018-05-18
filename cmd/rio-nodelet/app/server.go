@@ -47,6 +47,7 @@ type nodeServer struct {
 	jobGroups       map[v1.JobGroupType]nodejob.JobInterface
 	dockerClient    libdocker.Interface
 	secretName      string
+	jobController   *nodejob.JobController
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
@@ -185,6 +186,10 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 		glog.V(4).Infof("Nodelet controller started %s OK", controllerName)
 	}
 
+	if _, err := ns.bootstrap.RunOnce(ns.jobController); err != nil {
+		glog.Warningf("Failed to sync existing assemblys err: (%v)", err)
+	}
+
 	return nil
 }
 
@@ -251,6 +256,7 @@ func startJobControllers(done <-chan struct{}, ns *nodeServer) error {
 		ns.jobWorkers(),
 		ns.nodeID,
 		ns.nodeIP)
+	ns.jobController = jobCtrl
 	go jobCtrl.Run(done)
 	return nil
 }

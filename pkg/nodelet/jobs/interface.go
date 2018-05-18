@@ -13,4 +13,5 @@ import (
 type JobInterface interface {
 	Run(stopCh <-chan struct{}, nodeID, nodeIP string)
 	SyncJobs(job nodetypes.JobUpdate)
+	ReSyncJobs(job nodetypes.JobUpdate) error
 }

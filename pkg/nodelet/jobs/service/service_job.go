@@ -102,8 +102,6 @@ func (sj *ServiceJob) SyncJob() {
 			switch {
 			case job.Status.Phase == v1.JobPending:
 				go sj.serve(job)
-			case job.Status.Phase == v1.JobDone:
-				go sj.resyncJobs(job)
 			default:
 				glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
 			}
@@ -111,7 +109,7 @@ func (sj *ServiceJob) SyncJob() {
 	}
 }
 
-func (sj *ServiceJob) resyncJobs(job *v1.Job) error {
+func (sj *ServiceJob) ReSyncJobs(job nodetypes.JobUpdate) error {
 	return fmt.Errorf("Not yet implemented")
 }
 
@@ -123,7 +121,7 @@ func (sj *ServiceJob) FindPluginByType(virt rioruntime.Virtualization) (riorunti
 }
 
 func (sj *ServiceJob) ProvisionableMachine() (rioruntime.Machines, error) {
-	runtime, err := sj.FindPluginByType(rioruntime.MACHINE)
+	runtime, err := sj.FindPluginByType(rioruntime.DIGITALCLOUD)
 	if err != nil {
 		return nil, err
 	}

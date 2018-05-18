@@ -67,7 +67,7 @@ func getContainersToDeleteInPod(filterContainerId string, podStatus *riocontaine
 	// Find the exited containers whose name matches the name of the container with id being filterContainerId
 	var candidates containerStatusbyCreatedList
 	for _, containerStatus := range podStatus.ContainerStatuses {
-		if containerStatus.State != riocontainer.ContainerStateExited {
+		if containerStatus.State != riocontainer.InstanceStateExited {
 			continue
 		}
 		if matchedContainer == nil || matchedContainer.Name == containerStatus.Name {

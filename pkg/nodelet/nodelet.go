@@ -55,6 +55,7 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
 	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
+	jobs "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober"
@@ -63,7 +64,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
@@ -93,6 +93,9 @@ const (
 
 	// Location of container logs.
 	ContainerLogsDir = "/var/log/containers"
+
+	// Location of container logs.
+	DigitalCloudLogsDir = "/var/log/digitalclouds"
 
 	// max backoff period, exported for the e2e test
 	MaxContainerBackOff = 300 * time.Second
@@ -168,6 +171,9 @@ type NodeletBootstrap interface {
 	// StartGarbageCollection()
 	ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool)
 	Run()
+
+	RunOnce(jobMgr *jobs.JobController) ([]RunAssemblyResult, error)
+
 	GetNodelet() *Nodelet
 	Runtimes() map[rioruntime.Virtualization]rioruntime.Provisioner
 }
@@ -659,7 +665,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		// return nil, err
 	}
 
-	nlet.runtimes[rioruntime.MACHINE] = server
+	nlet.runtimes[rioruntime.DIGITALCLOUD] = server
 
 	return nil
 }
@@ -852,6 +858,10 @@ type Nodelet struct {
 
 	// Network plugin.
 	networkPlugin network.NetworkPlugin
+
+	// Jobs Controller
+
+	jobManager *jobs.JobController
 
 	// Handles container probing.
 	probeManager prober.Manager
@@ -1150,6 +1160,20 @@ func (kl *Nodelet) setupDataDirs() error {
 	if err := os.MkdirAll(kl.getPluginsDir(), 0750); err != nil {
 		return fmt.Errorf("Failed to create plugins directory (%s): %v", kl.getPluginsDir(), err)
 	}
+
+	// If the container logs directory does not exist, create it.
+	if _, err := os.Stat(ContainerLogsDir); err != nil {
+		if err := kl.os.MkdirAll(ContainerLogsDir, 0755); err != nil {
+			glog.Errorf("Failed to create directory %q: %v", ContainerLogsDir, err)
+		}
+	}
+
+	// If the digitalcloud logs directory does not exist, create it.
+	if _, err := os.Stat(DigitalCloudLogsDir); err != nil {
+		if err := kl.os.MkdirAll(DigitalCloudLogsDir, 0755); err != nil {
+			glog.Errorf("Failed to create directory %q: %v", DigitalCloudLogsDir, err)
+		}
+	}
 	return nil
 }
 
@@ -1404,42 +1428,6 @@ func (kl *Nodelet) isOutOfDisk() bool {
 	return false
 }
 
-// rejectPod records an event about the pod with the given reason and message,
-// and updates the pod to the failed phase in the status manage.
-func (kl *Nodelet) rejectPod(pod *v1.Pod, reason, message string) {
-	// kl.recorder.Eventf(pod, nil, v1.EventTypeWarning, reason, message)
-	// kl.statusManager.SetAssemblyStatus(pod, v1.PodStatus{
-	// 	Phase:   v1.PodFailed,
-	// 	Reason:  reason,
-	// 	Message: "Pod " + message})
-}
-
-// canAdmitPod determines if a pod can be admitted, and gives a reason if it
-// cannot. "pod" is new pod, while "pods" are all admitted pods
-// The function returns a boolean value indicating whether the pod
-// can be admitted, a brief single-word reason and a message explaining why
-// the pod cannot be admitted.
-func (kl *Nodelet) canAdmitPod(pods []*v1.Pod, pod *v1.Pod) (bool, string, string) {
-	// the nodelet will invoke each pod admit handler in sequence
-	// if any handler rejects, the pod is rejected.
-	// TODO: move out of disk check into a pod admitter
-	// TODO: out of resource eviction should have a pod admitter call-out
-	attrs := &lifecycle.PodAdmitAttributes{Pod: pod, OtherPods: pods}
-	for _, podAdmitHandler := range kl.admitHandlers {
-		if result := podAdmitHandler.Admit(attrs); !result.Admit {
-			return false, result.Reason, result.Message
-		}
-	}
-	// TODO: When disk space scheduling is implemented (#11976), remove the out-of-disk check here and
-	// add the disk space predicate to predicates.GeneralPredicates.
-	if kl.isOutOfDisk() {
-		glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), "predicate fails due to OutOfDisk")
-		return false, "OutOfDisk", "cannot be started due to lack of disk space."
-	}
-
-	return true, "", ""
-}
-
 // LatestLoopEntryTime returns the last time in the sync loop monitor.
 func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 	val := kl.syncLoopMonitor.Load()
@@ -1450,7 +1438,7 @@ func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 }
 
 func (nl *Nodelet) GetMachineRuntime() (rioruntime.Machines, error) {
-	runtime, err := nl.FindRuntimeByType(rioruntime.MACHINE)
+	runtime, err := nl.FindRuntimeByType(rioruntime.DIGITALCLOUD)
 	if err != nil {
 		return nil, err
 	}

@@ -83,6 +83,11 @@ func (v *MockLibvirt) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
 	return assemblys, nil
 }
 
+func (v *MockLibvirt) GetAssemblyStatus(uid, name, account string) (*rioruntime.AssemblyStatus, error) {
+	assemblyStatus := &rioruntime.AssemblyStatus{}
+	return assemblyStatus, nil
+}
+
 func (v *MockLibvirt) ForceDeleteMachine() error {
 	return fmt.Errorf("not yet implemented")
 }

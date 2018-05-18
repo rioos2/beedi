@@ -81,7 +81,7 @@ func (r *runtimeCache) getAssemblysWithTimestamp() ([]*Assembly, time.Time, erro
 	timestamp := time.Now()
 
 	for rtype, getter := range r.getters {
-		if assemblys, err := getter.GetAssemblys(false); err != nil {
+		if assemblys, err := getter.GetAssemblys(true); err != nil {
 			glog.Infof("Failed to get assemblys from runtime (%s) err: [%v]", rtype, err)
 			errs = append(errs, err)
 		} else {

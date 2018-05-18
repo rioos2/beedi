@@ -128,8 +128,6 @@ func (bj *BuildJob) SyncJob() {
 			switch {
 			case job.Status.Phase == v1.JobPending:
 				go bj.serve(job)
-			case job.Status.Phase == v1.JobDone:
-				go bj.resyncJobs(job)
 			default:
 				glog.V(4).Infof("Unable to process job (%s) phase %v", job.Id, job.Status.Phase)
 			}
@@ -137,7 +135,7 @@ func (bj *BuildJob) SyncJob() {
 	}
 }
 
-func (bj *BuildJob) resyncJobs(job *v1.Job) error {
+func (bj *BuildJob) ReSyncJobs(job nodetypes.JobUpdate) error {
 	return fmt.Errorf("Not yet implemented")
 }
 

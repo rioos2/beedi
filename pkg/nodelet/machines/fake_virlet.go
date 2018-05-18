@@ -56,6 +56,11 @@ func (v *FakeVirtManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error)
 	return assemblys, nil
 }
 
+func (v *FakeVirtManager) GetAssemblyStatus(uid, name, account string) (*rioruntime.AssemblyStatus, error) {
+	assemblyStatus := &rioruntime.AssemblyStatus{}
+	return assemblyStatus, nil
+}
+
 func (v *FakeVirtManager) ForceStop(in rioruntime.InstanceID) error {
 	return nil
 }
