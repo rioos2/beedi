@@ -45,7 +45,7 @@ func (aj *AssemblyJob) updateNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 		if err := aj.updateAssembly(assembly); err != nil {
 			glog.V(4).Infof("Failed to update assembly %s network address %s : %v", assembly.Name, err)
 		}
-		aj.eventRecorder.Eventf(assembly, v1.EventTypeNormal, events.AddNewNetwork, "An ipaddress %s added for digital cloud %s", networkMap[0].IP, assembly.Name)
+		aj.eventRecorder.Eventf(assembly, nil, v1.EventTypeNormal, events.AddNewNetwork, "An ipaddress %s added for digital cloud %s", networkMap[0].IP, assembly.Name)
 	}
 	aj.updateAssemblyStatus(assembly, cond)
 

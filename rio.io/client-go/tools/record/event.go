@@ -1,18 +1,4 @@
-/*
-Copyright (c) 2018 Rio Advancement Inc.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package record
 
@@ -66,10 +52,10 @@ type EventRecorder interface {
 	// 'message' is intended to be human readable.
 	//
 	// The resulting event will be created in the same namespace as the reference object.
-	Event(object runtime.Object, eventtype, reason, message string)
+	Event(object runtime.Object, labels map[string]string, eventtype, reason, message string)
 
 	// Eventf is just like Event, but with Sprintf for the message field.
-	Eventf(object runtime.Object, eventtype, reason, messageFmt string, args ...interface{})
+	Eventf(object runtime.Object, labels map[string]string, eventtype, reason, messageFmt string, args ...interface{})
 
 	// PastEventf is just like Eventf, but with an option to specify the event's 'timestamp' field.
 	PastEventf(object runtime.Object, timestamp metav1.Time, eventtype, reason, messageFmt string, args ...interface{})
@@ -255,7 +241,7 @@ type recorderImpl struct {
 	clock clock.Clock
 }
 
-func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp metav1.Time, eventtype, reason, message string) {
+func (recorder *recorderImpl) generateEvent(object runtime.Object, labels map[string]string, timestamp metav1.Time, eventtype, reason, message string) {
 	var account string
 	objRef, err := ref.GetReference(recorder.scheme, object)
 	if err != nil {
@@ -275,7 +261,7 @@ func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp met
 		return
 	}
 
-	event := recorder.makeEvent(objRef, account, eventtype, reason, message)
+	event := recorder.makeEvent(objRef, labels, account, eventtype, reason, message)
 	event.Source = recorder.source
 	if ejson, err := json.Marshal(event); err == nil {
 		glog.V(4).Infof("Push Event :(%s)", ejson)
@@ -295,19 +281,19 @@ func validateEventType(eventtype string) bool {
 	return false
 }
 
-func (recorder *recorderImpl) Event(object runtime.Object, eventtype, reason, message string) {
-	recorder.generateEvent(object, metav1.Now(), eventtype, reason, message)
+func (recorder *recorderImpl) Event(object runtime.Object, labels map[string]string, eventtype, reason, message string) {
+	recorder.generateEvent(object, labels, metav1.Now(), eventtype, reason, message)
 }
 
-func (recorder *recorderImpl) Eventf(object runtime.Object, eventtype, reason, messageFmt string, args ...interface{}) {
-	recorder.Event(object, eventtype, reason, fmt.Sprintf(messageFmt, args...))
+func (recorder *recorderImpl) Eventf(object runtime.Object, labels map[string]string, eventtype, reason, messageFmt string, args ...interface{}) {
+	recorder.Event(object, labels, eventtype, reason, fmt.Sprintf(messageFmt, args...))
 }
 
 func (recorder *recorderImpl) PastEventf(object runtime.Object, timestamp metav1.Time, eventtype, reason, messageFmt string, args ...interface{}) {
-	recorder.generateEvent(object, timestamp, eventtype, reason, fmt.Sprintf(messageFmt, args...))
+	recorder.generateEvent(object, nil, timestamp, eventtype, reason, fmt.Sprintf(messageFmt, args...))
 }
 
-func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, account, eventtype, reason, message string) *v1.Event {
+func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, labels map[string]string, account, eventtype, reason, message string) *v1.Event {
 	t := metav1.Time{Time: recorder.clock.Now()}
 	namespace := ref.Namespace
 	if namespace == "" {
@@ -319,7 +305,7 @@ func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, account, eventt
 		Name:                       fmt.Sprintf("%v.%x", ref.Name, t.UnixNano()),
 		Namespace:                  namespace,
 		Account:                    account,
-		Labels:                     map[string]string{},
+		Labels:                     labels,
 		Annotations:                map[string]string{},
 		DeletionGracePeriodSeconds: &del,
 	}

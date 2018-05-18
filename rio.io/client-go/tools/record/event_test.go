@@ -1,18 +1,4 @@
-/*
-Copyright (c) 2018 Rio Advancement Inc.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package record
 
@@ -357,7 +343,7 @@ func TestEventf(t *testing.T) {
 			}
 			logCalled <- struct{}{}
 		})
-		recorder.Eventf(item.obj, item.eventtype, item.reason, item.messageFmt, item.elements...)
+		recorder.Eventf(item.obj, nil, item.eventtype, item.reason, item.messageFmt, item.elements...)
 
 		<-logCalled
 
@@ -506,7 +492,7 @@ func TestLotsOfEvents(t *testing.T) {
 	}
 	for i := 0; i < maxQueuedEvents; i++ {
 		// we need to vary the reason to prevent aggregation
-		go recorder.Eventf(ref, v1.EventTypeNormal, "Reason-"+string(i), strconv.Itoa(i))
+		go recorder.Eventf(ref, nil, v1.EventTypeNormal, "Reason-"+string(i), strconv.Itoa(i))
 	}
 	// Make sure no events were dropped by either of the listeners.
 	for i := 0; i < maxQueuedEvents; i++ {
@@ -602,7 +588,7 @@ func TestEventfNoNamespace(t *testing.T) {
 			}
 			logCalled <- struct{}{}
 		})
-		recorder.Eventf(item.obj, item.eventtype, item.reason, item.messageFmt, item.elements...)
+		recorder.Eventf(item.obj, nil, item.eventtype, item.reason, item.messageFmt, item.elements...)
 
 		<-logCalled
 
@@ -882,7 +868,7 @@ func TestMultiSinkCache(t *testing.T) {
 	sinkWatcher := eventBroadcaster.StartRecordingToSink(&testEvents)
 	for index, item := range table {
 		clock.Step(1 * time.Second)
-		recorder.Eventf(item.obj, item.eventtype, item.reason, item.messageFmt, item.elements...)
+		recorder.Eventf(item.obj, nil, item.eventtype, item.reason, item.messageFmt, item.elements...)
 
 		// validate event
 		if item.expectUpdate {
@@ -898,7 +884,7 @@ func TestMultiSinkCache(t *testing.T) {
 	sinkWatcher2 := eventBroadcaster.StartRecordingToSink(&testEvents2)
 	for index, item := range table {
 		clock.Step(1 * time.Second)
-		recorder.Eventf(item.obj, item.eventtype, item.reason, item.messageFmt, item.elements...)
+		recorder.Eventf(item.obj, nil, item.eventtype, item.reason, item.messageFmt, item.elements...)
 
 		// validate event
 		if item.expectUpdate {

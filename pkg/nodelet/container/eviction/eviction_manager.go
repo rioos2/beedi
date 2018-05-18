@@ -334,7 +334,7 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, assemblyFun
 	softEviction := isSoftEvictionThresholds(thresholds, resourceToReclaim)
 
 	// record an event about the resources we are now attempting to reclaim via eviction
-	m.recorder.Eventf(m.nodeRef, v1.EventTypeWarning, "EvictionThresholdMet", "Attempting to reclaim %s", resourceToReclaim)
+	m.recorder.Eventf(m.nodeRef, nil, v1.EventTypeWarning, "EvictionThresholdMet", "Attempting to reclaim %s", resourceToReclaim)
 
 	// check if there are node-level resources we can reclaim to reduce pressure before evicting end-user assemblys.
 	if m.reclaimNodeLevelResources(resourceToReclaim, observations) {
@@ -386,7 +386,7 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, assemblyFun
 			Reason:  reason,
 		}
 		// record that we are evicting the assembly
-		m.recorder.Eventf(assembly, v1.EventTypeWarning, reason, fmt.Sprintf(message, resourceToReclaim))
+		m.recorder.Eventf(assembly, nil, v1.EventTypeWarning, reason, fmt.Sprintf(message, resourceToReclaim))
 		gracePeriodOverride := int64(0)
 		if softEviction {
 			gracePeriodOverride = m.config.MaxAssemblyGracePeriodSeconds
@@ -533,7 +533,7 @@ func (m *managerImpl) evictAssembly(assembly *v1.Assembly, resourceName v1.Resou
 		Reason:  reason,
 	}
 	// record that we are evicting the assembly
-	m.recorder.Eventf(assembly, v1.EventTypeWarning, reason, evictMsg)
+	m.recorder.Eventf(assembly, nil, v1.EventTypeWarning, reason, evictMsg)
 	gracePeriod := int64(0)
 	err := m.killAssemblyFunc(assembly, status, &gracePeriod)
 	if err != nil {

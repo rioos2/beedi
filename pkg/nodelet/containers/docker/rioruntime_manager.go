@@ -553,7 +553,7 @@ func (m *rioGenericRuntimeManager) doBackOff(assembly *v1.Assembly, container *v
 	key := getStableKey(assembly, container)
 	if backOff.IsInBackOffSince(key, ts) {
 		if ref, err := rioruntime.GenerateContainerRef(&v1.Assembly{}, container); err == nil {
-			m.recorder.Eventf(ref, v1.EventTypeWarning, events.BackOffStartContainer, "Back-off restarting failed container")
+			m.recorder.Eventf(ref, nil, v1.EventTypeWarning, events.BackOffStartContainer, "Back-off restarting failed container")
 		}
 		err := fmt.Errorf("Back-off %s restarting failed container=%s assembly=%s", backOff.Get(key), container.Name, format.Assembly(assembly))
 		glog.Infof("%s", err.Error())

@@ -173,7 +173,7 @@ func (p *assemblyWorkers) manageAssemblyLoop(assemblyUpdates <-chan UpdateAssemb
 			// do not include descriptive text that can vary on why it failed so in a pathological
 			// scenario, nodelet does not create enough discrete events that miss default aggregation
 			// window.
-			p.recorder.Eventf(update.Assembly, v1.EventTypeWarning, events.FailedSync, "Error syncing assembly")
+			p.recorder.Eventf(update.Assembly, nil, v1.EventTypeWarning, events.FailedSync, "Error syncing assembly")
 		}
 		p.wrapUp(update.Assembly.UID, err)
 	}
@@ -316,7 +316,7 @@ func (p *assemblyWorkers) checkForUpdates(uid string) {
 // 		case r := <-ch:
 // 			return r.err
 // 		case <-time.After(timeoutDuration):
-// 			recorder.Eventf(assembly, v1.EventTypeWarning, events.ExceededGracePeriod, "Container runtime did not kill the assembly within specified grace period.")
+// 			recorder.Eventf(assembly, nil, v1.EventTypeWarning, events.ExceededGracePeriod, "Container runtime did not kill the assembly within specified grace period.")
 // 			return fmt.Errorf("timeout waiting to kill assembly")
 // 		}
 // 	}

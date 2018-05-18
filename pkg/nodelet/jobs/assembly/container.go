@@ -170,7 +170,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		assembly.Status.Message = err.Error()
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Message = err.Error()
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is deploying in (%s)", assembly.Name, assembly.Region())
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is deploying in (%s)", assembly.Name, assembly.Region())
 		return err
 	} else {
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
@@ -182,7 +182,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		assembly.Status.Reason = "ContainerCreatedSuccessfully"
 		finalCond.Status = corev1.ConditionTrue
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Container created successfully %s/%v", assembly.Name, instance_id), "cyan", "", "bold"))
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.ContainerCreate, "Container created successfully (%s) in (%s) ", assembly.Name, assembly.Region())
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.ContainerCreate, "Container created successfully (%s) in (%s) ", assembly.Name, assembly.Region())
 
 		account, err := aj.getUserAccount(assembly.GetAccount())
 		if err != nil {

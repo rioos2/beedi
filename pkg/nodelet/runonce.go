@@ -135,7 +135,7 @@ func (nl *Nodelet) runOnce(assemblys []*v1.Assembly, retryDelay time.Duration) (
 // rejectAssembly records an event about the assembly with the given reason and message,
 // and updates the assembly to the failed phase in the status manage.
 func (nl *Nodelet) rejectAssembly(assembly *v1.Assembly, reason, message string) {
-	nl.recorder.Eventf(assembly, v1.EventTypeWarning, reason, message)
+	nl.recorder.Eventf(assembly, nil, v1.EventTypeWarning, reason, message)
 	nl.statusManager.SetAssemblyStatus(assembly, &v1.AssemblyStatus{
 		Phase:   v1.AssemblyFailed,
 		Reason:  reason,

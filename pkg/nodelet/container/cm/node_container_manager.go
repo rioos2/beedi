@@ -76,11 +76,11 @@ func (cm *containerManagerImpl) enforceNodeAllocatableCgroups() error {
 			for {
 				err := cm.cgroupManager.Update(cgroupConfig)
 				if err == nil {
-					cm.recorder.Event(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated Node Allocatable limit across pods")
+					cm.recorder.Event(nodeRef, nil, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated Node Allocatable limit across pods")
 					return
 				}
 				message := fmt.Sprintf("Failed to update Node Allocatable Limits %q: %v", cm.cgroupRoot, err)
-				cm.recorder.Event(nodeRef, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
+				cm.recorder.Event(nodeRef, nil, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
 				time.Sleep(time.Minute)
 			}
 		}()
@@ -90,19 +90,19 @@ func (cm *containerManagerImpl) enforceNodeAllocatableCgroups() error {
 		glog.V(2).Infof("Enforcing System reserved on cgroup %q with limits: %+v", nc.SystemReservedCgroupName, nc.SystemReserved)
 		if err := enforceExistingCgroup(cm.cgroupManager, nc.SystemReservedCgroupName, nc.SystemReserved); err != nil {
 			message := fmt.Sprintf("Failed to enforce System Reserved Cgroup Limits on %q: %v", nc.SystemReservedCgroupName, err)
-			cm.recorder.Event(nodeRef, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
+			cm.recorder.Event(nodeRef, nil, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
 			return fmt.Errorf(message)
 		}
-		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on system reserved cgroup %v", nc.SystemReservedCgroupName)
+		cm.recorder.Eventf(nodeRef, nil, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on system reserved cgroup %v", nc.SystemReservedCgroupName)
 	}
 	if nc.EnforceNodeAllocatable.Has(RioReservedEnforcementKey) {
 		glog.V(2).Infof("Enforcing rio reserved on cgroup %q with limits: %+v", nc.RioReservedCgroupName, nc.RioReserved)
 		if err := enforceExistingCgroup(cm.cgroupManager, nc.RioReservedCgroupName, nc.RioReserved); err != nil {
 			message := fmt.Sprintf("Failed to enforce Rio Reserved Cgroup Limits on %q: %v", nc.RioReservedCgroupName, err)
-			cm.recorder.Event(nodeRef, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
+			cm.recorder.Event(nodeRef, nil, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
 			return fmt.Errorf(message)
 		}
-		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on rio reserved cgroup %v", nc.RioReservedCgroupName)
+		cm.recorder.Eventf(nodeRef, nil, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on rio reserved cgroup %v", nc.RioReservedCgroupName)
 	}
 	return nil
 }

@@ -75,14 +75,14 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Spec.Volumes) == 0 {
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PullingImage, "A copy of %s image created in the storage for %s", assembly.GetImageName(), assembly.Name)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.PullingImage, "A copy of %s image created in the storage for %s", assembly.GetImageName(), assembly.Name)
 		err = aj.createPrimaryVolume(assembly, config)
 		if err != nil {
 			scond.Status = corev1.ConditionFalse
 			aj.updateAssemblyStatus(assembly, scond)
 			return err
 		}
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.PulledImage, "Copied %s image to the storage %s successfully.", assembly.GetImageName(), assembly.Name)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.PulledImage, "Copied %s image to the storage %s successfully.", assembly.GetImageName(), assembly.Name)
 	}
 
 	aj.updateAssemblyStatus(assembly, scond)
@@ -92,20 +92,20 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		Status:        corev1.ConditionTrue,
 	}
 
-	aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.MachineCreating, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
+	aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.MachineCreating, "Initiating digital cloud (%s) deployment in (%s)", assembly.Name, assembly.Region())
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Reason = err.Error()
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, events.MachineCreated, "Digital cloud (%s) is deploying in (%s)", assembly.Name, assembly.Region())
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.MachineCreated, "Digital cloud (%s) is deploying in (%s)", assembly.Name, assembly.Region())
 
 	} else {
 		finalCond.Status = corev1.ConditionTrue
 		aj.instanceIDs[assembly.Id] = vmid
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
-		aj.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, events.MachineFailed, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.NodeName(), err)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.MachineFailed, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.NodeName(), err)
 	}
 
 	if vmid != "" {
