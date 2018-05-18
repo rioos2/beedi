@@ -52,10 +52,6 @@ type Containers interface {
 	// only hard kill paths are allowed to specify a gracePeriodOverride in the nodelet in order to not corrupt user data.
 	// it is useful when doing SIGKILL for hard eviction scenarios, or max grace period during soft eviction scenarios.
 	// KillAssembly(assembly *v1.Assembly, runningAssembly Assembly, gracePeriodOverride *int64) error
-	// GetAssemblyStatus retrieves the status of the assembly, including the
-	// information of all containers in the assembly that are visble in Runtime.
-
-	// GetAssemblyStatus(uid string, name, namespace string) (*AssemblyStatus, error)
 
 	ResizeContainer(config *ContainerConfig) error
 
@@ -122,16 +118,17 @@ type Assembly struct {
 	// from the assembly list returned by GetAssemblys().
 	ID string
 	// The name and account of the assembly, which is readable by human.
-	Name    string
+	Name string
+
 	Account string
 	// List of containers that belongs to this assembly. It may contain only
 	// running containers, or mixed with dead ones (when GetAssemblys(true)).
-	Containers []*Container
+	Containers []*Instance
 	// List of sandboxes associated with this assembly. The sandboxes are converted
 	// to Container temporariliy to avoid substantial changes to other
 	// components. This is only populated by rioruntime.
 	// TODO: use the runtimeApi.AssemblySandbox type directly.
-	Sandboxes []*Container
+	Sandboxes []*Instance
 }
 
 // AssemblyPair contains both runtime#Assembly and api#Assembly
@@ -167,20 +164,20 @@ type InstanceState string
 const (
 	InstanceStateCreated InstanceState = "created"
 	InstanceStateRunning InstanceState = "running"
-	InstanceStateExited  InstanceState = "exited"
+	InstanceStateExited  InstanceState = "stopped"
 	// This unknown encompasses all the states that we currently don't care.
 	InstanceStateUnknown InstanceState = "unknown"
 
-	ContainerStateCreated InstanceState = "created"
-	ContainerStateRunning InstanceState = "running"
-	ContainerStateExited  InstanceState = "exited"
-	// This unknown encompasses all the states that we currently don't care.
-	ContainerStateUnknown InstanceState = "unknown"
+	InstanceStatePaused    InstanceState = "paused"
+	InstanceStateSuspended InstanceState = "suspended"
+	InstanceStateBlocked   InstanceState = "blocked"
+
+	InstanceStatePartial InstanceState = "partial"
 )
 
-// Container provides the runtime information for a container, such as ID, hash,
+// Instance provides the runtime information for a container, digitalcloud  such as ID, hash,
 // state of the container.
-type Container struct {
+type Instance struct {
 	// The ID of the container, used by the container runtime to identify
 	// a container.
 	ID InstanceID
@@ -212,7 +209,7 @@ type AssemblyStatus struct {
 	Namespace string
 	// IP of the assembly.
 	IP string
-	// Status of containers in the assembly.
+	// Status of instances (containers/digitalclouds) in the assembly.
 	InstanceStatuses []*InstanceStatus
 	// Status of the assembly sandbox.
 	// Only for rioruntime now, other runtime may keep it nil.
@@ -258,6 +255,9 @@ func (assemblyStatus *AssemblyStatus) FindInstanceStatusByName(containerName str
 		if containerStatus.Name == containerName {
 			return containerStatus
 		}
+	}
+	if len(assemblyStatus.InstanceStatuses) > 0 {
+		return assemblyStatus.InstanceStatuses[0]
 	}
 	return nil
 }
@@ -407,7 +407,7 @@ func (p Assemblys) FindAssembly(assemblyFullName string, assemblyUID string) Ass
 // FindContainerByName returns a container in the assembly with the given name.
 // When there are multiple containers with the same name, the first match will
 // be returned.
-func (p *Assembly) FindContainerByName(containerName string) *Container {
+func (p *Assembly) FindContainerByName(containerName string) *Instance {
 	for _, c := range p.Containers {
 		if c.Name == containerName {
 			return c
@@ -416,7 +416,7 @@ func (p *Assembly) FindContainerByName(containerName string) *Container {
 	return nil
 }
 
-func (p *Assembly) FindContainerByID(id InstanceID) *Container {
+func (p *Assembly) FindContainerByID(id InstanceID) *Instance {
 	for _, c := range p.Containers {
 		if c.ID == id {
 			return c
@@ -425,7 +425,7 @@ func (p *Assembly) FindContainerByID(id InstanceID) *Container {
 	return nil
 }
 
-func (p *Assembly) FindSandboxByID(id InstanceID) *Container {
+func (p *Assembly) FindSandboxByID(id InstanceID) *Instance {
 	for _, c := range p.Sandboxes {
 		if c.ID == id {
 			return c

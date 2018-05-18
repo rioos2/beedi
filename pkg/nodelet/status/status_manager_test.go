@@ -324,7 +324,7 @@ func TestSyncAssemblyNoDeadlock(t *testing.T) {
 		return true, ret, err
 	})
 
-	// assembly.Status.ContainerStatuses = []v1.ContainerStatus{{State: v1.ContainerState{Running: &v1.ContainerStateRunning{}}}}
+	// assembly.Status.ContainerStatuses = []v1.ContainerStatus{{State: v1.ContainerState{Running: &v1.InstanceStateRunning{}}}}
 
 	t.Logf("Assembly not found.")
 	ret = nil

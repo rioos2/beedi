@@ -725,12 +725,12 @@ func (plugin *rionetNetworkPlugin) ipamGarbageCollection() {
 // podIsExited returns true if the pod is exited (all containers inside are exited).
 func podIsExited(p *riocontainer.Pod) bool {
 	for _, c := range p.Containers {
-		if c.State != riocontainer.ContainerStateExited {
+		if c.State != riocontainer.InstanceStateExited {
 			return false
 		}
 	}
 	for _, c := range p.Sandboxes {
-		if c.State != riocontainer.ContainerStateExited {
+		if c.State != riocontainer.InstanceStateExited {
 			return false
 		}
 	}

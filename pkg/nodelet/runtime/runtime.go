@@ -19,9 +19,9 @@ const (
 type Virtualization string
 
 const (
-	MACHINE    Virtualization = "virtualmachine"
-	CONTAINER  Virtualization = "container"
-	BLOCKCHAIN Virtualization = "blockchain"
+	DIGITALCLOUD Virtualization = "digitalcloud"
+	CONTAINER    Virtualization = "container"
+	BLOCKCHAIN   Virtualization = "blockchain"
 )
 
 type VirtServer string
@@ -93,6 +93,10 @@ type RuntimeContainer interface {
 // Thread safety is required from implementations of this interface.
 type Provisioner interface {
 	GetAssemblys(all bool) ([]*Assembly, error)
+	// GetAssemblyStatus retrieves the status of the assembly, including the
+	// information of all containers in the assembly that are visble in Runtime.
+
+	GetAssemblyStatus(uid string, name, account string) (*AssemblyStatus, error)
 }
 
 // RuntimeConditionType is the types of required runtime conditions.

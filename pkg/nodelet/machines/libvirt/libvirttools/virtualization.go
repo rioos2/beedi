@@ -363,8 +363,45 @@ func (v *VirtualizationTool) RebootMachine(machineId string, timeout time.Durati
 	return err
 }
 
-func (v *VirtualizationTool) ListMachines() ([]*rioruntime.Assembly, error) {
-	return nil, fmt.Errorf("Not implemented yet")
+func (v *VirtualizationTool) ListMachines() ([]virt.VirtDomain, error) {
+	domains, err := v.domainConn.ListDomains()
+	if err != nil {
+		return nil, err
+	}
+
+	return domains, nil
+}
+
+func (v *VirtualizationTool) GetMachineState(machineId string) (rioruntime.InstanceState, error) {
+	domain, err := v.domainConn.LookupDomainByUUIDString(machineId)
+	if err != nil {
+		return rioruntime.InstanceStateUnknown, err
+	}
+	state, err := domain.State()
+	machinestate := virtToRioState(state)
+	if machinestate == rioruntime.InstanceStateUnknown {
+		return machinestate, fmt.Errorf("Bad domain state %v", state)
+	}
+	return machinestate, nil
+}
+
+func virtToRioState(domainState virt.DomainState) rioruntime.InstanceState {
+	switch domainState {
+	case virt.DOMAIN_RUNNING:
+		return rioruntime.InstanceStateRunning
+	case virt.DOMAIN_BLOCKED:
+		return rioruntime.InstanceStateBlocked
+	case virt.DOMAIN_PAUSED:
+		return rioruntime.InstanceStatePaused
+	case virt.DOMAIN_SHUTDOWN:
+		return rioruntime.InstanceStateExited
+	case virt.DOMAIN_PMSUSPENDED:
+		return rioruntime.InstanceStateSuspended
+	case virt.DOMAIN_SHUTOFF:
+		return rioruntime.InstanceStateExited
+	default:
+		return rioruntime.InstanceStateUnknown
+	}
 }
 
 func (v *VirtualizationTool) StopMachine(machineId string, timeout time.Duration) error {
@@ -599,38 +636,6 @@ func (v *VirtualizationTool) RemoveMachine(machineId string) error {
 	}
 
 	return nil
-}
-
-func virtToRioState(domainState virt.DomainState, lastState rioapi.ContainerState) rioapi.ContainerState {
-	var machineState rioapi.ContainerState
-
-	switch domainState {
-	case virt.DOMAIN_SHUTDOWN:
-		// the domain is being shut down, but is still running
-		fallthrough
-	case virt.DOMAIN_RUNNING:
-		machineState = rioapi.ContainerState_CONTAINER_RUNNING
-	case virt.DOMAIN_PAUSED:
-		if lastState == rioapi.ContainerState_CONTAINER_CREATED {
-			machineState = rioapi.ContainerState_CONTAINER_CREATED
-		} else {
-			machineState = rioapi.ContainerState_CONTAINER_EXITED
-		}
-	case virt.DOMAIN_SHUTOFF:
-		if lastState == rioapi.ContainerState_CONTAINER_CREATED {
-			machineState = rioapi.ContainerState_CONTAINER_CREATED
-		} else {
-			machineState = rioapi.ContainerState_CONTAINER_EXITED
-		}
-	case virt.DOMAIN_CRASHED:
-		machineState = rioapi.ContainerState_CONTAINER_EXITED
-	case virt.DOMAIN_PMSUSPENDED:
-		machineState = rioapi.ContainerState_CONTAINER_EXITED
-	default:
-		machineState = rioapi.ContainerState_CONTAINER_UNKNOWN
-	}
-
-	return machineState
 }
 
 // func (v *VirtualizationTool) getContainerInfo(domain virt.VirtDomain, machineId string) (*metadata.ContainerInfo, error) {

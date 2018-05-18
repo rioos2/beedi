@@ -216,7 +216,7 @@ func ConvertAssemblyStatusToRunningAssembly(runtimeName string, assemblyStatus *
 		if containerStatus.State != InstanceStateRunning {
 			continue
 		}
-		container := &Container{
+		container := &Instance{
 			ID:      containerStatus.ID,
 			Name:    containerStatus.Name,
 			Image:   containerStatus.Image,
@@ -229,7 +229,7 @@ func ConvertAssemblyStatusToRunningAssembly(runtimeName string, assemblyStatus *
 
 	// Populate sandboxes in riocontainer.Assembly
 	for _, sandbox := range assemblyStatus.SandboxStatuses {
-		runningAssembly.Sandboxes = append(runningAssembly.Sandboxes, &Container{
+		runningAssembly.Sandboxes = append(runningAssembly.Sandboxes, &Instance{
 			ID:    InstanceID{Type: runtimeName, ID: sandbox.Id},
 			State: SandboxToInstanceState(sandbox.State),
 		})
