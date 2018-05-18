@@ -123,8 +123,17 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "ContainerRunningSuccessfully"
+		account, errr := aj.getUserAccount(assembly.GetAccount())
+		if errr == nil {
+			var labels = map[string]string{
+				constants.VERTNAME:   assembly.Name,
+				constants.CATEGORY:   assembly.ProvisionerType(),
+				constants.IMAGE_NAME: assembly.GetImageName(),
+				constants.USERMAIL:   account.Email,
+				constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
+			}
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
-		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.ContainerRunning, "Container running successfully (%s) in (%s) ", assembly.Name, assembly.Region())
+		aj.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, events.ContainerRunning, "Container running successfully (%s) in (%s) ", assembly.Name, assembly.Region())
 	}
 
 	if instance_id != "" || len(config.Volumes) > 0 {
