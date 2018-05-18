@@ -445,6 +445,18 @@ func (v *VirtletManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) 
 	return machine.GetAssemblys(all)
 }
 
+//
+// Get a particular virtual machine status
+//
+func (v *VirtletManager) GetAssemblyStatus(uid, name, account string) (*rioruntime.AssemblyStatus, error) {
+	glog.V(2).Infof("get machine active ")
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return nil, err
+	}
+	return machine.GetAssemblyStatus(uid, name, account)
+}
+
 func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
 	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
@@ -501,22 +513,6 @@ func (v *VirtletManager) ResizeMachine(config *rioruntime.MachineConfig) error {
 // 	}
 // 	response := &runtimeapi.ListContainersResponse{Containers: containers}
 // 	glog.V(3).Infof("ListMachines response:\n%s\n", spew.Sdump(response))
-// 	return response, nil
-// }
-//
-// //
-// // Get a particular virtual machine status
-// //
-// func (v *VirtletManager) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
-// 	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
-// 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
-// 	if err != nil {
-// 		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
-//
-// 	response := &runtimeapi.ContainerStatusResponse{Status: status}
-// 	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
 // 	return response, nil
 // }
 

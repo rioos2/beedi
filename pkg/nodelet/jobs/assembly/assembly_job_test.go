@@ -86,8 +86,8 @@ func (tc *testCase) setupController(t *testing.T) jobs.JobInterface {
 	asmJob := NewAssemblyJob(
 		tc.testClient,
 		map[rioruntime.Virtualization]rioruntime.Provisioner{
-			rioruntime.MACHINE:   machine,
-			rioruntime.CONTAINER: manager,
+			rioruntime.DIGITALCLOUD: machine,
+			rioruntime.CONTAINER:    manager,
 		},
 	)
 

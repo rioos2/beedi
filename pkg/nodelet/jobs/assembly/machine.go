@@ -24,14 +24,14 @@ const (
 )
 
 func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface, error) {
-	runtime, err := aj.FindPluginByType(rioruntime.MACHINE)
+	runtime, err := aj.FindPluginByType(rioruntime.DIGITALCLOUD)
 	if err != nil {
 		return nil, err
 	}
 	if machine, ok := runtime.(rioruntime.VolumeInterface); ok {
 		return machine, nil
 	}
-	return nil, fmt.Errorf("Unsupported volume runtime (%s), supported are [%s]. Refer %s", rioruntime.MACHINE, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+	return nil, fmt.Errorf("Unsupported volume runtime (%s), supported are [%s]. Refer %s", rioruntime.DIGITALCLOUD, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 }
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {

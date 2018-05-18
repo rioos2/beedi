@@ -937,7 +937,7 @@ func apiAssemblyToruntimeAssembly(uuid string, assembly *v1.Assembly) *rioruntim
 	}
 	// for i := range assembly. Spec.Containers {
 	// 	c := &assembly. Spec.Containers[i]
-	// 	p.Containers = append(p.Containers, &rioruntime.Container{
+	// 	p.Containers = append(p.Containers, &rioruntime.Instance{
 	// 		ID:    buildInstanceID(&containerID{uuid, c.Name}),
 	// 		Name:  c.Name,
 	// 		Image: c.Image,
@@ -1663,7 +1663,7 @@ func (r *Runtime) convertRktAssembly(rktassembly *rktapi.Pod) (*rioruntime.Assem
 			return nil, fmt.Errorf("couldn't parse container's hash %q: %v", hashStr, err)
 		}
 
-		rioassembly.Containers = append(rioassembly.Containers, &rioruntime.Container{
+		rioassembly.Containers = append(rioassembly.Containers, &rioruntime.Instance{
 			ID:   buildInstanceID(&containerID{rktassembly.Id, app.Name}),
 			Name: app.Name,
 			// By default, the version returned by rkt API service will be "latest" if not specified.
@@ -1861,7 +1861,7 @@ func (r *Runtime) SyncAssembly(assembly *v1.Assembly, assemblyStatus *rioruntime
 	// TODO: (random-liu) Stop using running assembly in SyncAssembly()
 	runningAssembly := rioruntime.ConvertAssemblyStatusToRunningAssembly(r.Type(), assemblyStatus)
 	// Add references to all containers.
-	unidentifiedContainers := make(map[rioruntime.InstanceID]*rioruntime.Container)
+	unidentifiedContainers := make(map[rioruntime.InstanceID]*rioruntime.Instance)
 	// for _, c := range runningAssembly.Containers {
 	// 	unidentifiedContainers[c.ID] = c
 	// }

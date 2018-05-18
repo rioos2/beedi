@@ -331,6 +331,15 @@ func (c *CEngineManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) 
 	return provisioner.GetAssemblys(all)
 }
 
+// GetAssemblyStatus returns a current state of containers created by assembly.
+func (c *CEngineManager) GetAssemblyStatus(uid, name, account string) (*rioruntime.AssemblyStatus, error) {
+	provisioner, err := c.findContainerProvision(c.getEnginge())
+	if err != nil {
+		return nil, err
+	}
+	return provisioner.GetAssemblyStatus(uid, name, account)
+}
+
 // RunInContainer synchronously executes the command in the container, and returns the output.
 func (c *CEngineManager) RunInContainer(id rioruntime.InstanceID, cmd []string, timeout time.Duration) ([]byte, error) {
 	prov, err := c.findContainerProvision(c.getEnginge())

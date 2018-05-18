@@ -51,18 +51,18 @@ type RuntimeHelper interface {
 // TODO(yifan): Think about how to refactor this.
 func ShouldContainerBeRestarted(container *v1.Container, pod *v1.Pod, podStatus *PodStatus) bool {
 	// Get latest container status.
-	status := podStatus.FindContainerStatusByName(container.Name)
+	status := podStatus.FindInstanceStatusByName(container.Name)
 	// If the container was never started before, we should start it.
 	// NOTE(random-liu): If all historical containers were GC'd, we'll also return true here.
 	if status == nil {
 		return true
 	}
 	// Check whether container is running
-	if status.State == ContainerStateRunning {
+	if status.State == InstanceStateRunning {
 		return false
 	}
 	// Always restart container in the unknown, or in the created state.
-	if status.State == ContainerStateUnknown || status.State == ContainerStateCreated {
+	if status.State == InstanceStateUnknown || status.State == InstanceStateCreated {
 		return true
 	}
 	// Check RestartPolicy for dead container
@@ -212,7 +212,7 @@ func ConvertPodStatusToRunningPod(runtimeName string, podStatus *PodStatus) Pod 
 		Namespace: podStatus.Namespace,
 	}
 	for _, containerStatus := range podStatus.ContainerStatuses {
-		if containerStatus.State != ContainerStateRunning {
+		if containerStatus.State != InstanceStateRunning {
 			continue
 		}
 		container := &Container{
@@ -244,11 +244,11 @@ func ConvertPodStatusToRunningPod(runtimeName string, podStatus *PodStatus) Pod 
 func SandboxToContainerState(state runtimeapi.PodSandboxState) ContainerState {
 	switch state {
 	case runtimeapi.PodSandboxState_SANDBOX_READY:
-		return ContainerStateRunning
+		return InstanceStateRunning
 	case runtimeapi.PodSandboxState_SANDBOX_NOTREADY:
-		return ContainerStateExited
+		return InstanceStateExited
 	}
-	return ContainerStateUnknown
+	return InstanceStateUnknown
 }
 
 // FormatPod returns a string representing a pod in a human readable format,

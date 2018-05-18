@@ -50,14 +50,14 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 	if len(finalBridges) > 0 {
 		cond.Status = v1.ConditionTrue
 		cond.Message = "Nodelet Network bridges available"
-		cond.Reason = "Network Bridge Available"
+		cond.Reason = "NetworkBridgeAvailable"
 		cond.LastTransitionTime = currentTime
 		cond.LastHeartbeatTime = currentTime
 		node.SetBridges(finalBridges)
 	} else {
 		cond.Status = v1.ConditionFalse
 		cond.Message = "Nodelet doesn't have any network bridges"
-		cond.Reason = "Network Bridge Unavailable"
+		cond.Reason = "NetworkBridgeUnavailable"
 		cond.LastTransitionTime = currentTime
 		cond.LastHeartbeatTime = currentTime
 		// To fix bridge field null register issue at api-server
