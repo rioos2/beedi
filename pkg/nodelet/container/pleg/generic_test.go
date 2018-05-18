@@ -87,15 +87,15 @@ func TestRelisting(t *testing.T) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c1", riocontainer.ContainerStateExited),
-				createTestContainer("c2", riocontainer.ContainerStateRunning),
-				createTestContainer("c3", riocontainer.ContainerStateUnknown),
+				createTestContainer("c1", riocontainer.InstanceStateExited),
+				createTestContainer("c2", riocontainer.InstanceStateRunning),
+				createTestContainer("c3", riocontainer.InstanceStateUnknown),
 			},
 		}},
 		{Pod: &riocontainer.Pod{
 			ID: "4567",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c1", riocontainer.ContainerStateExited),
+				createTestContainer("c1", riocontainer.InstanceStateExited),
 			},
 		}},
 	}
@@ -118,14 +118,14 @@ func TestRelisting(t *testing.T) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c2", riocontainer.ContainerStateExited),
-				createTestContainer("c3", riocontainer.ContainerStateRunning),
+				createTestContainer("c2", riocontainer.InstanceStateExited),
+				createTestContainer("c3", riocontainer.InstanceStateRunning),
 			},
 		}},
 		{Pod: &riocontainer.Pod{
 			ID: "4567",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c4", riocontainer.ContainerStateRunning),
+				createTestContainer("c4", riocontainer.InstanceStateRunning),
 			},
 		}},
 	}
@@ -161,9 +161,9 @@ func testReportMissingContainers(t *testing.T, numRelists int) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c1", riocontainer.ContainerStateRunning),
-				createTestContainer("c2", riocontainer.ContainerStateRunning),
-				createTestContainer("c3", riocontainer.ContainerStateExited),
+				createTestContainer("c1", riocontainer.InstanceStateRunning),
+				createTestContainer("c2", riocontainer.InstanceStateRunning),
+				createTestContainer("c3", riocontainer.InstanceStateExited),
 			},
 		}},
 	}
@@ -180,7 +180,7 @@ func testReportMissingContainers(t *testing.T, numRelists int) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c1", riocontainer.ContainerStateRunning),
+				createTestContainer("c1", riocontainer.InstanceStateRunning),
 			},
 		}},
 	}
@@ -202,7 +202,7 @@ func testReportMissingPods(t *testing.T, numRelists int) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Containers: []*riocontainer.Container{
-				createTestContainer("c2", riocontainer.ContainerStateRunning),
+				createTestContainer("c2", riocontainer.InstanceStateRunning),
 			},
 		}},
 	}
@@ -243,7 +243,7 @@ func createTestPodsStatusesAndEvents(num int) ([]*riocontainer.Pod, []*riocontai
 	var events []*PodLifecycleEvent
 	for i := 0; i < num; i++ {
 		id := string(fmt.Sprintf("test-pod-%d", i))
-		cState := riocontainer.ContainerStateRunning
+		cState := riocontainer.InstanceStateRunning
 		container := createTestContainer(fmt.Sprintf("c%d", i), cState)
 		pod := &riocontainer.Pod{
 			ID:         id,
@@ -353,7 +353,7 @@ func TestRelistWithReinspection(t *testing.T) {
 	pleg, runtimeMock := newTestGenericPLEGWithRuntimeMock()
 	ch := pleg.Watch()
 
-	infraContainer := createTestContainer("infra", riocontainer.ContainerStateRunning)
+	infraContainer := createTestContainer("infra", riocontainer.InstanceStateRunning)
 
 	podID := string("test-pod")
 	pods := []*riocontainer.Pod{{
@@ -380,7 +380,7 @@ func TestRelistWithReinspection(t *testing.T) {
 
 	// listing 2 - pretend runtime was in the middle of creating the non-infra container for the pod
 	// and return an error during inspection
-	transientContainer := createTestContainer("transient", riocontainer.ContainerStateUnknown)
+	transientContainer := createTestContainer("transient", riocontainer.InstanceStateUnknown)
 	podsWithTransientContainer := []*riocontainer.Pod{{
 		ID:         podID,
 		Containers: []*riocontainer.Container{infraContainer, transientContainer},
@@ -427,15 +427,15 @@ func TestRelistingWithSandboxes(t *testing.T) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Sandboxes: []*riocontainer.Container{
-				createTestContainer("c1", riocontainer.ContainerStateExited),
-				createTestContainer("c2", riocontainer.ContainerStateRunning),
-				createTestContainer("c3", riocontainer.ContainerStateUnknown),
+				createTestContainer("c1", riocontainer.InstanceStateExited),
+				createTestContainer("c2", riocontainer.InstanceStateRunning),
+				createTestContainer("c3", riocontainer.InstanceStateUnknown),
 			},
 		}},
 		{Pod: &riocontainer.Pod{
 			ID: "4567",
 			Sandboxes: []*riocontainer.Container{
-				createTestContainer("c1", riocontainer.ContainerStateExited),
+				createTestContainer("c1", riocontainer.InstanceStateExited),
 			},
 		}},
 	}
@@ -458,14 +458,14 @@ func TestRelistingWithSandboxes(t *testing.T) {
 		{Pod: &riocontainer.Pod{
 			ID: "1234",
 			Sandboxes: []*riocontainer.Container{
-				createTestContainer("c2", riocontainer.ContainerStateExited),
-				createTestContainer("c3", riocontainer.ContainerStateRunning),
+				createTestContainer("c2", riocontainer.InstanceStateExited),
+				createTestContainer("c3", riocontainer.InstanceStateRunning),
 			},
 		}},
 		{Pod: &riocontainer.Pod{
 			ID: "4567",
 			Sandboxes: []*riocontainer.Container{
-				createTestContainer("c4", riocontainer.ContainerStateRunning),
+				createTestContainer("c4", riocontainer.InstanceStateRunning),
 			},
 		}},
 	}

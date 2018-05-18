@@ -111,3 +111,17 @@ func (jc *JobController) Merge(updates nodetypes.JobUpdate) error {
 	}
 	return nil
 }
+
+// Merge normalizes a set of incoming changes from different sources into a map of all Jobs
+// and ensures that redundant changes are filtered out, and then pushes zero or more minimal
+// updates onto the update channel.  Ensures that updates are delivered in order.
+func (jc *JobController) ReSync(updates nodetypes.JobUpdate) error {
+	opGroup := updates.Op
+	glog.V(4).Infof("Resync job for group channel:  %v", opGroup)
+	worker, err := jc.getWorker(opGroup)
+	if err != nil {
+		glog.V(4).Infof("error to deliver jobs to channels:  %v", err)
+		return err
+	}
+	return worker.ReSyncJobs(updates)
+}

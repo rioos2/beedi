@@ -665,7 +665,7 @@ func (m *rioGenericRuntimeManager) killContainersWithSyncResult(assembly *v1.Ass
 
 	wg.Add(len(runningAssembly.Containers))
 	for _, container := range runningAssembly.Containers {
-		go func(container *rioruntime.Container) {
+		go func(container *rioruntime.Instance) {
 			defer utilruntime.HandleCrash()
 			defer wg.Done()
 
@@ -698,7 +698,7 @@ func (m *rioGenericRuntimeManager) pruneInitContainersBeforeStart(assembly *v1.A
 	// for name := range initContainerNames {
 	// 	count := 0
 	// 	for _, status := range assemblyStatus.InstanceStatuses {
-	// 		if status.Name != name || !initContainerNames.Has(status.Name) || status.State != rioruntime.ContainerStateExited {
+	// 		if status.Name != name || !initContainerNames.Has(status.Name) || status.State != rioruntime.InstanceStateExited {
 	// 			continue
 	// 		}
 	// 		count++
@@ -755,11 +755,11 @@ func findNextInitContainerToRun(assembly *v1.Assembly, assemblyStatus *rioruntim
 	// 	}
 	//
 	// 	// container is still running, return not done.
-	// 	if status.State == rioruntime.ContainerStateRunning {
+	// 	if status.State == rioruntime.InstanceStateRunning {
 	// 		return nil, nil, false
 	// 	}
 	//
-	// 	if status.State == rioruntime.ContainerStateExited {
+	// 	if status.State == rioruntime.InstanceStateExited {
 	// 		// all init containers successful
 	// 		if i == (len(assembly. Spec.InitContainers) - 1) {
 	// 			return nil, nil, true

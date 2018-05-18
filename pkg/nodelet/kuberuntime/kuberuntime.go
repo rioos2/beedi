@@ -307,11 +307,11 @@ func (id VirtualMachineID) InstanceID() InstanceID {
 type ContainerState string
 
 const (
-	ContainerStateCreated ContainerState = "created"
-	ContainerStateRunning ContainerState = "running"
-	ContainerStateExited  ContainerState = "exited"
+	InstanceStateCreated ContainerState = "created"
+	InstanceStateRunning ContainerState = "running"
+	InstanceStateExited  ContainerState = "exited"
 	// This unknown encompasses all the states that we currently don't care.
-	ContainerStateUnknown ContainerState = "unknown"
+	InstanceStateUnknown ContainerState = "unknown"
 )
 
 // Container provides the runtime information for a container, such as ID, hash,
@@ -435,9 +435,9 @@ type InstanceStatus struct {
 	Message string
 }
 
-// FindContainerStatusByName returns container status in the pod status with the given name.
+// FindInstanceStatusByName returns container status in the pod status with the given name.
 // When there are multiple containers' statuses with the same name, the first match will be returned.
-func (podStatus *PodStatus) FindContainerStatusByName(containerName string) *ContainerStatus {
+func (podStatus *PodStatus) FindInstanceStatusByName(containerName string) *ContainerStatus {
 	for _, containerStatus := range podStatus.ContainerStatuses {
 		if containerStatus.Name == containerName {
 			return containerStatus
@@ -446,9 +446,9 @@ func (podStatus *PodStatus) FindContainerStatusByName(containerName string) *Con
 	return nil
 }
 
-// FindContainerStatusByName returns container status in the pod status with the given name.
+// FindInstanceStatusByName returns container status in the pod status with the given name.
 // When there are multiple containers' statuses with the same name, the first match will be returned.
-func (podStatus *AssemblyStatus) FindContainerStatusByName(containerName string) *ContainerStatus {
+func (podStatus *AssemblyStatus) FindInstanceStatusByName(containerName string) *ContainerStatus {
 	// for _, containerStatus := range podStatus.ContainerStatuses {
 	// 	if containerStatus.Name == containerName {
 	// 		return containerStatus
@@ -459,10 +459,10 @@ func (podStatus *AssemblyStatus) FindContainerStatusByName(containerName string)
 }
 
 // Get container status of all the running containers in a pod
-func (podStatus *PodStatus) GetRunningContainerStatuses() []*ContainerStatus {
+func (podStatus *PodStatus) GetRunningInstanceStatuses() []*ContainerStatus {
 	runningContainerStatuses := []*ContainerStatus{}
 	for _, containerStatus := range podStatus.ContainerStatuses {
-		if containerStatus.State == ContainerStateRunning {
+		if containerStatus.State == InstanceStateRunning {
 			runningContainerStatuses = append(runningContainerStatuses, containerStatus)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -143,20 +144,20 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	switch secret.Type {
 	case corev1.SecurityKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, "KyrptoniteAccessFailed", "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, apihelpers.SecurityKryptoEnableFailed, "Grant access failure to access digital cloud %s via kyrptonite", assembly.Id)
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, "KryptoniteAccessGranted", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, apihelpers.SecurityKryptoEnabled, "Granted access to digital cloud %s via kyrptonite", assembly.Id)
 		}
 
 	default:
 		if err = boot.enableDefaultSecurity(secret, af, email); err != nil {
-			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, "SSHAccessFailed", "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeWarning, apihelpers.SecuritySshEnableFailed, "Grant access failure to access  digital cloud %s via SSH", assembly.Id)
 			glog.Infof("error writing ssh publickey : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		} else {
-			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, "SSHAccessGranted", "Granted access to digital cloud %s via SSH", assembly.Id)
+			boot.eventRecorder.Eventf(assembly, labels, corev1.EventTypeNormal, apihelpers.SecuritySshEnabled, "Granted access to digital cloud %s via SSH", assembly.Id)
 		}
 	}
 	cond := &corev1.AssemblyCondition{

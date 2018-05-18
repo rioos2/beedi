@@ -374,12 +374,12 @@ func checkAndKeepInitContainers(assembly *v1.Assembly, assemblyStatus *rioruntim
 	// 		continue
 	// 	}
 	//
-	// 	if containerStatus.State == rioruntime.ContainerStateRunning {
+	// 	if containerStatus.State == rioruntime.InstanceStateRunning {
 	// 		initContainersToKeep[containerStatus.ID] = i
 	// 		continue
 	// 	}
 	//
-	// 	if containerStatus.State == rioruntime.ContainerStateExited {
+	// 	if containerStatus.State == rioruntime.InstanceStateExited {
 	// 		initContainersToKeep[containerStatus.ID] = i
 	// 	}
 	//
@@ -420,7 +420,7 @@ func (m *rioGenericRuntimeManager) computeAssemblyContainerChanges(assembly *v1.
 	// // check the status of containers.
 	// for index, container := range assembly. Spec.Containers {
 	// 	containerStatus := assemblyStatus.FindInstanceStatusByName(container.Name)
-	// 	if containerStatus == nil || containerStatus.State != rioruntime.ContainerStateRunning {
+	// 	if containerStatus == nil || containerStatus.State != rioruntime.InstanceStateRunning {
 	// 		if rioruntime.ShouldContainerBeRestarted(&container, assembly, assemblyStatus) {
 	// 			message := fmt.Sprintf("Container %+v is dead, but RestartPolicy says that we should restart it.", container)
 	// 			glog.Info(message)
@@ -477,7 +477,7 @@ func (m *rioGenericRuntimeManager) computeAssemblyContainerChanges(assembly *v1.
 	// }
 	//
 	// // compute containers to be killed
-	// runningContainerStatuses := assemblyStatus.GetRunningContainerStatuses()
+	// runningContainerStatuses := assemblyStatus.GetRunningInstanceStatuses()
 	// for _, containerStatus := range runningContainerStatuses {
 	// 	_, keep := changes.ContainersToKeep[containerStatus.ID]
 	// 	_, keepInit := changes.InitContainersToKeep[containerStatus.ID]
@@ -536,7 +536,7 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 func (m *rioGenericRuntimeManager) doBackOff(assembly *v1.Assembly, container *v1.Container, assemblyStatus *rioruntime.AssemblyStatus, backOff *flowcontrol.Backoff) (bool, string, error) {
 	var cStatus *rioruntime.InstanceStatus
 	for _, c := range assemblyStatus.InstanceStatuses {
-		if c.Name == container.Name && c.State == rioruntime.ContainerStateExited {
+		if c.Name == container.Name && c.State == rioruntime.InstanceStateExited {
 			cStatus = c
 			break
 		}

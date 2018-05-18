@@ -19,7 +19,7 @@ import (
 
 // findContainer finds and returns the container with the given assembly ID, full name, and container name.
 // It returns nil if not found.
-func (nl *Nodelet) findContainer(assemblyFullName string, assemblyUID string, containerName string) (*rioruntime.Container, error) {
+func (nl *Nodelet) findContainer(assemblyFullName string, assemblyUID string, containerName string) (*rioruntime.Instance, error) {
 	cruntime, err := nl.GetContainerRuntime()
 	if err != nil {
 		return nil, err

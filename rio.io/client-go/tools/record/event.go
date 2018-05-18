@@ -3,6 +3,7 @@
 package record
 
 import (
+	"encoding/json"
 	"fmt"
 	"math/rand"
 	"time"
@@ -262,6 +263,9 @@ func (recorder *recorderImpl) generateEvent(object runtime.Object, labels map[st
 
 	event := recorder.makeEvent(objRef, labels, account, eventtype, reason, message)
 	event.Source = recorder.source
+	if ejson, err := json.Marshal(event); err == nil {
+		glog.V(4).Infof("Push Event :(%s)", ejson)
+	}
 	go func() {
 		// NOTE: events should be a non-blocking operation
 		defer utilruntime.HandleCrash()

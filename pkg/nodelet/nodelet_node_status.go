@@ -432,32 +432,30 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 	}
 	node, err := kl.aranClient.Core().Nodes().Get(string(kl.apiGeneratedId), opts)
 	if err != nil {
-		return fmt.Errorf("error getting node %q: %v", kl.nodeName, err)
+		return fmt.Errorf("Error getting node %q: %v", kl.nodeName, err)
 	}
 
 	clonedNode, err := conversion.NewCloner().DeepCopy(node)
 	if err != nil {
-		return fmt.Errorf("error clone node %q: %v", kl.nodeName, err)
+		return fmt.Errorf("Error clone node %q: %v", kl.nodeName, err)
 	}
 
 	originalNode, ok := clonedNode.(*v1.Node)
 	if !ok || originalNode == nil {
-		return fmt.Errorf("failed to cast %q node object %#v to v1.Node", kl.nodeName, clonedNode)
+		return fmt.Errorf("Failed to cast %q node object %#v to v1.Node", kl.nodeName, clonedNode)
 	}
 
 	kl.updatePodCIDR(node.Spec.PodCIDR)
 
 	kl.setNodeStatus(node)
 
-	// // Patch the current status on the API server
-	// updatedNode, err := nodeutil.PatchNodeStatus(kl.aranClient, types.NodeName(kl.nodeName), originalNode, node)
-	// if err != nil {
-	// 	return err
-	// }
+	if nodejson, err := json.Marshal(node); err == nil {
+		glog.V(5).Infof("Trying to update node status : %s", string(nodejson))
+	}
 
 	_, err = kl.aranClient.Core().Nodes().UpdateStatus(node)
 	if err != nil {
-		return fmt.Errorf("error getting node %q: %v", kl.nodeName, err)
+		return fmt.Errorf("Error getting node %q: %v", kl.nodeName, err)
 	}
 
 	// If update finishes successfully, mark the volumeInUse as reportedInUse to indicate

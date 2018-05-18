@@ -70,14 +70,14 @@ const (
 
 func convertState(state riocontainer.ContainerState) plegContainerState {
 	switch state {
-	case riocontainer.ContainerStateCreated:
+	case riocontainer.InstanceStateCreated:
 		// nodelet doesn't use the "created" state yet, hence convert it to "unknown".
 		return plegContainerUnknown
-	case riocontainer.ContainerStateRunning:
+	case riocontainer.InstanceStateRunning:
 		return plegContainerRunning
-	case riocontainer.ContainerStateExited:
+	case riocontainer.InstanceStateExited:
 		return plegContainerExited
-	case riocontainer.ContainerStateUnknown:
+	case riocontainer.InstanceStateUnknown:
 		return plegContainerUnknown
 	default:
 		panic(fmt.Sprintf("unrecognized container state: %v", state))

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	// "golang.org/x/net/context"
-	"github.com/davecgh/go-spew/spew"
+	// "github.com/davecgh/go-spew/spew"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -172,9 +172,73 @@ func (v *Libvirt) Stop(in rioruntime.InstanceID) error {
 	return nil
 }
 
+//
+// List all virtual machines
+//
 func (v *Libvirt) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
 	glog.V(2).Infof("get all machine active ")
-	return nil, fmt.Errorf("Not implemented yet")
+	assemblys := make([]*rioruntime.Assembly, 0)
+	glog.V(2).Infof("List machine")
+	domains, err := v.libvirtVirtualizationTool.ListMachines()
+	if err != nil {
+		glog.Errorf("Error when getting machines list err: (%v)", err)
+		return nil, err
+	}
+	for _, domain := range domains {
+		instances := make([]*rioruntime.Instance, 0)
+		uuid, err := domain.UUIDString()
+		if err != nil {
+			glog.Warningf("Failed to get machine uuid err: (%v)", err)
+			continue
+		}
+		state, err := v.libvirtVirtualizationTool.GetMachineState(uuid)
+		if err != nil {
+			glog.Warningf("Failed to get machine state err: (%v)", err)
+			continue
+		}
+		name, err := domain.Name()
+		if err != nil {
+			glog.Warningf("Failed to get machine name err: (%v)", err)
+			continue
+		}
+		instances = append(instances, &rioruntime.Instance{
+			ID:    rioruntime.InstanceID{ID: uuid},
+			Name:  name,
+			State: state,
+		})
+		// TODO: MVIJ have to store assembly basic info at libvirt xml
+		assembly := &rioruntime.Assembly{
+			Containers: instances,
+		}
+		assemblys = append(assemblys, assembly)
+	}
+
+	return assemblys, nil
+}
+
+//
+// Get a particular virtual machine status
+//
+func (v *Libvirt) GetAssemblyStatus(mid, assemblyId, name string) (*rioruntime.AssemblyStatus, error) {
+	// TODO: MVIJ have to store assembly basic info at libvirt xml
+	glog.V(2).Infof("get machine active ")
+	state, err := v.libvirtVirtualizationTool.GetMachineState(mid)
+	if err != nil {
+		return nil, err
+	}
+	instances := make([]*rioruntime.InstanceStatus, 0)
+	instances = append(instances, &rioruntime.InstanceStatus{
+		ID:    rioruntime.InstanceID{ID: mid},
+		Name:  name,
+		State: state,
+	})
+	astatus := &rioruntime.AssemblyStatus{
+		ID:               assemblyId,
+		Name:             name,
+		InstanceStatuses: instances,
+	}
+
+	return astatus, nil
 }
 
 //
@@ -224,39 +288,6 @@ func (v *Libvirt) ResizeMachine(in *rioruntime.MachineConfig) error {
 		return err
 	}
 	return nil
-}
-
-// //
-// // List all virtual machines
-// //
-// func (v *Libvirt) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
-// 	filter := in.GetFilter()
-// 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
-// 	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
-// 	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
-// 	if err != nil {
-// 		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
-// 		return nil, err
-// 	}
-// 	response := &runtimeapi.ListContainersResponse{Containers: containers}
-// 	glog.V(3).Infof("ListMachines response:\n%s\n", spew.Sdump(response))
-// 	return response, nil
-// }
-//
-// //
-// // Get a particular virtual machine status
-// //
-func (v *Libvirt) MachineStatus(in rioruntime.InstanceID) (*runtimeapi.ContainerStatusResponse, error) {
-	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
-	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ID)
-	if err != nil {
-		glog.Errorf("Error when getting machine '%s' status: %v", in.ID, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.ContainerStatusResponse{Status: status}
-	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
-	return response, nil
 }
 
 //
