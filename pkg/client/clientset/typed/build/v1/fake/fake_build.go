@@ -49,7 +49,7 @@ func (c *FakeBuilds) UpdateStatus(build *v1.Build) (*v1.Build, error) {
 	return obj.(*v1.Build), err
 }
 
-func (c *FakeBuilds) Delete(name string, options * meta_v1.DeleteOptions) error {
+func (c *FakeBuilds) Delete(name string, options *meta_v1.DeleteOptions) error {
 	_, err := c.Fake.
 		Invokes(core.NewRootDeleteAction(buildsResource, name), &v1.Build{})
 

@@ -18,6 +18,9 @@ type JobLister interface {
 	List(selector labels.Selector) (ret []*v1.Job, err error)
 	// Get retrieves the Job from the index for a given name.
 	Get(name string) (*v1.Job, error)
+	// Get retrieves the Job from the index for a given name.
+	// Jobs returns an object that can list and get Jobs.
+	Jobs(account string) JobAccountLister
 	JobListerExpansion
 }
 
@@ -43,6 +46,46 @@ func (s *jobLister) List(selector labels.Selector) (ret []*v1.Job, err error) {
 func (s *jobLister) Get(name string) (*v1.Job, error) {
 	key := &v1.Job{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
 	obj, exists, err := s.indexer.Get(key)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, errors.NewNotFound(v1.Resource("job"), name)
+	}
+	return obj.(*v1.Job), nil
+}
+
+// Jobs returns an object that can list and get Jobs.
+func (s *jobLister) Jobs(account string) JobAccountLister {
+	return jobAccountLister{indexer: s.indexer, account: account}
+}
+
+// JobAccountLister helps list and get Jobs.
+type JobAccountLister interface {
+	// List lists all Jobs in the indexer for a given account.
+	List(selector labels.Selector) (ret []*v1.Job, err error)
+	// Get retrieves the Job from the indexer for a given account and name.
+	Get(name string) (*v1.Job, error)
+}
+
+// jobAccountLister implements the JobAccountLister
+// interface.
+type jobAccountLister struct {
+	indexer cache.Indexer
+	account string
+}
+
+// List lists all Jobs in the indexer for a given account.
+func (s jobAccountLister) List(selector labels.Selector) (ret []*v1.Job, err error) {
+	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
+		ret = append(ret, m.(*v1.Job))
+	})
+	return ret, err
+}
+
+// Get retrieves the Job from the indexer for a given account and name.
+func (s jobAccountLister) Get(name string) (*v1.Job, error) {
+	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
 	if err != nil {
 		return nil, err
 	}
