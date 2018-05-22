@@ -28,7 +28,7 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -323,7 +323,7 @@ func serverResources() []*metav1.APIResourceList {
 		},
 		{
 			GroupVersion: "v1",
-			APIResources: []metav1.APIResource{
+			APIResources: []meta_v1.APIResource{
 				{Name: "horizontalscalers", Namespaced: true, Kind: "HorizontalAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
 				{Name: "horizontalscalers/status", Namespaced: true, Kind: "HorizontalAutoscaler", Verbs: []string{"get", "patch", "update"}},
 				{Name: "verticalscalers", Namespaced: true, Kind: "VerticalAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},

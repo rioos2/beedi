@@ -2,7 +2,7 @@ package fake
 
 import (
 	v1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -49,14 +49,14 @@ func (c *FakeBuilds) UpdateStatus(build *v1.Build) (*v1.Build, error) {
 	return obj.(*v1.Build), err
 }
 
-func (c *FakeBuilds) Delete(name string, options *metav1.DeleteOptions) error {
+func (c *FakeBuilds) Delete(name string, options * meta_v1.DeleteOptions) error {
 	_, err := c.Fake.
 		Invokes(core.NewRootDeleteAction(buildsResource, name), &v1.Build{})
 
 	return err
 }
 
-func (c *FakeBuilds) DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error {
+func (c *FakeBuilds) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	action := core.NewRootDeleteCollectionAction(buildsResource, listOptions)
 
 	_, err := c.Fake.Invokes(action, &v1.BuildList{})
@@ -73,7 +73,7 @@ func (c *FakeBuilds) Get(name string) (result *v1.Build, err error) {
 	return obj.(*v1.Build), err
 }
 
-func (c *FakeBuilds) ListByConfig(name string, opts meta_v1.ListOptions) (result *api.BuildList, err error) {
+func (c *FakeBuilds) ListByConfig(name string, opts meta_v1.ListOptions) (result *v1.BuildList, err error) {
 	obj, err := c.Fake.
 		Invokes(core.NewRootListAction(buildsResource, buildsKind, opts), &v1.BuildList{})
 
@@ -94,7 +94,7 @@ func (c *FakeBuilds) ListByConfig(name string, opts meta_v1.ListOptions) (result
 	return list, err
 }
 
-func (c *FakeBuilds) List(opts metav1.ListOptions) (result *v1.BuildList, err error) {
+func (c *FakeBuilds) List(opts meta_v1.ListOptions) (result *v1.BuildList, err error) {
 	obj, err := c.Fake.
 		Invokes(core.NewRootListAction(buildsResource, buildsKind, opts), &v1.BuildList{})
 	if obj == nil {
@@ -115,7 +115,7 @@ func (c *FakeBuilds) List(opts metav1.ListOptions) (result *v1.BuildList, err er
 }
 
 // Watch returns a watch.Interface that watches the requested builds.
-func (c *FakeBuilds) Watch(opts metav1.ListOptions) (watch.Interface, error) {
+func (c *FakeBuilds) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(core.NewRootWatchAction(buildsResource, opts))
 

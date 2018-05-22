@@ -51,7 +51,7 @@ func statusOkWithOverrides(overrides ...autoscalingv1.HorizontalScalerCondition)
 	return resv1
 }
 
-func alwaysReady() bool { return true }
+func alwaysReady bool { return true }
 
 type fakeResource struct {
 	name        string
