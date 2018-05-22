@@ -211,6 +211,8 @@ func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, e
 	assemblyfactory.Spec = &v1.AssemblyFactorySpec{}
 	host, err := sched.config.Algorithm.Schedule(assemblyfactory, sched.config.NodeLister)
 	if err != nil {
+		//Error only handle for test-case
+		sched.config.Error(sched.config.NextAssembly(), err)
 		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assemblyfactory.Namespace, assemblyfactory.Name)
 		sched.config.Recorder.Eventf(assemblyfactory, nil, v1.EventTypeWarning, events.FailedScheduling, "Failed to schedule assembly: %v", err)
 		return "", err
@@ -272,7 +274,7 @@ func handleResourceError(err string) []string {
 func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
 	glog.V(4).Infof("Attempting to schedule assembly: %v/%v", assembly.Account, assembly.Name)
-	if assembly.DeletionTimestamp != nil {
+	if assembly.DeletedAt != "" {
 		sched.config.Recorder.Eventf(assembly, nil, v1.EventTypeWarning, events.FailedScheduling, "Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
@@ -282,12 +284,10 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Account, assembly.Name, assembly.Status.Phase)
 		return
 	}
-
 	// Synchronously attempt to find a fit for the assembly.
 
 	start := time.Now()
 	af := &v1.AssemblyFactory{}
-
 	if assembly.Spec.AssemblyFactory != nil {
 		af = assembly.Spec.AssemblyFactory
 	} else {
@@ -320,10 +320,11 @@ func (sched *Scheduler) scheduleAssembly() {
 	// Tell the cache to assume that a assembly now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
 	// RioOS TODO: have to fix cache clear
-	// err = sched.assume(assembly, suggestedHost)
-	// if err != nil {
-	// 	return
-	// }
+	err = sched.assume(assembly, suggestedHost)
+	if err != nil {
+		return
+	}
+
 	bindingStart := time.Now()
 	if assembly.Metadata == nil {
 		assembly.Metadata = make(map[string]string, 0)

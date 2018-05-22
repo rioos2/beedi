@@ -3,6 +3,7 @@
 package testing
 
 import (
+	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -59,3 +60,15 @@ func (f *FakeCache) UpdateNodeIdToInfoMap(infoMap map[string]*schedulercache.Nod
 func (f *FakeCache) ListAssembly(s labels.Selector) ([]*v1.Assembly, error) { return nil, nil }
 
 func (f *FakeCache) ListService(s labels.Selector) ([]*v1.Service, error) { return nil, nil }
+
+func (f *FakeCache) AddBuild(build *buildapi.Build) error { return nil }
+
+func (f *FakeCache) AssumeBuild(build *buildapi.Build) error { return nil }
+
+func (f *FakeCache) FinishBuildBinding(build *buildapi.Build) error { return nil }
+
+func (f *FakeCache) ForgetBuild(build *buildapi.Build) error { return nil }
+
+func (f *FakeCache) RemoveBuild(build *buildapi.Build) error { return nil }
+
+func (f *FakeCache) UpdateBuild(oldBuild, newBuild *buildapi.Build) error { return nil }
