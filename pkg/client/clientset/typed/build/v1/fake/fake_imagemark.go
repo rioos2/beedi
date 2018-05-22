@@ -38,7 +38,7 @@ func (c *FakeImageMarks) List(name string, options v1.ListOptions) (result *imag
 	}
 
 	list := &image.ImageMarkList{}
-		return list, err
+	return list, err
 }
 
 // Create takes the representation of a imageStreamTag and creates it.  Returns the server's representation of the imageStreamTag, and an error, if there is any.

@@ -6,12 +6,13 @@ package v1
 
 import (
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // Interface provides access to all the informers in this group version.
 type Interface interface {
 	// Jobs returns a JobInformer.
-	Jobs() JobInformer
+	Jobs(options meta_v1.ListOptions) JobInformer
 }
 
 type version struct {
@@ -24,6 +25,6 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 }
 
 // Jobs returns a JobInformer.
-func (v *version) Jobs() JobInformer {
-	return &jobInformer{factory: v.SharedInformerFactory}
+func (v *version) Jobs(options meta_v1.ListOptions) JobInformer {
+	return &jobInformer{factory: v.SharedInformerFactory, options: options}
 }

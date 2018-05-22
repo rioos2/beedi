@@ -17,6 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	// nodeconfig "gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
@@ -26,8 +27,10 @@ import (
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/pkg/version"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 
 	"math/rand"
 	"time"
@@ -48,6 +51,7 @@ type nodeServer struct {
 	dockerClient    libdocker.Interface
 	secretName      string
 	jobController   *nodejob.JobController
+	jobInformer     informers.SharedInformerFactory
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
@@ -95,6 +99,8 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 		return nil, fmt.Errorf("failed to initialize Nodelet: %v", err)
 	}
 
+	jobInformer := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
+
 	return &nodeServer{
 		server:          s,
 		nodeDeps:        nodeDeps,
@@ -104,6 +110,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 		volumePlugins:   nodeDeps.VolumePlugins,
 		dockerClient:    dockerClient,
 		secretName:      secret_name,
+		jobInformer:     jobInformer,
 	}, nil
 
 }
@@ -140,6 +147,8 @@ func Run(s *options.NodeletServer) error {
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 
 	ns.informerFactory.Start(done)
+
+	ns.jobInformer.Start(done)
 
 	if s.HealthzPort > 0 {
 		healthz.DefaultHealthz()
@@ -189,6 +198,8 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 	if _, err := ns.bootstrap.RunOnce(ns.jobController); err != nil {
 		glog.Warningf("Failed to sync existing assemblys err: (%v)", err)
 	}
+
+	// ns.jobInformer.Run(done)
 
 	return nil
 }
@@ -251,6 +262,7 @@ func startJobControllers(done <-chan struct{}, ns *nodeServer) error {
 	glog.V(4).Infof("job controller watch node id (%s) jobs ", ns.nodeID)
 	jobCtrl := nodejob.NewJobController(
 		ns.aranClient,
+		ns.jobInformer.Job().V1().Jobs(metav1.ListOptions{NodeId: ns.nodeID}),
 		ns.nodeDeps.Recorder,
 		getNodeName(nodeutil.GetHostname(ns.server.HostnameOverride)),
 		ns.jobWorkers(),

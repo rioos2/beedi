@@ -81,7 +81,7 @@ func newAssemblyFactory(name string, replicas int, revisionHistoryLimit *int32, 
 						},
 					},
 				},
-		},
+			},
 			RevisionHistoryLimit: revisionHistoryLimit,
 		},
 	}

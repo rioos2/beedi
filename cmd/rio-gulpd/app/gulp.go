@@ -10,7 +10,6 @@ import (
 	"fmt"
 	//"io/ioutil"
 	events "gitlab.com/rioos/beedi/cmd"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"math/rand"
@@ -232,9 +231,6 @@ type ControllerContext struct {
 	// Options provides access to init options for a given controller
 	Options options.GMServer
 
-	// AvailableResources is a map listing currently available resources
-	AvailableResources map[schema.GroupVersionResource]bool
-
 	// Stop is the stop channel
 	Stop <-chan struct{}
 
@@ -308,21 +304,8 @@ func NewControllerInitializers() map[string]InitFunc {
 	return controllers
 }
 
-func serverResources() []*meta_v1.APIResourceList {
-	return []*meta_v1.APIResourceList{
-		{
-			GroupVersion: "v1",
-			APIResources: []meta_v1.APIResource{
-				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
-				{Name: "assembly", Namespaced: true, Kind: "Assembly", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
-			},
-		},
-	}
-}
+func ApiServerHealthz(clientBuilder clientbuilder.ControllerClientBuilder) error {
 
-func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
-	resourceMap := serverResources()
-	allResources := map[schema.GroupVersionResource]bool{}
 	var discoveryClient discovery.DiscoveryInterface
 
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
@@ -345,19 +328,10 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 		return true, nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("Failed to get api versions from server: %v", err)
+		return fmt.Errorf("Failed to get api versions from server: %v", err)
 	}
 
-	for _, apiResourceList := range resourceMap {
-		version, err := schema.ParseGroupVersion(apiResourceList.GroupVersion)
-		if err != nil {
-			return nil, err
-		}
-		for _, apiResource := range apiResourceList.APIResources {
-			allResources[version.WithResource(apiResource.Name)] = true
-		}
-	}
-	return allResources, nil
+	return nil
 }
 
 func getAgentSecret(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
@@ -393,19 +367,17 @@ func CreateControllerContext(s *options.GMServer, rioConfig *restclient.Config, 
 	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, token)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
-	availableResources, err := GetAvailableResources(rootClientBuilder)
-	if err != nil {
+	if err := ApiServerHealthz(rootClientBuilder); err != nil {
 		return ControllerContext{}, err
 	}
 
 	ctx := ControllerContext{
-		Config:             rootClientBuilder.GetConfig(),
-		ClientBuilder:      clientBuilder,
-		InformerFactory:    sharedInformers,
-		Options:            *s,
-		AvailableResources: availableResources,
-		Stop:               stop,
-		Client:             versionedClient,
+		Config:          rootClientBuilder.GetConfig(),
+		ClientBuilder:   clientBuilder,
+		InformerFactory: sharedInformers,
+		Options:         *s,
+		Stop:            stop,
+		Client:          versionedClient,
 	}
 	return ctx, nil
 }

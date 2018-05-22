@@ -3,8 +3,8 @@ package fake
 import (
 	image "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	core "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"

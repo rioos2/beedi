@@ -5,7 +5,6 @@ import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	
 )
 
 // ImageMarksGetter has a method to return a ImageMarkInterface.
