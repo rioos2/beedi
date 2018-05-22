@@ -16,6 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/storlet"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	clientauth "gitlab.com/rioos/beedi/rio.io/client-go/tools/auth"
@@ -199,7 +200,7 @@ func newJobManager(s *storageContext) (*storlet.JobManager, error) {
 	}
 
 	return storlet.NewJobManager(
-		s.informerFactory.Job().V1().Jobs(),
+		s.informerFactory.Job().V1().Jobs(metav1.ListOptions{}),
 		s.aranClient,
 		s.nodeIP,
 		imageManager,
