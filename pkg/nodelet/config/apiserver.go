@@ -16,12 +16,12 @@ import (
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.
 func NewSourceApiserver(c clientset.Interface, nodeID string, updates chan<- interface{}) {
-	lw := jobListWatchFromClient(c.Core().RESTClient(), "jobs", metav1.NamespaceAll, nil)
+	lw := NewJobListWatchFromClient(c.Core().RESTClient(), "jobs", metav1.NamespaceAll, nil)
 	newSourceApiserverFromLW(lw, nodeID, updates)
 }
 
 // NewListWatchFromClient creates a new ListWatch from the specified jobclient, resource, and field selector.
-func jobListWatchFromClient(c cache.Getter, resource string, namespace string, fieldSelector fields.Selector) *cache.ListWatch {
+func NewJobListWatchFromClient(c cache.Getter, resource string, namespace string, fieldSelector fields.Selector) *cache.ListWatch {
 	listFunc := func(options metav1.ListOptions) (runtime.Object, error) {
 		obj, err := c.Get().
 			Resource(resource).
