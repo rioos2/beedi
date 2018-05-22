@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/master/ports"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 
 	// add the Rioos feature gates
@@ -25,7 +25,7 @@ type CloudControllerManagerServer struct {
 	RioConfig  string
 
 	// NodeStatusUpdateFrequency is the freuency at which the controller updates nodes' status
-	NodeStatusUpdateFrequency metav1.Duration
+	NodeStatusUpdateFrequency meta_v1.Duration
 }
 
 // NewCloudControllerManagerServer creates a new ExternalCMServer with a default config.
@@ -35,17 +35,17 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 			Port:                    ports.CloudControllerManagerPort,
 			Address:                 "0.0.0.0",
 			ConcurrentServiceSyncs:  1,
-			MinResyncPeriod:         metav1.Duration{Duration: 12 * time.Hour},
-			NodeMonitorPeriod:       metav1.Duration{Duration: 5 * time.Second},
+			MinResyncPeriod:         meta_v1.Duration{Duration: 12 * time.Hour},
+			NodeMonitorPeriod:       meta_v1.Duration{Duration: 5 * time.Second},
 			ClusterName:             "rioos",
 			ConfigureCloudRoutes:    true,
 			ContentType:             "application/json",
 			RioosAPIQPS:             20.0,
 			RioosAPIBurst:           30,
 			LeaderElection:          leaderelection.DefaultLeaderElectionConfiguration(),
-			ControllerStartInterval: metav1.Duration{Duration: 0 * time.Second},
+			ControllerStartInterval: met_v1.Duration{Duration: 0 * time.Second},
 		},
-		NodeStatusUpdateFrequency: metav1.Duration{Duration: 5 * time.Minute},
+		NodeStatusUpdateFrequency: meta_v1.Duration{Duration: 5 * time.Minute},
 	}
 	s.LeaderElection.LeaderElect = true
 	return &s

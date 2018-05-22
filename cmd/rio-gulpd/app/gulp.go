@@ -42,7 +42,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/useraccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -308,11 +308,11 @@ func NewControllerInitializers() map[string]InitFunc {
 	return controllers
 }
 
-func serverResources() []*metav1.APIResourceList {
-	return []*metav1.APIResourceList{
+func serverResources() []*meta_v1.APIResourceList {
+	return []*meta_v1.APIResourceList{
 		{
 			GroupVersion: "v1",
-			APIResources: []metav1.APIResource{
+			APIResources: []meta_v1.APIResource{
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
 				{Name: "assembly", Namespaced: true, Kind: "Assembly", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 			},
@@ -362,7 +362,7 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 
 func getAgentSecret(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
 	glog.V(1).Infof("Get agent secret (%s)", rioConfig.SecretName)
-	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, metav1.GetOptions{})
+	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, meta_v1.GetOptions{})
 	if err != nil {
 		return clientv1.Secret{}, err
 	}

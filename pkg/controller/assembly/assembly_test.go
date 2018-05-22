@@ -15,6 +15,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
@@ -59,8 +60,6 @@ func defaultExternalAssembly() *v1.Assembly {
 	return newService("001", v1.AssemblyStop)
 }
 
-func alwaysReady() bool { return true }
-
 func (f *fixture) newController() (*AssemblyController, *fake.Clientset, informers.SharedInformerFactory) {
 	f.client = &fake.Clientset{}
 
@@ -68,8 +67,10 @@ func (f *fixture) newController() (*AssemblyController, *fake.Clientset, informe
 	assemblyInformer := informerFactory.Core().V1().Assemblys()
 
 	controller := NewAssemblyController(assemblyInformer, f.client, 500)
-	controller.assemblyListerSynced = alwaysReady
-	controller.eventRecorder = record.NewFakeRecorder(100)
+	controller.assemblyListerSynced = map[string]cache.InformerSynced{
+		"assembly": assemblyInformer.Informer().HasSynced,
+	}
+		controller.eventRecorder = record.NewFakeRecorder(100)
 	for _, as := range f.assemblyLister {
 		informerFactory.Core().V1().Assemblys().Informer().GetIndexer().Add(as)
 	}
