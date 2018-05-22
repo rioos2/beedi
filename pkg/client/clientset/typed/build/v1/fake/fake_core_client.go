@@ -26,7 +26,8 @@ func (c *FakeBuildV1) ImageMarks(namespace string) v1.ImageMarkInterface {
 	return &FakeImageMarks{c, namespace}
 }
 
-// RESTClient returns a RESTClient that is used to communicate
+
+	// RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
 func (c *FakeBuildV1) RESTClient() restclient.Interface {
 	var ret *restclient.RESTClient

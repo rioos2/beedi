@@ -22,7 +22,7 @@ type BuildInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string) (*api.Build, error)
-	ListByConfig(name string, opts meta_v1.ListOptions) (result *api.BuildList, err error)
+	ListByConfig(name string, options meta_v1.ListOptions) (result *api.BuildList, err error)
 	List(opts meta_v1.ListOptions) (*api.BuildList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	UpdateStatus(*api.Build) (*api.Build, error)
