@@ -93,7 +93,6 @@ func NewJobController(
 }
 
 func (jc *JobController) Run(done <-chan struct{}) {
-
 	for groupName, worker := range jc.jobWorkers {
 		glog.V(4).Infof("starting job worker %v for the node %s ", groupName, jc.nodeID)
 		go worker.Run(done, jc.nodeID, jc.nodeIP)
@@ -105,7 +104,6 @@ func (jc *JobController) Run(done <-chan struct{}) {
 	if !cache.WaitForCacheSyncMap("job-controller", done, jc.jobListerSynced) {
 		return
 	}
-
 	for i := 0; i < len(jc.jobWorkers); i++ {
 		go wait.Until(jc.worker, time.Second, done)
 	}
@@ -116,11 +114,12 @@ func (as *JobController) updateJob(old, cur interface{}) {
 }
 
 func (as *JobController) enqueueJob(obj interface{}) {
-	key, err := controller.AccountKeyFunc(obj)
+	key, err := controller.OriginKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
 		return
 	}
+
 	as.queue.Add(key)
 }
 
@@ -135,13 +134,11 @@ func (as *JobController) processNextWorkItem() bool {
 		return false
 	}
 	defer as.queue.Done(key)
-
 	err := as.syncHandler(key.(string))
 	if err == nil {
 		as.queue.Forget(key)
 		return true
 	}
-
 	utilruntime.HandleError(fmt.Errorf("Failed to sync assembly (%s) err: %v", key, err))
 	as.queue.AddRateLimited(key)
 
@@ -154,14 +151,15 @@ func (as *JobController) syncJob(key string) error {
 		glog.V(4).Infof("Finished syncing assembly %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	account, name, err := cache.SplitMetaNamespaceKey(key)
+	namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
 	}
 
-	job, err := as.jobLister.Get(name)
+	job, err := as.jobLister.Jobs(namespace).Get(name)
+
 	if errors.IsNotFound(err) {
-		glog.V(4).Infof("Job (%s/%s) has been deleted", name, account)
+		glog.V(4).Infof("Job (%s/%s) has been deleted", name, namespace)
 		return nil
 	}
 
@@ -204,7 +202,8 @@ func (s *JobController) merge(change interface{}) map[v1.JobGroupType]*nodetypes
 	// After updated, new job will be stored in the job cache *jobs*.
 	// Notice that *jobs* and *oldJobs* could be the same cache.
 	updateJobsFunc := func(newJobs []*v1.Job, oldJobs, jobs map[string]*v1.Job) {
-		filtered := filterInvalidJobs(newJobs)
+
+		filtered := s.filterInvalidJobs(newJobs)
 		for _, ref := range filtered {
 			if existing, found := oldJobs[ref.Id]; found {
 				jobs[ref.Id] = existing
@@ -214,11 +213,13 @@ func (s *JobController) merge(change interface{}) map[v1.JobGroupType]*nodetypes
 					continue
 				}
 				add(ref)
+			} else {
+				glog.V(4).Infof("Schedule job (%s) process on worker (%v) \n", ref.Id, ref.Spec.Group)
+				recordJobFirstSeenTime(ref)
+				jobs[ref.Id] = ref
+				add(ref)
 			}
-			glog.V(4).Infof("Schedule job (%s) process on worker (%v) \n", ref.Id, ref.Spec.Group)
-			recordJobFirstSeenTime(ref)
-			jobs[ref.Id] = ref
-			add(ref)
+
 		}
 	}
 
@@ -252,7 +253,7 @@ func checkAndUpdateJob(existing, ref *v1.Job) (needUpdate bool) {
 	return
 }
 
-func filterInvalidJobs(jobs []*v1.Job) (filtered []*v1.Job) {
+func (s *JobController) filterInvalidJobs(jobs []*v1.Job) (filtered []*v1.Job) {
 	names := sets.String{}
 	for i, job := range jobs {
 		ref, _ := job.Ref()
@@ -262,6 +263,11 @@ func filterInvalidJobs(jobs []*v1.Job) (filtered []*v1.Job) {
 		if job.Spec == nil || len(string(ref)) == 0 {
 			glog.Warningf("Deprecation:RIO_OS > Missing kind for JOB (%s).", job.Id)
 			glog.Warningf("Job (%s) doesn't have parent reference uid. Can't process Job.", job.Name)
+			continue
+		}
+		if !s.isValidNodeJob(job) {
+			glog.V(4).Infof("Job doesn't belongs this node (%s) received (%s) jobs ", s.nodeID, job.Name)
+			// Job Not belongs this node , This may fix when jobs/watch for specific node
 			continue
 		}
 
@@ -333,4 +339,8 @@ func (jc *JobController) ReSync(updates nodetypes.JobUpdate) error {
 		return err
 	}
 	return worker.ReSyncJobs(updates)
+}
+
+func (jc *JobController) isValidNodeJob(job *v1.Job) bool {
+	return jc.nodeID == job.NodeID()
 }

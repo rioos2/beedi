@@ -103,7 +103,6 @@ func (c *FakeCoreV1) Downloaders() v1.DownloaderInterface {
 	return nil
 }
 
-
 // RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
 func (c *FakeCoreV1) RESTClient() rest.Interface {

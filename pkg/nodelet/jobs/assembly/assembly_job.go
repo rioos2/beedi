@@ -181,11 +181,6 @@ func (aj *AssemblyJob) syncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker (%s) received [%d] jobs ", aj.nodeID, len(updates.Jobs))
 		for _, job := range updates.Jobs {
-			if !aj.isValidNodeJob(job) {
-				glog.V(4).Infof("Job doesn't belongs this node (%s) received (%s) jobs ", aj.nodeID, job.Name)
-				// Job Not belongs this node , This may fix when jobs/watch for specific node
-				return
-			}
 			aj.eventRecorder.Eventf(job, nil, corev1.EventTypeNormal, events.NewJobReceived, "Job received (%s) for action (%s)", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker receives a job(%s) Group (%v) with action (%v)", job.Id, job.Spec.Group, job.Spec.Action)
 			switch {
@@ -197,10 +192,6 @@ func (aj *AssemblyJob) syncJob() {
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
 	}
-}
-
-func (aj *AssemblyJob) isValidNodeJob(job *v1.Job) bool {
-	return aj.nodeID == job.NodeID()
 }
 
 func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
@@ -229,11 +220,6 @@ func (aj *AssemblyJob) SyncJobs(job nodetypes.JobUpdate) {
 func (aj *AssemblyJob) ReSyncJobs(updates nodetypes.JobUpdate) error {
 	glog.V(4).Infof("assemblyJob controller received sync %d jobs", len(updates.Jobs))
 	for _, job := range updates.Jobs {
-		if !aj.isValidNodeJob(job) {
-			glog.V(4).Infof("Job doesn't belongs this node (%s) received (%s) jobs ", aj.nodeID, job.Name)
-			// Job Not belongs this node , This may fix when jobs/watch for specific node
-			continue
-		}
 		var err error
 		aj.eventRecorder.Eventf(job, nil, corev1.EventTypeNormal, events.NewJobReceived, "Job resync (%s) for action (%s)", job.Id, job.Spec.Action)
 		if err = aj.handleJob(job); err != nil {
