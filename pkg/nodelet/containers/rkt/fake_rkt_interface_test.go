@@ -197,7 +197,6 @@ func (f *fakeUnitGetter) getRioosDirective(serviceFilePath string) (assemblyServ
 	podService := assemblyServiceDirective{
 		id:               "fake",
 		name:             "fake",
-		namespace:        "fake",
 		hostNetwork:      true,
 		networkNamespace: riocontainer.InstanceID{ID: "42"},
 	}

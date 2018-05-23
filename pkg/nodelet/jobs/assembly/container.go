@@ -19,6 +19,7 @@ import (
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"strings"
 )
 
 func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
@@ -180,12 +181,18 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		finalCond.Status = corev1.ConditionFalse
 		finalCond.Message = err.Error()
 		// TODO: Validate ImageNotFound condition for container
-		// if strings.Contains(err.Error(), fmt.Sprintf("%s%s", assembly.GetImageName(), " not found")) {
-		// 	finalCond.ConditionType = corev1.ImageNotFound
-		// 	finalCond.Status = corev1.ConditionTrue
-		// 	finalCond.Message = err.Error()
-		// 	assembly.Status.Message = err.Error()
-		// }
+		if strings.Contains(err.Error(), fmt.Sprintf("%s%s", assembly.GetImageName(), " not found")) {
+			finalCond.ConditionType = corev1.ImageNotFound
+			finalCond.Status = corev1.ConditionTrue
+			finalCond.Message = err.Error()
+			assembly.Status.Message = err.Error()
+		}
+		if strings.Contains(err.Error(), "no basic auth credentials") {
+			finalCond.ConditionType = corev1.DockerAuthFailure
+			finalCond.Status = corev1.ConditionTrue
+			finalCond.Message = err.Error()
+			assembly.Status.Message = err.Error()
+		}
 		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is not deploying in (%s)", assembly.Name, assembly.Region())
 	} else {
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)

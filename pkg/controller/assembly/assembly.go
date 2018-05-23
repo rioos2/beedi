@@ -388,6 +388,17 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 		return
 	}
 
+	if status.Phase == corev1.AssemblyFailed && status.Reason == corev1.NoNodesAvailable {
+		labels, err = as.getEventInfo(assembly)
+		if err != nil {
+			return
+		}
+		as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try with another datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Reason)
+		glog.V(4).Infof("Assembly failed. error [%s]", status.Message)
+		reschedule = true
+		return
+	}
+
 	if status.Phase == corev1.AssemblyFailed {
 		glog.V(1).Infof("Unknown assembly (%s) phase (%s) reason : [%v]", assembly.Name, status.Phase, status.Reason)
 		redeploy = true
@@ -428,7 +439,8 @@ func (as *AssemblyController) createNewJob(job *jobv1.Job) error {
 
 func (ac *AssemblyController) reschedule(assembly *corev1.Assembly) error {
 	assembly.Status.Phase = corev1.AssemblyPending
-	assembly.Status.Reason = corev1.FailureReschedule
+	assembly.Status.Reason = corev1.FailedReschedule
+	assembly.Status.Message = corev1.FailureReschedule
 
 	return ac.updateAssemblyStatus(assembly, nil)
 }

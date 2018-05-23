@@ -63,8 +63,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 			StorageType: v.ObjectMeta.Labels[v1.RioosAssemblyStorageType],
 			VolumeType:  "disk",
 			VolumePath:  v.Target,
-			// SizeInMB: stgMB,
-			VolumeId: i,
+			VolumeId:    i,
 		}
 		volumes = append(volumes, vol)
 	}
