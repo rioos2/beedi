@@ -96,7 +96,7 @@ func assemblyTestData() *v1.Assembly {
 				Subsets: v1.EndpointSubset{
 					Addresses: []v1.EndpointAddress{
 						{
-							IP: "192.168.192.198",
+							IP: "192.168.192.168",
 						},
 					},
 					EndpointPorts: []v1.EndpointPort{},
@@ -122,8 +122,6 @@ func TestCreateContainer(t *testing.T) {
 	if err != nil {
 		fmt.Printf("Failed to create container err : %v", err)
 	}
-	fmt.Printf("%#v \n", fakeRuntime.Containers)
-	fmt.Printf("%#v \n", fakeImage.Images)
 	assert.NoError(t, err)
 	assert.Equal(t, 1, len(fakeRuntime.Containers))
 	assert.Equal(t, 0, len(fakeImage.Images))
@@ -152,21 +150,21 @@ func verifyAssemblys(a, b *v1.Assembly) bool {
 
 func TestGetAssemblyStatus(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
+	var ipaddress string
 	assert.NoError(t, err)
 
 	assembly := assemblyTestData()
 	// Set fake sandbox and faked containers to fakeRuntime.
 	makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 	assemblyStatus, err := m.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Namespace)
-	fmt.Printf("%v \n", assembly.Id)
-	fmt.Printf("%v \n", assembly.Name)
-	fmt.Printf("%v \n", assembly.Namespace)
-	fmt.Printf("%v \n", assemblyStatus.IP)
 	assert.NoError(t, err)
+
+	for _, address := range assembly.Spec.Endpoints.Subsets.Addresses {
+		ipaddress = address.IP
+	}
 	assert.Equal(t, assembly.Id, assemblyStatus.ID)
 	assert.Equal(t, assembly.Name, assemblyStatus.Name)
-	assert.Equal(t, assembly.Namespace, assemblyStatus.Namespace)
-	assert.Equal(t, apitest.FakePodSandboxIP, assemblyStatus.IP)
+	assert.Equal(t, apitest.FakePodSandboxIP, ipaddress)
 }
 
 func TestGetAssemblys(t *testing.T) {
@@ -249,40 +247,33 @@ func makeAndSetFakeAssembly(t *testing.T, m *rioGenericRuntimeManager, fakeRunti
 	return containers
 }
 
-// func TestGetAssemblyInstanceID(t *testing.T) {
-// 	fakeRuntime, _, m, err := createTestRuntimeManager()
-// 	assert.NoError(t, err)
+func TestGetAssemblyInstanceID(t *testing.T) {
+	fakeRuntime, _, m, err := createTestRuntimeManager()
+	assert.NoError(t, err)
 
-// assembly := &v1.Assembly{
-// 	ObjectMeta: metav1.ObjectMeta{
-// 		UID:       "12345678",
-// 		Name:      "foo",
-// 		Namespace: "new",
-// 	},
-// 	Spec: &v1.AssemblySpec{},
-// }
-// Set fake sandbox and fake containers to fakeRuntime.
-// fakeSandbox, _ := makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
+	assembly := assemblyTestData()
+	// Set fake sandbox and fake containers to fakeRuntime.
+	fakeSandbox := makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
-// Convert fakeSandbox to riocontainer.Container
-// sandbox, err := m.sandboxToRioContainer(&runtimeapi.PodSandbox{
-// 	Id:        fakeSandbox.Id,
-// 	Metadata:  fakeSandbox.Metadata,
-// 	State:     fakeSandbox.State,
-// 	CreatedAt: fakeSandbox.CreatedAt,
-// 	Labels:    fakeSandbox.Labels,
-// })
-// assert.NoError(t, err)
-//
-// expectedAssembly := &riocontainer.Assembly{
-// 	ID:         assembly.Id,
-// 	Name:       assembly.Name,
-// 	Containers: []*riocontainer.Instance{},
-// Sandboxes:  []*riocontainer.Instance{sandbox},
-// }
-// actual, err := m.GetAssemblyInstanceID(expectedAssembly)
-// assert.Equal(t, fakeSandbox.Id, actual.ID)
-// }
+	// Convert fakeSandbox to riocontainer.Container
+	sandbox, err := m.sandboxToRioContainer(&runtimeapi.PodSandbox{
+		Id:        fakeSandbox.Id,
+		Metadata:  fakeSandbox.Metadata,
+		State:     fakeSandbox.State,
+		CreatedAt: fakeSandbox.CreatedAt,
+		Labels:    fakeSandbox.Labels,
+	})
+	assert.NoError(t, err)
+
+	expectedAssembly := &riocontainer.Assembly{
+		ID:         assembly.Id,
+		Name:       assembly.Name,
+		Containers: []*riocontainer.Instance{},
+		Sandboxes:  []*riocontainer.Instance{sandbox},
+	}
+	actual, err := m.GetAssemblyInstanceID(expectedAssembly)
+	assert.Equal(t, fakeSandbox.Id, actual.ID)
+}
 
 // makeFakeAssemblySandbox creates a fake assembly sandbox based on a sandbox template.
 // func makeFakeAssemblySandbox(t *testing.T, m *rioGenericRuntimeManager, template sandboxTemplate) *apitest.FakePodSandbox {
