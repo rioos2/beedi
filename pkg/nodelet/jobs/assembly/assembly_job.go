@@ -404,10 +404,6 @@ func (aj *AssemblyJob) getUserAccount(account string) (*corev1.Account, error) {
 
 func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 	if act, ok := aj.processQueue[id]; ok && act == action {
-		glog.V(4).Info("----------- session time -----------")
-		glog.V(4).Info(action)
-		glog.V(4).Info(ok)
-		glog.V(4).Info("----------- session time -----------")
 		fmt.Printf("Cannot process assembly action before time interval")
 		return fmt.Errorf("Cannot process assembly action before time interval")
 	}
@@ -439,9 +435,6 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 
-	glog.V(4).Info("------------ error ------------")
-	glog.V(4).Info(err)
-	glog.V(4).Info("------------ error ------------")
 	if err != nil {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = "DeploymentFailed"

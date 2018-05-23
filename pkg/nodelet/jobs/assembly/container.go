@@ -172,9 +172,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		ConditionType: corev1.HypervisorReady,
 		Status:        corev1.ConditionTrue,
 	}
-	glog.V(4).Info("----------deploy container error ----------")
-	glog.V(4).Info(err)
-	glog.V(4).Info("----------deploy container error ----------")
+
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
 		assembly.Status.Phase = corev1.AssemblyFailed
@@ -184,14 +182,12 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		finalCond.Message = err.Error()
 		// TODO: Validate ImageNotFound condition for container
 		if strings.Contains(err.Error(), fmt.Sprintf("%s%s", assembly.GetImageName(), " not found")) {
-			glog.V(4).Info("----------Image not found container error ----------")
 			finalCond.ConditionType = corev1.ImageNotFound
 			finalCond.Status = corev1.ConditionTrue
 			finalCond.Message = err.Error()
 			assembly.Status.Message = err.Error()
 		}
 		if strings.Contains(err.Error(), "no basic auth credentials") {
-			glog.V(4).Info("----------docker auth failure container error ----------")
 			finalCond.ConditionType = corev1.DockerAuthFailure
 			finalCond.Status = corev1.ConditionTrue
 			finalCond.Message = err.Error()
@@ -199,8 +195,6 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		}
 		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is not deploying in (%s)", assembly.Name, assembly.Region())
 	} else {
-		glog.V(4).Info("----------deploy container success ----------")
-		glog.V(4).Info("----------deploy container success ----------")
 		glog.V(4).Infof("Conatiner created successfully %v", instanceId.ID)
 		instance_id = instanceId.ID
 		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
@@ -231,9 +225,6 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 			glog.V(4).Infof("Failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
 		}
 	}
-	glog.V(4).Info("---------- update assembly cond ----------")
-	glog.V(4).Info(finalCond)
-	glog.V(4).Info("---------- update assembly cond ----------")
 
 	aj.updateAssemblyStatus(assembly, finalCond)
 

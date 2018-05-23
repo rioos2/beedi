@@ -633,11 +633,7 @@ func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid, name, namespace string
 	if err != nil {
 		return nil, err
 	}
-	// fmt.Printf("*****************")
-	// fmt.Printf("%v:%v \n", uid, name)
-	// fmt.Printf("%v \n", assemblySandboxIDs)
-	// fmt.Printf("%v \n", err)
-	// fmt.Printf("*****************")
+
 	assemblyFullName := format.Assembly(&v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
@@ -645,9 +641,6 @@ func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid, name, namespace string
 			UID:       uid,
 		},
 	})
-	fmt.Printf("-----------------")
-	fmt.Printf("%v \n", assemblyFullName)
-	fmt.Printf("-----------------")
 
 	glog.V(4).Infof("getSandboxIDByAssemblyUID got sandbox IDs %q for assembly %q", assemblySandboxIDs, assemblyFullName)
 

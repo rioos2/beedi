@@ -236,9 +236,6 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	var needToDeploy, needToschedule, needToreboot bool
 	var err error
-	glog.V(4).Info("********** handle failure *************")
-	glog.V(4).Info(assembly.DeletedAt)
-	glog.V(4).Info("********** handle failure *************")
 	if assembly.DeletedAt == "" {
 		needToschedule, needToDeploy, needToreboot, err = as.manageConditions(assembly)
 		if err != nil {
@@ -247,7 +244,6 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	}
 
 	if needToDeploy {
-		glog.V(4).Info("********** call redeploy *************")
 		if err := as.redeploy(assembly); err != nil {
 			glog.V(4).Infof("Failed to re-deploy assembly (%s) err: %v", assembly.Name, err)
 			return err
@@ -255,7 +251,6 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	}
 
 	if needToschedule {
-		glog.V(4).Info("********** call reschedule *************")
 		if err := as.reschedule(assembly); err != nil {
 			glog.V(4).Infof("Failed to re-schedule assembly (%s) err: %v", assembly.Name, err)
 			return err
@@ -330,10 +325,6 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 	status := assembly.Status
 	labels := make(map[string]string, 0)
 	for _, c := range status.Conditions {
-		glog.V(4).Info("-------condition status-------")
-		glog.V(4).Info(c.ConditionType)
-		glog.V(4).Info(c.Status)
-		glog.V(4).Info("-------condition status-------")
 		switch {
 		// Check Network OK
 		case c.ConditionType == corev1.NetworkAddressReady && c.Status == corev1.ConditionFalse:
