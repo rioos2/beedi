@@ -10,7 +10,6 @@ import (
 	"fmt"
 	//"io/ioutil"
 	events "gitlab.com/rioos/beedi/cmd"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"math/rand"
@@ -42,7 +41,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/useraccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -232,9 +231,6 @@ type ControllerContext struct {
 	// Options provides access to init options for a given controller
 	Options options.GMServer
 
-	// AvailableResources is a map listing currently available resources
-	AvailableResources map[schema.GroupVersionResource]bool
-
 	// Stop is the stop channel
 	Stop <-chan struct{}
 
@@ -308,21 +304,8 @@ func NewControllerInitializers() map[string]InitFunc {
 	return controllers
 }
 
-func serverResources() []*metav1.APIResourceList {
-	return []*metav1.APIResourceList{
-		{
-			GroupVersion: "v1",
-			APIResources: []metav1.APIResource{
-				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
-				{Name: "assembly", Namespaced: true, Kind: "Assembly", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
-			},
-		},
-	}
-}
+func ApiServerHealthz(clientBuilder clientbuilder.ControllerClientBuilder) error {
 
-func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
-	resourceMap := serverResources()
-	allResources := map[schema.GroupVersionResource]bool{}
 	var discoveryClient discovery.DiscoveryInterface
 
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
@@ -345,24 +328,15 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 		return true, nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("Failed to get api versions from server: %v", err)
+		return fmt.Errorf("Failed to get api versions from server: %v", err)
 	}
 
-	for _, apiResourceList := range resourceMap {
-		version, err := schema.ParseGroupVersion(apiResourceList.GroupVersion)
-		if err != nil {
-			return nil, err
-		}
-		for _, apiResource := range apiResourceList.APIResources {
-			allResources[version.WithResource(apiResource.Name)] = true
-		}
-	}
-	return allResources, nil
+	return nil
 }
 
 func getAgentSecret(s *options.GMServer, rioConfig *restclient.Config, rioClient clientset.Clientset) (clientv1.Secret, error) {
 	glog.V(1).Infof("Get agent secret (%s)", rioConfig.SecretName)
-	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, metav1.GetOptions{})
+	secret, err := rioClient.CoreV1Client.Secrets("rioos_system").Get(rioConfig.SecretName, meta_v1.GetOptions{})
 	if err != nil {
 		return clientv1.Secret{}, err
 	}
@@ -393,19 +367,17 @@ func CreateControllerContext(s *options.GMServer, rioConfig *restclient.Config, 
 	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, token)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
-	availableResources, err := GetAvailableResources(rootClientBuilder)
-	if err != nil {
+	if err := ApiServerHealthz(rootClientBuilder); err != nil {
 		return ControllerContext{}, err
 	}
 
 	ctx := ControllerContext{
-		Config:             rootClientBuilder.GetConfig(),
-		ClientBuilder:      clientBuilder,
-		InformerFactory:    sharedInformers,
-		Options:            *s,
-		AvailableResources: availableResources,
-		Stop:               stop,
-		Client:             versionedClient,
+		Config:          rootClientBuilder.GetConfig(),
+		ClientBuilder:   clientBuilder,
+		InformerFactory: sharedInformers,
+		Options:         *s,
+		Stop:            stop,
+		Client:          versionedClient,
 	}
 	return ctx, nil
 }

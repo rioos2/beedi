@@ -24,7 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -174,7 +174,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 	fmt.Printf("\n\n   **leaderElectionClient**   : %#v", leaderElectionClient)
 	// Lock required for leader election
 	rl := resourcelock.EndpointsLock{
-		EndpointsMeta: metav1.ObjectMeta{
+		EndpointsMeta: meta_v1.ObjectMeta{
 			Namespace: "rioos-system",
 			Name:      "cloud-controller-manager",
 		},

@@ -20,7 +20,7 @@ type ImageMarkInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	Get(name string, options v1.GetOptions) (*image.ImageMark, error)
 	// List by Build id by default
-	List(name string, opts v1.ListOptions) (result *image.ImageMarkList, err error)
+	List(name string, options v1.ListOptions) (result *image.ImageMarkList, err error)
 }
 
 // imageStreamTags implements ImageMarkInterface

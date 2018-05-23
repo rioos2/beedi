@@ -19,7 +19,6 @@ import (
 	"strconv"
 	"time"
 
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
@@ -28,7 +27,6 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -220,9 +218,6 @@ type ControllerContext struct {
 	// Options provides access to init options for a given controller
 	Options options.CMServer
 
-	// AvailableResources is a map listing currently available resources
-	AvailableResources map[schema.GroupVersionResource]bool
-
 	// Cloud is the cloud provider Interface for the controllers to use.
 	// It must be initialized and ready to use.
 	Cloud cloudprovider.Interface
@@ -296,7 +291,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 
 	controllers["assemblyfactory"] = startAssemblyFactoryController
-	controllers["planfactory"] = starPlanFactoryController
+	// controllers["planfactory"] = starPlanFactoryController
 	controllers["assembly"] = startAssemblyController
 	controllers["service"] = startServiceController
 	controllers["buildconfig"] = startBuildConfigController
@@ -309,33 +304,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	return controllers
 }
 
-func serverResources() []*metav1.APIResourceList {
-	return []*metav1.APIResourceList{
-		{
-			GroupVersion: "v1",
-			APIResources: []metav1.APIResource{
-				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
-				{Name: "assembly", Namespaced: true, Kind: "Assembly", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
-				{Name: "service", Namespaced: true, Kind: "Service", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
-				{Name: "serviceaccount", Namespaced: true, Kind: "ServiceAccount", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
-				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},
-			},
-		},
-		{
-			GroupVersion: "v1",
-			APIResources: []metav1.APIResource{
-				{Name: "horizontalscalers", Namespaced: true, Kind: "HorizontalAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
-				{Name: "horizontalscalers/status", Namespaced: true, Kind: "HorizontalAutoscaler", Verbs: []string{"get", "patch", "update"}},
-				{Name: "verticalscalers", Namespaced: true, Kind: "VerticalAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
-				{Name: "verticalscalers/status", Namespaced: true, Kind: "VerticalAutoscaler", Verbs: []string{"get", "patch", "update"}},
-			},
-		},
-	}
-}
-
-func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
-	resourceMap := serverResources()
-	allResources := map[schema.GroupVersionResource]bool{}
+func ApiServerHealthz(clientBuilder clientbuilder.ControllerClientBuilder) error {
 	var discoveryClient discovery.DiscoveryInterface
 
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
@@ -358,19 +327,10 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 		return true, nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to get api versions from server: %v", err)
+		return fmt.Errorf("failed to get api versions from server: %v", err)
 	}
 
-	for _, apiResourceList := range resourceMap {
-		version, err := schema.ParseGroupVersion(apiResourceList.GroupVersion)
-		if err != nil {
-			return nil, err
-		}
-		for _, apiResource := range apiResourceList.APIResources {
-			allResources[version.WithResource(apiResource.Name)] = true
-		}
-	}
-	return allResources, nil
+	return nil
 }
 
 func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuilder clientbuilder.ControllerClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
@@ -378,7 +338,7 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
-	availableResources, err := GetAvailableResources(rootClientBuilder)
+	err := ApiServerHealthz(rootClientBuilder)
 	if err != nil {
 		return ControllerContext{}, err
 	}
@@ -393,12 +353,11 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	}
 
 	ctx := ControllerContext{
-		ClientBuilder:      clientBuilder,
-		InformerFactory:    sharedInformers,
-		Options:            *s,
-		AvailableResources: availableResources,
-		Cloud:              cloud,
-		Stop:               stop,
+		ClientBuilder:   clientBuilder,
+		InformerFactory: sharedInformers,
+		Options:         *s,
+		Cloud:           cloud,
+		Stop:            stop,
 	}
 	return ctx, nil
 }

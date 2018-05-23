@@ -100,6 +100,26 @@ func (c *FakeJobs) List(opts meta_v1.ListOptions) (result *v1.JobList, err error
 	return list, err
 }
 
+func (c *FakeJobs) ListByNode(opts meta_v1.ListOptions) (result *v1.JobList, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewRootListAction(jobsResource, jobsKind, opts), &v1.JobList{})
+	if obj == nil {
+		return nil, err
+	}
+
+	label, _, _ := testing.ExtractFromListOptions(opts)
+	if label == nil {
+		label = labels.Everything()
+	}
+	list := &v1.JobList{}
+	for _, item := range obj.(*v1.JobList).Items {
+		if label.Matches(labels.Set(item.Labels)) {
+			list.Items = append(list.Items, item)
+		}
+	}
+	return list, err
+}
+
 // Watch returns a watch.Interface that watches the requested jobs.
 func (c *FakeJobs) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.

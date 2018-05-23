@@ -29,24 +29,15 @@ func (c *FakeImageMarks) Get(name string, options v1.GetOptions) (result *image.
 }
 
 // Get takes name of the imageStreamTag, and returns the corresponding imageStreamTag object, and an error if there is any.
-func (c *FakeImageMarks) List(name string, options v1.GetOptions) (result *image.ImageMark, err error) {
+func (c *FakeImageMarks) List(name string, options v1.ListOptions) (result *image.ImageMarkList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewListAction(imagemarksResource, imagemarksKind, c.ns, opts), &image.ImageMarkList{})
+		Invokes(testing.NewListAction(imagemarksResource, imagemarksKind, c.ns, options), &image.ImageMarkList{})
 
 	if obj == nil {
 		return nil, err
 	}
 
-	label, _, _ := testing.ExtractFromListOptions(opts)
-	if label == nil {
-		label = labels.Everything()
-	}
 	list := &image.ImageMarkList{}
-	for _, item := range obj.(*image.ImageMarkList).Items {
-		if label.Matches(labels.Set(item.Labels)) {
-			list.Items = append(list.Items, item)
-		}
-	}
 	return list, err
 }
 

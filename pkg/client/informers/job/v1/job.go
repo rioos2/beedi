@@ -26,13 +26,14 @@ type JobInformer interface {
 
 type jobInformer struct {
 	factory internalinterfaces.SharedInformerFactory
+	options meta_v1.ListOptions
 }
 
-func newJobInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func (jf *jobInformer) newJobInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
-				obj, err := client.JobV1().Jobs().List(options)
+				obj, err := client.JobV1().Jobs().List(jf.options)
 				glog.V(4).Infof("Listed jobs %#v    error : %v", obj, err)
 				return obj, err
 			},
@@ -49,7 +50,7 @@ func newJobInformer(client clientset.Interface, resyncPeriod time.Duration) cach
 }
 
 func (f *jobInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&job_v1.Job{}, newJobInformer)
+	return f.factory.InformerFor(&job_v1.Job{}, f.newJobInformer)
 }
 
 func (f *jobInformer) Lister() v1.JobLister {

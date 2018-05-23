@@ -99,6 +99,9 @@ func (c *FakeCoreV1) Services() v1.ServiceInterface {
 func (c *FakeCoreV1) ServiceAccounts(namespace string) v1.ServiceAccountInterface {
 	return &FakeServiceAccounts{c, namespace}
 }
+func (c *FakeCoreV1) Downloaders() v1.DownloaderInterface {
+	return nil
+}
 
 // RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
