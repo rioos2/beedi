@@ -113,11 +113,10 @@ func TestCreateContainer(t *testing.T) {
 	fakeRuntime, fakeImage, m, err := createTestRuntimeManager()
 	network := []riocontainer.Network{}
 	config := &riocontainer.ContainerConfig{}
-	container := converters.Container{}
 	assert.NoError(t, err)
 	assembly := assemblyTestData()
 	imagename := assembly.Spec.AssemblyFactory.Spec.Plan.Name
-	config = container.ConvertAssemblyToContainer(assembly, network, imagename)
+	config = converters.NewContainer().ConvertAssemblyToContainer(assembly, network, imagename)
 	result, err := m.CreateContainer(config)
 	if err != nil {
 		fmt.Printf("Failed to create container err : %v", err)

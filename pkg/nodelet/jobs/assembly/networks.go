@@ -21,7 +21,7 @@ const (
 	defaultBridge = "rioos_sh/linux"
 )
 
-func (aj *AssemblyJob) updateNetwork(assembly *v1.Assembly, provisionType string) ([]rioruntime.Network, error) {
+func (aj *AssemblyJob) updateNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 	if len(assembly.Spec.Endpoints.Subsets.Addresses) > 0 {
 		return aj.assemblyToNetworkMap(assembly)
 	}
@@ -34,7 +34,7 @@ func (aj *AssemblyJob) updateNetwork(assembly *v1.Assembly, provisionType string
 		//handle error
 		cond.Status = v1.ConditionFalse
 		cond.Reason = v1.NetworkFullReason
-		cond.Message = fmt.Sprintf("No IPs available for the %s. Hence rescheduling to a different node. err: (%v)", provisionType, err)
+		cond.Message = fmt.Sprintf("No IPs available for the %s. Hence rescheduling to a different node. err: (%v)", assembly.ProvisionerType(), err)
 		glog.V(4).Infof("Cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	} else {
 		cond.Status = v1.ConditionTrue

@@ -104,7 +104,7 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 		return err
 	}
 
-	netLabels, err := aj.updateNetwork(assembly, assembly.ProvisionerType())
+	netLabels, err := aj.updateNetwork(assembly)
 	if err != nil {
 		return err
 	}
@@ -157,7 +157,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		return err
 	}
 
-	netLabels, err := aj.updateNetwork(assembly, assembly.ProvisionerType())
+	netLabels, err := aj.updateNetwork(assembly)
 	if err != nil {
 		return err
 	}
