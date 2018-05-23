@@ -213,7 +213,7 @@ func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, e
 	host, err := sched.config.Algorithm.Schedule(assemblyfactory, sched.config.NodeLister)
 	if err != nil {
 		//Error only handle for test-case
-		sched.config.Error(sched.config.NextAssembly(), err)
+		// sched.config.Error(sched.config.NextAssembly(), err)
 		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assemblyfactory.Namespace, assemblyfactory.Name)
 		sched.config.Recorder.Eventf(assemblyfactory, nil, v1.EventTypeWarning, events.FailedScheduling, "Failed to schedule assembly: %v", err)
 		return "", err
@@ -222,7 +222,7 @@ func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, e
 }
 
 // assume signals to the cache that a assembly is already in the cache, so that binding can be asnychronous.
-func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
+func (sched *Scheduler) assumeAssembly(assembly *v1.Assembly, host string) error {
 	// Optimistically assume that the binding will succeed and send it to apiserver
 	// in the background.
 	// If the binding fails, scheduler will release resources allocated to assumed assembly
@@ -250,6 +250,72 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	if sched.config.Ecache != nil {
 		sched.config.Ecache.InvalidateCachedPredicateItemForAssemblyAdd(assembly, host)
 	}
+
+	return nil
+}
+
+// assume signals to the cache that a assembly is already in the cache, so that binding can be asnychronous.
+func (sched *Scheduler) assumeBuild(build *buildapi.Build, host string) error {
+	// Optimistically assume that the binding will succeed and send it to apiserver
+	// in the background.
+	// If the binding fails, scheduler will release resources allocated to assumed assembly
+	// immediately.
+	assumed := *build
+	if assumed.Metadata == nil {
+		assumed.Metadata = make(map[string]string, 0)
+	}
+	assumed.Metadata[v1.RioosAssemblyNode] = host
+	assumed.Status.Phase = buildapi.BuildPhaseScheduled
+	if err := sched.config.SchedulerCache.AssumeBuild(&assumed); err != nil {
+		glog.Errorf("scheduler cache AssumeBuild failed: %v", err)
+		// TODO: This means that a given assembly is already in cache (which means it
+		// is either assumed or already added). This is most probably result of a
+		// BUG in retrying logic. As a temporary workaround (which doesn't fully
+		// fix the problem, but should reduce its impact), we simply return here,
+		// as binding doesn't make sense anyway.
+		// This should be fixed properly though.
+		return err
+	}
+
+	// Optimistically assume that the binding will succeed, so we need to invalidate affected
+	// predicates in equivalence cache.
+	// If the binding fails, these invalidated item will not break anything.
+	// if sched.config.Ecache != nil {
+	// 	sched.config.Ecache.InvalidateCachedPredicateItemForAssemblyAdd(build, host)
+	// }
+
+	return nil
+}
+
+// assume signals to the cache that a assembly is already in the cache, so that binding can be asnychronous.
+func (sched *Scheduler) assumeService(service *v1.Service, host string) error {
+	// Optimistically assume that the binding will succeed and send it to apiserver
+	// in the background.
+	// If the binding fails, scheduler will release resources allocated to assumed assembly
+	// immediately.
+	assumed := *service
+	if assumed.Metadata == nil {
+		assumed.Metadata = make(map[string]string, 0)
+	}
+	assumed.Metadata[v1.RioosAssemblyNode] = host
+	assumed.Status.Phase = v1.ServiceScheduled
+	if err := sched.config.SchedulerCache.AssumeService(&assumed); err != nil {
+		glog.Errorf("scheduler cache AssumeService failed: %v", err)
+		// TODO: This means that a given assembly is already in cache (which means it
+		// is either assumed or already added). This is most probably result of a
+		// BUG in retrying logic. As a temporary workaround (which doesn't fully
+		// fix the problem, but should reduce its impact), we simply return here,
+		// as binding doesn't make sense anyway.
+		// This should be fixed properly though.
+		return err
+	}
+
+	// Optimistically assume that the binding will succeed, so we need to invalidate affected
+	// predicates in equivalence cache.
+	// If the binding fails, these invalidated item will not break anything.
+	// if sched.config.Ecache != nil {
+	// 	sched.config.Ecache.InvalidateCachedPredicateItemForAssemblyAdd(build, host)
+	// }
 
 	return nil
 }
@@ -327,7 +393,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	// Tell the cache to assume that a assembly now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
 	// RioOS TODO: have to fix cache clear
-	err = sched.assume(assembly, suggestedHost)
+	err = sched.assumeAssembly(assembly, suggestedHost)
 	if err != nil {
 		return
 	}
@@ -400,7 +466,7 @@ func (sched *Scheduler) scheduleService() {
 	if service.Metadata == nil {
 		service.Metadata = make(map[string]string, 0)
 	}
-	if service.DeletionTimestamp != nil {
+	if service.DeletedAt != "" {
 		sched.config.Recorder.Eventf(service, nil, v1.EventTypeWarning, events.FailedScheduling, "Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		glog.V(3).Infof("Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		return
@@ -429,10 +495,10 @@ func (sched *Scheduler) scheduleService() {
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
 	// Tell the cache to assume that a service now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
-	// err = sched.assume(service, suggestedHost)
-	// if err != nil {
-	// 	return
-	// }
+	err = sched.assumeService(service, suggestedHost)
+	if err != nil {
+		return
+	}
 	bindingStart := time.Now()
 	service.Metadata[v1.RioosServiceNode] = suggestedHost
 
@@ -466,7 +532,7 @@ func (sched *Scheduler) scheduleService() {
 func (sched *Scheduler) scheduleBuild() {
 	build := sched.config.NextBuild()
 	glog.V(3).Infof("Sheduler new build to schedule : %v/%v", build.Namespace, build.Name)
-	if build.DeletionTimestamp != nil {
+	if build.DeletedAt != "" {
 		sched.config.Recorder.Eventf(build, nil, v1.EventTypeWarning, events.FailedScheduling, "Skip schedule deleting build: %v/%v", build.Namespace, build.Name)
 		glog.V(3).Infof("Skip schedule deleting build: %v/%v", build.Namespace, build.Name)
 		return
@@ -476,6 +542,7 @@ func (sched *Scheduler) scheduleBuild() {
 		return
 	}
 	glog.V(3).Infof("Attempting to schedule build: %v/%v", build.Namespace, build.Name)
+
 	// if build.IsStorageReady() {
 	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", build.Name)
 	// 	return
@@ -498,10 +565,12 @@ func (sched *Scheduler) scheduleBuild() {
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
 	// Tell the cache to assume that a build now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
-	// err = sched.assume(build, suggestedHost)
-	// if err != nil {
-	// 	return
-	// }
+
+	err = sched.assumeBuild(build, suggestedHost)
+	if err != nil {
+		return
+	}
+
 	bindingStart := time.Now()
 	if build.Metadata == nil {
 		build.Metadata = map[string]string{}

@@ -115,8 +115,33 @@ func TestCreateContainer(t *testing.T) {
 	config := &riocontainer.ContainerConfig{}
 	assert.NoError(t, err)
 	assembly := assemblyTestData()
-	imagename := assembly.Spec.AssemblyFactory.Spec.Plan.Name
-	config = converters.NewContainer().ConvertAssemblyToContainer(assembly, network, imagename)
+	image := []string{"alpinee"}
+	fakeImage.SetFakeImages(image)
+	config = converters.NewContainer().ConvertAssemblyToContainer(assembly, network, assembly.Spec.AssemblyFactory.Spec.Plan.Name)
+	result, err := m.CreateContainer(config)
+	if err != nil {
+		fmt.Printf("Failed to create container err : %v", err)
+	}
+	assert.NoError(t, err)
+	assert.Equal(t, 1, len(fakeRuntime.Containers))
+	assert.Equal(t, 1, len(fakeImage.Images))
+	assert.Equal(t, 0, len(fakeRuntime.Sandboxes))
+	fmt.Printf("Container Id %s \n", result)
+	// for _, sandbox := range fakeRuntime.Sandboxes {
+	// 	assert.Equal(t, runtimeapi.PodSandboxState_SANDBOX_READY, sandbox.State)
+	// }
+	for _, c := range fakeRuntime.Containers {
+		assert.Equal(t, runtimeapi.ContainerState_CONTAINER_RUNNING, c.State)
+	}
+}
+
+func TestCreateContainerWithInvalidImage(t *testing.T) {
+	fakeRuntime, fakeImage, m, err := createTestRuntimeManager()
+	network := []riocontainer.Network{}
+	config := &riocontainer.ContainerConfig{}
+	assert.NoError(t, err)
+	assembly := assemblyTestData()
+	config = converters.NewContainer().ConvertAssemblyToContainer(assembly, network, "alpine")
 	result, err := m.CreateContainer(config)
 	if err != nil {
 		fmt.Printf("Failed to create container err : %v", err)
@@ -126,9 +151,7 @@ func TestCreateContainer(t *testing.T) {
 	assert.Equal(t, 0, len(fakeImage.Images))
 	assert.Equal(t, 0, len(fakeRuntime.Sandboxes))
 	fmt.Printf("Container Id %s \n", result)
-	// for _, sandbox := range fakeRuntime.Sandboxes {
-	// 	assert.Equal(t, runtimeapi.PodSandboxState_SANDBOX_READY, sandbox.State)
-	// }
+
 	for _, c := range fakeRuntime.Containers {
 		assert.Equal(t, runtimeapi.ContainerState_CONTAINER_RUNNING, c.State)
 	}
