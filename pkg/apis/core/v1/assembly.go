@@ -584,7 +584,7 @@ func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
 }
 
 func (af *AssemblyFactory) containerImageName() (result string) {
-	if af.Spec.Plan != nil {
+	if af.Spec != nil && af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageName()
 	}
 	return

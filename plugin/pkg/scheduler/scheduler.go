@@ -37,6 +37,7 @@ const (
 	InsufficientCPU     = "Node didn't have enough resource: cpu"
 	InsufficientMemory  = "Node didn't have enough resource: memory"
 	InsufficientGPU     = "Node didn't have enough resource: alpha.rioos.sh/nvidia-gpu"
+	UnavailableNode     = "no nodes available to schedule assemblys"
 )
 
 // Binder knows how to write a binding.
@@ -374,6 +375,12 @@ func (sched *Scheduler) scheduleAssembly() {
 			assembly.Status.Phase = v1.AssemblyFailed
 			assembly.Status.Message = fmt.Sprintf("Resource (%s) is full capacity for location (%s). Contact admin for deploying in another location.  Refer <%s> to setup new location.", failedResource, assembly.ClusterName, apihelpers.RioOSUserReferenceURL)
 			assembly.Status.Reason = v1.InsufficientResource
+			_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
+		}
+		if strings.Contains(err.Error(), UnavailableNode) {
+			assembly.Status.Phase = v1.AssemblyFailed
+			assembly.Status.Reason = v1.NoNodesAvailable
+			assembly.Status.Message = fmt.Sprintf("Assembly [%s] failed to schedule. err: %s", assembly.Name, err)
 			_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
 		} else {
 			assembly.Status.Phase = v1.AssemblyFailed
