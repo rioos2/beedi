@@ -615,7 +615,7 @@ func (m *rioGenericRuntimeManager) isHostNetwork(assemblySandBoxID string, assem
 
 // GetAssemblyStatus retrieves the status of the assembly, including the
 // information of all containers in the assembly that are visible in Runtime.
-func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid string, name, namespace string) (*rioruntime.AssemblyStatus, error) {
+func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid, name, namespace string) (*rioruntime.AssemblyStatus, error) {
 	// Now we retain restart count of container as a container label. Each time a container
 	// restarts, assembly will read the restart count from the registered dead container, increment
 	// it to get the new restart count, and then add a label with the new restart count on
@@ -633,7 +633,11 @@ func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid string, name, namespace
 	if err != nil {
 		return nil, err
 	}
-
+	// fmt.Printf("*****************")
+	// fmt.Printf("%v:%v \n", uid, name)
+	// fmt.Printf("%v \n", assemblySandboxIDs)
+	// fmt.Printf("%v \n", err)
+	// fmt.Printf("*****************")
 	assemblyFullName := format.Assembly(&v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
@@ -641,6 +645,10 @@ func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid string, name, namespace
 			UID:       uid,
 		},
 	})
+	fmt.Printf("-----------------")
+	fmt.Printf("%v \n", assemblyFullName)
+	fmt.Printf("-----------------")
+
 	glog.V(4).Infof("getSandboxIDByAssemblyUID got sandbox IDs %q for assembly %q", assemblySandboxIDs, assemblyFullName)
 
 	sandboxStatuses := make([]*runtimeapi.PodSandboxStatus, len(assemblySandboxIDs))

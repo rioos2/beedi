@@ -668,7 +668,7 @@ message StartContainerRequest {
 }
 
 message StartContainerResponse {}
- 
+
 message StopContainerRequest {
     // ID of the container to stop.
     string container_id = 1;

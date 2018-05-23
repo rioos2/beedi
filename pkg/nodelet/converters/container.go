@@ -15,17 +15,17 @@ type ContainerConverters interface {
 	ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig
 }
 
-var _ ContainerConverters = &container{}
+var _ ContainerConverters = &Container{}
 
-type container struct {
+type Container struct {
 	//client configuation values
 }
 
 func NewContainer() ContainerConverters {
-	return &container{}
+	return &Container{}
 }
 
-func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network, imageName string) *rioruntime.ContainerConfig {
+func (c *Container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network, imageName string) *rioruntime.ContainerConfig {
 	instanceId := rioruntime.InstanceID{}
 	if assembly.Metadata != nil {
 		instanceId.ID = assembly.Metadata[v1.RioosInstanceID]
@@ -63,8 +63,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 			StorageType: v.ObjectMeta.Labels[v1.RioosAssemblyStorageType],
 			VolumeType:  "disk",
 			VolumePath:  v.Target,
-			// SizeInMB: stgMB,
-			VolumeId: i,
+			VolumeId:    i,
 		}
 		volumes = append(volumes, vol)
 	}
@@ -93,11 +92,11 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 	}
 }
 
-func (c *container) DomainName(name string) string {
+func (c *Container) DomainName(name string) string {
 	return strings.Replace(name, ".", "-", -1)
 }
 
-func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig {
+func (c *Container) ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig {
 	mem := service.Memory()
 	stg := service.Storage()
 	memBytes, _ := bytefmt.ParseBytes(mem)

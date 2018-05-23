@@ -301,7 +301,7 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	}
 
 	machineLimit := int64(m.machineInfo.MemoryCapacity)
-	if memoryLimit != 0 {
+	if machineLimit != 0 {
 		oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assemblyfactory, container,
 			machineLimit))
 		// Set OOM score of the container based on qos policy. Processes in lower-priority assemblys should

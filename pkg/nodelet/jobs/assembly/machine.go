@@ -38,7 +38,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("Deploying machine for assembly (%s)", assembly.Name)
 	var err error
 	labels := make(map[string]string, 0)
-	networkMap, err := aj.updateNetwork(assembly)
+	networkMap, err := aj.updateNetwork(assembly, assembly.ProvisionerType())
 	if err != nil {
 		return err
 	}
