@@ -4,7 +4,7 @@ package scheduler
 
 import (
 	"errors"
-	"fmt"
+	// "fmt"
 	"testing"
 	// "time"
 
@@ -86,27 +86,9 @@ func assemblyWithResources(id string, desiredHost map[string]string, limits v1.R
 func BuildWithID(id string, desiredHost map[string]string) *buildapi.Build {
 	return &buildapi.Build{
 		ObjectMeta: metav1.ObjectMeta{Name: id},
+		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
 		Status: buildapi.BuildStatus{
 			Phase: buildapi.BuildPhaseNew,
-		},
-		Spec: buildapi.BuildSpec{
-			CommonSpec: buildapi.CommonSpec{
-				Source: buildapi.BuildSource{},
-				Strategy: buildapi.BuildStrategy{
-					SourceStrategy: &buildapi.SourceBuildStrategy{
-						From: &v1.ObjectReference{
-							Kind: "DockerImage",
-							Name: "myimage:tag",
-						},
-					},
-				},
-				Output: buildapi.BuildOutput{
-					To: &v1.ObjectReference{
-						Kind: "DockerImage",
-						Name: "repository/data",
-					},
-				},
-			},
 		},
 	}
 }
@@ -116,27 +98,29 @@ func deletingBuild(id string) *buildapi.Build {
 	return &buildapi.Build{
 		ObjectMeta: metav1.ObjectMeta{Name: id, DeletedAt: deletionTimestamp},
 		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
-		Spec: buildapi.BuildSpec{
-			CommonSpec: buildapi.CommonSpec{
-				Source: buildapi.BuildSource{},
-				Strategy: buildapi.BuildStrategy{
-					SourceStrategy: &buildapi.SourceBuildStrategy{
-						From: &v1.ObjectReference{
-							Kind: "DockerImage",
-							Name: "myimage:tag",
-						},
-					},
-				},
-				Output: buildapi.BuildOutput{
-					To: &v1.ObjectReference{
-						Kind: "DockerImage",
-						Name: "repository/data",
-					},
-				},
-			},
-		},
 		Status: buildapi.BuildStatus{
 			Phase: buildapi.BuildPhaseNew,
+		},
+	}
+}
+
+func ServiceWithID(id string, desiredHost map[string]string) *v1.Service {
+	return &v1.Service{
+		ObjectMeta: metav1.ObjectMeta{Name: id},
+		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		Status: v1.ServiceStatus{
+			Phase: v1.ServicePending,
+		},
+	}
+}
+
+func deletingService(id string) *v1.Service {
+	deletionTimestamp := metav1.Now().String()
+	return &v1.Service{
+		ObjectMeta: metav1.ObjectMeta{Name: id, DeletedAt: deletionTimestamp},
+		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		Status: v1.ServiceStatus{
+			Phase: v1.ServicePending,
 		},
 	}
 }
@@ -236,12 +220,108 @@ func TestAssemblyScheduler(t *testing.T) {
 
 		// <-called
 
-		if gotAssumedAssembly == nil {
+		if gotAssumedAssembly == nil && (i != 1 && i != 2) {
 			t.Errorf("%v: assumed Assembly: got %v", i, gotAssumedAssembly)
 		}
 
 		if e, a := gotAssumedAssembly, v1.AssemblyScheduled; e != nil && e.Status.Phase != a {
 			t.Errorf("%v: assumed assembly: got %v", i, e)
+		}
+
+		// if e, a := gotError, item.expectError; e != a {
+		// 	t.Errorf("%v: error: got %v", i, e)
+		// }
+
+		// events.Stop()
+
+	}
+}
+
+func TestServiceScheduler(t *testing.T) {
+
+	eventBroadcaster := record.NewBroadcaster()
+
+	eventBroadcaster.StartLogging(t.Logf).Stop()
+
+	errS := errors.New("Failed to scheduler")
+
+	testNode := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: "machine1"}}
+
+	table := []struct {
+		sendService          *v1.Service
+		algo                 algorithm.ScheduleAlgorithm
+		expectErrorService   *v1.Service
+		expectAssumedService *v1.Service
+		expectError          error
+		eventReason          string
+	}{
+		{
+			sendService:          ServiceWithID("foo", map[string]string{"rioos_sh_scheduled_node": ""}),
+			algo:                 mockScheduler{testNode.Name, nil},
+			expectAssumedService: ServiceWithID("foo", map[string]string{"rioos_sh_scheduled_node": testNode.Name}),
+			eventReason:          "Scheduled",
+		}, {
+			sendService:        ServiceWithID("foo", map[string]string{"rioos_sh_scheduled_node": ""}),
+			algo:               mockScheduler{testNode.Name, errS},
+			expectError:        errS,
+			expectErrorService: ServiceWithID("foo", map[string]string{"rioos_sh_scheduled_node": ""}),
+			eventReason:        "FailedScheduling",
+		}, {
+			sendService: deletingService("foo"),
+			algo:        mockScheduler{"", nil},
+			eventReason: "FailedScheduling",
+		},
+	}
+
+	for i, item := range table {
+		var gotError error
+		var gotService *v1.Assembly
+		var gotAssumedService *v1.Service
+
+		configurator := &FakeConfigurator{
+			Config: &Config{
+				SchedulerCache: &schedulertesting.FakeCache{
+					AssumeServiceFunc: func(service *v1.Service) {
+						gotAssumedService = service
+					},
+				},
+				NodeLister: schedulertesting.FakeNodeLister(
+					[]*v1.Node{&testNode},
+				),
+				Algorithm:                item.algo,
+				AssemblyConditionUpdater: fakeAssemblyConditionUpdater{},
+				Error: func(p *v1.Assembly, err error) {
+					gotService = p
+					gotError = err
+				},
+				NextService: func() *v1.Service {
+					return item.sendService
+				},
+				Recorder:  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"}),
+				ApiClient: &fake.Clientset{},
+			},
+		}
+
+		s, _ := NewFromConfigurator(configurator, nil...)
+
+		// called := make(chan struct{})
+
+		// events := eventBroadcaster.StartEventWatcher(func(e *clientv1.Event) {
+		// 	if e, a := item.eventReason, e.Reason; e != a {
+		// 		t.Errorf("%v: expected %v, got %v", i, e, a)
+		// 	}
+		// 	close(called)
+		// })
+		s.scheduleService()
+
+		// <-called
+
+		if gotAssumedService == nil && (i != 1 && i != 2) {
+			t.Errorf("%v: assumed Service: got %v", i, gotAssumedService)
+		}
+
+		if e, a := gotAssumedService, v1.ServiceScheduled; e != nil && e.Status.Phase != a {
+			t.Errorf("%v: assumed Service: got %v", i, e)
 		}
 
 		// if e, a := gotError, item.expectError; e != a {
@@ -332,11 +412,11 @@ func TestBuildScheduler(t *testing.T) {
 
 		// <-called
 
-		if gotAssumedBuild == nil {
+		if gotAssumedBuild == nil && (i != 1 && i != 2) {
 			t.Errorf("%v: assumed Build: got %v", i, gotAssumedBuild)
 		}
 
-		if e, a := gotAssumedBuild, buildapi.BuildPhaseNew; e != nil && e.Status.Phase != a {
+		if e, a := gotAssumedBuild, buildapi.BuildPhaseScheduled; e != nil && e.Status.Phase != a {
 			t.Errorf("%v: assumed Build: got %v", i, e)
 		}
 
