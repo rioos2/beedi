@@ -5,7 +5,7 @@ Copyright (c) 2018 Rio Advancement Inc.
 package images
 
 import (
-	// "errors"
+	"errors"
 	"testing"
 	"time"
 
@@ -53,49 +53,49 @@ func pullerTestCases() []pullerTestCase {
 				{[]string{"GetImageRef"}, nil},
 				{[]string{"GetImageRef"}, nil},
 			}},
-		// // image present, pull it
-		// {containerImage: "present_image",
-		// 	policy:     v1.PullAlways,
-		// 	inspectErr: nil,
-		// 	pullerErr:  nil,
-		// 	expected: []pullerExpects{
-		// 		{[]string{"GetImageRef", "PullImage"}, nil},
-		// 		{[]string{"GetImageRef", "PullImage"}, nil},
-		// 		{[]string{"GetImageRef", "PullImage"}, nil},
-		// 	}},
+		// image present, pull it
+		{containerImage: "present_image",
+			policy:     v1.PullAlways,
+			inspectErr: nil,
+			pullerErr:  nil,
+			expected: []pullerExpects{
+				{[]string{"GetImageRef", "PullImage"}, nil},
+				{[]string{"GetImageRef", "PullImage"}, nil},
+				{[]string{"GetImageRef", "PullImage"}, nil},
+			}},
 		// missing image, error PullNever
-		// {containerImage: "missing_image",
-		// 	policy:     v1.PullNever,
-		// 	inspectErr: nil,
-		// 	pullerErr:  nil,
-		// 	expected: []pullerExpects{
-		// 		{[]string{"GetImageRef"}, ErrImageNeverPull},
-		// 		{[]string{"GetImageRef"}, ErrImageNeverPull},
-		// 		{[]string{"GetImageRef"}, ErrImageNeverPull},
-		// 	}},
-		// // missing image, unable to inspect
-		// {containerImage: "missing_image",
-		// 	policy:     v1.PullIfNotPresent,
-		// 	inspectErr: errors.New("unknown inspectError"),
-		// 	pullerErr:  nil,
-		// 	expected: []pullerExpects{
-		// 		{[]string{"GetImageRef"}, ErrImageInspect},
-		// 		{[]string{"GetImageRef"}, ErrImageInspect},
-		// 		{[]string{"GetImageRef"}, ErrImageInspect},
-		// 	}},
-		// // missing image, unable to fetch
-		// {containerImage: "typo_image",
-		// 	policy:     v1.PullIfNotPresent,
-		// 	inspectErr: nil,
-		// 	pullerErr:  errors.New("404"),
-		// 	expected: []pullerExpects{
-		// 		{[]string{"GetImageRef", "PullImage"}, ErrImagePull},
-		// 		{[]string{"GetImageRef", "PullImage"}, ErrImagePull},
-		// 		{[]string{"GetImageRef"}, ErrImagePullBackOff},
-		// 		{[]string{"GetImageRef", "PullImage"}, ErrImagePull},
-		// 		{[]string{"GetImageRef"}, ErrImagePullBackOff},
-		// 		{[]string{"GetImageRef"}, ErrImagePullBackOff},
-		// 	}},
+		{containerImage: "missing_image",
+			policy:     v1.PullNever,
+			inspectErr: nil,
+			pullerErr:  nil,
+			expected: []pullerExpects{
+				{[]string{"GetImageRef"}, ErrImageNeverPull},
+				{[]string{"GetImageRef"}, ErrImageNeverPull},
+				{[]string{"GetImageRef"}, ErrImageNeverPull},
+			}},
+		// missing image, unable to inspect
+		{containerImage: "missing_image",
+			policy:     v1.PullIfNotPresent,
+			inspectErr: errors.New("unknown inspectError"),
+			pullerErr:  nil,
+			expected: []pullerExpects{
+				{[]string{"GetImageRef"}, ErrImageInspect},
+				{[]string{"GetImageRef"}, ErrImageInspect},
+				{[]string{"GetImageRef"}, ErrImageInspect},
+			}},
+		// missing image, unable to fetch
+		{containerImage: "typo_image",
+			policy:     v1.PullIfNotPresent,
+			inspectErr: nil,
+			pullerErr:  errors.New("404"),
+			expected: []pullerExpects{
+				{[]string{"GetImageRef", "PullImage"}, ErrImagePull},
+				{[]string{"GetImageRef", "PullImage"}, ErrImagePull},
+				{[]string{"GetImageRef"}, ErrImagePullBackOff},
+				{[]string{"GetImageRef", "PullImage"}, ErrImagePull},
+				{[]string{"GetImageRef"}, ErrImagePullBackOff},
+				{[]string{"GetImageRef"}, ErrImagePullBackOff},
+			}},
 	}
 }
 
