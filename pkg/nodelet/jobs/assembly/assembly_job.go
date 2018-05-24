@@ -304,6 +304,10 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		glog.V(4).Infof("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
 	}
 
+	if err == sessionErr {
+		return
+	}
+
 	if err != nil {
 		job.Status.Phase = v1.JobFailed
 		job.Status.Reason = err.Error()
