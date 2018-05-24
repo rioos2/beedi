@@ -139,7 +139,7 @@ func (as *JobController) processNextWorkItem() bool {
 		as.queue.Forget(key)
 		return true
 	}
-	utilruntime.HandleError(fmt.Errorf("Failed to sync assembly (%s) err: %v", key, err))
+	utilruntime.HandleError(fmt.Errorf("Failed to sync job (%s) err: %v", key, err))
 	as.queue.AddRateLimited(key)
 
 	return true
@@ -148,7 +148,7 @@ func (as *JobController) processNextWorkItem() bool {
 func (as *JobController) syncJob(key string) error {
 	startTime := time.Now()
 	defer func() {
-		glog.V(4).Infof("Finished syncing assembly %q (%v)", key, time.Now().Sub(startTime))
+		glog.V(4).Infof("Finished syncing job %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)

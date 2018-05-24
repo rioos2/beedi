@@ -5,6 +5,7 @@
 package v1
 
 import (
+	"fmt"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -26,7 +27,8 @@ type JobLister interface {
 
 // jobLister implements the JobLister interface.
 type jobLister struct {
-	indexer cache.Indexer
+	indexer   cache.Indexer
+	namespace string
 }
 
 // NewJobLister returns a new JobLister.
@@ -44,7 +46,7 @@ func (s *jobLister) List(selector labels.Selector) (ret []*v1.Job, err error) {
 
 // Get retrieves the Job from the index for a given name.
 func (s *jobLister) Get(name string) (*v1.Job, error) {
-	key := &v1.Job{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+	key := &v1.Job{ObjectMeta: meta_v1.ObjectMeta{Name: name, Namespace: s.namespace}}
 	obj, exists, err := s.indexer.Get(key)
 	if err != nil {
 		return nil, err
@@ -85,12 +87,16 @@ func (s jobAccountLister) List(selector labels.Selector) (ret []*v1.Job, err err
 
 // Get retrieves the Job from the indexer for a given account and name.
 func (s jobAccountLister) Get(name string) (*v1.Job, error) {
-	obj, exists, err := s.indexer.GetByKey(s.account + "/" + name)
+	key := name
+	if len(s.account) > 0 {
+		key = s.account + "/" + name
+	}
+	obj, exists, err := s.indexer.GetByKey(key)
 	if err != nil {
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v1.Resource("job"), name)
+		return nil, errors.NewNotFound(v1.Resource("job"), key)
 	}
 	return obj.(*v1.Job), nil
 }

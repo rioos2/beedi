@@ -65,6 +65,25 @@ type fakeBuildWorker struct {
 	count int
 }
 
+func remove(s []*v1.Job, name string) []*v1.Job {
+	res := make([]*v1.Job, 0)
+	for _, j := range s {
+		if j.Name != name {
+			res = append(res, j)
+		}
+	}
+	return res
+}
+
+func get(s []*v1.Job, name string) *v1.Job {
+	for _, j := range s {
+		if j.Name == name {
+			return j
+		}
+	}
+	return nil
+}
+
 func (f *fixture) listJobs() []*v1.Job {
 
 	return []*v1.Job{
@@ -226,10 +245,9 @@ func (f *fixture) newController(jobWorkers map[v1.JobGroupType]JobInterface) (*J
 	f.client = &fake.Clientset{}
 
 	informerFactory := informers.NewSharedInformerFactory(f.client, controller.NoResyncPeriodFunc())
-	jobInformer := informerFactory.Job().V1().Jobs(metav1.ListOptions{NodeId: f.nodeId})
 	controller := NewJobController(
 		f.client,
-		jobInformer,
+		informerFactory.Job().V1().Jobs(metav1.ListOptions{NodeId: f.nodeId}),
 		nil, //event recorder interface
 		types.NodeName("testNode"),
 		jobWorkers,
@@ -335,6 +353,7 @@ func TestJobEmptyNamespaceHandling(t *testing.T) {
 	for _, job := range f.jobLister {
 		job.Namespace = ""
 	}
+
 	// jobName := "test-job" + "1"
 	// userAccount := "info@rioos.sh"
 	asmWorker := &fakeAssemblyWorker{}
@@ -350,20 +369,20 @@ func TestJobEmptyNamespaceHandling(t *testing.T) {
 	informerFactory.Start(done)
 	controller.Run(done)
 	time.Sleep(1 * time.Second)
-	if asmWorker.count != 0 {
-		t.Fatalf("Error sync assembly job: expected count %d, got %d", 0, asmWorker.count)
+	fmt.Printf("\n  assembly: %d, service: %d, build: %d", asmWorker.count, serviceWorker.count, buildWorker.count)
+	if asmWorker.count == 0 {
+		t.Fatalf("Error sync assembly job: expected count %d, got %d", 1, asmWorker.count)
 	}
 
-	if serviceWorker.count != 0 {
-		t.Fatalf("Error sync service job: expected count %d, got %d", 0, serviceWorker.count)
+	if serviceWorker.count == 0 {
+		t.Fatalf("Error sync service job: expected count %d, got %d", 1, serviceWorker.count)
 	}
 
-	if buildWorker.count != 0 {
-		t.Fatalf("Error sync service job: expected count %d, got %d", 0, buildWorker.count)
+	if buildWorker.count == 0 {
+		t.Fatalf("Error sync build job: expected count %d, got %d", 1, buildWorker.count)
 	}
 
 	close(done)
-
 }
 
 func TestJobDataInvalidHandling(t *testing.T) {
@@ -447,25 +466,6 @@ func TestLargeVolumeJobsHandling(t *testing.T) {
 		t.Fatalf("Error sync build job: expected count %d, got %d", expectedCount, buildWorker.count)
 	}
 	close(done)
-}
-
-func remove(s []*v1.Job, name string) []*v1.Job {
-	res := make([]*v1.Job, 0)
-	for _, j := range s {
-		if j.Name != name {
-			res = append(res, j)
-		}
-	}
-	return res
-}
-
-func get(s []*v1.Job, name string) *v1.Job {
-	for _, j := range s {
-		if j.Name == name {
-			return j
-		}
-	}
-	return nil
 }
 
 func TestJobEmptyHandling(t *testing.T) {
