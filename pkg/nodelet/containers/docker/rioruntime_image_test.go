@@ -2,18 +2,17 @@
 
 package docker
 
-/*
 import (
-	"encoding/json"
+	// "encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	// "github.com/stretchr/testify/require"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	// "gitlab.com/rioos/beedi/pkg/credentialprovider"
+	// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
@@ -88,6 +87,7 @@ func TestImageStats(t *testing.T) {
 	assert.Equal(t, expectedStats, actualStats)
 }
 
+/*
 func TestPullWithSecrets(t *testing.T) {
 	// auth value is equivalent to: "username":"passed-user","password":"passed-password"
 	dockerCfg := map[string]map[string]string{"index.docker.io/v1/": {"email": "passed-email", "auth": "cGFzc2VkLXVzZXI6cGFzc2VkLXBhc3N3b3Jk"}}
