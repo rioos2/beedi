@@ -137,7 +137,7 @@ func checkFileExists(fn string) error {
 }
 
 func checkConfig(filename string) ([]string, error) {
-	fmt.Printf("\n""Checking", filename)
+	fmt.Printf("\nChecking", filename)
 
 	cfg, err := config.LoadFile(filename)
 	if err != nil {
@@ -374,7 +374,7 @@ func QueryInstant(url *url.URL, query string) int {
 		return 1
 	}
 
-	fmt.Printf("\n%s",val.String())
+	fmt.Printf("\n%s", val.String())
 
 	return 0
 }
@@ -433,7 +433,7 @@ func QueryRange(url *url.URL, query string, start string, end string) int {
 		return 1
 	}
 
-	fmt.Printf("\n%s",val.String())
+	fmt.Printf("\n%s", val.String())
 	return 0
 }
 
