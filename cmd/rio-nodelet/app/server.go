@@ -262,7 +262,7 @@ func startJobControllers(done <-chan struct{}, ns *nodeServer) error {
 	glog.V(4).Infof("job controller watch node id (%s) jobs ", ns.nodeID)
 	jobCtrl := nodejob.NewJobController(
 		ns.aranClient,
-		ns.jobInformer.Job().V1().Jobs(metav1.ListOptions{NodeId: ns.nodeID}),
+		ns.jobInformer.Job().V2().Jobs(metav1.ListOptions{NodeId: ns.nodeID}),
 		ns.nodeDeps.Recorder,
 		getNodeName(nodeutil.GetHostname(ns.server.HostnameOverride)),
 		ns.jobWorkers(),
