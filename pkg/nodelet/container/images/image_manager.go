@@ -48,15 +48,15 @@ func NewImageManager(recorder record.EventRecorder, imageService rioruntime.Imag
 // shouldPullImage returns whether we should pull an image according to
 // the presence and pull policy of the image.
 func shouldPullImage(container *v1.Container, imagePresent bool) bool {
-	// if container.ImagePullPolicy == v1.PullNever {
-	// 	return false
-	// }
-	//
-	// if container.ImagePullPolicy == v1.PullAlways ||
-	// 	(container.ImagePullPolicy == v1.PullIfNotPresent && (!imagePresent)) {
-	// 	return true
-	// }
-	// return false
+	if container.ImagePullPolicy == v1.PullNever {
+		return false
+	}
+
+	if container.ImagePullPolicy == v1.PullAlways ||
+		(container.ImagePullPolicy == v1.PullIfNotPresent && (!imagePresent)) {
+		return true
+	}
+	return false
 	return true
 }
 
@@ -95,12 +95,18 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 	}
 
 	present := imageRef != ""
-	if present {
-		msg := fmt.Sprintf("Container image %q already present on machine", container.Image)
-		m.logIt(ref, v1.EventTypeNormal, events.PulledImage, logPrefix, msg, glog.Info)
-		return imageRef, "", nil
-	}
 
+	if !shouldPullImage(container, present) {
+		if present {
+			msg := fmt.Sprintf("Container image %q already present on machine", container.Image)
+			m.logIt(ref, v1.EventTypeNormal, events.PulledImage, logPrefix, msg, glog.Info)
+			return imageRef, "", nil
+		} else {
+			msg := fmt.Sprintf("Container image %q is not present with pull policy of Never", container.Image)
+			m.logIt(ref, v1.EventTypeWarning, events.ErrImageNeverPullPolicy, logPrefix, msg, glog.Warning)
+			return "", msg, ErrImageNeverPull
+		}
+	}
 	backOffKey := fmt.Sprintf("%s_%s", assembly.Id, container.Image)
 	if m.backOff.IsInBackOffSinceUpdate(backOffKey, m.backOff.Clock.Now()) {
 		msg := fmt.Sprintf("Back-off pulling image %q", container.Image)
