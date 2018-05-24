@@ -5,7 +5,6 @@ Copyright (c) 2018 Rio Advancement Inc.
 package images
 
 import (
-	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -50,7 +49,6 @@ type serialImagePuller struct {
 }
 
 func newSerialImagePuller(imageService rioruntime.ImageService) imagePuller {
-	fmt.Printf("----------- newSerialImagePuller -------------\n")
 	imagePuller := &serialImagePuller{imageService, make(chan *imagePullRequest, maxImagePullRequests)}
 	go wait.Until(imagePuller.processImagePullRequests, time.Second, wait.NeverStop)
 	return imagePuller
@@ -63,7 +61,6 @@ type imagePullRequest struct {
 }
 
 func (sip *serialImagePuller) pullImage(spec rioruntime.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
-	fmt.Printf("********* pullImage **********\n")
 	sip.pullRequests <- &imagePullRequest{
 		spec:        spec,
 		pullSecrets: pullSecrets,
@@ -72,7 +69,6 @@ func (sip *serialImagePuller) pullImage(spec rioruntime.ImageSpec, pullSecrets [
 }
 
 func (sip *serialImagePuller) processImagePullRequests() {
-	fmt.Printf("********* processImagePullRequests **********\n")
 	for pullRequest := range sip.pullRequests {
 		imageRef, err := sip.imageService.PullImage(pullRequest.spec, pullRequest.pullSecrets)
 		pullRequest.pullChan <- pullResult{

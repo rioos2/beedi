@@ -29,7 +29,6 @@ type imageManager struct {
 var _ ImageManager = &imageManager{}
 
 func NewImageManager(recorder record.EventRecorder, imageService rioruntime.ImageService, imageBackOff *flowcontrol.Backoff, serialized bool, qps float32, burst int) ImageManager {
-	fmt.Printf("-----------NewImageManager-------------")
 	imageService = throttleImagePulling(imageService, qps, burst)
 
 	var puller imagePuller
@@ -89,12 +88,6 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 
 	spec := rioruntime.ImageSpec{Image: image}
 	imageRef, err := m.imageService.GetImageRef(spec)
-	fmt.Printf("---------EnsureImageExists-------- \n")
-	fmt.Printf("image name -> %#v \n", image)
-	fmt.Printf("spec -> %#v\n", spec)
-	fmt.Printf("imageRef -> %#v\n", imageRef)
-	fmt.Printf("error -> %v\n", err)
-	fmt.Printf("---------EnsureImageExists--------\n")
 	if err != nil {
 		msg := fmt.Sprintf("Failed to inspect image %q: %v", container.Image, err)
 		m.logIt(ref, v1.EventTypeWarning, events.FailedToInspectImage, logPrefix, msg, glog.Warning)
@@ -102,9 +95,7 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 	}
 
 	present := imageRef != ""
-	fmt.Printf("---------present--------\n")
-	fmt.Printf("%v \n", present)
-	fmt.Printf("---------present--------\n")
+
 	if !shouldPullImage(container, present) {
 		if present {
 			msg := fmt.Sprintf("Container image %q already present on machine", container.Image)
