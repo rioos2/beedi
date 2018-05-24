@@ -170,7 +170,6 @@ func TestAssemblyScheduler(t *testing.T) {
 		// called := make(chan struct{})
 
 		// events := eventBroadcaster.StartEventWatcher(func(e *clientv1.Event) {
-		// 	fmt.Println("*****************************************8")
 		// 	fmt.Printf("%#v", item.eventReason)
 		// 	fmt.Printf("%#v", e.Reason)
 		//
