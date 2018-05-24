@@ -114,7 +114,7 @@ func (as *JobController) updateJob(old, cur interface{}) {
 }
 
 func (as *JobController) enqueueJob(obj interface{}) {
-	key, err := controller.OriginKeyFunc(obj)
+	key, err := controller.AccountKeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
 		return

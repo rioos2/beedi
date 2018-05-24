@@ -146,6 +146,10 @@ func (r *runtimeParams) validateImageSize() (string, error) {
 	var err error
 	cloneEventInterval := time.Duration(2 * time.Second)
 
+	if err = r.connector.IsExist(r.cloneImage); err != nil {
+		return "", riovolume.ErrImageNotFound
+	}
+
 	err = wait.Poll(cloneEventInterval, time.Duration(10*time.Second), func() (bool, error) {
 		glog.V(4).Infof("Validating image size (%s) using stat", r.cloneImage)
 		info, err = r.connector.Stat(r.cloneImage)
