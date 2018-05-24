@@ -28,3 +28,17 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 func (v *version) Jobs(options meta_v1.ListOptions) JobInformer {
 	return &jobInformer{factory: v.SharedInformerFactory, options: options}
 }
+
+type version2 struct {
+	internalinterfaces.SharedInformerFactory
+}
+
+// New returns a new Interface.
+func NewV2(f internalinterfaces.SharedInformerFactory) Interface {
+	return &version2{f}
+}
+
+// Jobs returns a JobInformer.
+func (v *version2) Jobs(options meta_v1.ListOptions) JobInformer {
+	return &jobAccountInformer{factory: v.SharedInformerFactory, options: options}
+}

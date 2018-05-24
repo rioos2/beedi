@@ -56,3 +56,36 @@ func (f *jobInformer) Informer() cache.SharedIndexInformer {
 func (f *jobInformer) Lister() v1.JobLister {
 	return v1.NewJobLister(f.Informer().GetIndexer())
 }
+
+type jobAccountInformer struct {
+	factory internalinterfaces.SharedInformerFactory
+	options meta_v1.ListOptions
+}
+
+func (jf *jobAccountInformer) newJobInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+	sharedIndexInformer := cache.NewSharedIndexInformer(
+		&cache.ListWatch{
+			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
+				obj, err := client.JobV1().Jobs().List(jf.options)
+				glog.V(4).Infof("Listed jobs %#v    error : %v", obj, err)
+				return obj, err
+			},
+			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
+				return client.JobV1().Jobs().Watch(options)
+			},
+		},
+		&job_v1.Job{},
+		resyncPeriod,
+		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
+	)
+
+	return sharedIndexInformer
+}
+
+func (f *jobAccountInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&job_v1.Job{}, f.newJobInformer)
+}
+
+func (f *jobAccountInformer) Lister() v1.JobLister {
+	return v1.NewJobLister(f.Informer().GetIndexer())
+}
