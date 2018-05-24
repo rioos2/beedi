@@ -10,12 +10,12 @@ if ! [[ "$0" =~ "scripts/genproto.sh" ]]; then
 	exit 255
 fi
 
-if ! [[ $(protoc --version) =~ "3.2.0" ]]; then
-	echo "could not find protoc 3.2.0, is it installed + in PATH?"
+if ! [[ $(protoc --version) =~ "3.5" ]]; then
+	echo "could not find protoc 3.5.x, is it installed + in PATH?"
 	exit 255
 fi
 
-PROM_ROOT="${GOPATH}/src/github.com/prometheus/prometheus"
+PROM_ROOT="${GOPATH}/src/gitlab.com/rioos/beedi/prometheus"
 PROM_PATH="${PROM_ROOT}/prompb"
 GOGOPROTO_ROOT="${GOPATH}/src/github.com/gogo/protobuf"
 GOGOPROTO_PATH="${GOGOPROTO_ROOT}:${GOGOPROTO_ROOT}/protobuf"
@@ -31,20 +31,19 @@ for dir in ${DIRS}; do
             -I="${GRPC_GATEWAY_ROOT}/third_party/googleapis" \
             *.proto
 
+		protoc -I. \
+			-I="${GOGOPROTO_PATH}" \
+			-I="${PROM_PATH}" \
+			-I="${GRPC_GATEWAY_ROOT}/third_party/googleapis" \
+			--grpc-gateway_out=logtostderr=true:. \
+			--swagger_out=logtostderr=true:../documentation/dev/api/ \
+			rpc.proto
+		mv ../documentation/dev/api/rpc.swagger.json ../documentation/dev/api/swagger.json
+		
 		sed -i.bak -E 's/import _ \"gogoproto\"//g' *.pb.go
 		sed -i.bak -E 's/import _ \"google\/protobuf\"//g' *.pb.go
+		sed -i.bak -E 's/golang\/protobuf/gogo\/protobuf/g' *.go
 		rm -f *.bak
 		goimports -w *.pb.go
 	popd
 done
-
-protoc -I. \
-    -I="${GOGOPROTO_PATH}" \
-    -I="${PROM_PATH}" \
-    -I="${GRPC_GATEWAY_ROOT}/third_party/googleapis" \
-    --grpc-gateway_out=logtostderr=true:. \
-    --swagger_out=logtostderr=true:./documentation/dev/api/ \
-    prompb/rpc.proto
-
-mv documentation/dev/api/prompb/rpc.swagger.json documentation/dev/api/swagger.json
-rm -rf documentation/dev/api/prompb

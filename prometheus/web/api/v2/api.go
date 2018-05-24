@@ -14,7 +14,7 @@
 package api_v2
 
 import (
-	native_context "context"
+	"context"
 	"fmt"
 	"math"
 	"math/rand"
@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"golang.org/x/net/context"
+	old_ctx "golang.org/x/net/context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -35,11 +35,12 @@ import (
 	"github.com/pkg/errors"
 	"github.com/prometheus/tsdb"
 	tsdbLabels "github.com/prometheus/tsdb/labels"
+
 	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
 	"gitlab.com/rioos/beedi/prometheus/pkg/timestamp"
 	pb "gitlab.com/rioos/beedi/prometheus/prompb"
 	"gitlab.com/rioos/beedi/prometheus/promql"
-	"gitlab.com/rioos/beedi/prometheus/retrieval"
+	"gitlab.com/rioos/beedi/prometheus/scrape"
 	"gitlab.com/rioos/beedi/prometheus/storage"
 )
 
@@ -48,8 +49,8 @@ type API struct {
 	enableAdmin   bool
 	now           func() time.Time
 	db            func() *tsdb.DB
-	q             func(ctx native_context.Context, mint, maxt int64) (storage.Querier, error)
-	targets       func() []*retrieval.Target
+	q             func(ctx context.Context, mint, maxt int64) (storage.Querier, error)
+	targets       func() []*scrape.Target
 	alertmanagers func() []*url.URL
 }
 
@@ -58,8 +59,8 @@ func New(
 	now func() time.Time,
 	db func() *tsdb.DB,
 	qe *promql.Engine,
-	q func(ctx native_context.Context, mint, maxt int64) (storage.Querier, error),
-	targets func() []*retrieval.Target,
+	q func(ctx context.Context, mint, maxt int64) (storage.Querier, error),
+	targets func() []*scrape.Target,
 	alertmanagers func() []*url.URL,
 	enableAdmin bool,
 ) *API {
@@ -78,7 +79,7 @@ func (api *API) RegisterGRPC(srv *grpc.Server) {
 	if api.enableAdmin {
 		pb.RegisterAdminServer(srv, NewAdmin(api.db))
 	} else {
-		pb.RegisterAdminServer(srv, &adminDisabled{})
+		pb.RegisterAdminServer(srv, &AdminDisabled{})
 	}
 }
 
@@ -133,18 +134,23 @@ func labelsToProto(lset labels.Labels) pb.Labels {
 	return r
 }
 
-// adminDisabled implements the administration interface that informs
-// that the API endpoints are disbaled.
-type adminDisabled struct {
+// AdminDisabled implements the administration interface that informs
+// that the API endpoints are disabled.
+type AdminDisabled struct {
 }
 
 // TSDBSnapshot implements pb.AdminServer.
-func (s *adminDisabled) TSDBSnapshot(_ context.Context, _ *pb.TSDBSnapshotRequest) (*pb.TSDBSnapshotResponse, error) {
+func (s *AdminDisabled) TSDBSnapshot(_ old_ctx.Context, _ *pb.TSDBSnapshotRequest) (*pb.TSDBSnapshotResponse, error) {
+	return nil, status.Error(codes.Unavailable, "Admin APIs are disabled")
+}
+
+// TSDBCleanTombstones implements pb.AdminServer.
+func (s *AdminDisabled) TSDBCleanTombstones(_ old_ctx.Context, _ *pb.TSDBCleanTombstonesRequest) (*pb.TSDBCleanTombstonesResponse, error) {
 	return nil, status.Error(codes.Unavailable, "Admin APIs are disabled")
 }
 
 // DeleteSeries imeplements pb.AdminServer.
-func (s *adminDisabled) DeleteSeries(_ context.Context, r *pb.SeriesDeleteRequest) (*pb.SeriesDeleteResponse, error) {
+func (s *AdminDisabled) DeleteSeries(_ old_ctx.Context, r *pb.SeriesDeleteRequest) (*pb.SeriesDeleteResponse, error) {
 	return nil, status.Error(codes.Unavailable, "Admin APIs are disabled")
 }
 
@@ -161,27 +167,43 @@ func NewAdmin(db func() *tsdb.DB) *Admin {
 }
 
 // TSDBSnapshot implements pb.AdminServer.
-func (s *Admin) TSDBSnapshot(_ context.Context, _ *pb.TSDBSnapshotRequest) (*pb.TSDBSnapshotResponse, error) {
+func (s *Admin) TSDBSnapshot(_ old_ctx.Context, req *pb.TSDBSnapshotRequest) (*pb.TSDBSnapshotResponse, error) {
 	db := s.db()
 	if db == nil {
 		return nil, status.Errorf(codes.Unavailable, "TSDB not ready")
 	}
 	var (
 		snapdir = filepath.Join(db.Dir(), "snapshots")
-		name    = fmt.Sprintf("%s-%x", time.Now().UTC().Format(time.RFC3339), rand.Int())
-		dir     = filepath.Join(snapdir, name)
+		name    = fmt.Sprintf("%s-%x",
+			time.Now().UTC().Format("20060102T150405Z0700"),
+			rand.Int())
+		dir = filepath.Join(snapdir, name)
 	)
 	if err := os.MkdirAll(dir, 0777); err != nil {
 		return nil, status.Errorf(codes.Internal, "created snapshot directory: %s", err)
 	}
-	if err := db.Snapshot(dir); err != nil {
+	if err := db.Snapshot(dir, !req.SkipHead); err != nil {
 		return nil, status.Errorf(codes.Internal, "create snapshot: %s", err)
 	}
 	return &pb.TSDBSnapshotResponse{Name: name}, nil
 }
 
+// TSDBCleanTombstones implements pb.AdminServer.
+func (s *Admin) TSDBCleanTombstones(_ old_ctx.Context, _ *pb.TSDBCleanTombstonesRequest) (*pb.TSDBCleanTombstonesResponse, error) {
+	db := s.db()
+	if db == nil {
+		return nil, status.Errorf(codes.Unavailable, "TSDB not ready")
+	}
+
+	if err := db.CleanTombstones(); err != nil {
+		return nil, status.Errorf(codes.Internal, "clean tombstones: %s", err)
+	}
+
+	return &pb.TSDBCleanTombstonesResponse{}, nil
+}
+
 // DeleteSeries implements pb.AdminServer.
-func (s *Admin) DeleteSeries(_ context.Context, r *pb.SeriesDeleteRequest) (*pb.SeriesDeleteResponse, error) {
+func (s *Admin) DeleteSeries(_ old_ctx.Context, r *pb.SeriesDeleteRequest) (*pb.SeriesDeleteResponse, error) {
 	mint, maxt, err := extractTimeRange(r.MinTime, r.MaxTime)
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
