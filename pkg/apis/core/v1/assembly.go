@@ -329,6 +329,7 @@ func (a *Assembly) ContainerV1() *Container {
 		Image: a.ContainerImageName(),
 		TTY:   true,
 	}
+	container.ImagePullPolicy = PullIfNotPresent
 	ports := []ContainerPort{}
 	for _, port := range a.Ports() {
 		c := ContainerPort{
