@@ -19,7 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"

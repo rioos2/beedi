@@ -18,7 +18,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/errors"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
@@ -143,7 +143,7 @@ func (ds *dockerService) RunPodSandbox(config *runtimeapi.PodSandboxConfig) (id 
 	// sandbox networking, but it might insert iptables rules or open ports
 	// on the host as well, to satisfy parts of the pod spec that aren't
 	// recognized by the CNI standard yet.
-	cID := riocontainer.BuildContainerID(runtimeName, createResp.ID)
+	cID := riocontainer.BuildInstanceID(runtimeName, createResp.ID)
 	err = ds.network.SetUpPod(config.GetMetadata().Namespace, config.GetMetadata().Name, cID, config.Annotations)
 	if err != nil {
 		// TODO(random-liu): Do we need to teardown network here?
@@ -215,7 +215,7 @@ func (ds *dockerService) StopPodSandbox(podSandboxID string) error {
 	// effort clean up and will not return error.
 	errList := []error{}
 	if !hostNetwork {
-		cID := riocontainer.BuildContainerID(runtimeName, podSandboxID)
+		cID := riocontainer.BuildInstanceID(runtimeName, podSandboxID)
 		err := ds.network.TearDownPod(namespace, name, cID)
 		if err == nil {
 			ds.setNetworkReady(podSandboxID, false)
@@ -277,7 +277,7 @@ func (ds *dockerService) getIPFromPlugin(sandbox *dockertypes.ContainerJSON) (st
 		return "", err
 	}
 	msg := fmt.Sprintf("Couldn't find network status for %s/%s through plugin", metadata.Namespace, metadata.Name)
-	cID := riocontainer.BuildContainerID(runtimeName, sandbox.ID)
+	cID := riocontainer.BuildInstanceID(runtimeName, sandbox.ID)
 	networkStatus, err := ds.network.GetPodNetworkStatus(metadata.Namespace, metadata.Name, cID)
 	if err != nil {
 		return "", err

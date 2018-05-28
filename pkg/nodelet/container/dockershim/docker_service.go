@@ -29,7 +29,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
@@ -485,7 +485,7 @@ func toAPIProtocol(protocol Protocol) v1.Protocol {
 // DockerLegacyService interface embeds some legacy methods for backward compatibility.
 type DockerLegacyService interface {
 	// GetContainerLogs gets logs for a specific container.
-	GetContainerLogs(*v1.Pod, riocontainer.ContainerID, *v1.PodLogOptions, io.Writer, io.Writer) error
+	GetContainerLogs(*v1.Pod, riocontainer.InstanceID, *v1.PodLogOptions, io.Writer, io.Writer) error
 }
 
 // dockerLegacyService implements the DockerLegacyService. We add this for non json-log driver
@@ -499,7 +499,7 @@ func NewDockerLegacyService(client libdocker.Interface) DockerLegacyService {
 }
 
 // GetContainerLogs get container logs directly from docker daemon.
-func (d *dockerLegacyService) GetContainerLogs(pod *v1.Pod, containerID riocontainer.ContainerID, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
+func (d *dockerLegacyService) GetContainerLogs(pod *v1.Pod, containerID riocontainer.InstanceID, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
 	container, err := d.client.InspectContainer(containerID.ID)
 	if err != nil {
 		return err

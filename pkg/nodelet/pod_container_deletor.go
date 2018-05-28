@@ -6,7 +6,7 @@ import (
 	"sort"
 
 	"github.com/golang/glog"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
@@ -16,10 +16,10 @@ const (
 	containerDeletorBufferLimit = 50
 )
 
-type containerStatusbyCreatedList []*riocontainer.ContainerStatus
+type containerStatusbyCreatedList []*riocontainer.InstanceStatus
 
 type podContainerDeletor struct {
-	worker           chan<- riocontainer.ContainerID
+	worker           chan<- riocontainer.InstanceID
 	containersToKeep int
 }
 
@@ -27,8 +27,8 @@ func (a containerStatusbyCreatedList) Len() int           { return len(a) }
 func (a containerStatusbyCreatedList) Swap(i, j int)      { a[i], a[j] = a[j], a[i] }
 func (a containerStatusbyCreatedList) Less(i, j int) bool { return a[i].CreatedAt.After(a[j].CreatedAt) }
 
-func newPodContainerDeletor(runtime riocontainer.Runtime, containersToKeep int) *podContainerDeletor {
-	buffer := make(chan riocontainer.ContainerID, containerDeletorBufferLimit)
+func newPodContainerDeletor(runtime riocontainer.Containers, containersToKeep int) *podContainerDeletor {
+	buffer := make(chan riocontainer.InstanceID, containerDeletorBufferLimit)
 	go wait.Until(func() {
 		for {
 			select {
@@ -46,12 +46,12 @@ func newPodContainerDeletor(runtime riocontainer.Runtime, containersToKeep int) 
 
 // getContainersToDeleteInPod returns the exited containers in a pod whose name matches the name inferred from filterContainerId (if not empty), ordered by the creation time from the latest to the earliest.
 // If filterContainerId is empty, all dead containers in the pod are returned.
-func getContainersToDeleteInPod(filterContainerId string, podStatus *riocontainer.PodStatus, containersToKeep int) containerStatusbyCreatedList {
-	matchedContainer := func(filterContainerId string, podStatus *riocontainer.PodStatus) *riocontainer.ContainerStatus {
+func getContainersToDeleteInPod(filterContainerId string, podStatus *riocontainer.AssemblyStatus, containersToKeep int) containerStatusbyCreatedList {
+	matchedContainer := func(filterContainerId string, podStatus *riocontainer.AssemblyStatus) *riocontainer.InstanceStatus {
 		if filterContainerId == "" {
 			return nil
 		}
-		for _, containerStatus := range podStatus.ContainerStatuses {
+		for _, containerStatus := range podStatus.InstanceStatuses {
 			if containerStatus.ID.ID == filterContainerId {
 				return containerStatus
 			}
@@ -66,7 +66,7 @@ func getContainersToDeleteInPod(filterContainerId string, podStatus *riocontaine
 
 	// Find the exited containers whose name matches the name of the container with id being filterContainerId
 	var candidates containerStatusbyCreatedList
-	for _, containerStatus := range podStatus.ContainerStatuses {
+	for _, containerStatus := range podStatus.InstanceStatuses {
 		if containerStatus.State != riocontainer.InstanceStateExited {
 			continue
 		}
@@ -83,7 +83,7 @@ func getContainersToDeleteInPod(filterContainerId string, podStatus *riocontaine
 }
 
 // deleteContainersInPod issues container deletion requests for containers selected by getContainersToDeleteInPod.
-func (p *podContainerDeletor) deleteContainersInPod(filterContainerId string, podStatus *riocontainer.PodStatus, removeAll bool) {
+func (p *podContainerDeletor) deleteContainersInPod(filterContainerId string, podStatus *riocontainer.AssemblyStatus, removeAll bool) {
 	containersToKeep := p.containersToKeep
 	if removeAll {
 		containersToKeep = 0

@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/golang/groupcache/lru"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
@@ -54,7 +54,7 @@ func (c *ReasonCache) add(uid string, name string, reason error, message string)
 
 // Update updates the reason cache with the SyncPodResult. Only SyncResult with
 // StartContainer action will change the cache.
-func (c *ReasonCache) Update(uid string, result riocontainer.PodSyncResult) {
+func (c *ReasonCache) Update(uid string, result riocontainer.AssemblySyncResult) {
 	for _, r := range result.SyncResults {
 		if r.Action != riocontainer.StartContainer {
 			continue

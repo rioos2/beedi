@@ -23,8 +23,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
 type fakeNetworkHost struct {
@@ -48,7 +48,7 @@ func (fnh *fakeNetworkHost) GetAranClient() clientset.Interface {
 	return nil
 }
 
-func (nh *fakeNetworkHost) GetRuntime() riocontainer.Runtime {
+func (nh *fakeNetworkHost) GetRuntime() riocontainer.Containers {
 	return nh.Runtime
 }
 

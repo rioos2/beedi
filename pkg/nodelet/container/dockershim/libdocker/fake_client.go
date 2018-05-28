@@ -19,8 +19,10 @@ import (
 	"time"
 
 	dockertypes "github.com/docker/docker/api/types"
+	net "github.com/docker/docker/api/types"
 	dockercontainer "github.com/docker/docker/api/types/container"
 	dockerimagetypes "github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/api/types/network"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 )
@@ -783,7 +785,23 @@ func (f *FakeDockerClient) UpdateContainerResources(id string, updateConfig dock
 }
 
 func (d *FakeDockerClient) ListNetwork(options dockertypes.NetworkListOptions) ([]dockertypes.NetworkResource, error) {
-	return nil, fmt.Errorf("not yet implemented")
+	networkResource := []net.NetworkResource{
+		{
+			Name: "net-name",
+			ID:   "net01",
+			IPAM: network.IPAM{
+				Config: []network.IPAMConfig{
+					{
+						Subnet:  "192.168.1.0/24",
+						IPRange: "192.168.1.47",
+						Gateway: "192.168.1.1",
+					},
+				},
+			},
+		},
+	}
+
+	return networkResource, nil
 }
 
 func (d *FakeDockerClient) CreateNetwork(name string, opts dockertypes.NetworkCreate) (*dockertypes.NetworkCreateResponse, error) {

@@ -3,7 +3,7 @@
 package machines
 
 import (
-	runtime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	runtime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"sync"
 	"time"

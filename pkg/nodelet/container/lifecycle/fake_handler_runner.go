@@ -21,7 +21,7 @@ import (
 	"sync"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
@@ -35,7 +35,7 @@ func NewFakeHandlerRunner() *FakeHandlerRunner {
 	return &FakeHandlerRunner{HandlerRuns: []string{}}
 }
 
-func (hr *FakeHandlerRunner) Run(containerID riocontainer.ContainerID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
+func (hr *FakeHandlerRunner) Run(containerID riocontainer.InstanceID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
 	hr.Lock()
 	defer hr.Unlock()
 
