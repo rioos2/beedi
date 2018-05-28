@@ -19,7 +19,7 @@ package stats
 import (
 	"time"
 
-	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // ResourceAnalyzer provides statistics on node resource consumption
@@ -39,7 +39,7 @@ type resourceAnalyzer struct {
 var _ ResourceAnalyzer = &resourceAnalyzer{}
 
 // NewResourceAnalyzer returns a new ResourceAnalyzer
-func NewResourceAnalyzer(statsProvider StatsProvider, calVolumeFrequency time.Duration, runtime container.Runtime) ResourceAnalyzer {
+func NewResourceAnalyzer(statsProvider StatsProvider, calVolumeFrequency time.Duration, runtime container.Containers) ResourceAnalyzer {
 	fsAnalyzer := newFsResourceAnalyzer(statsProvider, calVolumeFrequency)
 	summaryProvider := NewSummaryProvider(statsProvider, fsAnalyzer, runtime)
 	return &resourceAnalyzer{fsAnalyzer, summaryProvider}

@@ -24,7 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/bandwidth"
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
 	utilebtables "gitlab.com/rioos/beedi/pkg/util/ebtables"
@@ -71,7 +71,7 @@ type rionetNetworkPlugin struct {
 	cniConfig       libcni.CNI
 	bandwidthShaper bandwidth.BandwidthShaper
 	mu              sync.Mutex //Mutex for protecting podIPs map, netConfig, and shaper initialization
-	podIPs          map[riocontainer.ContainerID]string
+	podIPs          map[riocontainer.InstanceID]string
 	mtu             int
 	execer          utilexec.Interface
 	nsenterPath     string
@@ -99,7 +99,7 @@ func NewPlugin(networkPluginDir string) network.NetworkPlugin {
 	sysctl := utilsysctl.New()
 	iptInterface := utiliptables.New(execer, dbus, protocol)
 	return &rionetNetworkPlugin{
-		podIPs:            make(map[riocontainer.ContainerID]string),
+		podIPs:            make(map[riocontainer.InstanceID]string),
 		execer:            utilexec.New(),
 		iptables:          iptInterface,
 		sysctl:            sysctl,
@@ -296,7 +296,7 @@ func (plugin *rionetNetworkPlugin) Capabilities() utilsets.Int {
 // setup sets up networking through CNI using the given ns/name and sandbox ID.
 // TODO: Don't pass the pod to this method, it only needs it for bandwidth
 // shaping and hostport management.
-func (plugin *rionetNetworkPlugin) setup(namespace string, name string, id riocontainer.ContainerID, pod *v1.Pod, annotations map[string]string) error {
+func (plugin *rionetNetworkPlugin) setup(namespace string, name string, id riocontainer.InstanceID, pod *v1.Assembly, annotations map[string]string) error {
 	// Bring up container loopback interface
 	if _, err := plugin.addContainerToNetwork(plugin.loConfig, "lo", namespace, name, id); err != nil {
 		return err
@@ -400,7 +400,7 @@ func (plugin *rionetNetworkPlugin) setup(namespace string, name string, id rioco
 	return nil
 }
 
-func (plugin *rionetNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.ContainerID, annotations map[string]string) error {
+func (plugin *rionetNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.InstanceID, annotations map[string]string) error {
 	plugin.mu.Lock()
 	defer plugin.mu.Unlock()
 
@@ -411,7 +411,7 @@ func (plugin *rionetNetworkPlugin) SetUpPod(namespace string, name string, id ri
 
 	// TODO: Entire pod object only required for bw shaping and hostport.
 	// TODO: clean up pods
-	pod := &v1.Pod{}
+	pod := &v1.Assembly{}
 	_, ok := plugin.host.GetAssemblyByName(namespace, name)
 	if !ok {
 		return fmt.Errorf("pod %q cannot be found", name)
@@ -456,7 +456,7 @@ func (plugin *rionetNetworkPlugin) SetUpPod(namespace string, name string, id ri
 
 // Tears down as much of a pod's network as it can even if errors occur.  Returns
 // an aggregate error composed of all errors encountered during the teardown.
-func (plugin *rionetNetworkPlugin) teardown(namespace string, name string, id riocontainer.ContainerID, podIP string) error {
+func (plugin *rionetNetworkPlugin) teardown(namespace string, name string, id riocontainer.InstanceID, podIP string) error {
 	errList := []error{}
 
 	if podIP != "" {
@@ -507,7 +507,7 @@ func (plugin *rionetNetworkPlugin) teardown(namespace string, name string, id ri
 	return utilerrors.NewAggregate(errList)
 }
 
-func (plugin *rionetNetworkPlugin) TearDownPod(namespace string, name string, id riocontainer.ContainerID) error {
+func (plugin *rionetNetworkPlugin) TearDownPod(namespace string, name string, id riocontainer.InstanceID) error {
 	plugin.mu.Lock()
 	defer plugin.mu.Unlock()
 
@@ -536,7 +536,7 @@ func (plugin *rionetNetworkPlugin) TearDownPod(namespace string, name string, id
 
 // TODO: Use the addToNetwork function to obtain the IP of the Pod. That will assume idempotent ADD call to the plugin.
 // Also fix the runtime's call to Status function to be done only in the case that the IP is lost, no need to do periodic calls
-func (plugin *rionetNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id riocontainer.ContainerID) (*network.PodNetworkStatus, error) {
+func (plugin *rionetNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id riocontainer.InstanceID) (*network.PodNetworkStatus, error) {
 	plugin.mu.Lock()
 	defer plugin.mu.Unlock()
 	// Assuming the ip of pod does not change. Try to retrieve ip from rionet map first.
@@ -602,10 +602,10 @@ func (plugin *rionetNetworkPlugin) checkCNIPluginInDir(dir string) bool {
 }
 
 // getNonExitedPods returns a list of pods that have at least one running container.
-func (plugin *rionetNetworkPlugin) getNonExitedPods() ([]*riocontainer.Pod, error) {
-	ret := []*riocontainer.Pod{}
+func (plugin *rionetNetworkPlugin) getNonExitedPods() ([]*riocontainer.Assembly, error) {
+	ret := []*riocontainer.Assembly{}
 	// TODO have to implement
-	pods := []*riocontainer.Pod{}
+	pods := []*riocontainer.Assembly{}
 	// pods, err := plugin.host.GetRuntime().GetPods(true)
 	// if err != nil {
 	// 	return nil, fmt.Errorf("Failed to retrieve pods from runtime: %v", err)
@@ -627,7 +627,7 @@ func (plugin *rionetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMapp
 	activePodPortMappings := make([]*hostport.PodPortMapping, 0)
 	for _, p := range pods {
 		// TODO have to implement container runtime as based on assembly
-		containerID := riocontainer.ContainerID{ID: p.ID}
+		containerID := riocontainer.InstanceID{ID: p.ID}
 		// containerID, err := plugin.host.GetRuntime().GetPodContainerID(p)
 		if err != nil {
 			continue
@@ -641,8 +641,8 @@ func (plugin *rionetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMapp
 			continue
 		}
 		// TODO: clean up pods
-		if _, ok := plugin.host.GetAssemblyByName(p.Namespace, p.Name); ok {
-			pod := &v1.Pod{}
+		if _, ok := plugin.host.GetAssemblyByName("", p.Name); ok {
+			pod := &v1.Assembly{}
 			activePodPortMappings = append(activePodPortMappings, hostport.ConstructPodPortMapping(pod, podIP))
 		}
 	}
@@ -689,10 +689,10 @@ func (plugin *rionetNetworkPlugin) ipamGarbageCollection() {
 	}
 	for _, pod := range pods {
 		// TODO have to implement container runtime as based on assembly
-		containerID := riocontainer.ContainerID{ID: pod.ID}
+		containerID := riocontainer.InstanceID{ID: pod.ID}
 		// containerID, err := plugin.host.GetRuntime().GetPodContainerID(pod)
 		if err != nil {
-			glog.Warningf("Failed to get infra containerID of %q/%q: %v", pod.Namespace, pod.Name, err)
+			glog.Warningf("Failed to get infra containerID of %q: %v", pod.Name, err)
 			continue
 		}
 
@@ -723,7 +723,7 @@ func (plugin *rionetNetworkPlugin) ipamGarbageCollection() {
 }
 
 // podIsExited returns true if the pod is exited (all containers inside are exited).
-func podIsExited(p *riocontainer.Pod) bool {
+func podIsExited(p *riocontainer.Assembly) bool {
 	for _, c := range p.Containers {
 		if c.State != riocontainer.InstanceStateExited {
 			return false
@@ -737,7 +737,7 @@ func podIsExited(p *riocontainer.Pod) bool {
 	return true
 }
 
-func (plugin *rionetNetworkPlugin) buildCNIRuntimeConf(ifName string, id riocontainer.ContainerID, needNetNs bool) (*libcni.RuntimeConf, error) {
+func (plugin *rionetNetworkPlugin) buildCNIRuntimeConf(ifName string, id riocontainer.InstanceID, needNetNs bool) (*libcni.RuntimeConf, error) {
 	netnsPath, err := plugin.host.GetNetNS(id.ID)
 	if needNetNs && err != nil {
 		glog.Errorf("Rionet failed to retrieve network namespace path: %v", err)
@@ -750,7 +750,7 @@ func (plugin *rionetNetworkPlugin) buildCNIRuntimeConf(ifName string, id riocont
 	}, nil
 }
 
-func (plugin *rionetNetworkPlugin) addContainerToNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id riocontainer.ContainerID) (cnitypes.Result, error) {
+func (plugin *rionetNetworkPlugin) addContainerToNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id riocontainer.InstanceID) (cnitypes.Result, error) {
 	rt, err := plugin.buildCNIRuntimeConf(ifName, id, true)
 	if err != nil {
 		return nil, fmt.Errorf("Error building CNI config: %v", err)
@@ -764,7 +764,7 @@ func (plugin *rionetNetworkPlugin) addContainerToNetwork(config *libcni.NetworkC
 	return res, nil
 }
 
-func (plugin *rionetNetworkPlugin) delContainerFromNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id riocontainer.ContainerID) error {
+func (plugin *rionetNetworkPlugin) delContainerFromNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id riocontainer.InstanceID) error {
 	rt, err := plugin.buildCNIRuntimeConf(ifName, id, false)
 	if err != nil {
 		return fmt.Errorf("Error building CNI config: %v", err)

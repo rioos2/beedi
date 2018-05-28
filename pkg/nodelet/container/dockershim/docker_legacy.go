@@ -17,7 +17,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
@@ -62,7 +62,7 @@ func convertLegacyNameAndLabels(names []string, labels map[string]string) ([]str
 	if err != nil {
 		return nil, nil, err
 	}
-	sandboxName, sandboxNamespace, err := riocontainer.ParsePodFullName(m.PodFullName)
+	sandboxName, sandboxNamespace, err := riocontainer.ParseAssemblyFullName(m.PodFullName)
 	if err != nil {
 		return nil, nil, err
 	}

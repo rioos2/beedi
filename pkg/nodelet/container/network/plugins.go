@@ -27,7 +27,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
@@ -65,15 +65,15 @@ type NetworkPlugin interface {
 	// the pod has been created but before the other containers of the
 	// pod are launched.
 	// TODO: rename podInfraContainerID to sandboxID
-	SetUpPod(namespace string, name string, podInfraContainerID riocontainer.ContainerID, annotations map[string]string) error
+	SetUpPod(namespace string, name string, podInfraContainerID riocontainer.InstanceID, annotations map[string]string) error
 
 	// TearDownPod is the method called before a pod's infra container will be deleted
 	// TODO: rename podInfraContainerID to sandboxID
-	TearDownPod(namespace string, name string, podInfraContainerID riocontainer.ContainerID) error
+	TearDownPod(namespace string, name string, podInfraContainerID riocontainer.InstanceID) error
 
 	// GetPodNetworkStatus is the method called to obtain the ipv4 or ipv6 addresses of the container
 	// TODO: rename podInfraContainerID to sandboxID
-	GetPodNetworkStatus(namespace string, name string, podInfraContainerID riocontainer.ContainerID) (*PodNetworkStatus, error)
+	GetPodNetworkStatus(namespace string, name string, podInfraContainerID riocontainer.InstanceID) (*PodNetworkStatus, error)
 
 	// Status returns error if the network plugin is in error state
 	Status() error
@@ -232,15 +232,15 @@ func (plugin *NoopNetworkPlugin) Capabilities() utilsets.Int {
 	return utilsets.NewInt()
 }
 
-func (plugin *NoopNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.ContainerID, annotations map[string]string) error {
+func (plugin *NoopNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.InstanceID, annotations map[string]string) error {
 	return nil
 }
 
-func (plugin *NoopNetworkPlugin) TearDownPod(namespace string, name string, id riocontainer.ContainerID) error {
+func (plugin *NoopNetworkPlugin) TearDownPod(namespace string, name string, id riocontainer.InstanceID) error {
 	return nil
 }
 
-func (plugin *NoopNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id riocontainer.ContainerID) (*PodNetworkStatus, error) {
+func (plugin *NoopNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id riocontainer.InstanceID) (*PodNetworkStatus, error) {
 	return nil, nil
 }
 
@@ -373,8 +373,8 @@ func (pm *PluginManager) podUnlock(fullPodName string) {
 	}
 }
 
-func (pm *PluginManager) GetPodNetworkStatus(podNamespace, podName string, id riocontainer.ContainerID) (*PodNetworkStatus, error) {
-	fullPodName := riocontainer.BuildPodFullName(podName, podNamespace)
+func (pm *PluginManager) GetPodNetworkStatus(podNamespace, podName string, id riocontainer.InstanceID) (*PodNetworkStatus, error) {
+	fullPodName := riocontainer.BuildAssemblyFullName(podName, podNamespace)
 	pm.podLock(fullPodName).Lock()
 	defer pm.podUnlock(fullPodName)
 
@@ -386,8 +386,8 @@ func (pm *PluginManager) GetPodNetworkStatus(podNamespace, podName string, id ri
 	return netStatus, nil
 }
 
-func (pm *PluginManager) SetUpPod(podNamespace, podName string, id riocontainer.ContainerID, annotations map[string]string) error {
-	fullPodName := riocontainer.BuildPodFullName(podName, podNamespace)
+func (pm *PluginManager) SetUpPod(podNamespace, podName string, id riocontainer.InstanceID, annotations map[string]string) error {
+	fullPodName := riocontainer.BuildAssemblyFullName(podName, podNamespace)
 	pm.podLock(fullPodName).Lock()
 	defer pm.podUnlock(fullPodName)
 
@@ -399,8 +399,8 @@ func (pm *PluginManager) SetUpPod(podNamespace, podName string, id riocontainer.
 	return nil
 }
 
-func (pm *PluginManager) TearDownPod(podNamespace, podName string, id riocontainer.ContainerID) error {
-	fullPodName := riocontainer.BuildPodFullName(podName, podNamespace)
+func (pm *PluginManager) TearDownPod(podNamespace, podName string, id riocontainer.InstanceID) error {
+	fullPodName := riocontainer.BuildAssemblyFullName(podName, podNamespace)
 	pm.podLock(fullPodName).Lock()
 	defer pm.podUnlock(fullPodName)
 
