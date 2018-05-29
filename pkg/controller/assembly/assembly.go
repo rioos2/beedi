@@ -338,8 +338,11 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 		case c.ConditionType == corev1.ConnectToAPI && c.Status == corev1.ConditionFalse:
 			redeploy = true
 			return
-		case c.ConditionType == corev1.DockerAuthFailure && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("Docker private registry authentication failure (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+		case c.ConditionType == corev1.ErrContainerRedeploy && c.Status == corev1.ConditionFalse:
+			redeploy = true
+			return
+		case c.ConditionType == corev1.ErrContainerNeverRedeploy && c.Status == corev1.ConditionTrue:
+			glog.V(4).Infof("Failed to pull images (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
 			labels, err = as.getEventInfo(assembly)
 			if err != nil {
 				return

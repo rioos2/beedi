@@ -10,15 +10,15 @@ import (
 
 	"github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
+	"strings"
 
-	// "gitlab.com/rioos/beedi/pkg/api"
-	// "gitlab.com/rioos/beedi/pkg/api/v1/ref"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	imgerr "gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
@@ -523,6 +523,21 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	glog.V(4).Infof("Creating container in assembly %v", config.Name)
 	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, config, assemblyIP)
 	if err != nil {
+		errmsg := err.Error()
+		if strings.Contains(errmsg, imgerr.ErrImagePullBackOff.Error()) ||
+			strings.Contains(errmsg, imgerr.ErrImagePull.Error()) ||
+			strings.Contains(errmsg, ErrCreateContainerConfig.Error()) ||
+			strings.Contains(errmsg, ErrPostStartHook.Error()) ||
+			strings.Contains(errmsg, ErrCreateContainer.Error()) ||
+			strings.Contains(errmsg, rioruntime.ErrRunContainer.Error()) {
+			return instanceID, v1.ErrContainerRetry
+		}
+		if strings.Contains(errmsg, imgerr.ErrImageNeverPull.Error()) ||
+			strings.Contains(errmsg, imgerr.ErrImageInspect.Error()) ||
+			strings.Contains(errmsg, imgerr.RegistryUnavailable.Error()) ||
+			strings.Contains(errmsg, imgerr.ErrInvalidImageName.Error()) {
+			return instanceID, v1.ErrContainerNeverRetry
+		}
 		// startContainerResult.Fail(err, msg)
 		utilruntime.HandleError(fmt.Errorf("Failed to start container: %v", err))
 		// continue
