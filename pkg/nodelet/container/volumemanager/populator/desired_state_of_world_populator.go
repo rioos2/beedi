@@ -20,7 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
@@ -68,7 +68,7 @@ func NewDesiredStateOfWorldPopulator(
 	podManager rioassembly.Manager,
 	// podStatusProvider status.PodStatusProvider,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
-	rioContainerRuntime riocontainer.Runtime,
+	rioContainerRuntime riocontainer.Containers,
 	keepTerminatedPodVolumes bool) DesiredStateOfWorldPopulator {
 	return &desiredStateOfWorldPopulator{
 		rioClient:                 rioClient,
@@ -94,7 +94,7 @@ type desiredStateOfWorldPopulator struct {
 	// podStatusProvider         status.PodStatusProvider
 	desiredStateOfWorld      cache.DesiredStateOfWorld
 	pods                     processedPods
-	rioContainerRuntime      riocontainer.Runtime
+	rioContainerRuntime      riocontainer.Containers
 	timeOfLastGetPodStatus   time.Time
 	keepTerminatedPodVolumes bool
 	hasAddedPods             bool
@@ -176,7 +176,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndAddNewPods() {
 // Iterate through all pods in desired state of world, and remove if they no
 // longer exist
 func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedPods() {
-	var runningPods []*riocontainer.Pod
+	var runningPods []*riocontainer.Assembly
 
 	runningPodsFetched := false
 	for _, volumeToMount := range dswp.desiredStateOfWorld.GetVolumesToMount() {
@@ -199,7 +199,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedPods() {
 		// terminated.
 		if !runningPodsFetched {
 			var getPodsErr error
-			runningPods, getPodsErr = dswp.rioContainerRuntime.GetPods(false)
+			runningPods, getPodsErr = dswp.rioContainerRuntime.GetAssemblys(false)
 			if getPodsErr != nil {
 				glog.Errorf(
 					"rioContainerRuntime.findAndRemoveDeletedPods returned error %v.",

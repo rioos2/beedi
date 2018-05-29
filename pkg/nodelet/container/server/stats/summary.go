@@ -11,7 +11,7 @@ import (
 	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -30,13 +30,13 @@ type SummaryProvider interface {
 type summaryProviderImpl struct {
 	provider           StatsProvider
 	fsResourceAnalyzer fsResourceAnalyzerInterface
-	runtime            container.Runtime
+	runtime            container.Containers
 }
 
 var _ SummaryProvider = &summaryProviderImpl{}
 
 // NewSummaryProvider returns a new SummaryProvider
-func NewSummaryProvider(statsProvider StatsProvider, fsResourceAnalyzer fsResourceAnalyzerInterface, cruntime container.Runtime) SummaryProvider {
+func NewSummaryProvider(statsProvider StatsProvider, fsResourceAnalyzer fsResourceAnalyzerInterface, cruntime container.Containers) SummaryProvider {
 	return &summaryProviderImpl{statsProvider, fsResourceAnalyzer, cruntime}
 }
 

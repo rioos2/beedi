@@ -277,12 +277,6 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 		return as.updateAssemblyStatus(assembly, nil)
 	}
 	if !assembly.IsConditionTrue(corev1.DeleteInProgress) {
-		err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
-		if err != nil {
-			msg := fmt.Sprintf("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
-			glog.V(1).Infof(msg)
-			return fmt.Errorf(msg)
-		}
 		cond := &corev1.AssemblyCondition{
 			ConditionType: corev1.DeleteInProgress,
 			Status:        corev1.ConditionTrue,
@@ -290,6 +284,14 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly, key 
 		}
 		if err := as.updateAssemblyStatus(assembly, cond); err != nil {
 			glog.V(1).Infof("Failed to update assembly status (%s) err : %v", assembly.Name, err)
+		}
+		err := as.createNewJob(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+		if err != nil {
+			assembly.Status.RemoveCondition(corev1.DeleteInProgress)
+			as.updateAssemblyStatus(assembly, cond)
+			msg := fmt.Sprintf("Failed to create assembly (%s) delete job  err : %v", assembly.Name, err)
+			glog.V(1).Infof(msg)
+			return fmt.Errorf(msg)
 		}
 		return err
 	}
@@ -336,8 +338,11 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 		case c.ConditionType == corev1.ConnectToAPI && c.Status == corev1.ConditionFalse:
 			redeploy = true
 			return
-		case c.ConditionType == corev1.DockerAuthFailure && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("Docker private registry authentication failure (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+		case c.ConditionType == corev1.ErrContainerRedeploy && c.Status == corev1.ConditionFalse:
+			redeploy = true
+			return
+		case c.ConditionType == corev1.ErrContainerNeverRedeploy && c.Status == corev1.ConditionTrue:
+			glog.V(4).Infof("Failed to pull images (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
 			labels, err = as.getEventInfo(assembly)
 			if err != nil {
 				return

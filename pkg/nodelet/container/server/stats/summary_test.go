@@ -28,7 +28,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riostats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 

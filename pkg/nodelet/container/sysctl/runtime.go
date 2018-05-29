@@ -21,7 +21,7 @@ import (
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (
@@ -44,7 +44,7 @@ var _ lifecycle.PodAdmitHandler = &runtimeAdmitHandler{}
 
 // NewRuntimeAdmitHandler returns a sysctlRuntimeAdmitHandler which checks whether
 // the given runtime support sysctls.
-func NewRuntimeAdmitHandler(runtime container.Runtime) (*runtimeAdmitHandler, error) {
+func NewRuntimeAdmitHandler(runtime container.Containers) (*runtimeAdmitHandler, error) {
 	if runtime.Type() == dockerTypeName {
 		v, err := runtime.APIVersion()
 		if err != nil {

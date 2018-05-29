@@ -56,10 +56,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	jobs "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
-	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	"gitlab.com/rioos/beedi/pkg/nodelet/prober"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
+	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/status"
@@ -397,7 +397,7 @@ func NewMainNodelet(
 	}
 
 	if nlet.runtime == nil {
-		nlet.runtime = make(map[rioruntime.Virtualization]kuberuntime.Runtime, 0)
+		nlet.runtime = make(map[rioruntime.Virtualization]kuberuntime.Containers, 0)
 	}
 
 	if nlet.runtimes == nil {
@@ -572,7 +572,7 @@ func NewMainNodelet(
 	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
 
 	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
-	nlet.podKillingCh = make(chan *kuberuntime.PodPair, podKillingChannelCapacity)
+	nlet.podKillingCh = make(chan *kuberuntime.AssemblyPair, podKillingChannelCapacity)
 	nlet.setNodeStatusFuncs = nlet.defaultNodeStatusFuncs()
 
 	// setup eviction manager
@@ -917,7 +917,7 @@ type Nodelet struct {
 
 	// Container runtime.
 
-	runtime map[rioruntime.Virtualization]kuberuntime.Runtime
+	runtime map[rioruntime.Virtualization]kuberuntime.Containers
 
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner
 	// reasonCache caches the failure reason of the last creation of all containers, which is
@@ -980,7 +980,7 @@ type Nodelet struct {
 	backOff *flowcontrol.Backoff
 
 	// Channel for sending pods to kill.
-	podKillingCh chan *kuberuntime.PodPair
+	podKillingCh chan *kuberuntime.AssemblyPair
 
 	// The configuration file used as the base to generate the container's
 	// DNS resolver configuration file. This can be used in conjunction with
