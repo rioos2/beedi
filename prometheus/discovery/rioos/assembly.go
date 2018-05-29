@@ -19,7 +19,7 @@ import (
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
-	"gitlab.com/rioos/beedi/prometheus/config"
+	"gitlab.com/rioos/beedi/prometheus/discovery/targetgroup"
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
 	"net"
@@ -54,11 +54,11 @@ func NewAssembly(l log.Logger, assemblys cache.SharedInformer, metricPort string
 }
 
 // Run implements the TargetProvider interface.
-func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
+func (p *Assembly) Run(ctx context.Context, ch chan<- []*targetgroup.Group) {
 	level.Info(debug).Log("rioos", "assembly watcher starting....")
 	level.Debug(p.logger).Log("msg", "initial assembly discovery service", "name", "assembly")
 	// Send full initial set of assembly targets.
-	var initial []*config.TargetGroup
+	var initial []*targetgroup.Group
 	for _, o := range p.store.List() {
 		as := o.(*apiv1.Assembly)
 		if !as.IsMachine() {
@@ -77,11 +77,11 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	}
 
 	// Send target groups for assembly updates.
-	send := func(tg *config.TargetGroup) {
+	send := func(tg *targetgroup.Group) {
 		level.Debug(p.logger).Log("msg", "assembly update", "tg", fmt.Sprintf("%#v", tg))
 		select {
 		case <-ctx.Done():
-		case ch <- []*config.TargetGroup{tg}:
+		case ch <- []*targetgroup.Group{tg}:
 		}
 	}
 	p.informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -105,7 +105,7 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
 				return
 			}
-			send(&config.TargetGroup{Source: assemblySource(assembly)})
+			send(&targetgroup.Group{Source: assemblySource(assembly)})
 		},
 		UpdateFunc: func(_, o interface{}) {
 			eventCount.WithLabelValues("assembly", "update").Inc()
@@ -186,9 +186,9 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	return ls
 }
 
-func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
+func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *targetgroup.Group {
 
-	tg := &config.TargetGroup{
+	tg := &targetgroup.Group{
 		Source: assemblySource(assembly),
 	}
 	tg.Labels = assemblyLabels(assembly, p.metricPort)

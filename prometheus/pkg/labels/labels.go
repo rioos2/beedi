@@ -64,10 +64,12 @@ func (ls Labels) String() string {
 	return b.String()
 }
 
+// MarshalJSON implements json.Marshaler.
 func (ls Labels) MarshalJSON() ([]byte, error) {
 	return json.Marshal(ls.Map())
 }
 
+// UnmarshalJSON implements json.Unmarshaler.
 func (ls *Labels) UnmarshalJSON(b []byte) error {
 	var m map[string]string
 
@@ -108,6 +110,16 @@ func (ls Labels) Get(name string) string {
 		}
 	}
 	return ""
+}
+
+// Has returns true if the label with the given name is present.
+func (ls Labels) Has(name string) bool {
+	for _, l := range ls {
+		if l.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // Equal returns whether the two label sets are equal.
@@ -187,7 +199,7 @@ func Compare(a, b Labels) int {
 	return len(a) - len(b)
 }
 
-// LabelsBuilder allows modifiying Labels.
+// Builder allows modifiying Labels.
 type Builder struct {
 	base Labels
 	del  []string

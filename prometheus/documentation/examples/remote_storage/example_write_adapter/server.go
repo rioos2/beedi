@@ -18,7 +18,7 @@ import (
 	"io/ioutil"
 	"net/http"
 
-	"github.com/golang/protobuf/proto"
+	"github.com/gogo/protobuf/proto"
 	"github.com/golang/snappy"
 	"github.com/prometheus/common/model"
 
@@ -50,7 +50,7 @@ func main() {
 			for _, l := range ts.Labels {
 				m[model.LabelName(l.Name)] = model.LabelValue(l.Value)
 			}
-			fmt.Printf(m)
+			fmt.Printf("%v", m)
 
 			for _, s := range ts.Samples {
 				fmt.Printf("  %f %d\n", s.Value, s.Timestamp)

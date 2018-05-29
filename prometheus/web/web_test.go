@@ -27,8 +27,14 @@ import (
 
 	libtsdb "github.com/prometheus/tsdb"
 	"gitlab.com/rioos/beedi/prometheus/storage/tsdb"
+	"gitlab.com/rioos/beedi/prometheus/util/testutil"
 )
 
+func TestMain(m *testing.M) {
+	// On linux with a global proxy the tests will fail as the go client(http,grpc) tries to connect through the proxy.
+	os.Setenv("no_proxy", "localhost,127.0.0.1,0.0.0.0,:")
+	os.Exit(m.Run())
+}
 func TestGlobalURL(t *testing.T) {
 	opts := &Options{
 		ListenAddress: ":9090",
@@ -65,165 +71,40 @@ func TestGlobalURL(t *testing.T) {
 		},
 	}
 
-	for i, test := range tests {
+	for _, test := range tests {
 		inURL, err := url.Parse(test.inURL)
-		if err != nil {
-			t.Fatalf("%d. Error parsing input URL: %s", i, err)
-		}
+
+		testutil.Ok(t, err)
+
 		globalURL := tmplFuncs("", opts)["globalURL"].(func(u *url.URL) *url.URL)
 		outURL := globalURL(inURL)
 
-		if outURL.String() != test.outURL {
-			t.Fatalf("%d. got %s, want %s", i, outURL.String(), test.outURL)
-		}
+		testutil.Equals(t, test.outURL, outURL.String())
 	}
 }
 
-func TestReadyAndHealthy(t *testing.T) {
+func TestEndpointHeaders(t *testing.T) {
 	t.Parallel()
 	dbDir, err := ioutil.TempDir("", "tsdb-ready")
-	if err != nil {
-		t.Fatalf("Unexpected error creating a tmpDir: %s", err)
-	}
+
+	testutil.Ok(t, err)
+
 	defer os.RemoveAll(dbDir)
+
 	db, err := libtsdb.Open(dbDir, nil, nil, nil)
-	if err != nil {
-		t.Fatalf("Unexpected error opening empty dir: %s", err)
-	}
+
+	testutil.Ok(t, err)
 
 	opts := &Options{
-		ListenAddress:  ":9090",
+		ListenAddress:  ":9095",
 		ReadTimeout:    30 * time.Second,
 		MaxConnections: 512,
 		Context:        nil,
 		Storage:        &tsdb.ReadyStorage{},
 		QueryEngine:    nil,
-		TargetManager:  nil,
 		RuleManager:    nil,
 		Notifier:       nil,
 		RoutePrefix:    "/",
-		MetricsPath:    "/metrics/",
-		EnableAdminAPI: true,
-		TSDB:           func() *libtsdb.DB { return db },
-	}
-
-	opts.Flags = map[string]string{}
-
-	webHandler := New(nil, opts)
-	go webHandler.Run(context.Background())
-
-	// Give some time for the web goroutine to run since we need the server
-	// to be up before starting tests.
-	time.Sleep(5 * time.Second)
-
-	resp, err := http.Get("http://localhost:9090/-/healthy")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path /-/healthy with server unready test, Expected status 200 got: %s", resp.Status)
-	}
-
-	resp, err = http.Get("http://localhost:9090/-/ready")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path /-/ready with server unready test, Expected status 503 got: %s", resp.Status)
-	}
-
-	resp, err = http.Get("http://localhost:9090/version")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path /version with server unready test, Expected status 503 got: %s", resp.Status)
-	}
-
-	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/snapshot", "", strings.NewReader(""))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path /api/v2/admin/tsdb/snapshot with server unready test, Expected status 503 got: %s", resp.Status)
-	}
-
-	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/delete_series", "", strings.NewReader("{}"))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path /api/v2/admin/tsdb/delete_series with server unready test, Expected status 503 got: %s", resp.Status)
-	}
-
-	// Set to ready.
-	webHandler.Ready()
-
-	resp, err = http.Get("http://localhost:9090/-/healthy")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path /-/healthy with server ready test, Expected status 200 got: %s", resp.Status)
-	}
-
-	resp, err = http.Get("http://localhost:9090/-/ready")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path /-/ready with server ready test, Expected status 200 got: %s", resp.Status)
-	}
-
-	resp, err = http.Get("http://localhost:9090/version")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path /version with server ready test, Expected status 200 got: %s", resp.Status)
-	}
-
-	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/snapshot", "", strings.NewReader(""))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path /api/v2/admin/tsdb/snapshot with server unready test, Expected status 503 got: %s", resp.Status)
-	}
-
-	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/delete_series", "", strings.NewReader("{}"))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path /api/v2/admin/tsdb/delete_series with server unready test, Expected status 503 got: %s", resp.Status)
-	}
-}
-
-func TestRoutePrefix(t *testing.T) {
-	t.Parallel()
-	dbDir, err := ioutil.TempDir("", "tsdb-ready")
-	if err != nil {
-		t.Fatalf("Unexpected error creating a tmpDir: %s", err)
-	}
-	defer os.RemoveAll(dbDir)
-	db, err := libtsdb.Open(dbDir, nil, nil, nil)
-	if err != nil {
-		t.Fatalf("Unexpected error opening empty dir: %s", err)
-	}
-
-	opts := &Options{
-		ListenAddress:  ":9091",
-		ReadTimeout:    30 * time.Second,
-		MaxConnections: 512,
-		Context:        nil,
-		Storage:        &tsdb.ReadyStorage{},
-		QueryEngine:    nil,
-		TargetManager:  nil,
-		RuleManager:    nil,
-		Notifier:       nil,
-		RoutePrefix:    "/prometheus",
-		MetricsPath:    "/prometheus/metrics",
 		EnableAdminAPI: true,
 		TSDB:           func() *libtsdb.DB { return db },
 	}
@@ -238,92 +119,240 @@ func TestRoutePrefix(t *testing.T) {
 		}
 	}()
 
+	time.Sleep(5 * time.Second)
+
+	resp, err := http.Get("http://localhost:9095/version")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, "1; mode=block", resp.Header.Get("X-XSS-Protection"))
+	testutil.Equals(t, "nosniff", resp.Header.Get("X-Content-Type-Options"))
+	testutil.Equals(t, "SAMEORIGIN", resp.Header.Get("X-Frame-Options"))
+	testutil.Equals(t, "frame-ancestors 'self'", resp.Header.Get("Content-Security-Policy"))
+
+}
+
+func TestReadyAndHealthy(t *testing.T) {
+	t.Parallel()
+	dbDir, err := ioutil.TempDir("", "tsdb-ready")
+
+	testutil.Ok(t, err)
+
+	defer os.RemoveAll(dbDir)
+	db, err := libtsdb.Open(dbDir, nil, nil, nil)
+
+	testutil.Ok(t, err)
+
+	opts := &Options{
+		ListenAddress:  ":9090",
+		ReadTimeout:    30 * time.Second,
+		MaxConnections: 512,
+		Context:        nil,
+		Storage:        &tsdb.ReadyStorage{},
+		QueryEngine:    nil,
+		ScrapeManager:  nil,
+		RuleManager:    nil,
+		Notifier:       nil,
+		RoutePrefix:    "/",
+		EnableAdminAPI: true,
+		TSDB:           func() *libtsdb.DB { return db },
+	}
+
+	opts.Flags = map[string]string{}
+
+	webHandler := New(nil, opts)
+	go func() {
+		err := webHandler.Run(context.Background())
+		if err != nil {
+			panic(fmt.Sprintf("Can't start web handler:%s", err))
+		}
+	}()
+
+	// Give some time for the web goroutine to run since we need the server
+	// to be up before starting tests.
+	time.Sleep(5 * time.Second)
+
+	resp, err := http.Get("http://localhost:9090/-/healthy")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+
+	resp, err = http.Get("http://localhost:9090/-/ready")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
+
+	resp, err = http.Get("http://localhost:9090/version")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
+
+	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/snapshot", "", strings.NewReader(""))
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
+
+	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/delete_series", "", strings.NewReader("{}"))
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
+
+	// Set to ready.
+	webHandler.Ready()
+
+	resp, err = http.Get("http://localhost:9090/-/healthy")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+
+	resp, err = http.Get("http://localhost:9090/-/ready")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+
+	resp, err = http.Get("http://localhost:9090/version")
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+
+	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/snapshot", "", strings.NewReader(""))
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+
+	resp, err = http.Post("http://localhost:9090/api/v2/admin/tsdb/delete_series", "", strings.NewReader("{}"))
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+}
+
+func TestRoutePrefix(t *testing.T) {
+	t.Parallel()
+	dbDir, err := ioutil.TempDir("", "tsdb-ready")
+
+	testutil.Ok(t, err)
+
+	defer os.RemoveAll(dbDir)
+
+	db, err := libtsdb.Open(dbDir, nil, nil, nil)
+
+	testutil.Ok(t, err)
+
+	opts := &Options{
+		ListenAddress:  ":9091",
+		ReadTimeout:    30 * time.Second,
+		MaxConnections: 512,
+		Context:        nil,
+		Storage:        &tsdb.ReadyStorage{},
+		QueryEngine:    nil,
+		ScrapeManager:  nil,
+		RuleManager:    nil,
+		Notifier:       nil,
+		RoutePrefix:    "/prometheus",
+		EnableAdminAPI: true,
+		TSDB:           func() *libtsdb.DB { return db },
+	}
+
+	opts.Flags = map[string]string{}
+
+	webHandler := New(nil, opts)
+	go func() {
+		err := webHandler.Run(context.Background())
+		if err != nil {
+			panic(fmt.Sprintf("Can't start web handler:%s", err))
+		}
+	}()
+
 	// Give some time for the web goroutine to run since we need the server
 	// to be up before starting tests.
 	time.Sleep(5 * time.Second)
 
 	resp, err := http.Get("http://localhost:9091" + opts.RoutePrefix + "/-/healthy")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path %s/-/healthy with server unready test, Expected status 200 got: %s", opts.RoutePrefix, resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
 
 	resp, err = http.Get("http://localhost:9091" + opts.RoutePrefix + "/-/ready")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path %s/-/ready with server unready test, Expected status 503 got: %s", opts.RoutePrefix, resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
 
 	resp, err = http.Get("http://localhost:9091" + opts.RoutePrefix + "/version")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path %s/version with server unready test, Expected status 503 got: %s", opts.RoutePrefix, resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
 
 	resp, err = http.Post("http://localhost:9091"+opts.RoutePrefix+"/api/v2/admin/tsdb/snapshot", "", strings.NewReader(""))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path %s/api/v2/admin/tsdb/snapshot with server unready test, Expected status 503 got: %s", opts.RoutePrefix, resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
 
 	resp, err = http.Post("http://localhost:9091"+opts.RoutePrefix+"/api/v2/admin/tsdb/delete_series", "", strings.NewReader("{}"))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Path %s/api/v2/admin/tsdb/delete_series with server unready test, Expected status 503 got: %s", opts.RoutePrefix, resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusServiceUnavailable, resp.StatusCode)
 
 	// Set to ready.
 	webHandler.Ready()
 
 	resp, err = http.Get("http://localhost:9091" + opts.RoutePrefix + "/-/healthy")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path "+opts.RoutePrefix+"/-/healthy with server ready test, Expected status 200 got: %s", resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
 
 	resp, err = http.Get("http://localhost:9091" + opts.RoutePrefix + "/-/ready")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path "+opts.RoutePrefix+"/-/ready with server ready test, Expected status 200 got: %s", resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
 
 	resp, err = http.Get("http://localhost:9091" + opts.RoutePrefix + "/version")
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path "+opts.RoutePrefix+"/version with server ready test, Expected status 200 got: %s", resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
 
 	resp, err = http.Post("http://localhost:9091"+opts.RoutePrefix+"/api/v2/admin/tsdb/snapshot", "", strings.NewReader(""))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path %s/api/v2/admin/tsdb/snapshot with server unready test, Expected status 503 got: %s", opts.RoutePrefix, resp.Status)
-	}
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
 
 	resp, err = http.Post("http://localhost:9091"+opts.RoutePrefix+"/api/v2/admin/tsdb/delete_series", "", strings.NewReader("{}"))
-	if err != nil {
-		t.Fatalf("Unexpected HTTP error %s", err)
+
+	testutil.Ok(t, err)
+	testutil.Equals(t, http.StatusOK, resp.StatusCode)
+}
+
+func TestPathPrefix(t *testing.T) {
+
+	tests := []struct {
+		routePrefix string
+		pathPrefix  string
+	}{
+		{
+			routePrefix: "/",
+			// If we have pathPrefix as "/", URL in UI gets "//"" as prefix,
+			// hence doesn't remain relative path anymore.
+			pathPrefix: "",
+		},
+		{
+			routePrefix: "/prometheus",
+			pathPrefix:  "/prometheus",
+		},
+		{
+			routePrefix: "/p1/p2/p3/p4",
+			pathPrefix:  "/p1/p2/p3/p4",
+		},
 	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("Path %s/api/v2/admin/tsdb/delete_series with server unready test, Expected status 503 got: %s", opts.RoutePrefix, resp.Status)
+
+	for _, test := range tests {
+		opts := &Options{
+			RoutePrefix: test.routePrefix,
+		}
+
+		pathPrefix := tmplFuncs("", opts)["pathPrefix"].(func() string)
+		pp := pathPrefix()
+
+		testutil.Equals(t, test.pathPrefix, pp)
 	}
+
 }
 
 func TestDebugHandler(t *testing.T) {
@@ -342,20 +371,18 @@ func TestDebugHandler(t *testing.T) {
 	} {
 		opts := &Options{
 			RoutePrefix: tc.prefix,
-			MetricsPath: "/metrics",
 		}
 		handler := New(nil, opts)
 		handler.Ready()
 
 		w := httptest.NewRecorder()
+
 		req, err := http.NewRequest("GET", tc.url, nil)
-		if err != nil {
-			t.Fatalf("Unexpected error %s", err)
-		}
+
+		testutil.Ok(t, err)
 
 		handler.router.ServeHTTP(w, req)
-		if w.Code != tc.code {
-			t.Fatalf("Unexpected status code %d: %s", w.Code, w.Body.String())
-		}
+
+		testutil.Equals(t, tc.code, w.Code)
 	}
 }

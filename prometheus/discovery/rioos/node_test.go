@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/prometheus/common/model"
-	"gitlab.com/rioos/beedi/prometheus/config"
+	"gitlab.com/rioos/beedi/prometheus/discovery/targetgroup"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/net/context"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -105,18 +105,18 @@ func (i *fakeInformer) Update(obj interface{}) {
 }
 
 type targetProvider interface {
-	Run(ctx context.Context, up chan<- []*config.TargetGroup)
+	Run(ctx context.Context, up chan<- []*targetgroup.Group)
 }
 
 type k8sDiscoveryTest struct {
 	discovery       targetProvider
 	afterStart      func()
-	expectedInitial []*config.TargetGroup
-	expectedRes     []*config.TargetGroup
+	expectedInitial []*targetgroup.Group
+	expectedRes     []*targetgroup.Group
 }
 
 func (d k8sDiscoveryTest) Run(t *testing.T) {
-	ch := make(chan []*config.TargetGroup)
+	ch := make(chan []*targetgroup.Group)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond*10)
 	defer cancel()
 	go func() {
@@ -136,7 +136,7 @@ func (d k8sDiscoveryTest) Run(t *testing.T) {
 	}
 }
 
-func requireTargetGroups(t *testing.T, expected, res []*config.TargetGroup) {
+func requireTargetGroups(t *testing.T, expected, res []*targetgroup.Group) {
 	b1, err := json.Marshal(expected)
 	if err != nil {
 		panic(err)
@@ -200,7 +200,7 @@ func TestNodeDiscoveryInitial(t *testing.T) {
 
 	k8sDiscoveryTest{
 		discovery: n,
-		expectedInitial: []*config.TargetGroup{
+		expectedInitial: []*targetgroup.Group{
 			{
 				Targets: []model.LabelSet{
 					{
@@ -226,7 +226,7 @@ func TestNodeDiscoveryAdd(t *testing.T) {
 	k8sDiscoveryTest{
 		discovery:  n,
 		afterStart: func() { go func() { i.Add(makeEnumeratedNode(1)) }() },
-		expectedRes: []*config.TargetGroup{
+		expectedRes: []*targetgroup.Group{
 			{
 				Targets: []model.LabelSet{
 					{
@@ -251,7 +251,7 @@ func TestNodeDiscoveryDelete(t *testing.T) {
 	k8sDiscoveryTest{
 		discovery:  n,
 		afterStart: func() { go func() { i.Delete(makeEnumeratedNode(0)) }() },
-		expectedInitial: []*config.TargetGroup{
+		expectedInitial: []*targetgroup.Group{
 			{
 				Targets: []model.LabelSet{
 					{
@@ -266,7 +266,7 @@ func TestNodeDiscoveryDelete(t *testing.T) {
 				Source: "node/test0",
 			},
 		},
-		expectedRes: []*config.TargetGroup{
+		expectedRes: []*targetgroup.Group{
 			{
 				Source: "node/test0",
 			},
@@ -281,7 +281,7 @@ func TestNodeDiscoveryDeleteUnknownCacheState(t *testing.T) {
 	k8sDiscoveryTest{
 		discovery:  n,
 		afterStart: func() { go func() { i.Delete(cache.DeletedFinalStateUnknown{Obj: makeEnumeratedNode(0)}) }() },
-		expectedInitial: []*config.TargetGroup{
+		expectedInitial: []*targetgroup.Group{
 			{
 				Targets: []model.LabelSet{
 					{
@@ -296,7 +296,7 @@ func TestNodeDiscoveryDeleteUnknownCacheState(t *testing.T) {
 				Source: "node/test0",
 			},
 		},
-		expectedRes: []*config.TargetGroup{
+		expectedRes: []*targetgroup.Group{
 			{
 				Source: "node/test0",
 			},
@@ -322,7 +322,7 @@ func TestNodeDiscoveryUpdate(t *testing.T) {
 				)
 			}()
 		},
-		expectedInitial: []*config.TargetGroup{
+		expectedInitial: []*targetgroup.Group{
 			{
 				Targets: []model.LabelSet{
 					{
@@ -337,7 +337,7 @@ func TestNodeDiscoveryUpdate(t *testing.T) {
 				Source: "node/test0",
 			},
 		},
-		expectedRes: []*config.TargetGroup{
+		expectedRes: []*targetgroup.Group{
 			{
 				Targets: []model.LabelSet{
 					{
