@@ -172,7 +172,7 @@ func TestParseErrors(t *testing.T) {
 		},
 		{
 			input: "a{b=\"\xff\"} 1\n",
-			err:   "Invalid UTF-8 label value.",
+			err:   "invalid UTF-8 label value",
 		},
 		{
 			input: "a true\n",
@@ -180,6 +180,10 @@ func TestParseErrors(t *testing.T) {
 		},
 		{
 			input: "something_weird{problem=\"",
+			err:   "no token found",
+		},
+		{
+			input: "empty_label_name{=\"\"} 0",
 			err:   "no token found",
 		},
 	}

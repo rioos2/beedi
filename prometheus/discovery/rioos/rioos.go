@@ -14,15 +14,17 @@
 package rioos
 
 import (
+	"fmt"
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	config_util "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/common/promlog"
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/prometheus/config"
+	"gitlab.com/rioos/beedi/prometheus/discovery/targetgroup"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"golang.org/x/net/context"
@@ -59,14 +61,96 @@ func init() {
 	}
 }
 
+// RioosRole is role of the service in Rioos.
+type RioosRole string
+
+// The valid options for RioosRole.
+const (
+	RioosRoleNode     RioosRole = "node"
+	RioosRoleAssembly RioosRole = "assembly"
+	RioosRoleService  RioosRole = "service"
+	RioosRoleEndpoint RioosRole = "endpoints"
+	RioosRoleIngress  RioosRole = "ingress"
+)
+
+// UnmarshalYAML implements the yaml.Unmarshaler interface.
+func (c *RioosRole) UnmarshalYAML(unmarshal func(interface{}) error) error {
+	if err := unmarshal((*string)(c)); err != nil {
+		return err
+	}
+	switch *c {
+	case RioosRoleNode, RioosRoleAssembly, RioosRoleService, RioosRoleEndpoint, RioosRoleIngress:
+		return nil
+	default:
+		return fmt.Errorf("Unknown Rioos SD role %q", *c)
+	}
+}
+
+// KubernetesSDConfig is the configuration for Kubernetes service discovery.
+type RioosSDConfig struct {
+	APIServer                    config_util.URL         `yaml:"api_server"`
+	WatchServer                  config_util.URL         `yaml:"watch_server"`
+	MetricPort                   string                  `yaml:"metric_port"`
+	Role                         RioosRole               `yaml:"role"`
+	BasicAuth                    *config_util.BasicAuth  `yaml:"basic_auth,omitempty"`
+	BearerToken                  config_util.Secret      `yaml:"bearer_token,omitempty"`
+	BearerTokenFile              string                  `yaml:"bearer_token_file,omitempty"`
+	TLSConfig                    config_util.TLSConfig   `yaml:"tls_config,omitempty"`
+	ServiceAccountPrivateKeyFile config_util.URL         `yaml:"service-account-private-key-file"`
+	NamespaceDiscovery           RioosNamespaceDiscovery `yaml:"namespaces"`
+
+	// Catches all undefined fields and must be empty after parsing.
+	XXX map[string]interface{} `yaml:",inline"`
+}
+
+// UnmarshalYAML implements the yaml.Unmarshaler interface.
+func (c *RioosSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
+	*c = RioosSDConfig{}
+	type plain RioosSDConfig
+	err := unmarshal((*plain)(c))
+	if err != nil {
+		return err
+	}
+	if c.Role == "" {
+		return fmt.Errorf("role missing (one of: pod, service, endpoints, node)")
+	}
+	if len(c.BearerToken) > 0 && len(c.BearerTokenFile) > 0 {
+		return fmt.Errorf("at most one of bearer_token & bearer_token_file must be configured")
+	}
+	if c.BasicAuth != nil && (len(c.BearerToken) > 0 || len(c.BearerTokenFile) > 0) {
+		return fmt.Errorf("at most one of basic_auth, bearer_token & bearer_token_file must be configured")
+	}
+	if c.APIServer.URL == nil &&
+		(c.BasicAuth != nil || c.BearerToken != "" || c.BearerTokenFile != "" ||
+			c.TLSConfig.CAFile != "" || c.TLSConfig.CertFile != "" || c.TLSConfig.KeyFile != "") {
+		return fmt.Errorf("to use custom authentication please provide the 'api_server' URL explicitly")
+	}
+	return nil
+}
+
+// RioosNamespaceDiscovery is the configuration for discovering
+// Rioos namespaces.
+type RioosNamespaceDiscovery struct {
+	Names []string `yaml:"names"`
+	// Catches all undefined fields and must be empty after parsing.
+	XXX map[string]interface{} `yaml:",inline"`
+}
+
+// UnmarshalYAML implements the yaml.Unmarshaler interface.
+func (c *RioosNamespaceDiscovery) UnmarshalYAML(unmarshal func(interface{}) error) error {
+	*c = RioosNamespaceDiscovery{}
+	type plain RioosNamespaceDiscovery
+	return unmarshal((*plain)(c))
+}
+
 // Discovery implements the TargetProvider interface for discovering
 // targets from rioos.
 type Discovery struct {
 	client             rioos.Interface
-	role               config.RioosRole
+	role               RioosRole
 	metricPort         string
 	logger             log.Logger
-	namespaceDiscovery *config.RioosNamespaceDiscovery
+	namespaceDiscovery *RioosNamespaceDiscovery
 }
 
 func (d *Discovery) getNamespaces() []string {
@@ -78,7 +162,7 @@ func (d *Discovery) getNamespaces() []string {
 }
 
 // New creates a new Rioos discovery for the given role.
-func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
+func New(l log.Logger, conf *RioosSDConfig) (*Discovery, error) {
 	if l == nil {
 		l = log.NewNopLogger()
 	}
@@ -175,7 +259,7 @@ const resyncPeriod = 10 * time.Minute
 var debug log.Logger
 
 // Run implements the TargetProvider interface.
-func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
+func (d *Discovery) Run(ctx context.Context, ch chan<- []*targetgroup.Group) {
 	plog := new(promlog.AllowedLevel)
 	plog.Set("debug")
 	debug = promlog.New(*plog)
