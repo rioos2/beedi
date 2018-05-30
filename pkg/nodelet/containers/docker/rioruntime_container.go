@@ -79,7 +79,8 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 
 	assembly := config.Assembly()
 
-	container := assembly.ContainerV1()
+	container := assembly.ContainerV1(config.ImageSpec.Image)
+
 	// Step 1: pull the image.
 	imageRef, msg, err := m.imagePuller.EnsureImageExists(assembly, container, config.Secrets)
 	if err != nil {

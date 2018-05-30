@@ -323,11 +323,14 @@ func (a *Assembly) Ports() []Port {
 	return []Port{}
 }
 
-func (a *Assembly) ContainerV1() *Container {
+func (a *Assembly) ContainerV1(image string) *Container {
 	container := &Container{
 		Name:  a.Name,
-		Image: a.ContainerImageName(),
+		Image: image,
 		TTY:   true,
+	}
+	if image == "" {
+		container.Image = a.ContainerImageName()
 	}
 	container.ImagePullPolicy = PullIfNotPresent
 	ports := []ContainerPort{}
