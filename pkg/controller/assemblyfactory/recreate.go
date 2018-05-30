@@ -5,18 +5,36 @@
 package assemblyfactory
 
 import (
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	"time"
 )
 
 // rolloutRecreate implements the logic for recreating a assembly .
 func (dc *AssemblyFactoryController) rolloutRecreate(assembly *v1.Assembly) error {
 	// scale up new assembly.
+	glog.Infof("rollout recreate process initiate for assembmly (%s)", assembly.Name)
 	if _, err := dc.scaleDownOldAssemblysForRecreate(assembly); err != nil {
 		return err
 	}
-	assembly.Status.Phase = v1.AssemblyInitializing
-	// assembly.Status.Reasons =
+	// TODO: Delete whole assembly record and its endpoint and volumes
+	// Request to Apiserver create new assembly for Assembly factory
+	assembly.Status.Phase = v1.AssemblyPending
+	assembly.Status.Reason = "NodeDownRecreate"
+	assembly.Status.Conditions = []v1.AssemblyCondition{
+		{
+			ConditionType: v1.NetworkAddressReady,
+			Status:        v1.ConditionTrue,
+			LastProbeTime: time.Now().String(),
+		},
+	}
+
+	assembly.Metadata = make(map[string]string, 0)
+	if _, err := dc.client.CoreV1().Assemblys().Update(assembly); err != nil {
+		return err
+	}
+
 	// Sync deployment status.
 	return dc.syncRolloutAssemblyStatus(assembly)
 }

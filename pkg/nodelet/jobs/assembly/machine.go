@@ -105,7 +105,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		aj.instanceIDs[assembly.Id] = vmid
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
-		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.MachineFailed, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.NodeName(), err)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.MachineFailed, "Failed to create digital cloud (%s) in (%s), attempted schedule in (%s). Reason: %v", assembly.Name, assembly.Region(), assembly.GetNodeID(), err)
 	}
 
 	if vmid != "" {

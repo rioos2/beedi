@@ -5,27 +5,26 @@
 package assemblyfactory
 
 import (
-	// "fmt"
-	// "sort"
-
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
-	// "gitlab.com/rioos/beedi/pkg/controller"
-	// deploymentutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 )
 
 // rolloutRolling implements the logic for rolling a new replica set.
 func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error {
-	glog.Infof("initializing rolling update %s/%s", assembly.Namespace, assembly.Name)
+
+	glog.Infof("initializing rolling update %s/%s", assembly.Account, assembly.Name)
 	// newRS :=
 	// Sync deployment status
 	if err := dc.jobForScaleDownRollUpdate(assembly); err != nil {
 		return err
 	}
-	assembly.Status.Phase = v1.AssemblyInitializing
+
+	assembly.Status.Phase = v1.AssemblyPending
+	assembly.Metadata = make(map[string]string, 0)
+	if _, err := dc.client.CoreV1().Assemblys().Update(assembly); err != nil {
+		return err
+	}
 
 	return dc.syncRolloutAssemblyStatus(assembly)
 }

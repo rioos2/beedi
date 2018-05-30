@@ -177,7 +177,7 @@ func (cache *schedulerCache) ForgetAssembly(assembly *v1.Assembly) error {
 	defer cache.mu.Unlock()
 
 	currState, ok := cache.assemblyStates[key]
-	if ok && currState.assembly.NodeName() != assembly.NodeName() {
+	if ok && currState.assembly.GetNodeID() != assembly.GetNodeID() {
 		return fmt.Errorf("assembly %v state was assumed on a different node", key)
 	}
 
@@ -198,10 +198,10 @@ func (cache *schedulerCache) ForgetAssembly(assembly *v1.Assembly) error {
 
 // Assumes that lock is already acquired.
 func (cache *schedulerCache) addAssembly(assembly *v1.Assembly) {
-	n, ok := cache.nodes[assembly.NodeName()]
+	n, ok := cache.nodes[assembly.GetNodeID()]
 	if !ok {
 		n = NewNodeInfo()
-		cache.nodes[assembly.NodeName()] = n
+		cache.nodes[assembly.GetNodeID()] = n
 	}
 	n.addAssembly(assembly)
 }
@@ -217,12 +217,12 @@ func (cache *schedulerCache) updateAssembly(oldAssembly, newAssembly *v1.Assembl
 
 // Assumes that lock is already acquired.
 func (cache *schedulerCache) removeAssembly(assembly *v1.Assembly) error {
-	n := cache.nodes[assembly.NodeName()]
+	n := cache.nodes[assembly.GetNodeID()]
 	if err := n.removeAssembly(assembly); err != nil {
 		return err
 	}
 	if len(n.assemblys) == 0 && n.node == nil {
-		delete(cache.nodes, assembly.NodeName())
+		delete(cache.nodes, assembly.GetNodeID())
 	}
 	return nil
 }
@@ -239,7 +239,7 @@ func (cache *schedulerCache) AddAssembly(assembly *v1.Assembly) error {
 	currState, ok := cache.assemblyStates[key]
 	switch {
 	case ok && cache.assumedAssemblys[key]:
-		if currState.assembly.NodeName() != assembly.NodeName() {
+		if currState.assembly.GetNodeID() != assembly.GetNodeID() {
 			// The assembly was added to a different node than it was assumed to.
 			glog.Warningf("Assembly %v assumed to a different node than added to.", key)
 			// Clean this up.
@@ -275,7 +275,7 @@ func (cache *schedulerCache) UpdateAssembly(oldAssembly, newAssembly *v1.Assembl
 	// An assumed assembly won't have Update/Remove event. It needs to have Add event
 	// before Update event, in which case the state would change from Assumed to Added.
 	case ok && !cache.assumedAssemblys[key]:
-		if currState.assembly.NodeName() != newAssembly.NodeName() {
+		if currState.assembly.GetNodeID() != newAssembly.GetNodeID() {
 			glog.Errorf("Assembly %v updated on a different node than previously added to.", key)
 			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
 		}
@@ -302,7 +302,7 @@ func (cache *schedulerCache) RemoveAssembly(assembly *v1.Assembly) error {
 	// An assumed assembly won't have Delete/Remove event. It needs to have Add event
 	// before Remove event, in which case the state would change from Assumed to Added.
 	case ok && !cache.assumedAssemblys[key]:
-		if currState.assembly.NodeName() != assembly.NodeName() {
+		if currState.assembly.GetNodeID() != assembly.GetNodeID() {
 			glog.Errorf("Assembly %v removed from a different node than previously added to.", key)
 			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
 		}
