@@ -7,8 +7,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	// nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	// nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type FakeMirrorClient struct {

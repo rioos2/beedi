@@ -21,7 +21,7 @@ import (
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
-	"gitlab.com/rioos/beedi/prometheus/config"
+	"gitlab.com/rioos/beedi/prometheus/discovery/targetgroup"
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
 	//"gitlab.com/rioos/beedi/rio.io/client-go/pkg/api"
@@ -46,9 +46,9 @@ func NewNode(l log.Logger, inf cache.SharedInformer, metricPort string) *Node {
 }
 
 // Run implements the TargetProvider interface.
-func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
+func (n *Node) Run(ctx context.Context, ch chan<- []*targetgroup.Group) {
 	// Send full initial set of pod targets.
-	var initial []*config.TargetGroup
+	var initial []*targetgroup.Group
 	for _, o := range n.store.List() {
 		tg := n.buildNode(o.(*apiv1.Node))
 		initial = append(initial, tg)
@@ -60,10 +60,10 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	}
 
 	// Send target groups for service updates.
-	send := func(tg *config.TargetGroup) {
+	send := func(tg *targetgroup.Group) {
 		select {
 		case <-ctx.Done():
-		case ch <- []*config.TargetGroup{tg}:
+		case ch <- []*targetgroup.Group{tg}:
 		}
 	}
 	n.informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -85,7 +85,7 @@ func (n *Node) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				level.Error(n.logger).Log("msg", "converting to Node object failed", "err", err)
 				return
 			}
-			send(&config.TargetGroup{Source: nodeSource(node)})
+			send(&targetgroup.Group{Source: nodeSource(node)})
 		},
 		UpdateFunc: func(_, o interface{}) {
 			eventCount.WithLabelValues("node", "update").Inc()
@@ -148,8 +148,8 @@ func nodeLabels(n *apiv1.Node) model.LabelSet {
 	return ls
 }
 
-func (n *Node) buildNode(node *apiv1.Node) *config.TargetGroup {
-	tg := &config.TargetGroup{
+func (n *Node) buildNode(node *apiv1.Node) *targetgroup.Group {
+	tg := &targetgroup.Group{
 		Source: nodeSource(node),
 	}
 	tg.Labels = nodeLabels(node)

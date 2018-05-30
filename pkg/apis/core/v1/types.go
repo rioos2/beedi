@@ -7,6 +7,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
@@ -752,6 +753,11 @@ const (
 	PipelineSkipNoOperationNeed = "VoidAllocationInStages"
 )
 
+var (
+	ErrContainerRetry      = errors.New("ErrContainerRetry")
+	ErrContainerNeverRetry = errors.New("ErrContainerNeverRetry")
+)
+
 type AssemblyConditionType string
 
 // These are valid conditions of pod.
@@ -783,7 +789,9 @@ const (
 
 	BluePrintReadyReason = "BluePrintDataValid"
 
-	DockerAuthFailure AssemblyConditionType = "DockerAuthFailure"
+	ErrContainerRedeploy AssemblyConditionType = "ErrContainerRedeploy"
+
+	ErrContainerNeverRedeploy AssemblyConditionType = "ErrContainerNeverRedeploy"
 
 	DeleteInProgress AssemblyConditionType = "DeleteInProgress"
 

@@ -2,6 +2,7 @@
 
 package rionet
 
+/*
 import (
 	"fmt"
 	"net"
@@ -16,7 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
 	hostporttest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport/testing"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/bandwidth"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	ipttest "gitlab.com/rioos/beedi/pkg/util/iptables/testing"
@@ -276,3 +277,4 @@ func TestTearDownWithoutRuntime(t *testing.T) {
 }
 
 //TODO: add unit test for each implementation of network plugin interface
+*/

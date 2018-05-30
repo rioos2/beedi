@@ -20,7 +20,7 @@ import (
         "strconv"
         "unicode/utf8"
 
-        "github.com/prometheus/prometheus/pkg/value"
+        "gitlab.com/rioos/beedi/prometheus/pkg/value"
 )
 
 const (
@@ -30,6 +30,7 @@ const (
     lstateTimestamp
     lstateLabels
     lstateLName
+    lstateLEq
     lstateLValue
     lstateLValueIn
 )
@@ -54,7 +55,7 @@ D     [0-9]
 L     [a-zA-Z_]
 M     [a-zA-Z_:]
 
-%x lstateName lstateValue lstateTimestamp lstateLabels lstateLName lstateLValue lstateLValueIn
+%x lstateName lstateValue lstateTimestamp lstateLabels lstateLName lstateLEq lstateLValue lstateLValueIn
 
 
 %yyc c
@@ -84,15 +85,17 @@ M     [a-zA-Z_:]
 <lstateLabels>(,?[ \t]*)              l.state = lstateLName
                                       l.offsets = append(l.offsets, l.i)
 
-<lstateLName>{L}({L}|{D})*            l.offsets = append(l.offsets, l.i)
-<lstateLName>[ \t]*=                  l.state = lstateLValue
+<lstateLName>{L}({L}|{D})*            l.state = lstateLEq
+                                      l.offsets = append(l.offsets, l.i)
+
+<lstateLEq>[ \t]*=                    l.state = lstateLValue
 
 <lstateLValue>[ \t]+
 <lstateLValue>\"                      l.state = lstateLValueIn
                                       l.offsets = append(l.offsets, l.i)
 <lstateLValueIn>(\\.|[^\\"])*\"       l.state = lstateLabels
                                       if !utf8.Valid(l.b[l.offsets[len(l.offsets)-1]:l.i-1]) {
-                                        l.err = fmt.Errorf("Invalid UTF-8 label value.")
+                                        l.err = fmt.Errorf("invalid UTF-8 label value")
                                         return -1
                                       }
                                       l.offsets = append(l.offsets, l.i-1)

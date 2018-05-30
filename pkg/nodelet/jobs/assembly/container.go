@@ -5,6 +5,7 @@ package assembly
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/golang/glog"
@@ -19,7 +20,6 @@ import (
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	"strings"
 )
 
 func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
@@ -175,23 +175,23 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
+		errmsg := err.Error()
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = "ContainerCreateFailed"
-		assembly.Status.Message = err.Error()
+		assembly.Status.Message = errmsg
 		finalCond.Status = corev1.ConditionFalse
-		finalCond.Message = err.Error()
-		// TODO: Validate ImageNotFound condition for container
-		if strings.Contains(err.Error(), fmt.Sprintf("%s%s", assembly.GetImageName(), " not found")) {
-			finalCond.ConditionType = corev1.ImageNotFound
+		finalCond.Message = errmsg
+		if strings.Contains(errmsg, corev1.ErrContainerRetry.Error()) {
+			finalCond.ConditionType = corev1.ErrContainerRedeploy
 			finalCond.Status = corev1.ConditionTrue
-			finalCond.Message = err.Error()
-			assembly.Status.Message = err.Error()
+			finalCond.Message = errmsg
+			assembly.Status.Message = errmsg
 		}
-		if strings.Contains(err.Error(), "no basic auth credentials") {
-			finalCond.ConditionType = corev1.DockerAuthFailure
+		if strings.Contains(errmsg, corev1.ErrContainerNeverRetry.Error()) {
+			finalCond.ConditionType = corev1.ErrContainerNeverRedeploy
 			finalCond.Status = corev1.ConditionTrue
-			finalCond.Message = err.Error()
-			assembly.Status.Message = err.Error()
+			finalCond.Message = errmsg
+			assembly.Status.Message = errmsg
 		}
 		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.FailedToCreateContainer, "Container (%s) is not deploying in (%s)", assembly.Name, assembly.Region())
 	} else {
