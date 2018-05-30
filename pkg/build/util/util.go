@@ -23,6 +23,8 @@ import (
 	buildlister "gitlab.com/rioos/beedi/pkg/client/listers/build/v1"
 )
 
+var emptyTime metav1.Time
+
 const (
 	// NoBuildLogsMessage reports that no build logs are available
 	NoBuildLogsMessage = "No logs are available."
@@ -64,13 +66,17 @@ func GetInputReference(strategy buildapi.BuildStrategy) *corev1.ObjectReference 
 
 // IsBuildComplete returns whether the provided build is complete or not
 func IsBuildComplete(build *buildapi.Build) bool {
-	ok := IsTerminalPhase(build.Status.Phase)
-	for _, cond := range build.Status.Conditions {
-		if ok && cond.Type == buildapi.BuildImageReady &&
-			cond.Status == buildapi.ConditionTrue {
-			return true
-		}
+	// ok := IsTerminalPhase(build.Status.Phase)
+	// for _, cond := range build.Status.Conditions {
+	// 	if ok && cond.Type == buildapi.BuildImageReady &&
+	// 		cond.Status == buildapi.ConditionTrue {
+	// 		return true
+	// 	}
+	// }
+	if build.Status.CompletionTimestamp != emptyTime {
+		return true
 	}
+
 	return false
 }
 
