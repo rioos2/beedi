@@ -3,7 +3,6 @@
 package build
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -202,9 +201,9 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 	}, buildSyncPeriod)
 
 	c.storeSyncedMap = map[string]cache.InformerSynced{
-		"build": c.buildInformer.HasSynced,
-		// "assembly": c.assemblyInformer.HasSynced,
-		"secret": params.SecretInformer.Informer().HasSynced,
+		"build":    c.buildInformer.HasSynced,
+		"assembly": c.assemblyInformer.HasSynced,
+		"secret":   params.SecretInformer.Informer().HasSynced,
 	}
 
 	c.imageStreamStoreSynced = params.ImageReferenceInformer.Informer().HasSynced
@@ -743,6 +742,7 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 	setBuildCompletionData(build, assembly, update)
 	bcId := build.OwnerID("BuildConfig")
 
+	//TODO: check the process of WebHookTrigger
 	// bcg, err := bc.GetBuildConfig(bcId)
 	// if err != nil {
 	// 	glog.V(4).Infof("Failed to get buildconfig %s : %v", build.Name, err)
@@ -849,6 +849,7 @@ func (bc *BuildController) getBuildAssemblys(build *buildapi.Build) (*corev1.Ass
 func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assemblyList *corev1.AssemblyList) error {
 	var errs []string
 	for _, assembly := range assemblyList.Items {
+		// TODO: Apiserver put the assembly phase with AssemblyStandStill
 		// if assembly.Status.Phase == corev1.AssemblyStandStill {
 		// 	assembly.Status.Phase = corev1.AssemblyPending
 		// 	assembly.Status.Reason = corev1.BuildCompleted

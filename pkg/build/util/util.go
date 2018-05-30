@@ -66,6 +66,8 @@ func GetInputReference(strategy buildapi.BuildStrategy) *corev1.ObjectReference 
 
 // IsBuildComplete returns whether the provided build is complete or not
 func IsBuildComplete(build *buildapi.Build) bool {
+
+	// TODO: Apiserver added the condition in build status
 	// ok := IsTerminalPhase(build.Status.Phase)
 	// for _, cond := range build.Status.Conditions {
 	// 	if ok && cond.Type == buildapi.BuildImageReady &&
