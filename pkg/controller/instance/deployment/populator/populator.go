@@ -94,12 +94,12 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 		}
 
 		// Retrieve the pod object from pod informer with the namespace key
-		namespace, name, err := kcache.SplitMetaNamespaceKey(dswAsmKey)
+		account, name, err := kcache.SplitMetaCacheKey(dswAsmKey)
 		if err != nil {
 			utilruntime.HandleError(fmt.Errorf("error splitting dswAssemblyKey %q: %v", dswAsmKey, err))
 			continue
 		}
-		informerAssembly, err := dswp.assemblyLister.Assemblys(namespace).Get(name)
+		informerAssembly, err := dswp.assemblyLister.Assemblys(account).Get(name)
 		switch {
 		case errors.IsNotFound(err):
 			// if we can't find the pod, we need to delete it below

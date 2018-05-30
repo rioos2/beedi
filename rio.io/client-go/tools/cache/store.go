@@ -86,12 +86,12 @@ func MetaAccountKeyFunc(obj interface{}) (string, error) {
 	return meta.GetName(), nil
 }
 
-// SplitMetaNamespaceKey returns the namespace and name that
+// SplitMetaCacheKey returns the namespace and name that
 // MetaOriginKeyFunc encoded into key.
 //
 // TODO: replace key-as-string with a key-as-struct so that this
 // packing/unpacking won't be necessary.
-func SplitMetaNamespaceKey(key string) (namespace, name string, err error) {
+func SplitMetaCacheKey(key string) (namespace, name string, err error) {
 	parts := strings.Split(key, "/")
 	switch len(parts) {
 	case 1:

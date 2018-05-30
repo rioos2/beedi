@@ -200,11 +200,11 @@ func (s *ServiceController) syncService(key string) error {
 	defer func() {
 		glog.V(4).Infof("Finished syncing service %q (%v)", key, time.Now().Sub(startTime))
 	}()
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	account, name, err := cache.SplitMetaCacheKey(key)
 	if err != nil {
 		return err
 	}
-	service, err := s.serviceLister.Services(namespace).Get(name)
+	service, err := s.serviceLister.Services(account).Get(name)
 	switch {
 	case errors.IsNotFound(err):
 		glog.Infof("Service has been deleted %v", key)
