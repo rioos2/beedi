@@ -523,20 +523,8 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	glog.V(4).Infof("Creating container in assembly %v", config.Name)
 	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, config, assemblyIP)
 	if err != nil {
-		errmsg := err.Error()
-		if strings.Contains(errmsg, imgerr.ErrImagePullBackOff.Error()) ||
-			strings.Contains(errmsg, imgerr.ErrImagePull.Error()) ||
-			strings.Contains(errmsg, ErrCreateContainerConfig.Error()) ||
-			strings.Contains(errmsg, ErrPostStartHook.Error()) ||
-			strings.Contains(errmsg, ErrCreateContainer.Error()) ||
-			strings.Contains(errmsg, rioruntime.ErrRunContainer.Error()) {
-			return instanceID, v1.ErrContainerRetry
-		}
-		if strings.Contains(errmsg, imgerr.ErrImageNeverPull.Error()) ||
-			strings.Contains(errmsg, imgerr.ErrImageInspect.Error()) ||
-			strings.Contains(errmsg, imgerr.RegistryUnavailable.Error()) ||
-			strings.Contains(errmsg, imgerr.ErrInvalidImageName.Error()) {
-			return instanceID, v1.ErrContainerNeverRetry
+		if errr := handleErrors(err.Error()); err != nil {
+			return instanceID, errr
 		}
 		// startContainerResult.Fail(err, msg)
 		utilruntime.HandleError(fmt.Errorf("Failed to start container: %v", err))
@@ -544,6 +532,24 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	}
 
 	return instanceID, err
+}
+
+func handleErrors(err string) error {
+	if strings.Contains(err, imgerr.ErrImagePullBackOff.Error()) ||
+		strings.Contains(err, imgerr.ErrImagePull.Error()) ||
+		strings.Contains(err, ErrCreateContainerConfig.Error()) ||
+		strings.Contains(err, ErrPostStartHook.Error()) ||
+		strings.Contains(err, ErrCreateContainer.Error()) ||
+		strings.Contains(err, ErrRunContainer.Error()) {
+		return v1.ErrContainerRetry
+	}
+	if strings.Contains(err, imgerr.ErrImageNeverPull.Error()) ||
+		strings.Contains(err, imgerr.ErrImageInspect.Error()) ||
+		strings.Contains(err, imgerr.RegistryUnavailable.Error()) ||
+		strings.Contains(err, imgerr.ErrInvalidImageName.Error()) {
+		return v1.ErrContainerNeverRetry
+	}
+	return nil
 }
 
 // If a container is still in backoff, the function will return a brief backoff error and

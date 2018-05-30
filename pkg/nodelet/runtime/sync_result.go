@@ -21,7 +21,6 @@ var (
 )
 
 var (
-	ErrRunContainer          = errors.New("RunContainerError")
 	ErrKillContainer         = errors.New("KillContainerError")
 	ErrVerifyNonRoot         = errors.New("VerifyNonRootError")
 	ErrRunInitContainer      = errors.New("RunInitContainerError")

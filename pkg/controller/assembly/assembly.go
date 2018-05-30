@@ -159,11 +159,11 @@ func (as *AssemblyController) syncAssembly(key string) error {
 		glog.V(4).Infof("Finished syncing assembly %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	account, name, err := cache.SplitMetaCacheKey(key)
 	if err != nil {
 		return err
 	}
-	assembly, err := as.assemblyLister.Assemblys(namespace).Get(name)
+	assembly, err := as.assemblyLister.Assemblys(account).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof("Assembly (%v) has been deleted", key)
 		return nil

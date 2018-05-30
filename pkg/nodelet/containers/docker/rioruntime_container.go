@@ -37,6 +37,7 @@ import (
 )
 
 var (
+	ErrRunContainer          = errors.New("RunContainerError")
 	ErrCreateContainerConfig = errors.New("CreateContainerConfigError")
 	ErrCreateContainer       = errors.New("CreateContainerError")
 	ErrPostStartHook         = errors.New("PostStartHookError")
@@ -132,7 +133,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	err = m.runtimeService.StartContainer(containerID)
 	if err != nil {
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
-		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
+		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), ErrRunContainer)
 	}
 	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.ContainerStarted, "Started container")
 
@@ -165,7 +166,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 func (m *rioGenericRuntimeManager) Start(in rioruntime.InstanceID) error {
 	// Step 3: start the container.
 	if err := m.runtimeService.StartContainer(in.ID); err != nil {
-		return fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
+		return fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), ErrRunContainer)
 	}
 	return nil
 }
