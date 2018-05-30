@@ -452,6 +452,7 @@ func unresolvedImageReferenceReferences(m meta.ImageReferenceMutator, defaultAcc
 	fn := func(ref *kapi.ObjectReference) error {
 		switch ref.Kind {
 		case "ImageMark":
+			// TODO to add Account in ObjectReference
 			account := ref.Namespace
 			if len(account) == 0 {
 				account = defaultAccount
@@ -474,6 +475,7 @@ func unresolvedImageReferenceReferences(m meta.ImageReferenceMutator, defaultAcc
 // resolveImageReferenceLocation transforms the provided reference into a string pointing to the integrated registry,
 // or returns an error.
 func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultAccount string) (string, error) {
+	// TODO to add Account in ObjectReference
 	account := ref.Namespace
 	if len(account) == 0 {
 		account = defaultAccount
@@ -526,6 +528,7 @@ func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister
 }
 
 func resolveImageReferenceImage(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultAccount string) (*kapi.ObjectReference, error) {
+	// TODO to add Account in ObjectReference
 	account := ref.Namespace
 	if len(account) == 0 {
 		account = defaultAccount
@@ -552,6 +555,7 @@ func resolveImageReferenceImage(ref *kapi.ObjectReference, lister imagelister.Im
 }
 
 func resolveImageMark(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultAccount string) (*kapi.ObjectReference, error) {
+	// TODO to add Account in ObjectReference
 	account := ref.Namespace
 	if len(account) == 0 {
 		account = defaultAccount
