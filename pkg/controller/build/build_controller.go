@@ -347,15 +347,6 @@ func (bc *BuildController) handleBuild(build *buildapi.Build) error {
 	return nil
 }
 
-func (bc *BuildController) ParentId(build *buildapi.Build) string {
-	for _, owner := range build.ObjectMeta.GetOwnerReferences() {
-		if owner.Kind == "AssemblyFactory" {
-			return owner.UID
-		}
-	}
-	return ""
-}
-
 // shouldIgnore returns true if a build should be ignored by the controller.
 // These include pipeline builds as well as builds that are in a terminal state.
 // However if the build is either complete or failed and its completion timestamp
@@ -742,18 +733,17 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 	setBuildCompletionData(build, assembly, update)
 	bcId := build.OwnerID("BuildConfig")
 
-	//TODO: check the process of WebHookTrigger
-	// bcg, err := bc.GetBuildConfig(bcId)
-	// if err != nil {
-	// 	glog.V(4).Infof("Failed to get buildconfig %s : %v", build.Name, err)
-	// 	return nil, err
-	// }
-	// if bcg.IsEnabledWebHook() {
-	// 	if err := bc.TriggerHook(build, bcg); err != nil {
-	// 		glog.V(4).Infof("Failed to create webhook %v", err)
-	// 		return nil, err
-	// 	}
-	// }
+	bcg, err := bc.GetBuildConfig(bcId)
+	if err != nil {
+		glog.V(4).Infof("Failed to get buildconfig %s : %v", build.Name, err)
+		return nil, err
+	}
+	if bcg.IsEnabledWebHook() {
+		if err := bc.TriggerHook(build, bcg); err != nil {
+			glog.V(4).Infof("Failed to create webhook %v", err)
+			return nil, err
+		}
+	}
 
 	mapMarks := map[string]string{}
 	marksList, err := bc.aranClient.BuildV1().ImageMarks("").List(build.Id, metav1.ListOptions{})
