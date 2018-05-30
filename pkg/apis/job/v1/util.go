@@ -39,3 +39,13 @@ func (j *Job) Ref() (string, string) {
 	}
 	return "", ""
 }
+
+func (j *Job) GetOwnerName() (string, string) {
+	owners := j.GetOwnerReferences()
+	for i, owner := range j.GetOwnerReferences() {
+		if owner.Name != "" {
+			return owners[i].Name, owners[i].Kind
+		}
+	}
+	return "", ""
+}

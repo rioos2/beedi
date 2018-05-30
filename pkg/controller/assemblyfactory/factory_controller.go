@@ -457,11 +457,11 @@ func (afc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 		glog.V(4).Infof("Finished syncing  %q (%v)", key, time.Since(startTime))
 	}()
 
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	account, name, err := cache.SplitMetaCacheKey(key)
 	if err != nil {
 		return err
 	}
-	af, err := afc.factorLister.AssemblyFactorys(namespace).Get(name)
+	af, err := afc.factorLister.AssemblyFactorys(account).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
 		afc.expectations.DeleteExpectations(key)
@@ -677,7 +677,7 @@ func (dc *AssemblyFactoryController) syncAssembly(key string) error {
 		glog.V(4).Infof("Finished syncing assemblyfactory %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	namespace, name, err := cache.SplitMetaCacheKey(key)
 	if err != nil {
 		return err
 	}

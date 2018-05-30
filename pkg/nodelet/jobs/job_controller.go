@@ -151,15 +151,15 @@ func (as *JobController) syncJob(key string) error {
 		glog.V(4).Infof("Finished syncing job %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	account, name, err := cache.SplitMetaCacheKey(key)
 	if err != nil {
 		return err
 	}
 
-	job, err := as.jobLister.Jobs(namespace).Get(name)
+	job, err := as.jobLister.Jobs(account).Get(name)
 
 	if errors.IsNotFound(err) {
-		glog.V(4).Infof("Job (%s/%s) has been deleted", name, namespace)
+		glog.V(4).Infof("Job (%s/%s) has been deleted", name, account)
 		return nil
 	}
 

@@ -16,6 +16,9 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
@@ -28,11 +31,14 @@ import (
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 )
 
 var assemblyJob chan nodetypes.JobUpdate
@@ -101,6 +107,14 @@ type AssemblyJob struct {
 	statusManager riostatus.Manager
 
 	probeManager probe.Manager
+
+	syncHandler func(afKey string) error
+
+	assemblyLister corelisters.AssemblyLister
+
+	assemblyListerSynced cache.InformerSyncedMap
+
+	assemblyQueue workqueue.RateLimitingInterface
 }
 
 func NewAssemblyJob(
@@ -112,6 +126,7 @@ func NewAssemblyJob(
 	assemblyManager rioassembly.Manager,
 	statusManager riostatus.Manager,
 	probeManager probe.Manager,
+	assemblyInformer coreinformers.AssemblyInformer,
 ) jobs.JobInterface {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -137,8 +152,18 @@ func NewAssemblyJob(
 		assemblyManager:  assemblyManager,
 		statusManager:    statusManager,
 		probeManager:     probeManager,
+		assemblyQueue:    workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyjob-manager"),
 	}
 
+	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc:    aj.enqueueAssembly,
+		UpdateFunc: aj.updateAssemblys,
+		DeleteFunc: aj.enqueueAssembly,
+	})
+	aj.assemblyLister = assemblyInformer.Lister()
+	aj.assemblyListerSynced = map[string]cache.InformerSynced{
+		"assembly": assemblyInformer.Informer().HasSynced,
+	}
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionDeploy:         aj.handleDeploy,
 		v1.ActionDelete:         aj.handleDelete,
@@ -146,6 +171,7 @@ func NewAssemblyJob(
 		v1.ActionScaleUp:        aj.handleResizeResources,
 		v1.ActionScaleDown:      aj.handleResizeResources,
 	}
+	aj.syncHandler = aj.syncAssembly
 	return aj
 }
 
@@ -156,9 +182,50 @@ var actionStatusMap = map[v1.ActionType]corev1.AssemblyPhase{
 	v1.ActionForceStop: corev1.AssemblyStopped,
 }
 
+func (aj *AssemblyJob) updateAssemblys(old, cur interface{}) {
+	aj.enqueueAssembly(cur)
+}
+
+func (aj *AssemblyJob) enqueueAssembly(obj interface{}) {
+	key, err := controller.AccountKeyFunc(obj)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
+		return
+	}
+	aj.assemblyQueue.Add(key)
+}
+
+func (aj *AssemblyJob) syncAssembly(key string) error {
+	startTime := time.Now()
+	defer func() {
+		glog.V(4).Infof("Finished syncing assembly %q (%v)", key, time.Now().Sub(startTime))
+	}()
+
+	account, name, err := cache.SplitMetaCacheKey(key)
+	if err != nil {
+		return err
+	}
+	assembly, err := aj.assemblyLister.Assemblys(account).Get(name)
+	if errors.IsNotFound(err) {
+		glog.V(4).Infof("Assembly (%v) has been deleted", key)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
+	aj.assemblyManager.UpdateAssembly(assembly)
+	return nil
+}
+
 // Run begins watching and syncing.
 func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
+	workers := 1
 	defer utilruntime.HandleCrash()
+
+	if !controller.WaitForCacheSyncMap("assembly-worker", stopCh, aj.assemblyListerSynced) {
+		return
+	}
 
 	glog.Infof("Starting Assembly watch Job for the node (%s)", nodeID)
 
@@ -170,11 +237,37 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 	aj.vnetMgr.SetNodeID(nodeID)
 	//watch channel and if any data received then send to worker
 
-	glog.Infof("Starting assembly job worker")
+	glog.Infof("Starting assembly job workers [%d] ", workers)
+	go wait.Until(aj.worker, time.Second, stopCh)
+	glog.Infof("Assembly job works [%d] OK", workers)
 
 	go wait.Until(aj.syncJob, time.Second, stopCh)
 
 	<-stopCh
+}
+
+func (aj *AssemblyJob) worker() {
+	for aj.processNextWorkItem() {
+	}
+}
+
+func (aj *AssemblyJob) processNextWorkItem() bool {
+	key, quit := aj.assemblyQueue.Get()
+	if quit {
+		return false
+	}
+	defer aj.assemblyQueue.Done(key)
+
+	err := aj.syncHandler(key.(string))
+	if err == nil {
+		aj.assemblyQueue.Forget(key)
+		return true
+	}
+
+	utilruntime.HandleError(fmt.Errorf("Failed to sync assembly (%s) err: %v", key, err))
+	aj.assemblyQueue.AddRateLimited(key)
+
+	return true
 }
 
 func (aj *AssemblyJob) syncJob() {
@@ -230,12 +323,12 @@ func (aj *AssemblyJob) ReSyncJobs(updates nodetypes.JobUpdate) error {
 }
 
 func (aj *AssemblyJob) handleJob(job *v1.Job) error {
-	ref, _ := job.Ref()
+	name, _ := job.GetOwnerName()
 	action := job.Spec.Action
-	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, ref)
-	assembly, err := aj.getAssembly(ref)
+	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, name)
+	assembly, err := aj.assemblyLister.Assemblys(job.ObjectMeta.Account).Get(name)
 	if err != nil {
-		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", ref, err)
+		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", name, err)
 		return err
 	}
 
@@ -246,7 +339,7 @@ func (aj *AssemblyJob) handleJob(job *v1.Job) error {
 	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
 		return aj.handleLifecycle(assembly, action)
 	default:
-		return fmt.Errorf("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
+		return fmt.Errorf("Unsupported on process assembly(%v) job (%v) action (%v)", name, job.Id, action)
 	}
 
 	return nil
@@ -254,12 +347,12 @@ func (aj *AssemblyJob) handleJob(job *v1.Job) error {
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
 	var err error
-	ref, _ := job.Ref()
+	name, _ := job.GetOwnerName()
 	action := job.Spec.Action
-	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, ref)
-	assembly, err := aj.getAssembly(ref)
+	glog.V(4).Infof("Going to serve the job (%s) given to me with reference (%s)", job.Name, name)
+	assembly, err := aj.assemblyLister.Assemblys(job.ObjectMeta.Account).Get(name)
 	if err != nil {
-		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", ref, err)
+		glog.V(4).Infof("Failed to get assembly (%s) from api server : %v", name, err)
 		return
 	}
 
@@ -301,7 +394,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
 		err = aj.handleLifecycle(assembly, action)
 	default:
-		glog.V(4).Infof("Unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
+		glog.V(4).Infof("Unsupported on process assembly(%v) job (%v) action (%v)", name, job.Id, action)
 	}
 
 	if err == sessionErr {
@@ -311,7 +404,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	if err != nil {
 		job.Status.Phase = v1.JobFailed
 		job.Status.Reason = err.Error()
-		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", name, job.Id, action, err)
 	} else {
 		job.Status.Phase = v1.JobDone
 		aj.assemblyManager.UpdateAssembly(assembly)
