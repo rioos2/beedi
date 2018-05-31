@@ -42,11 +42,11 @@ func (aj *AssemblyJob) getLatestBuildImage(factory_id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	imageMark, err := aj.getLatestImageMark(build)
 	if err != nil {
 		return "", err
 	}
-
 	marksRef, err := aj.aranClient.BuildV1().ImageReferences("").GetByConfig(buildConfig.Id, metav1.GetOptions{})
 
 	if err != nil {

@@ -843,21 +843,13 @@ func (bc *BuildController) getBuildAssemblys(build *buildapi.Build) (*corev1.Ass
 func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assemblyList *corev1.AssemblyList) error {
 	var errs []string
 	for _, assembly := range assemblyList.Items {
-		// TODO: Apiserver put the assembly phase with AssemblyStandStill
-		// if assembly.Status.Phase == corev1.AssemblyStandStill {
-		// 	assembly.Status.Phase = corev1.AssemblyPending
-		// 	assembly.Status.Reason = corev1.BuildCompleted
-		// 	if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
-		// 		errs = append(errs, err.Error())
-		// 	}
-		// }
-
-		assembly.Status.Phase = corev1.AssemblyPending
-		assembly.Status.Reason = corev1.BuildCompleted
-		if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
-			errs = append(errs, err.Error())
+		if assembly.Status.Phase == corev1.AssemblyStandStill {
+			assembly.Status.Phase = corev1.AssemblyPending
+			assembly.Status.Reason = corev1.BuildCompleted
+			if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
+				errs = append(errs, err.Error())
+			}
 		}
-
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%v", strings.Join(errs, "; "))
