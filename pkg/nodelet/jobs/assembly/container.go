@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	// "time"
 
 	"github.com/golang/glog"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
@@ -66,15 +65,8 @@ func (aj *AssemblyJob) getLatestBuild(configId string) (*buildapi.Build, error) 
 		return nil, err
 	}
 	var latestBuild *buildapi.Build
-	// var latest time.Time
 
 	if buildutil.IsBuildComplete(build) {
-		//TO-DO: build condition add
-		// t := b.GetBuildReadyTime()
-		// 		if latest.Before(t) {
-		// 			latestBuild = b
-		// 			latest = t
-		// 		}
 		latestBuild = build
 	}
 

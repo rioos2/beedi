@@ -232,7 +232,7 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 		return err
 	}
 
-	if len(imgRef.Id) > 0 {
+	if imgRef != nil && len(imgRef.Id) > 0 {
 		glog.V(4).Infof("ImageReference already created for this build config %s", bc.Name)
 		return nil
 	}
