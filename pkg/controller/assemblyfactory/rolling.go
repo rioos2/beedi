@@ -17,8 +17,8 @@ func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error
 
 	glog.Infof("initializing rolling update %s/%s", assembly.Account, assembly.Name)
 
-	newassembly := assembly.MakeNew(assembly.Name, "NodeDownRecreate", "")
-	if !assembly.IsConditionTrue(v1.RolloutInProgress) {
+	newassembly := assembly.Clone(assembly.Name, "NodeDownRecreate", "")
+	if !assembly.IsConditionTrue(v1.RollingUpdateInProgress) {
 		var err error
 		if newassembly, err = dc.client.CoreV1().Assemblys().Create(newassembly); err != nil {
 			return err
@@ -38,14 +38,7 @@ func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error
 		return err
 	}
 
-	newassembly.Status.Phase = v1.AssemblyPending
-	newassembly.Status.Reason = "EvictionMigrate"
-	newassembly.Status.Message = "Initialte deploy process"
-	if _, err := dc.client.CoreV1().Assemblys().Update(newassembly); err != nil {
-		return err
-	}
-
-	return
+	return nil
 }
 
 // jobForScaleDownRollUpdate scales down old replica sets when deployment strategy is "Recreate".

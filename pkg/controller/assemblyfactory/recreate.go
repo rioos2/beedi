@@ -20,7 +20,7 @@ func (dc *AssemblyFactoryController) rolloutRecreate(assembly *v1.Assembly) erro
 	}
 
 	if !assembly.IsConditionTrue(v1.ReCreationInProgress) {
-		newassembly := assembly.MakeNew(assembly.Name, "NodeDownRecreate", "")
+		newassembly := assembly.Clone(assembly.Name, "NodeDownRecreate", "")
 		if _, err := dc.client.CoreV1().Assemblys().Create(newassembly); err != nil {
 			return err
 		}

@@ -114,7 +114,7 @@ func NewAssemblyFactoryController(
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller"),
-		assemblyQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfacatory-controller-assembly"),
+		assemblyQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller-assemblyy"),
 	}
 
 	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{

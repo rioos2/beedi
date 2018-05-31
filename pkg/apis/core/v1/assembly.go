@@ -323,17 +323,13 @@ func (a *Assembly) Ports() []Port {
 	return []Port{}
 }
 
-func (a *Assembly) MakeNew(name, reason, message string) *Assembly {
+func (a *Assembly) Clone(name, reason, message string) *Assembly {
 	new := new(Assembly)
 	new.Name = name
 	new.ObjectMeta = a.ObjectMeta
 	new.DeletedAt = ""
 	new.TypeMeta = apihelpers.TypeMeta(new)
-	new.Status = &AssemblyStatus{
-		Phase:   AssemblyStandStill,
-		Reason:  reason,
-		Message: message,
-	}
+	new.Status = &AssemblyStatus{}
 	return new
 }
 
