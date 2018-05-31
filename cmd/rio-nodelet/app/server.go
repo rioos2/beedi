@@ -224,6 +224,7 @@ func (ns *nodeServer) newJobWorkers() error {
 		ns.bootstrap.GetNodelet().GetAssemblyManager(),
 		ns.bootstrap.GetNodelet().GetStatusManager(),
 		ns.bootstrap.GetNodelet().GetProbeManager(),
+		ns.informerFactory.Core().V1().Assemblys(),
 	)
 
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(

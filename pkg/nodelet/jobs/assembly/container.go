@@ -4,9 +4,6 @@ package assembly
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
-
 	"github.com/golang/glog"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -19,6 +16,8 @@ import (
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"strconv"
+	"strings"
 )
 
 func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
