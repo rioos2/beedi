@@ -323,6 +323,20 @@ func (a *Assembly) Ports() []Port {
 	return []Port{}
 }
 
+func (a *Assembly) MakeNew(name, reason, message string) *Assembly {
+	new := new(Assembly)
+	new.Name = name
+	new.ObjectMeta = a.ObjectMeta
+	new.DeletedAt = ""
+	new.TypeMeta = apihelpers.TypeMeta(new)
+	new.Status = &AssemblyStatus{
+		Phase:   AssemblyPending,
+		Reason:  reason,
+		Message: message,
+	}
+	return new
+}
+
 func (a *Assembly) ContainerV1() *Container {
 	container := &Container{
 		Name:  a.Name,

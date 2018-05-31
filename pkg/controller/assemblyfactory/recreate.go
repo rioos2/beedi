@@ -5,10 +5,10 @@
 package assemblyfactory
 
 import (
+	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	jv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	"time"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // rolloutRecreate implements the logic for recreating a assembly .
@@ -18,39 +18,43 @@ func (dc *AssemblyFactoryController) rolloutRecreate(assembly *v1.Assembly) erro
 	if _, err := dc.scaleDownOldAssemblysForRecreate(assembly); err != nil {
 		return err
 	}
-	// TODO: Delete whole assembly record and its endpoint and volumes
-	// Request to Apiserver create new assembly for Assembly factory
-	assembly.Status.Phase = v1.AssemblyPending
-	assembly.Status.Reason = "NodeDownRecreate"
-	assembly.Status.Conditions = []v1.AssemblyCondition{
-		{
-			ConditionType: v1.NetworkAddressReady,
-			Status:        v1.ConditionTrue,
-			LastProbeTime: time.Now().String(),
-		},
-	}
 
-	assembly.Metadata = make(map[string]string, 0)
-	if _, err := dc.client.CoreV1().Assemblys().Update(assembly); err != nil {
+	if !assembly.IsConditionTrue(v1.ReCreationInProgress) {
+		newassembly := assembly.MakeNew(assembly.Name, "NodeDownRecreate", "")
+		if _, err := dc.client.CoreV1().Assemblys().Create(newassembly); err != nil {
+			return err
+		}
+	}
+	cond := &v1.AssemblyCondition{
+		ConditionType: v1.ReCreationInProgress,
+		Status:        v1.ConditionTrue,
+		Reason:        "ScaleDownForReCreate",
+		Message:       fmt.Sprintf("%s (%s) alternative new assembly create for this assembly", assembly.Name, assembly.ProvisionerType()),
+	}
+	if err := dc.updateAssemblyStatus(assembly, cond); err != nil {
 		return err
 	}
-
 	// Sync deployment status.
-	return dc.syncRolloutAssemblyStatus(assembly)
+	return nil
 }
 
 // scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
 func (dc *AssemblyFactoryController) scaleDownOldAssemblysForRecreate(assembly *v1.Assembly) (scaled bool, err error) {
-	err = dc.jobForScaleDownRecreate(assembly)
-	if err != nil {
+	assembly.DeletedAt = metav1.Now().Rfc3339Copy().String()
+	if _, err := dc.client.CoreV1().Assemblys().Update(assembly); err != nil {
 		return scaled, err
 	}
 	scaled = true
+	return
+	glog.Infof("scale down in progress")
 	return scaled, nil
 }
 
-// scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
-func (dc *AssemblyFactoryController) jobForScaleDownRecreate(assembly *v1.Assembly) error {
-	_, err := dc.client.JobV1().Jobs().Create(assembly.NewAssemblyJob(jv1.ActionDelete))
+// updateAssemblyStatus updates assembly status and conditions.
+func (dc *AssemblyFactoryController) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
+	if cond != nil {
+		assembly.Status.UpdateAssemblyCondition(cond)
+	}
+	_, err := dc.client.CoreV1().Assemblys().UpdateStatus(assembly)
 	return err
 }

@@ -54,7 +54,7 @@ func updateTaintAssemblys(aranClient clientset.Interface, assemblyInformer corei
 		recordNodeEvent(recorder, nodeName, nodeUID, v1.EventTypeNormal, "EvictingAllAssemblys", fmt.Sprintf("Evicting all Assemblys from Node %v.", nodeName))
 	}
 
-	for i, assembly := range nodeAssemblys {
+	for _, assembly := range nodeAssemblys {
 		// Defensive check, also needed for tests.
 		if assembly.GetNodeID() != nodeUID {
 			continue

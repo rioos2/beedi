@@ -546,20 +546,23 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
+	var err error
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
 		//Need to update
 		return fmt.Errorf("Not yet implemented")
 	case strings.Contains(pr, apihelpers.DigitalCloud):
-		err := machineComputeRelease(assembly)
-		return err
+		err = aj.machineComputeRelease(assembly)
 	default:
 		// TODO add refer link
 		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
-
-	return nil
+	if err != nil {
+		assembly.Status.RemoveCondition(corev1.RolloutInProgress)
+	}
+	aj.updateAssemblyStatus(assembly, nil)
+	return err
 }
 
 func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
