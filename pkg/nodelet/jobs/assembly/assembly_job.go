@@ -559,7 +559,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
 	}
 	if err != nil {
-		assembly.Status.RemoveCondition(corev1.RolloutInProgress)
+		assembly.Status.RemoveCondition(corev1.RollingUpdateInProgress)
 	}
 	aj.updateAssemblyStatus(assembly, nil)
 	return err
