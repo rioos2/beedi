@@ -22,7 +22,7 @@ type BuildInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string) (*api.Build, error)
-	ListByConfig(name string, options meta_v1.ListOptions) (result *api.BuildList, err error)
+	GetByConfig(name string, options meta_v1.ListOptions) (result *api.Build, err error)
 	List(opts meta_v1.ListOptions) (*api.BuildList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	UpdateStatus(*api.Build) (*api.Build, error)
@@ -116,8 +116,8 @@ func (c *builds) Get(name string) (result *api.Build, err error) {
 }
 
 // Get returns information about a particular buildconfig and error if one occurs.
-func (c *builds) ListByConfig(name string, opts meta_v1.ListOptions) (result *api.BuildList, err error) {
-	result = &api.BuildList{}
+func (c *builds) GetByConfig(name string, opts meta_v1.ListOptions) (result *api.Build, err error) {
+	result = &api.Build{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("builds").

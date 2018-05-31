@@ -209,7 +209,7 @@ func (bc *BuildJob) toDockerImage(image *docker.Image) buildv1.Image {
 		Name:              image.ID,
 		Size:              image.Size,
 		VirtualSize:       image.VirtualSize,
-		DockerImageLayers: &buildv1.ImageLayer{Type: image.RootFS.Type, Layers: image.RootFS.Layers},
+		DockerImageLayers: &[]buildv1.ImageLayer{{Type: image.RootFS.Type, Layers: image.RootFS.Layers}},
 	}
 	return img
 }
@@ -227,6 +227,7 @@ func (bj *BuildJob) CreateImageMark(build *buildv1.Build) error {
 		Image:      bj.toDockerImage(image),
 		Tag:        build.TagReference(),
 	}
+
 	_, err = bj.aranClient.BuildV1().ImageMarks("").Create(imk)
 	return err
 }
