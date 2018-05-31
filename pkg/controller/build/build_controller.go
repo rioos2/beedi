@@ -120,7 +120,7 @@ func (q *resourceTriggerQueue) Pop(key string) []string {
 // simply by requesting resolution. This is consistent with other image policy in the
 // system (image tag references in deployments, triggers, and image policy). The only
 // leaked image information is the ID which is considered acceptable. Secrets are also
-// resolved, allowing a user in the same namespace to in theory infer the presence of
+// resolved, allowing a user in the same account to in theory infer the presence of
 // a secret or make it usable by a build - but this is identical to our existing model
 // where a service account determines access to secrets used in assemblys.
 type BuildController struct {
@@ -177,8 +177,8 @@ func NewBuildController(params *BuildControllerParams) *BuildController {
 		buildInformer:     params.BuildInformer.Informer(),
 		buildStore:        params.BuildInformer.Lister(),
 
-		buildQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 20*time.Minute), "build"),
-		// imageStreamQueue: newResourceTriggerQueue(),
+		buildQueue:       workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 20*time.Minute), "build"),
+		imageStreamQueue: newResourceTriggerQueue(),
 		buildConfigQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 20*time.Minute), "buildconfig"),
 
 		recorder:    eventBroadcaster.NewRecorder(legacyscheme.Scheme, corev1.EventSource{Component: "build-controller"}),
@@ -262,7 +262,6 @@ func (bc *BuildController) buildWork() bool {
 	if build == nil {
 		return false
 	}
-
 	err = bc.handleBuild(build)
 	bc.handleBuildError(err, key)
 	return false
@@ -284,13 +283,13 @@ func (bc *BuildController) buildConfigWork() bool {
 	}
 	defer bc.buildConfigQueue.Done(key)
 
-	namespace, name, err := parseBuildConfigKey(key.(string))
+	account, name, err := parseBuildConfigKey(key.(string))
 	if err != nil {
 		utilruntime.HandleError(err)
 		return false
 	}
 
-	err = bc.handleBuildConfig(namespace, name)
+	err = bc.handleBuildConfig(account, name)
 	bc.handleBuildConfigError(err, key)
 	return false
 }
@@ -307,21 +306,21 @@ func parseBuildConfigKey(key string) (string, string, error) {
 // handle function based on the build's current state. Each handler returns a buildUpdate
 // object that includes any updates that need to be made on the build.
 func (bc *BuildController) handleBuild(build *buildapi.Build) error {
-	if shouldIgnore(build) {
-		return nil
-	}
+
+	// if shouldIgnore(build) {
+	// 	return nil
+	// }
 
 	glog.V(4).Infof("Handling build %s", buildDesc(build))
 	// buildapi.GetBuildAssemblyName(build)
-	assembly, assemblyErr := bc.assemblyStore.Assemblys(build.Namespace).Get(build.Name)
-
+	assemblylist, assemblyErr := bc.getBuildAssemblys(build)
 	// Technically the only error that is returned from retrieving the assembly is the
 	// NotFound error so this check should not be needed, but leaving here in case
 	// that changes in the future.
 	if assemblyErr != nil && !errors.IsNotFound(assemblyErr) {
 		return assemblyErr
 	}
-
+	assembly := &assemblylist.Items[0]
 	var update *buildUpdate
 	var err, updateErr error
 
@@ -396,7 +395,7 @@ func (bc *BuildController) cancelBuild(build *buildapi.Build) (*buildUpdate, err
 	// assemblyName := buildapi.GetBuildAssemblyName(build)
 	// err := bc.aranClient.CoreV1().Assemblys().Delete(assemblyName, &metav1.DeleteOptions{})
 	// if err != nil && !errors.IsNotFound(err) {
-	// 	return nil, fmt.Errorf("could not delete build assembly %s/%s to cancel build %s: %v", build.Namespace, assemblyName, buildDesc(build), err)
+	// 	return nil, fmt.Errorf("could not delete build assembly %s/%s to cancel build %s: %v", build.Account, assemblyName, buildDesc(build), err)
 	// }
 
 	return transitionToPhase(buildapi.BuildPhaseCancelled, buildapi.StatusReasonCancelledBuild, buildapi.StatusMessageCancelledBuild), nil
@@ -431,8 +430,8 @@ func (bc *BuildController) handleNewBuild(build *buildapi.Build, assembly *corev
 }
 
 // resourceName creates a string that can be used to uniquely key the provided resource.
-func resourceName(namespace, name string) string {
-	return namespace + "/" + name
+func resourceName(account, name string) string {
+	return account + "/" + name
 }
 
 var (
@@ -446,22 +445,23 @@ var (
 
 // unresolvedImageReferenceReferences finds all image stream references in the provided
 // mutator that need to be resolved prior to the resource being accepted and returns
-// them as an array of "namespace/name" strings. If any references are invalid, an error
+// them as an array of "account/name" strings. If any references are invalid, an error
 // is returned.
-func unresolvedImageReferenceReferences(m meta.ImageReferenceMutator, defaultNamespace string) ([]string, error) {
+func unresolvedImageReferenceReferences(m meta.ImageReferenceMutator, defaultAccount string) ([]string, error) {
 	var streams []string
 	fn := func(ref *kapi.ObjectReference) error {
 		switch ref.Kind {
 		case "ImageMark":
-			namespace := ref.Namespace
-			if len(namespace) == 0 {
-				namespace = defaultNamespace
+			// TODO to add Account in ObjectReference
+			account := ref.Namespace
+			if len(account) == 0 {
+				account = defaultAccount
 			}
 			name, _, ok := imageapi.SplitImageMark(ref.Name)
 			if !ok {
 				return errInvalidImageReferences
 			}
-			streams = append(streams, resourceName(namespace, name))
+			streams = append(streams, resourceName(account, name))
 		}
 		return nil
 	}
@@ -474,10 +474,11 @@ func unresolvedImageReferenceReferences(m meta.ImageReferenceMutator, defaultNam
 
 // resolveImageReferenceLocation transforms the provided reference into a string pointing to the integrated registry,
 // or returns an error.
-func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultNamespace string) (string, error) {
-	namespace := ref.Namespace
-	if len(namespace) == 0 {
-		namespace = defaultNamespace
+func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultAccount string) (string, error) {
+	// TODO to add Account in ObjectReference
+	account := ref.Namespace
+	if len(account) == 0 {
+		account = defaultAccount
 	}
 
 	var (
@@ -503,12 +504,12 @@ func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister
 		name = ref.Name
 	}
 
-	stream, err := lister.ImageReferences(namespace).Get(name)
+	stream, err := lister.ImageReferences(account).Get(name)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return "", err
 		}
-		return "", fmt.Errorf("the referenced output image stream %s/%s could not be found: %v", namespace, name, err)
+		return "", fmt.Errorf("the referenced output image stream %s/%s could not be found: %v", account, name, err)
 	}
 
 	// TODO: this check will not work if the admin installs the registry without restarting the controller, because
@@ -526,52 +527,54 @@ func resolveImageReferenceLocation(ref *kapi.ObjectReference, lister imagelister
 	return repo.Exact(), nil
 }
 
-func resolveImageReferenceImage(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultNamespace string) (*kapi.ObjectReference, error) {
-	namespace := ref.Namespace
-	if len(namespace) == 0 {
-		namespace = defaultNamespace
+func resolveImageReferenceImage(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultAccount string) (*kapi.ObjectReference, error) {
+	// TODO to add Account in ObjectReference
+	account := ref.Namespace
+	if len(account) == 0 {
+		account = defaultAccount
 	}
 	name, imageID, ok := imageapi.SplitImageReferenceImage(ref.Name)
 	if !ok {
 		return nil, errInvalidImageReferences
 	}
-	stream, err := lister.ImageReferences(namespace).Get(name)
+	stream, err := lister.ImageReferences(account).Get(name)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return nil, err
 		}
-		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", namespace, name, err)
+		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", account, name, err)
 	}
 	event, err := imageapi.ResolveImageID(stream, imageID)
 	if err != nil {
 		return nil, err
 	}
 	if len(event.DockerImageReference) == 0 {
-		return nil, fmt.Errorf("the referenced image stream image %s/%s does not have a pull spec", namespace, ref.Name)
+		return nil, fmt.Errorf("the referenced image stream image %s/%s does not have a pull spec", account, ref.Name)
 	}
 	return &kapi.ObjectReference{Kind: "DockerImage", Name: event.DockerImageReference}, nil
 }
 
-func resolveImageMark(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultNamespace string) (*kapi.ObjectReference, error) {
-	namespace := ref.Namespace
-	if len(namespace) == 0 {
-		namespace = defaultNamespace
+func resolveImageMark(ref *kapi.ObjectReference, lister imagelister.ImageReferenceLister, defaultAccount string) (*kapi.ObjectReference, error) {
+	// TODO to add Account in ObjectReference
+	account := ref.Namespace
+	if len(account) == 0 {
+		account = defaultAccount
 	}
 	name, tag, ok := imageapi.SplitImageMark(ref.Name)
 	if !ok {
 		return nil, errInvalidImageReferences
 	}
-	stream, err := lister.ImageReferences(namespace).Get(name)
+	stream, err := lister.ImageReferences(account).Get(name)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return nil, err
 		}
-		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", namespace, name, err)
+		return nil, fmt.Errorf("the referenced image stream %s/%s could not be found: %v", account, name, err)
 	}
 	if newRef, ok := imageapi.ResolveLatestTaggedImage(stream, tag); ok {
 		return &kapi.ObjectReference{Kind: "DockerImage", Name: newRef}, nil
 	}
-	return nil, fmt.Errorf("the referenced image stream tag %s/%s does not exist", namespace, ref.Name)
+	return nil, fmt.Errorf("the referenced image stream tag %s/%s does not exist", account, ref.Name)
 }
 
 // resolveOutputDockerImageReference updates the output spec to a docker image reference.
@@ -583,7 +586,7 @@ func (bc *BuildController) resolveOutputDockerImageReference(build *buildapi.Bui
 
 	switch ref.Kind {
 	case "ImageReference", "ImageMark":
-		newRef, err := resolveImageReferenceLocation(ref, bc.imageStreamStore, build.Namespace)
+		newRef, err := resolveImageReferenceLocation(ref, bc.imageStreamStore, build.Account)
 		if err != nil {
 			return err
 		}
@@ -600,7 +603,7 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 	m := meta.NewBuildMutator(build)
 
 	// get a list of all unresolved references to add to the cache
-	streams, err := unresolvedImageReferenceReferences(m, build.Namespace)
+	streams, err := unresolvedImageReferenceReferences(m, build.Account)
 	if err != nil {
 		return err
 	}
@@ -611,7 +614,7 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 
 	// build references are level driven, so we queue here to ensure we get notified if
 	// we are racing against updates in the image stream store
-	buildKey := resourceName(build.Namespace, build.Name)
+	buildKey := resourceName(build.Account, build.Name)
 	bc.imageStreamQueue.Add(buildKey, streams)
 
 	// resolve the output image reference
@@ -631,13 +634,13 @@ func (bc *BuildController) resolveImageReferences(build *buildapi.Build, update 
 	errs := m.Mutate(func(ref *kapi.ObjectReference) error {
 		switch ref.Kind {
 		case "ImageReferenceImage":
-			newRef, err := resolveImageReferenceImage(ref, bc.imageStreamStore, build.Namespace)
+			newRef, err := resolveImageReferenceImage(ref, bc.imageStreamStore, build.Account)
 			if err != nil {
 				return err
 			}
 			*ref = *newRef
 		case "ImageMark":
-			newRef, err := resolveImageMark(ref, bc.imageStreamStore, build.Namespace)
+			newRef, err := resolveImageMark(ref, bc.imageStreamStore, build.Account)
 			if err != nil {
 				return err
 			}
@@ -684,7 +687,7 @@ func (bc *BuildController) handleActiveBuild(build *buildapi.Build, assembly *co
 			update = transitionToPhase(buildapi.BuildPhasePending, "", "")
 		}
 		if secret := build.Spec.Output.PushSecret; secret != nil && build.Status.Reason != buildapi.StatusReasonMissingPushSecret {
-			if _, err := bc.secretStore.Secrets(build.Namespace).Get(*secret); err != nil && errors.IsNotFound(err) {
+			if _, err := bc.secretStore.Secrets(build.Account).Get(*secret); err != nil && errors.IsNotFound(err) {
 				glog.V(4).Infof("Setting reason for pending build to %q due to missing secret for %s", build.Status.Reason, buildDesc(build))
 				update = transitionToPhase(buildapi.BuildPhasePending, buildapi.StatusReasonMissingPushSecret, buildapi.StatusMessageMissingPushSecret)
 			}
@@ -733,6 +736,7 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 	update := &buildUpdate{}
 	setBuildCompletionData(build, assembly, update)
 	bcId := build.OwnerID("BuildConfig")
+
 	bcg, err := bc.GetBuildConfig(bcId)
 	if err != nil {
 		glog.V(4).Infof("Failed to get buildconfig %s : %v", build.Name, err)
@@ -744,6 +748,7 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 			return nil, err
 		}
 	}
+
 	mapMarks := map[string]string{}
 	marksList, err := bc.aranClient.BuildV1().ImageMarks("").List(build.Id, metav1.ListOptions{})
 	if err != nil {
@@ -764,6 +769,7 @@ func (bc *BuildController) handleCompletedBuild(build *buildapi.Build, assembly 
 	if err != nil {
 		return nil, err
 	}
+
 	err = bc.initiateBuildAssembly(build, assemblyList)
 	if err != nil {
 		return nil, err
@@ -827,7 +833,7 @@ func (bc *BuildController) GetBuildConfig(id string) (*buildapi.BuildConfig, err
 // getBuildAssemblyName get assemblys of this build assemblyfactory
 func (bc *BuildController) getBuildAssemblys(build *buildapi.Build) (*corev1.AssemblyList, error) {
 	id := build.OwnerID(corev1.KindAssemblyFactory)
-	if id != "" {
+	if id == "" {
 		return nil, fmt.Errorf("Missing %s reference id", corev1.KindAssemblyFactory)
 	}
 
@@ -837,13 +843,21 @@ func (bc *BuildController) getBuildAssemblys(build *buildapi.Build) (*corev1.Ass
 func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assemblyList *corev1.AssemblyList) error {
 	var errs []string
 	for _, assembly := range assemblyList.Items {
-		if assembly.Status.Phase == corev1.AssemblyStandStill {
-			assembly.Status.Phase = corev1.AssemblyPending
-			assembly.Status.Reason = corev1.BuildCompleted
-			if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
-				errs = append(errs, err.Error())
-			}
+		// TODO: Apiserver put the assembly phase with AssemblyStandStill
+		// if assembly.Status.Phase == corev1.AssemblyStandStill {
+		// 	assembly.Status.Phase = corev1.AssemblyPending
+		// 	assembly.Status.Reason = corev1.BuildCompleted
+		// 	if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
+		// 		errs = append(errs, err.Error())
+		// 	}
+		// }
+
+		assembly.Status.Phase = corev1.AssemblyPending
+		assembly.Status.Reason = corev1.BuildCompleted
+		if _, err := bc.aranClient.CoreV1().Assemblys().UpdateStatus(&assembly); err != nil {
+			errs = append(errs, err.Error())
 		}
+
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%v", strings.Join(errs, "; "))
@@ -854,7 +868,6 @@ func (bc *BuildController) initiateBuildAssembly(build *buildapi.Build, assembly
 func (bc *BuildController) UpdateImageReference(imgref *buildapi.ImageReference, mapMarks map[string]string) error {
 	imgref.TypeMeta = apihelpers.TypeMeta(imgref)
 	imgref.Spec.MapMarks = mapMarks
-
 	_, err := bc.aranClient.BuildV1().ImageReferences("").Update(imgref)
 	return err
 }
@@ -912,14 +925,14 @@ func (bc *BuildController) updateBuild(build *buildapi.Build, update *buildUpdat
 	if stateTransition {
 		switch *update.phase {
 		case buildapi.BuildPhaseRunning:
-			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildStartedEventReason, fmt.Sprintf(buildapi.BuildStartedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildStartedEventReason, fmt.Sprintf(buildapi.BuildStartedEventMessage, patchedBuild.Account, patchedBuild.Name))
 		case buildapi.BuildPhaseCancelled:
-			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildCancelledEventReason, fmt.Sprintf(buildapi.BuildCancelledEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildCancelledEventReason, fmt.Sprintf(buildapi.BuildCancelledEventMessage, patchedBuild.Account, patchedBuild.Name))
 		case buildapi.BuildPhaseComplete:
-			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildCompletedEventReason, fmt.Sprintf(buildapi.BuildCompletedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildCompletedEventReason, fmt.Sprintf(buildapi.BuildCompletedEventMessage, patchedBuild.Account, patchedBuild.Name))
 		case buildapi.BuildPhaseError,
 			buildapi.BuildPhaseFailed:
-			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildFailedEventReason, fmt.Sprintf(buildapi.BuildFailedEventMessage, patchedBuild.Namespace, patchedBuild.Name))
+			bc.recorder.Eventf(patchedBuild, nil, kapi.EventTypeNormal, buildapi.BuildFailedEventReason, fmt.Sprintf(buildapi.BuildFailedEventMessage, patchedBuild.Account, patchedBuild.Name))
 		}
 		if buildutil.IsTerminalPhase(*update.phase) {
 			bc.handleBuildCompletion(patchedBuild)
@@ -930,9 +943,9 @@ func (bc *BuildController) updateBuild(build *buildapi.Build, update *buildUpdat
 
 func (bc *BuildController) handleBuildCompletion(build *buildapi.Build) {
 	bcName := buildutil.ConfigNameForBuild(build)
-	bc.enqueueBuildConfig(build.Namespace, bcName)
-	if err := common.HandleBuildPruning(bcName, build.Namespace, bc.buildLister, bc.buildConfigLister, bc.aranClient); err != nil {
-		utilruntime.HandleError(fmt.Errorf("Failed to prune old builds %s/%s: %v", build.Namespace, build.Name, err))
+	bc.enqueueBuildConfig(build.Account, bcName)
+	if err := common.HandleBuildPruning(bcName, build.Account, bc.buildLister, bc.buildConfigLister, bc.aranClient); err != nil {
+		utilruntime.HandleError(fmt.Errorf("Failed to prune old builds %s/%s: %v", build.Account, build.Name, err))
 	}
 }
 
@@ -941,26 +954,26 @@ func (bc *BuildController) enqueueBuildConfig(ns, name string) {
 	bc.buildConfigQueue.Add(key)
 }
 
-func (bc *BuildController) handleBuildConfig(bcNamespace string, bcName string) error {
-	glog.V(4).Infof("Handing build config %s/%s", bcNamespace, bcName)
-	nextBuilds, hasRunningBuilds, err := policy.GetNextConfigBuild(bc.buildLister, bcNamespace, bcName)
+func (bc *BuildController) handleBuildConfig(bcAccount string, bcName string) error {
+	glog.V(4).Infof("Handing build config %s/%s", bcAccount, bcName)
+	nextBuilds, hasRunningBuilds, err := policy.GetNextConfigBuild(bc.buildLister, bcAccount, bcName)
 	if err != nil {
-		glog.V(2).Infof("Error getting next builds for %s/%s: %v", bcNamespace, bcName, err)
+		glog.V(2).Infof("Error getting next builds for %s/%s: %v", bcAccount, bcName, err)
 		return err
 	}
-	glog.V(5).Infof("Build config %s/%s: has %d next builds, is running builds: %v", bcNamespace, bcName, len(nextBuilds), hasRunningBuilds)
+	glog.V(5).Infof("Build config %s/%s: has %d next builds, is running builds: %v", bcAccount, bcName, len(nextBuilds), hasRunningBuilds)
 	if hasRunningBuilds {
-		glog.V(4).Infof("Build config %s/%s has running builds, will retry", bcNamespace, bcName)
-		return fmt.Errorf("build config %s/%s has running builds and cannot run more builds", bcNamespace, bcName)
+		glog.V(4).Infof("Build config %s/%s has running builds, will retry", bcAccount, bcName)
+		return fmt.Errorf("build config %s/%s has running builds and cannot run more builds", bcAccount, bcName)
 	}
 	if len(nextBuilds) == 0 {
-		glog.V(4).Infof("Build config %s/%s has no builds to run next, will retry", bcNamespace, bcName)
-		return fmt.Errorf("build config %s/%s has no builds to run next", bcNamespace, bcName)
+		glog.V(4).Infof("Build config %s/%s has no builds to run next, will retry", bcAccount, bcName)
+		return fmt.Errorf("build config %s/%s has no builds to run next", bcAccount, bcName)
 	}
 
 	// Enqueue any builds to build next
 	for _, build := range nextBuilds {
-		glog.V(5).Infof("Queueing next build for build config %s/%s: %s", bcNamespace, bcName, build.Name)
+		glog.V(5).Infof("Queueing next build for build config %s/%s: %s", bcAccount, bcName, build.Name)
 		bc.enqueueBuild(build)
 	}
 	return nil
@@ -980,7 +993,7 @@ func (bc *BuildController) patchBuild(build *buildapi.Build, update *buildUpdate
 	// }
 	//
 	// glog.V(5).Infof("Patching build %s with %v", buildDesc(build), update)
-	// return bc.aranClient.BuildV1().Builds().Patch(build.Namespace, build.Name, updatedBuild)
+	// return bc.aranClient.BuildV1().Builds().Patch(build.Account, build.Name, updatedBuild)
 	return build, nil
 }
 
@@ -1082,20 +1095,20 @@ func (bc *BuildController) buildDeleted(obj interface{}) {
 	// If the build was not in a complete state, poke the buildconfig to run the next build
 	if !buildutil.IsBuildComplete(build) {
 		bcName := buildutil.ConfigNameForBuild(build)
-		bc.enqueueBuildConfig(build.Namespace, bcName)
+		bc.enqueueBuildConfig(build.Account, bcName)
 	}
 }
 
 // enqueueBuild adds the given build to the buildQueue.
 func (bc *BuildController) enqueueBuild(build *buildapi.Build) {
-	key := resourceName(build.Namespace, build.Name)
+	key := resourceName(build.Account, build.Name)
 	bc.buildQueue.Add(key)
 }
 
 // enqueueBuildForAssembly adds the build corresponding to the given assembly to the controller
 // buildQueue. If a build is not found for the assembly, then an error is logged.
 func (bc *BuildController) enqueueBuildForAssembly(assembly *corev1.Assembly) {
-	bc.buildQueue.Add(resourceName(assembly.Namespace, buildutil.GetBuildName(assembly)))
+	bc.buildQueue.Add(resourceName(assembly.Account, buildutil.GetBuildName(assembly)))
 }
 
 // imageStreamAdded queues any builds that have registered themselves for this image stream.
@@ -1103,7 +1116,7 @@ func (bc *BuildController) enqueueBuildForAssembly(assembly *corev1.Assembly) {
 // build events.
 func (bc *BuildController) imageStreamAdded(obj interface{}) {
 	stream := obj.(*imageapi.ImageReference)
-	for _, buildKey := range bc.imageStreamQueue.Pop(resourceName(stream.Namespace, stream.Name)) {
+	for _, buildKey := range bc.imageStreamQueue.Pop(resourceName(stream.Account, stream.Name)) {
 		bc.buildQueue.Add(buildKey)
 	}
 }
@@ -1162,10 +1175,10 @@ func isBuildAssembly(assembly *corev1.Assembly) bool {
 	return len(buildutil.GetBuildName(assembly)) > 0
 }
 
-// buildDesc is a utility to format the namespace/name and phase of a build
+// buildDesc is a utility to format the account/name and phase of a build
 // for errors and logging
 func buildDesc(build *buildapi.Build) string {
-	return fmt.Sprintf("%s/%s (%s)", build.Namespace, build.Name, build.Status.Phase)
+	return fmt.Sprintf("%s/%s (%s)", build.Account, build.Name, build.Status.Phase)
 }
 
 // transitionToPhase returns a buildUpdate object to transition a build to a new

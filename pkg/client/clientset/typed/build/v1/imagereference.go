@@ -110,7 +110,7 @@ func (c *imageStreams) Update(imageStream *image.ImageReference) (result *image.
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("imagereferences").
-		Name(imageStream.Name).
+		Name(imageStream.Id).
 		Body(imageStream).
 		Do().
 		Into(result)

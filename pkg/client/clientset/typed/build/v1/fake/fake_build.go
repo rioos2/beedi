@@ -73,7 +73,7 @@ func (c *FakeBuilds) Get(name string) (result *v1.Build, err error) {
 	return obj.(*v1.Build), err
 }
 
-func (c *FakeBuilds) ListByConfig(name string, opts meta_v1.ListOptions) (result *v1.BuildList, err error) {
+func (c *FakeBuilds) GetByConfig(name string, opts meta_v1.ListOptions) (result *v1.BuildList, err error) {
 	obj, err := c.Fake.
 		Invokes(core.NewRootListAction(buildsResource, buildsKind, opts), &v1.BuildList{})
 

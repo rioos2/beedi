@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
+	// "time"
 
 	"github.com/golang/glog"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
@@ -34,10 +34,12 @@ func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
 }
 
 func (aj *AssemblyJob) getLatestBuildImage(factory_id string) (string, error) {
+
 	buildConfig, err := aj.aranClient.BuildV1().BuildConfigs().GetByAssemblyFactory(factory_id)
 	if err != nil {
 		return "", err
 	}
+
 	build, err := aj.getLatestBuild(buildConfig.Id)
 	if err != nil {
 		return "", err
@@ -47,25 +49,35 @@ func (aj *AssemblyJob) getLatestBuildImage(factory_id string) (string, error) {
 		return "", err
 	}
 
-	return imageMark.Image.DockerImageReference, nil
+	marksRef, err := aj.aranClient.BuildV1().ImageReferences("").GetByConfig(buildConfig.Id, metav1.GetOptions{})
+
+	if err != nil {
+		return "", err
+	}
+
+	latest := fmt.Sprintf("%s:%s", marksRef.Status.DockerImageRepository, imageMark.Tag.Name)
+
+	return latest, nil
 }
 
 func (aj *AssemblyJob) getLatestBuild(configId string) (*buildapi.Build, error) {
-	buildList, err := aj.aranClient.BuildV1().Builds().ListByConfig(configId, metav1.ListOptions{})
+	build, err := aj.aranClient.BuildV1().Builds().GetByConfig(configId, metav1.ListOptions{})
 	if err != nil {
 		return nil, err
 	}
 	var latestBuild *buildapi.Build
-	var latest time.Time
-	for _, item := range buildList.Items {
-		if buildutil.IsBuildComplete(&item) {
-			t := item.GetBuildReadyTime()
-			if latest.Before(t) {
-				latestBuild = &item
-				latest = t
-			}
-		}
+	// var latest time.Time
+
+	if buildutil.IsBuildComplete(build) {
+		//TO-DO: build condition add
+		// t := b.GetBuildReadyTime()
+		// 		if latest.Before(t) {
+		// 			latestBuild = b
+		// 			latest = t
+		// 		}
+		latestBuild = build
 	}
+
 	if latestBuild == nil {
 		return nil, fmt.Errorf("Build under processing")
 	}
@@ -108,10 +120,10 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 	if err != nil {
 		return err
 	}
-
 	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels, imageName)
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
+
 	instanceId, err := provisioner.CreateContainer(config)
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
