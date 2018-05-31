@@ -422,6 +422,27 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	return err
 }
 
+func (aj *AssemblyJob) machineComputeRelease(assembly *corev1.Assembly) error {
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
+		return err
+	}
+
+	netLabels := make([]rioruntime.Network, 0)
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
+	if err != nil {
+		return err
+	}
+
+	if err := aj.removeContextISO(assembly.Id); err != nil {
+		glog.Warningf("Failed to remove context iso (%s) err: %v", assembly.Name, err)
+	} else {
+		glog.V(4).Infof("Context iso remove for digitalcloud (%s) Ok ", assembly.Name)
+	}
+
+	return provisioner.DeleteMachine(config)
+}
+
 func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
 	// TODO: enable vm resize
 	// netLabels, err := aj.assemblyToNetworkMap(assembly)
