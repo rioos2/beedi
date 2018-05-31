@@ -2,9 +2,6 @@ package buildconfig
 
 import (
 	"fmt"
-	"strings"
-	"time"
-
 	docker "github.com/fsouza/go-dockerclient"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -25,6 +22,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+	"time"
 	// strategy "gitlab.com/rioos/beedi/pkg/build/controller/strategy"
 )
 
@@ -230,10 +228,11 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 
 	// If yes create new refereces other wise update old referece with new tags.
 	imgRef, err := c.apiclient.BuildV1().ImageReferences("").GetByConfig(bc.Id, metav1.GetOptions{})
-	if err != nil && !(strings.Contains(err.Error(), "not found")) {
+	if err != nil && !kerrors.IsNotFound(err) {
 		return err
 	}
-	if imgRef == nil {
+
+	if len(imgRef.Id) > 0 {
 		glog.V(4).Infof("ImageReference already created for this build config %s", bc.Name)
 		return nil
 	}
