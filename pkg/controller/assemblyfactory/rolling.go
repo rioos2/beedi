@@ -16,11 +16,7 @@ import (
 func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error {
 
 	glog.Infof("initializing rolling update %s/%s", assembly.Account, assembly.Name)
-	assembly.Status.Phase = v1.AssemblyPending
-	assembly.Metadata = make(map[string]string, 0)
-	if _, err := dc.client.CoreV1().Assemblys().Update(assembly); err != nil {
-		return err
-	}
+
 	newassembly := assembly.MakeNew(assembly.Name, "NodeDownRecreate", "")
 	if !assembly.IsConditionTrue(v1.RolloutInProgress) {
 		var err error
@@ -28,7 +24,7 @@ func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error
 			return err
 		}
 		cond := &v1.AssemblyCondition{
-			ConditionType: v1.RolloutInProgress,
+			ConditionType: v1.RollingUpdateInProgress,
 			Status:        v1.ConditionTrue,
 			Reason:        "ComputeReleaseForRollingUpdate",
 			Message:       fmt.Sprintf("%s (%s) alternative new assembly create for this assembly", assembly.Name, assembly.ProvisionerType()),
@@ -38,7 +34,18 @@ func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error
 		}
 	}
 
-	return dc.syncRolloutAssemblyStatus(assembly, newassembly)
+	if err := dc.syncRolloutAssemblyStatus(assembly, newassembly); err != nil {
+		return err
+	}
+
+	newassembly.Status.Phase = v1.AssemblyPending
+	newassembly.Status.Reason = "EvictionMigrate"
+	newassembly.Status.Message = "Initialte deploy process"
+	if _, err := dc.client.CoreV1().Assemblys().Update(newassembly); err != nil {
+		return err
+	}
+
+	return
 }
 
 // jobForScaleDownRollUpdate scales down old replica sets when deployment strategy is "Recreate".
@@ -49,7 +56,7 @@ func (dc *AssemblyFactoryController) jobForScaleDownRollUpdate(assembly *v1.Asse
 
 func (dc *AssemblyFactoryController) IsAssemblyInProgress(assembly *v1.Assembly) bool {
 	// have implement
-	return assembly.IsConditionTrue(v1.RolloutInProgress)
+	return assembly.IsConditionTrue(v1.RollingUpdateInProgress)
 }
 
 // syncRolloutAssemblyStatus scales down old replica sets when deployment strategy is "Recreate".

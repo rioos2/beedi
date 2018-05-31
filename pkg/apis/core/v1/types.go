@@ -795,9 +795,9 @@ const (
 
 	DeleteInProgress AssemblyConditionType = "DeleteInProgress"
 
-	RolloutInProgress AssemblyConditionType = "RolloutInProgress"
+	RollingUpdateInProgress AssemblyConditionType = "RollingUpdateInProgress"
 
-	ReCreationInProgress AssemblyConditionType = "RolloutInProgress"
+	ReCreationInProgress AssemblyConditionType = "ReCreationInProgress"
 
 	ImageNotFound AssemblyConditionType = "ImageNotFound"
 

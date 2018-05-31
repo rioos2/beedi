@@ -330,7 +330,7 @@ func (a *Assembly) MakeNew(name, reason, message string) *Assembly {
 	new.DeletedAt = ""
 	new.TypeMeta = apihelpers.TypeMeta(new)
 	new.Status = &AssemblyStatus{
-		Phase:   AssemblyPending,
+		Phase:   AssemblyStandStill,
 		Reason:  reason,
 		Message: message,
 	}
