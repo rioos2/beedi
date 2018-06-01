@@ -90,6 +90,27 @@ func (c *FakeVolumes) List(opts meta_v1.ListOptions) (result *v1.VolumeList, err
 	return list, err
 }
 
+func (c *FakeVolumes) ListByAssembly(assemblyId string) (*v1.VolumeList, error) {
+	opts := meta_v1.ListOptions{}
+	obj, err := c.Fake.
+		Invokes(testing.NewRootListAction(volumesResource, volumesKind, opts), &v1.VolumeList{})
+	if obj == nil {
+		return nil, err
+	}
+
+	label, _, _ := testing.ExtractFromListOptions(opts)
+	if label == nil {
+		label = labels.Everything()
+	}
+	list := &v1.VolumeList{}
+	for _, item := range obj.(*v1.VolumeList).Items {
+		if label.Matches(labels.Set(item.Labels)) {
+			list.Items = append(list.Items, item)
+		}
+	}
+	return list, err
+}
+
 // Watch returns a watch.Interface that watches the requested volumes.
 func (c *FakeVolumes) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.

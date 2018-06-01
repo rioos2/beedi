@@ -72,7 +72,7 @@ func (nl *Nodelet) RunOnce(jobMgr *jobs.JobController) ([]RunAssemblyResult, err
 func (nl *Nodelet) filterNodeAssemblys(assemblyList *v1.AssemblyList) []*v1.Assembly {
 	results := make([]*v1.Assembly, 0)
 	for _, assembly := range assemblyList.Items {
-		if assembly.NodeName() == nl.apiGeneratedId && assembly.Status.Phase != v1.AssemblyDestroyed {
+		if assembly.GetNodeID() == nl.apiGeneratedId && assembly.Status.Phase != v1.AssemblyDestroyed {
 			asm := new(v1.Assembly)
 			*asm = assembly
 			results = append(results, asm)

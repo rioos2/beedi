@@ -3,6 +3,7 @@
 package status
 
 import (
+	"encoding/json"
 	"sync"
 	"time"
 
@@ -379,6 +380,10 @@ func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 	}
 
 	assembly.Status = status.status
+	if ajson, err := json.Marshal(assembly); err == nil {
+		glog.V(4).Infof("assembly update status : (%s)", string(ajson))
+	}
+
 	// TODO: handle conflict as a retry, make that easier too.
 	newAssembly, err := m.rioClient.Core().Assemblys().UpdateStatus(assembly)
 	if err != nil {

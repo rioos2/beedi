@@ -73,25 +73,14 @@ func (c *FakeBuilds) Get(name string) (result *v1.Build, err error) {
 	return obj.(*v1.Build), err
 }
 
-func (c *FakeBuilds) GetByConfig(name string, opts meta_v1.ListOptions) (result *v1.BuildList, err error) {
+func (c *FakeBuilds) GetByConfig(name string, opts meta_v1.ListOptions) (result *v1.Build, err error) {
 	obj, err := c.Fake.
-		Invokes(core.NewRootListAction(buildsResource, buildsKind, opts), &v1.BuildList{})
+		Invokes(core.NewRootGetAction(buildsResource, name), &v1.Build{})
 
 	if obj == nil {
 		return nil, err
 	}
-
-	label, _, _ := core.ExtractFromListOptions(opts)
-	if label == nil {
-		label = labels.Everything()
-	}
-	list := &v1.BuildList{}
-	for _, item := range obj.(*v1.BuildList).Items {
-		if label.Matches(labels.Set(item.Labels)) {
-			list.Items = append(list.Items, item)
-		}
-	}
-	return list, err
+	return obj.(*v1.Build), err
 }
 
 func (c *FakeBuilds) List(opts meta_v1.ListOptions) (result *v1.BuildList, err error) {

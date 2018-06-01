@@ -252,7 +252,7 @@ func (t *BuildTriggerCause) webHookCauses(typ BuildTriggerType) *CommonWebHookCa
 	return nil
 }
 
-func (sc *Build) NodeName() string {
+func (sc *Build) GetNodeID() string {
 	return sc.Metadata[RioosBuildNode]
 }
 
@@ -303,7 +303,7 @@ func (b *Build) NewBuildJob(action jobv1.ActionType) *jobv1.Job {
 		Spec: &jobv1.Spec{
 			Group:  jobv1.BuildJob,
 			Action: action,
-			NodeID: b.NodeName(),
+			NodeID: b.GetNodeID(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

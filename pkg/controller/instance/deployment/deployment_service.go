@@ -327,7 +327,7 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 				err)
 			continue
 		}
-		nodeName := types.NodeName(assembly.NodeName())
+		nodeName := types.NodeName(assembly.GetNodeID())
 		plugin, err := adc.cloudPluginMgr.FindDeployablePluginBySpec(instanceSpec)
 		if err != nil || plugin == nil {
 			glog.V(10).Infof(
@@ -398,7 +398,7 @@ func (adc *deploymentService) assemblyAdd(obj interface{}) {
 	if assembly == nil || !ok {
 		return
 	}
-	if assembly.NodeName() == "" {
+	if assembly.GetNodeID() == "" {
 		// Ignore pods without NodeName, indicating they are not scheduled.
 		return
 	}
@@ -417,7 +417,7 @@ func (adc *deploymentService) assemblyUpdate(oldObj, newObj interface{}) {
 	if assembly == nil || !ok {
 		return
 	}
-	if assembly.NodeName() == "" {
+	if assembly.GetNodeID() == "" {
 		// Ignore pods without NodeName, indicating they are not scheduled.
 		return
 	}

@@ -46,7 +46,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 	// if assembly == nil || len(assembly.Spec.Instances) <= 0 {
 	// 	return defaultAction
 	// }
-	// nodeName := types.NodeName(assembly.NodeName())
+	// nodeName := types.NodeName(assembly.GetNodeID())
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
 	//
 	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {
@@ -71,7 +71,7 @@ func ProcessAssemblyInstance(assembly *v1.Assembly, addInstance bool, desiredSta
 		return
 	}
 
-	nodeName := types.NodeName(assembly.NodeName())
+	nodeName := types.NodeName(assembly.GetNodeID())
 	// if nodeName == "" {
 	// 	glog.V(10).Infof(
 	// 		"Skipping processing of assembly %q/%q: it is not scheduled to a node.",

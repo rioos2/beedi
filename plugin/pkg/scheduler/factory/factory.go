@@ -811,7 +811,7 @@ func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
 
 // unassignedNonTerminatedAssembly selects assemblys that are unassigned and non-terminal.
 func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.NodeName()) != 0 {
+	if len(assembly.GetNodeID()) != 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblyTerminating || assembly.Status.Phase == v1.AssemblyFailed {
@@ -822,7 +822,7 @@ func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 
 // assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
 func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.NodeName()) == 0 {
+	if len(assembly.GetNodeID()) == 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblyTerminating || assembly.Status.Phase == v1.AssemblyFailed {
@@ -845,7 +845,7 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.NodeName()) > 0 {
+		if len(assembly.GetNodeID()) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -871,7 +871,7 @@ func (l assignedAssemblyAccountLister) List(selector labels.Selector) (ret []*v1
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.NodeName()) > 0 {
+		if len(assembly.GetNodeID()) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -884,7 +884,7 @@ func (l assignedAssemblyAccountLister) Get(name string) (*v1.Assembly, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(assembly.NodeName()) > 0 {
+	if len(assembly.GetNodeID()) > 0 {
 		return assembly, nil
 	}
 	return nil, errors.NewNotFound(schema.GroupResource{Resource: "assemblys"}, name)
@@ -1013,7 +1013,7 @@ func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) 
 
 // unassignedNonTerminatedABuild selects assemblys that are unassigned and non-terminal.
 func unassignedNonTerminatedBuild(build *buildapi.Build) bool {
-	if len(build.NodeName()) != 0 {
+	if len(build.GetNodeID()) != 0 {
 		return false
 	}
 	if build.Status.Phase == buildapi.BuildPhaseCancelled || build.Status.Phase == buildapi.BuildPhaseFailed {
@@ -1024,7 +1024,7 @@ func unassignedNonTerminatedBuild(build *buildapi.Build) bool {
 
 // assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
 func assignedNonTerminatedBuild(build *buildapi.Build) bool {
-	if len(build.NodeName()) == 0 {
+	if len(build.GetNodeID()) == 0 {
 		return false
 	}
 	if build.Status.Phase == buildapi.BuildPhaseCancelled || build.Status.Phase == buildapi.BuildPhaseFailed {
@@ -1047,7 +1047,7 @@ func (l assignedBuildLister) List(selector labels.Selector) ([]*buildapi.Build, 
 	}
 	filtered := make([]*buildapi.Build, 0, len(list))
 	for _, build := range list {
-		if len(build.NodeName()) > 0 {
+		if len(build.GetNodeID()) > 0 {
 			filtered = append(filtered, build)
 		}
 	}
@@ -1110,7 +1110,7 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff
 			for { //assemblyID.Namespace
 				assembly, err := factory.client.Core().Assemblys().Get(assemblyID.Name, metav1.GetOptions{})
 				if err == nil {
-					if len(assembly.NodeName()) == 0 {
+					if len(assembly.GetNodeID()) == 0 {
 						assemblyQueue.AddIfNotPresent(assembly)
 					}
 					break
