@@ -213,8 +213,8 @@ func (aj *AssemblyJob) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-	aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
 	aj.assemblyManager.UpdateAssembly(assembly)
+	aj.probeManager.UpdateAssemblyStatus(assembly, assembly.Status)
 	return nil
 }
 
@@ -407,11 +407,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", name, job.Id, action, err)
 	} else {
 		job.Status.Phase = v1.JobDone
-		aj.assemblyManager.UpdateAssembly(assembly)
-		// aj.statusManager.SetAssemblyStatus(assembly, assembly.Status)
-		// aj.probeManager.AddAssembly(assembly)
-		// aj.probeManager.UpdateAssemblyStatus(assembly, assembly.Status)
-		// aj.updateAssemblyStatus(assembly, nil)
+		aj.probeManager.AddAssembly(assembly)
 	}
 
 	if err := aj.updateJobStatus(job); err != nil {
