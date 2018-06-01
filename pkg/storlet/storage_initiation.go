@@ -196,7 +196,10 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 			glog.Errorf("Unable to construct sv1.Storage object for nodelet: %v", err)
 			continue
 		}
-		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
+
+		hostname, _ := os.Hostname()
+		storage.Name = hostname
+
 		storage.Type = stgType
 		if storage.Type == sv1.CEPHOSD {
 			secret, err := scs.aranClient.CoreV1().Secrets("").Create(v1.NewSecret(v1.SecurtySSHAuth, apihelpers.FormObjectMeta(storage, storage.Id, sv1.RioosCephSecretKey)))
@@ -205,7 +208,6 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 				return
 			}
 			user, err := user.Current()
-			hostname, err := os.Hostname()
 			if err != nil {
 				glog.V(4).Infof("Failed to find the hostname of the machine for user. err: %v", err)
 				return

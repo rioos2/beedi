@@ -82,24 +82,21 @@ func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.Cont
 	logDir := buildAssemblyLogsDirectory(config.Id)
 	assemblySandboxConfig.LogDirectory = logDir
 
+	c := config.Assembly().ContainerV1(config.ImageSpec.Image)
 	portMappings := []*runtimeapi.PortMapping{}
-	// for _, c := range assembly.Spec.Containers {
-	// 	containerPortMappings := rioruntime.MakePortMappings(&c)
-	//
-	// 	for idx := range containerPortMappings {
-	// 		port := containerPortMappings[idx]
-	// 		hostPort := int32(port.HostPort)
-	// 		containerPort := int32(port.ContainerPort)
-	// 		protocol := toRuntimeProtocol(port.Protocol)
-	// 		portMappings = append(portMappings, &runtimeapi.PortMapping{
-	// 			HostIp:        port.HostIP,
-	// 			HostPort:      hostPort,
-	// 			ContainerPort: containerPort,
-	// 			Protocol:      protocol,
-	// 		})
-	// 	}
-	//
-	// }
+	containerPortMappings := rioruntime.MakePortMappings(c)
+	for idx := range containerPortMappings {
+		port := containerPortMappings[idx]
+		hostPort := int32(port.HostPort)
+		containerPort := int32(port.ContainerPort)
+		protocol := toRuntimeProtocol(port.Protocol)
+		portMappings = append(portMappings, &runtimeapi.PortMapping{
+			HostIp:        port.HostIP,
+			HostPort:      hostPort,
+			ContainerPort: containerPort,
+			Protocol:      protocol,
+		})
+	}
 	if len(portMappings) > 0 {
 		assemblySandboxConfig.PortMappings = portMappings
 	}

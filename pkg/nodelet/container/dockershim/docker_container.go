@@ -11,9 +11,7 @@ import (
 	dockerfilters "github.com/docker/docker/api/types/filters"
 	dockernetwork "github.com/docker/docker/api/types/network"
 	dockerstrslice "github.com/docker/docker/api/types/strslice"
-	"github.com/docker/go-connections/nat"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"os"
 	"path/filepath"
 	"time"
@@ -149,13 +147,9 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	createConfig.HostConfig.IpcMode = ""
 	createConfig.HostConfig.RestartPolicy = dockercontainer.RestartPolicy{Name: "no"}
 	createConfig.HostConfig.PidMode = ""
-	cport := labels[v1.CONTAINER_PORT]
-	hport := labels[v1.CONTAINER_HOST_PORT]
-	if cport != "" {
-		portmaps := make(nat.PortMap, 0)
-		portmaps[nat.Port(fmt.Sprintf("%s/tcp", cport))] = []nat.PortBinding{{HostIP: "", HostPort: hport}}
-		createConfig.HostConfig.PortBindings = portmaps
-	}
+	exposedPorts, portBindings := makePortsAndBindings(sandboxConfig.GetPortMappings())
+	createConfig.Config.ExposedPorts = exposedPorts
+	hc.PortBindings = portBindings
 
 	// RioOS:TODO
 	netSrcs, err := ds.ListNetwork()
