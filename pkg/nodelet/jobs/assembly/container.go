@@ -4,10 +4,6 @@ package assembly
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
-	// "time"
-
 	"github.com/golang/glog"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -20,6 +16,8 @@ import (
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"strconv"
+	"strings"
 )
 
 func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
@@ -44,11 +42,11 @@ func (aj *AssemblyJob) getLatestBuildImage(factory_id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	imageMark, err := aj.getLatestImageMark(build)
 	if err != nil {
 		return "", err
 	}
-
 	marksRef, err := aj.aranClient.BuildV1().ImageReferences("").GetByConfig(buildConfig.Id, metav1.GetOptions{})
 
 	if err != nil {
@@ -66,15 +64,8 @@ func (aj *AssemblyJob) getLatestBuild(configId string) (*buildapi.Build, error) 
 		return nil, err
 	}
 	var latestBuild *buildapi.Build
-	// var latest time.Time
 
 	if buildutil.IsBuildComplete(build) {
-		//TO-DO: build condition add
-		// t := b.GetBuildReadyTime()
-		// 		if latest.Before(t) {
-		// 			latestBuild = b
-		// 			latest = t
-		// 		}
 		latestBuild = build
 	}
 
