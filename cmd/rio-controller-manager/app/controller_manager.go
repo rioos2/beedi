@@ -291,14 +291,13 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 
 	controllers["assemblyfactory"] = startAssemblyFactoryController
-	// controllers["planfactory"] = starPlanFactoryController
+	controllers["planfactory"] = starPlanFactoryController
 	controllers["assembly"] = startAssemblyController
 	controllers["service"] = startServiceController
 	controllers["buildconfig"] = startBuildConfigController
 	controllers["horizontalscaler"] = startHorizontalScalerController
 	controllers["node"] = startNodeController
-
-	// controllers["build"] = startBuildController
+	controllers["build"] = startBuildController
 	// controllers["verticalscaler"] = startVerticalScalingController
 	// controllers["bootstrapsigner"] = startBootstrapSignerController
 	return controllers

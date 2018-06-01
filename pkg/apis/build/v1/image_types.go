@@ -86,7 +86,7 @@ type Image struct {
 	// The string that can be used to pull this image.
 	DockerImageReference string `json:"docker_image_reference,omitempty"`
 	// DockerImageLayers represents the layers in the image. May not be set if the image does not define that data.
-	DockerImageLayers *ImageLayer `json:"docker_image_layers,omitempty"`
+	DockerImageLayers *[]ImageLayer `json:"docker_image_layers,omitempty"`
 }
 
 // ImageLayer represents a single layer of the image. Some images may have multiple layers. Some may have none.
@@ -215,8 +215,9 @@ type ImageReferenceList struct {
 // when images are tagged in a stream, and an optional reference to a Docker image
 // repository on a registry.
 type ImageReference struct {
+	Id                string `json:"id"`
 	metav1.TypeMeta   `json:"type_meta"`
-	metav1.ObjectMeta `json:"object_metas"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Spec describes the desired state of this stream
 	Spec ImageReferenceSpec `json:"spec"`

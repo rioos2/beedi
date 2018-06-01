@@ -56,7 +56,7 @@ func (sc *Service) ImageName() string {
 	return sc.Metadata[RioosLBImageName]
 }
 
-func (sc *Service) NodeName() string {
+func (sc *Service) GetNodeID() string {
 	return sc.Metadata[RioosServiceNode]
 }
 
@@ -67,7 +67,7 @@ func (s *Service) NewServiceJob(action jobv1.ActionType) *jobv1.Job {
 		Spec: &jobv1.Spec{
 			Group:  jobv1.ServiceJob,
 			Action: action,
-			NodeID: s.NodeName(),
+			NodeID: s.GetNodeID(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

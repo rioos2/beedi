@@ -237,7 +237,7 @@ func (tc *NoExecuteTaintManager) AssemblyUpdated(oldAssembly *v1.Assembly, newAs
 		newTolerations = newAssembly.Spec.Tolerations
 	}
 
-	if oldAssembly != nil && newAssembly != nil && helper.Semantic.DeepEqual(oldTolerations, newTolerations) && oldAssembly.NodeName() == newAssembly.NodeName() {
+	if oldAssembly != nil && newAssembly != nil && helper.Semantic.DeepEqual(oldTolerations, newTolerations) && oldAssembly.GetNodeID() == newAssembly.GetNodeID() {
 		return
 	}
 	updateItem := &assemblyUpdateItem{
@@ -333,7 +333,7 @@ func (tc *NoExecuteTaintManager) handleAssemblyUpdate(assemblyUpdate *assemblyUp
 	assembly := assemblyUpdate.newAssembly
 	assemblyNamespacedName := types.NamespacedName{Namespace: assembly.Namespace, Name: assembly.Name}
 	glog.V(4).Infof("Noticed assembly update: %#v", assemblyNamespacedName)
-	nodeName := assembly.NodeName()
+	nodeName := assembly.GetNodeID()
 	if nodeName == "" {
 		return
 	}

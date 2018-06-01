@@ -26,6 +26,7 @@ type VolumeInterface interface {
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*v1.Volume, error)
 	List(opts meta_v1.ListOptions) (*v1.VolumeList, error)
+	ListByAssembly(assemblyId string) (*v1.VolumeList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Volume, err error)
 	// VolumeExpansion
@@ -119,6 +120,19 @@ func (c *volumes) List(opts meta_v1.ListOptions) (result *v1.VolumeList, err err
 	err = c.client.Get().
 		Resource("volumes").
 		VersionedParams(&opts, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+// ListByAssembly takes and returns the list of Volumes that owner references has that assembly id.
+func (c *volumes) ListByAssembly(assemblyId string) (result *v1.VolumeList, err error) {
+	result = &v1.VolumeList{}
+	err = c.client.Get().
+		Resource("assemblys").
+		Name(assemblyId).
+		SubResource("volumes").
+		VersionedParams(nil, scheme.ParameterCodec).
 		Do().
 		Into(result)
 	return
