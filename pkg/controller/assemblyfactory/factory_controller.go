@@ -91,6 +91,8 @@ type AssemblyFactoryController struct {
 
 	// AssemblyFactorys that need to be synced
 	queue workqueue.RateLimitingInterface
+	// Assemblys that need to be synced
+	assemblyQueue workqueue.RateLimitingInterface
 }
 
 // NewAssemblyFactoryController creates a new AssemblyFactoryController.
@@ -112,6 +114,7 @@ func NewAssemblyFactoryController(
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller"),
+		assemblyQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyfactory-controller-assemblyy"),
 	}
 
 	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -128,6 +131,7 @@ func NewAssemblyFactoryController(
 	})
 
 	dc.syncHandler = dc.syncAssemblyFactory
+	dc.syncAssemblyHandler = dc.syncAssembly
 
 	dc.factorLister = factoryInformer.Lister()
 	dc.assemblyLister = assemblyInformer.Lister()
@@ -156,7 +160,9 @@ func (dc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting assemblyfactory controller workers [%d] ", workers)
 	for i := 0; i < workers; i++ {
 		go wait.Until(dc.worker, time.Second, stopCh)
+		go wait.Until(dc.assemblyWorker, time.Second, stopCh)
 	}
+
 	glog.Infof("Starting assemblyfactory controller works [%d] OK", workers)
 	<-stopCh
 }
@@ -187,6 +193,15 @@ func (dc *AssemblyFactoryController) enqueueRateLimited(assemblyfactory *v1.Asse
 	}
 
 	dc.queue.AddRateLimited(key)
+}
+
+func (as *AssemblyFactoryController) enqueueAssembly(obj interface{}) {
+	key, err := controller.AccountKeyFunc(obj)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
+		return
+	}
+	as.assemblyQueue.Add(key)
 }
 
 // enqueueAfter will enqueue a assemblyfactory after the provided amount of time.
@@ -228,8 +243,7 @@ func (dc *AssemblyFactoryController) deleteAssemblyFactory(obj interface{}) {
 // addAssembly enqueues the assemblyfactory that manages a Assembly when the Assembly is created.
 func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
 	assembly := obj.(*v1.Assembly)
-
-	if assembly.DeletionTimestamp != nil {
+	if assembly.DeletedAt != "" {
 		// On a restart of the controller manager, it's possible for an object to
 		// show up in a state that is already pending deletion.
 		dc.deleteAssembly(assembly)
@@ -238,10 +252,11 @@ func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
 
 	// If it has a ControllerRef, that's all that matters.
 	if controllerRef := controller.GetControllerOf(assembly); controllerRef != nil {
-		d := dc.resolveControllerRef(assembly.Namespace, controllerRef)
+		d := dc.resolveControllerRef(assembly.Account, controllerRef)
 		if d == nil {
 			return
 		}
+
 		rsKey, err := controller.AccountKeyFunc(assembly)
 		if err != nil {
 			return
@@ -249,9 +264,9 @@ func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
 		glog.V(1).Infof("Assembly %s added.", assembly.Name)
 		dc.expectations.CreationObserved(rsKey)
 		dc.enqueueAssemblyFactory(d)
+		dc.enqueueAssembly(assembly)
 		return
 	}
-
 	// Otherwise, it's an orphan. Get a list of all matching AssemblyFactorys and sync
 	// them to see if anyone wants to adopt it.
 	ds := dc.getAssemblyFactorysForAssembly(assembly)
@@ -293,7 +308,7 @@ func (dc *AssemblyFactoryController) updateAssembly(old, cur interface{}) {
 	controllerRefChanged := !reflect.DeepEqual(curRS.Status, oldRS.Status)
 	if controllerRefChanged && curControllerRef != nil {
 		// The ControllerRef was changed. Sync the old controller, if any.
-		if d := dc.resolveControllerRef(oldRS.Namespace, curControllerRef); d != nil {
+		if d := dc.resolveControllerRef(oldRS.Account, curControllerRef); d != nil {
 			dc.enqueueAssemblyFactory(d)
 		}
 	}
@@ -327,7 +342,7 @@ func (dc *AssemblyFactoryController) deleteAssembly(obj interface{}) {
 		// No controller should care about orphans being deleted.
 		return
 	}
-	d := dc.resolveControllerRef(assembly.Namespace, controllerRef)
+	d := dc.resolveControllerRef(assembly.Account, controllerRef)
 	if d == nil {
 		return
 	}
@@ -365,20 +380,20 @@ func (dc *AssemblyFactoryController) getAssemblyFactoryForService(service *v1.Se
 	// if controllerRef == nil {
 	// 	return nil
 	// }
-	// return dc.resolveControllerRef(af.Namespace, controllerRef)
+	// return dc.resolveControllerRef(af.Account, controllerRef)
 	return af
 }
 
 // resolveControllerRef returns the controller referenced by a ControllerRef,
 // or nil if the ControllerRef could not be resolved to a matching controller
 // of the corrrect Kind.
-func (dc *AssemblyFactoryController) resolveControllerRef(namespace string, controllerRef *metav1.OwnerReference) *v1.AssemblyFactory {
+func (dc *AssemblyFactoryController) resolveControllerRef(account string, controllerRef *metav1.OwnerReference) *v1.AssemblyFactory {
 	// We can't look up by UID, so look up by Name and then verify UID.
 	// Don't even try to look up by Name if it's the wrong Kind.
 	if controllerRef.Kind != controllerKind.Kind {
 		return nil
 	}
-	assemblyfactory, err := dc.factorLister.AssemblyFactorys(namespace).Get(controllerRef.Name)
+	assemblyfactory, err := dc.factorLister.AssemblyFactorys(account).Get(controllerRef.Name)
 	if err != nil {
 		return nil
 	}
@@ -408,6 +423,30 @@ func (dc *AssemblyFactoryController) processNextWorkItem() bool {
 	err := dc.syncHandler(key.(string))
 	dc.handleErr(err, key)
 
+	return true
+}
+
+// worker runs a worker thread that just dequeues items, processes them, and marks them done.
+// It enforces that the syncHandler is never invoked concurrently with the same key.
+func (dc *AssemblyFactoryController) assemblyWorker() {
+	for dc.processNextWorkAssemblyItem() {
+	}
+}
+
+func (dc *AssemblyFactoryController) processNextWorkAssemblyItem() bool {
+	key, quit := dc.assemblyQueue.Get()
+	if quit {
+		return false
+	}
+	defer dc.assemblyQueue.Done(key)
+
+	err := dc.syncAssemblyHandler(key.(string))
+	if err == nil {
+		dc.assemblyQueue.Forget(key)
+		return true
+	}
+	utilruntime.HandleError(fmt.Errorf("Failed to sync assembly (%s) err: %v", key, err))
+	dc.assemblyQueue.AddRateLimited(key)
 	return true
 }
 
@@ -694,16 +733,27 @@ func (dc *AssemblyFactoryController) syncAssembly(key string) error {
 		return nil
 	}
 
+	af := assembly.Spec.AssemblyFactory
+	if af.Spec.Strategy == nil {
+		//TODO: Set default strategys at api server
+		// DeleteRecreate for containers
+		// RollingUpdate for digital cloud
+		switch {
+		case af.IsMachine():
+			af.Spec.Strategy = &v1.AssemblyFactoryStrategy{
+				Type: v1.RollingUpdateAssemblyFactoryStrategyType,
+			}
+		case af.IsContainer():
+			af.Spec.Strategy = &v1.AssemblyFactoryStrategy{
+				Type: v1.RecreateAssemblyFactoryStrategyType,
+			}
+		}
+	}
 	// Deep-copy otherwise we are mutating our cache.
 	// TODO: Deep-copy only when needed.
 	d, err := util.AssemblyDeepCopy(assembly)
 	if err != nil {
 		return err
-	}
-
-	af := assembly.Spec.AssemblyFactory
-	if af.Spec.Strategy == nil {
-		return nil
 	}
 
 	switch af.Spec.Strategy.Type {

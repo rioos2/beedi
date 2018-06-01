@@ -21,7 +21,7 @@ func GetControllerOf(controllee metav1.Object) *metav1.OwnerReference {
 	ownerRefs := controllee.GetOwnerReferences()
 	for i := range ownerRefs {
 		owner := &ownerRefs[i]
-		if owner.Controller != nil && *owner.Controller == true {
+		if owner != nil { // owner.Controller != nil && *owner.Controller == true
 			return owner
 		}
 	}

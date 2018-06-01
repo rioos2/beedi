@@ -54,14 +54,7 @@ func (nl *Nodelet) RunOnce(jobMgr *jobs.JobController) ([]RunAssemblyResult, err
 
 	assemblys := nl.filterNodeAssemblys(assemblyList)
 	// Sync local cache
-	for _, assembly := range assemblys {
 
-		if assembly.DeletedAt == "" {
-			nl.assemblyManager.UpdateAssembly(assembly)
-			nl.statusManager.SetAssemblyStatus(assembly, assembly.Status)
-			// nl.probeManager.AddAssembly(assembly)
-		}
-	}
 	results, err := nl.runOnce(assemblys, runOnceRetryDelay)
 	if err != nil {
 		glog.Errorf("Error to sync assemblys err: [%v] ", err)
@@ -72,7 +65,7 @@ func (nl *Nodelet) RunOnce(jobMgr *jobs.JobController) ([]RunAssemblyResult, err
 func (nl *Nodelet) filterNodeAssemblys(assemblyList *v1.AssemblyList) []*v1.Assembly {
 	results := make([]*v1.Assembly, 0)
 	for _, assembly := range assemblyList.Items {
-		if assembly.NodeName() == nl.apiGeneratedId && assembly.Status.Phase != v1.AssemblyDestroyed {
+		if assembly.GetNodeID() == nl.apiGeneratedId && assembly.Status.Phase != v1.AssemblyDestroyed {
 			asm := new(v1.Assembly)
 			*asm = assembly
 			results = append(results, asm)

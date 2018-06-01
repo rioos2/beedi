@@ -465,7 +465,7 @@ type AssemblyStatus struct {
 	Phase      AssemblyPhase       `json:"phase"`
 	Message    string              `json:"message"`
 	Reason     string              `json:"reason"`
-	Conditions []AssemblyCondition `json:"conditions"`
+	Conditions []AssemblyCondition `json:"conditions,omitempty"`
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -794,6 +794,10 @@ const (
 	ErrContainerNeverRedeploy AssemblyConditionType = "ErrContainerNeverRedeploy"
 
 	DeleteInProgress AssemblyConditionType = "DeleteInProgress"
+
+	RollingUpdateInProgress AssemblyConditionType = "RollingUpdateInProgress"
+
+	ReCreationInProgress AssemblyConditionType = "ReCreationInProgress"
 
 	ImageNotFound AssemblyConditionType = "ImageNotFound"
 

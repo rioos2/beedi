@@ -465,7 +465,7 @@ func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action j
 		Spec: &jobv1.Spec{
 			Group:  jobv1.AssemblyJob,
 			Action: action,
-			NodeID: assembly.NodeName(),
+			NodeID: assembly.GetNodeID(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

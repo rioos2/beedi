@@ -51,7 +51,9 @@ func newAssemblys(c *CoreV1Client) *assemblys {
 func (c *assemblys) Create(assembly *v1.Assembly) (result *v1.Assembly, err error) {
 	result = &v1.Assembly{}
 	err = c.client.Post().
-		Resource("assemblys").
+		Resource("accounts").
+		Name(assembly.Account).
+		SubResource("assemblys").
 		Body(assembly).
 		Do().
 		Into(result)

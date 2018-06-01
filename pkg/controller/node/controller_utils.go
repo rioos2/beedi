@@ -56,7 +56,7 @@ func updateTaintAssemblys(aranClient clientset.Interface, assemblyInformer corei
 
 	for _, assembly := range nodeAssemblys {
 		// Defensive check, also needed for tests.
-		if assembly.NodeName() != nodeName {
+		if assembly.GetNodeID() != nodeUID {
 			continue
 		}
 
@@ -68,30 +68,30 @@ func updateTaintAssemblys(aranClient clientset.Interface, assemblyInformer corei
 				continue
 			}
 		}
-		// // if the assembly has already been marked for deletion, we still return true that there are remaining assemblys.
-		// if assembly.DeletionGracePeriodSeconds != nil {
-		// 	remaining = true
-		// 	continue
-		// }
-		//
-		// glog.V(2).Infof("Starting deletion of assembly %v/%v", assembly.Namespace, assembly.Name)
-		// recorder.Eventf(&assembly, nil, v1.EventTypeNormal, "NodeControllerEviction", "Marking for deletion Assembly %s from Node %s", assembly.Name, nodeName)
-		// if err := aranClient.Core().Assemblys().Update(assembly, nil); err != nil {
-		// 	return false, err
-		// }
-		remaining = true
+		// if the assembly has already been marked for deletion, we still return true that there are remaining assemblys.
+		if assembly.DeletionGracePeriodSeconds != nil {
+			remaining = true
+			continue
+		}
+
+		glog.V(2).Infof("Starting deletion of assembly %v/%v", assembly.Namespace, assembly.Name)
+		recorder.Eventf(assembly, nil, v1.EventTypeNormal, "NodeControllerEviction", "Marking for deletion Assembly %s from Node %s", assembly.Name, nodeName)
+		if _, err := aranClient.Core().Assemblys().Update(assembly); err != nil {
+			return false, err
+		}
 	}
 
 	if len(updateErrList) > 0 {
 		return false, utilerrors.NewAggregate(updateErrList)
 	}
+
 	return remaining, nil
 }
 
 // setAssemblyTerminationReason attempts to set a reason and message in the assembly status, updates it in the apiserver,
 // and returns an error if it encounters one.
 func setAssemblyTerminationReason(aranClient clientset.Interface, assembly *v1.Assembly, nodeName string) (*v1.Assembly, error) {
-	if assembly.Status.Reason == nodepkg.NodeUnreachableAssemblyReason {
+	if assembly.Status.Phase == v1.AssemblyUnknown && assembly.Status.Reason == nodepkg.NodeUnreachableAssemblyReason {
 		return assembly, nil
 	}
 
@@ -148,7 +148,7 @@ func (nc *NodeController) maybeDeleteTerminatingAssembly(obj interface{}) {
 		return
 	}
 
-	node, err := nc.nodeLister.Get(assembly.NodeName())
+	node, err := nc.nodeLister.Get(assembly.GetNodeID())
 	// if there is no such node, do nothing and let the assemblyGC clean it up.
 	if errors.IsNotFound(err) {
 		return
@@ -197,9 +197,11 @@ func markAllAssemblysNotReady(aranClient clientset.Interface, node *v1.Node) err
 	}
 
 	errMsg := []string{}
-	for _, assembly := range assemblys.Items {
+	for _, asm := range assemblys.Items {
+		assembly := new(v1.Assembly)
+		*assembly = asm
 		// Defensive check, also needed for tests.
-		if assembly.NodeName() != nodeName {
+		if assembly.GetNodeID() != nodeName {
 			continue
 		}
 
@@ -207,9 +209,9 @@ func markAllAssemblysNotReady(aranClient clientset.Interface, node *v1.Node) err
 			if cond.ConditionType == v1.AssemblyReady {
 				assembly.Status.Conditions[i].Status = v1.ConditionFalse
 				glog.V(2).Infof("Updating ready status of assembly %v to false", assembly.Name)
-				_, err := aranClient.Core().Assemblys().UpdateStatus(&assembly)
+				_, err := aranClient.Core().Assemblys().UpdateStatus(assembly)
 				if err != nil {
-					glog.Warningf("Failed to update status for assembly %q: %v", format.Assembly(&assembly), err)
+					glog.Warningf("Failed to update status for assembly %q: %v", format.Assembly(assembly), err)
 					errMsg = append(errMsg, fmt.Sprintf("%v", err))
 				}
 				break
