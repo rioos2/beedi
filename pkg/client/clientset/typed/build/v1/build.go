@@ -142,8 +142,7 @@ func (c *builds) List(opts meta_v1.ListOptions) (result *api.BuildList, err erro
 
 // Watch returns a watch.Interface that watches the requested builds.
 func (c *builds) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
-	return c.client.Get().
-		Prefix("watch").
+	return c.client.Watch().
 		Namespace(c.ns).
 		Resource("builds").
 		VersionedParams(&opts, scheme.ParameterCodec).

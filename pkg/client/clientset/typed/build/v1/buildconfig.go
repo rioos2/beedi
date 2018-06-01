@@ -135,8 +135,7 @@ func (c *buildConfigs) Delete(name string) error {
 
 // Watch returns a watch.Interface that watches the requested buildConfigs.
 func (c *buildConfigs) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
-	return c.r.Get().
-		Prefix("watch").
+	return c.r.Watch().
 		Namespace(c.ns).
 		Resource("buildconfigs").
 		VersionedParams(&opts, scheme.ParameterCodec).
