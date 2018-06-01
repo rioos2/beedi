@@ -5,32 +5,43 @@
 package assemblyfactory
 
 import (
-	// "fmt"
-	// "sort"
-
+	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
-	// "gitlab.com/rioos/beedi/pkg/controller"
-	// deploymentutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // rolloutRolling implements the logic for rolling a new replica set.
 func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error {
-	glog.Infof("initializing rolling update %s/%s", assembly.Namespace, assembly.Name)
-	// newRS :=
-	// Sync deployment status
-	if err := dc.jobForScaleDownRollUpdate(assembly); err != nil {
+
+	glog.Infof("initializing rolling update %s/%s", assembly.Account, assembly.Name)
+
+	newassembly := assembly.Clone(assembly.Name, "NodeDownRecreate", "")
+	if !assembly.IsConditionTrue(v1.RollingUpdateInProgress) {
+		var err error
+		if newassembly, err = dc.client.CoreV1().Assemblys().Create(newassembly); err != nil {
+			return err
+		}
+		cond := &v1.AssemblyCondition{
+			ConditionType: v1.RollingUpdateInProgress,
+			Status:        v1.ConditionTrue,
+			Reason:        "ComputeReleaseForRollingUpdate",
+			Message:       fmt.Sprintf("%s (%s) alternative new assembly create for this assembly", assembly.Name, assembly.ProvisionerType()),
+		}
+		if err := dc.updateAssemblyStatus(assembly, cond); err != nil {
+			return err
+		}
+	}
+
+	if err := dc.syncRolloutAssemblyStatus(assembly, newassembly); err != nil {
 		return err
 	}
-	assembly.Status.Phase = v1.AssemblyInitializing
 
-	return dc.syncRolloutAssemblyStatus(assembly)
+	return nil
 }
 
-// scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
+// jobForScaleDownRollUpdate scales down old replica sets when deployment strategy is "Recreate".
 func (dc *AssemblyFactoryController) jobForScaleDownRollUpdate(assembly *v1.Assembly) error {
 	_, err := dc.client.JobV1().Jobs().Create(assembly.NewAssemblyJob(jv1.ActionReleaseCompute))
 	return err
@@ -38,15 +49,35 @@ func (dc *AssemblyFactoryController) jobForScaleDownRollUpdate(assembly *v1.Asse
 
 func (dc *AssemblyFactoryController) IsAssemblyInProgress(assembly *v1.Assembly) bool {
 	// have implement
-	return false
+	return assembly.IsConditionTrue(v1.RollingUpdateInProgress)
 }
 
-// scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
-func (dc *AssemblyFactoryController) syncRolloutAssemblyStatus(assembly *v1.Assembly) error {
-	if !dc.IsAssemblyInProgress(assembly) {
-		_, err := dc.client.CoreV1().Assemblys().UpdateStatus(assembly)
+// syncRolloutAssemblyStatus scales down old replica sets when deployment strategy is "Recreate".
+func (dc *AssemblyFactoryController) syncRolloutAssemblyStatus(oldassembly *v1.Assembly, newassembly *v1.Assembly) error {
+	volumes, err := dc.client.CoreV1().Volumes().ListByAssembly(oldassembly.Id)
+	if err != nil {
 		return err
 	}
+	// change owner referes from old assembly to new one
+	for _, volume := range volumes.Items {
+		owners := make([]metav1.OwnerReference, 0)
+		for _, owner := range volume.GetOwnerReferences() {
+			if oldassembly.Id == owner.UID {
+				owner.UID = newassembly.Id
+			}
+			owners = append(owners, owner)
+		}
+		volume.OwnerReferences = owners
+		if _, err := dc.client.CoreV1().Volumes().Update(&volume); err != nil {
+			return err
+		}
+	}
+
+	oldassembly.DeletedAt = metav1.Now().Rfc3339Copy().String()
+	if _, err := dc.client.CoreV1().Assemblys().Update(oldassembly); err != nil {
+		return err
+	}
+
 	return nil
 }
 

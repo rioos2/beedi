@@ -669,8 +669,8 @@ func (s ByLogging) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
 
 func (s ByLogging) Less(i, j int) bool {
 	// 1. assigned < unassigned
-	if s[i].NodeName() != s[j].NodeName() && (len(s[i].NodeName()) == 0 || len(s[j].NodeName()) == 0) {
-		return len(s[i].NodeName()) > 0
+	if s[i].GetNodeID() != s[j].GetNodeID() && (len(s[i].GetNodeID()) == 0 || len(s[j].GetNodeID()) == 0) {
+		return len(s[i].GetNodeID()) > 0
 	}
 	// 2. AssemblyRunning < AssemblyUnknown < AssemblyPending
 	m := map[v1.AssemblyPhase]int{v1.AssemblyRunning: 0, v1.AssemblyUnknown: 1, v1.AssemblyPending: 2}
@@ -707,8 +707,8 @@ func (s ActiveAssemblys) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
 func (s ActiveAssemblys) Less(i, j int) bool {
 	// 1. Unassigned < assigned
 	// If only one of the assemblys is unassigned, the unassigned one is smaller
-	if s[i].NodeName() != s[j].NodeName() && (len(s[i].NodeName()) == 0 || len(s[j].NodeName()) == 0) {
-		return len(s[i].NodeName()) == 0
+	if s[i].GetNodeID() != s[j].GetNodeID() && (len(s[i].GetNodeID()) == 0 || len(s[j].GetNodeID()) == 0) {
+		return len(s[i].GetNodeID()) == 0
 	}
 	// 2. AssemblyPending < AssemblyUnknown < AssemblyRunning
 	m := map[v1.AssemblyPhase]int{v1.AssemblyPending: 0, v1.AssemblyUnknown: 1, v1.AssemblyRunning: 2}

@@ -81,7 +81,7 @@ func (cache *schedulerCache) ForgetBuild(build *v1.Build) error {
 	defer cache.mu.Unlock()
 
 	currState, ok := cache.buildStates[key]
-	if ok && currState.build.NodeName() != build.NodeName() {
+	if ok && currState.build.GetNodeID() != build.GetNodeID() {
 		return fmt.Errorf("build %v state was assumed on a different node", key)
 	}
 
@@ -102,10 +102,10 @@ func (cache *schedulerCache) ForgetBuild(build *v1.Build) error {
 
 // Assumes that lock is already acquired.
 func (cache *schedulerCache) addBuild(build *v1.Build) {
-	n, ok := cache.nodes[build.NodeName()]
+	n, ok := cache.nodes[build.GetNodeID()]
 	if !ok {
 		n = NewNodeInfo()
-		cache.nodes[build.NodeName()] = n
+		cache.nodes[build.GetNodeID()] = n
 	}
 	n.addBuild(build)
 }
@@ -121,12 +121,12 @@ func (cache *schedulerCache) updateBuild(oldBuild, newBuild *v1.Build) error {
 
 // Assumes that lock is already acquired.
 func (cache *schedulerCache) removeBuild(build *v1.Build) error {
-	n := cache.nodes[build.NodeName()]
+	n := cache.nodes[build.GetNodeID()]
 	if err := n.removeBuild(build); err != nil {
 		return err
 	}
 	if len(n.builds) == 0 && n.node == nil {
-		delete(cache.nodes, build.NodeName())
+		delete(cache.nodes, build.GetNodeID())
 	}
 	return nil
 }
@@ -143,7 +143,7 @@ func (cache *schedulerCache) AddBuild(build *v1.Build) error {
 	currState, ok := cache.buildStates[key]
 	switch {
 	case ok && cache.assumedBuilds[key]:
-		if currState.build.NodeName() != build.NodeName() {
+		if currState.build.GetNodeID() != build.GetNodeID() {
 			// The build was added to a different node than it was assumed to.
 			glog.Warningf("Build %v assumed to a different node than added to.", key)
 			// Clean this up.
@@ -179,7 +179,7 @@ func (cache *schedulerCache) UpdateBuild(oldBuild, newBuild *v1.Build) error {
 	// An assumed build won't have Update/Remove event. It needs to have Add event
 	// before Update event, in which case the state would change from Assumed to Added.
 	case ok && !cache.assumedBuilds[key]:
-		if currState.build.NodeName() != newBuild.NodeName() {
+		if currState.build.GetNodeID() != newBuild.GetNodeID() {
 			glog.Errorf("Build %v updated on a different node than previously added to.", key)
 			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
 		}
@@ -206,7 +206,7 @@ func (cache *schedulerCache) RemoveBuild(build *v1.Build) error {
 	// An assumed build won't have Delete/Remove event. It needs to have Add event
 	// before Remove event, in which case the state would change from Assumed to Added.
 	case ok && !cache.assumedBuilds[key]:
-		if currState.build.NodeName() != build.NodeName() {
+		if currState.build.GetNodeID() != build.GetNodeID() {
 			glog.Errorf("Build %v removed from a different node than previously added to.", key)
 			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
 		}

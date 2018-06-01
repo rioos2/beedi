@@ -188,7 +188,7 @@ func (asm *Assembly) provisionName() string {
 func (asm *Assembly) IsContainer() bool {
 	af := asm.getFactory()
 	if af != nil {
-		return af.isContainer()
+		return af.IsContainer()
 	}
 	return false
 }
@@ -196,7 +196,7 @@ func (asm *Assembly) IsContainer() bool {
 func (asm *Assembly) IsMachine() bool {
 	af := asm.getFactory()
 	if af != nil {
-		return af.isMachine()
+		return af.IsMachine()
 	}
 	return false
 }
@@ -280,7 +280,7 @@ func (a *Assembly) Resources() map[string]string {
 	return nil
 }
 
-func (a *Assembly) NodeName() string {
+func (a *Assembly) GetNodeID() string {
 	return a.Metadata[RioosAssemblyNode]
 }
 
@@ -321,6 +321,16 @@ func (a *Assembly) Ports() []Port {
 		return af.Ports()
 	}
 	return []Port{}
+}
+
+func (a *Assembly) Clone(name, reason, message string) *Assembly {
+	new := new(Assembly)
+	new.Name = name
+	new.ObjectMeta = a.ObjectMeta
+	new.DeletedAt = ""
+	new.TypeMeta = apihelpers.TypeMeta(new)
+	new.Status = &AssemblyStatus{}
+	return new
 }
 
 func (a *Assembly) ContainerV1(image string) *Container {
@@ -545,14 +555,14 @@ func (af *AssemblyFactory) diskDriver() string {
 	return ""
 }
 
-func (af *AssemblyFactory) isContainer() bool {
+func (af *AssemblyFactory) IsContainer() bool {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.isContainer()
 	}
 	return false
 }
 
-func (af *AssemblyFactory) isMachine() bool {
+func (af *AssemblyFactory) IsMachine() bool {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.isMachine()
 	}
@@ -694,7 +704,7 @@ func (a *Assembly) NewAssemblyJob(action jobv1.ActionType) *jobv1.Job {
 		Spec: &jobv1.Spec{
 			Group:  jobv1.AssemblyJob,
 			Action: action,
-			NodeID: a.NodeName(),
+			NodeID: a.GetNodeID(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
