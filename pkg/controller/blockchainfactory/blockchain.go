@@ -56,7 +56,7 @@ type BlockChainFactoryController struct {
 	eventRecorder record.EventRecorder
 
 	// To allow injection of syncBlockChainFactory for testing.
-	syncHandler func(afKey string) error
+	syncHandler func(bcfKey string) error
 
 	// To allow injection of syncAssembly for testing.
 	syncAssemblyHandler func(aKey string) error
@@ -137,9 +137,9 @@ func NewBlockChainFactoryController(
 	dc.assemblyLister = assemblyInformer.Lister()
 	dc.serviceLister = serviceInformer.Lister()
 	dc.listerSyncMap = map[string]cache.InformerSynced{
-		"assembly-factory": factoryInformer.Informer().HasSynced,
-		"assembly":         assemblyInformer.Informer().HasSynced,
-		"service":          serviceInformer.Informer().HasSynced,
+		"blockchain-factory": factoryInformer.Informer().HasSynced,
+		"assembly":           assemblyInformer.Informer().HasSynced,
+		"service":            serviceInformer.Informer().HasSynced,
 	}
 
 	return dc

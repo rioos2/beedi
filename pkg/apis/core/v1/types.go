@@ -258,8 +258,6 @@ type BlockChainFactory struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Types BlockChainType `json:type`
-
 	Metadata map[string]string `json:"metadata"`
 
 	Id string `json:"id"`

@@ -142,7 +142,7 @@ func (c *horizontalScalers) GetByBlockChainFactory(factoryId string) (result *v2
 	err = c.client.Get().
 		Resource("horizontalscaling").
 		SubResource(factoryId).
-		Name("assemblyfactory").
+		Name("blockchainfactory").
 		Do().
 		Into(result)
 
