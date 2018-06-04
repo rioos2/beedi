@@ -52,6 +52,10 @@ func (c *FakeCoreV1) AssemblyFactorys() v1.AssemblyFactoryInterface {
 	return &FakeAssemblyFactorys{c}
 }
 
+func (c *FakeCoreV1) BlockChainFactorys() v1.BlockChainFactoryInterface {
+	return &FakeBlockChainFactorys{c}
+}
+
 func (c *FakeCoreV1) PersistentVolumes() v1.PersistentVolumeInterface {
 	return &FakePersistentVolumes{c}
 }
