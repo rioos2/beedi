@@ -32,8 +32,6 @@ type blockChainfactoryLister struct {
 // NewBlockChainFactoryLister returns a new BlockChainFactoryLister.
 func NewBlockChainFactoryLister(indexer cache.Indexer) BlockChainFactoryLister {
 	return &blockChainfactoryLister{indexer: indexer}
-	// return &blockChainfactoryLister{}
-	//returning {} blockChainfactorylister todo
 }
 
 // List lists all BlockChainFactorys in the indexer.
@@ -52,7 +50,7 @@ func (s *blockChainfactoryLister) Get(name string) (*v1.BlockChainFactory, error
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v1.Resource("blockChainfactory"), name)
+		return nil, errors.NewNotFound(v1.Resource("blockchainfactory"), name)
 	}
 	return obj.(*v1.BlockChainFactory), nil
 }
