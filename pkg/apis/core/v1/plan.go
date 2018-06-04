@@ -40,6 +40,8 @@ type PlanFactory struct {
 
 	Characteristics map[string]string `json:"characteristics"`
 
+	Metadata map[string]string `json:"metadata"`
+
 	Ports []Port `json:"ports"`
 
 	Environments map[string]Environment `json:"envs"`

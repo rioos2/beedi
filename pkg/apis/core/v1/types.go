@@ -253,12 +253,152 @@ type JsonPair struct {
 
 type JsonPairs []*JsonPair
 
+type BlockChainFactory struct {
+	metav1.TypeMeta `json:"type_meta"`
+
+	metav1.ObjectMeta `json:"object_meta"`
+
+	Types BlockChainType `json:type`
+
+	Metadata map[string]string `json:"metadata"`
+
+	Id string `json:"id"`
+
+	Replicas int `json:"replicas"`
+
+	PlanUri string `json:"plan"`
+
+	Secret Secret `json:"secret"`
+
+	Resources map[string]string `json:"resources"`
+
+	Status *BlockChainFactoryStatus `json:"status"`
+
+	Spec *BlockChainFactorySpec `json:"spec"`
+
+	CreatedAt string `json:"created_at"`
+}
+
+type BlockChainFactorySpec struct {
+	Plan *PlanFactory `json:"plan"`
+	// Restart policy for all containers within the assemblyfactory.
+	// One of Always, OnFailure, Never.
+	// Default to Always.
+	// More info: https://rioos.sh/docs/concepts/workloads/assemblys/assembly-lifecycle/#restart-policy
+	// +optional
+	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
+
+	Services []Service `json:"services"`
+
+	Affinity *Affinity `json:"affinity,omitempty"`
+	// TODO: api-server has map of string for temporary patch rename json
+	Tolerations []Toleration `json:"tolerationss,omitempty"`
+
+	NodeSelector map[string]string `json:"nodeselector,omitempty"`
+
+	// The deployment strategy to use to replace existing assemblys with new ones.
+	// +optional
+	Strategy *BlockChainFactoryStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
+}
+
+type BlockChainFactoryStatus struct {
+	Phase      BlockChainFactoryPhase       `json:"phase"`
+	Message    string                       `json:"message"`
+	Reason     string                       `json:"reason"`
+	Conditions []BlockChainFactoryCondition `json:"conditions"`
+}
+
+type BlockChainFactoryCondition struct {
+	Type BlockChainFactoryConditionType `json:"condition_type"`
+
+	Status ConditionStatus `json:"status"`
+
+	LastProbeTime string `json:"last_probe_time"`
+	// +optional
+	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+	// +optional
+	Reason string `json:"reason"`
+	// +optional
+	Message string `json:"message"`
+}
+
+type BlockChainFactoryConditionType string
+
+type BlockChainFactoryPhase string
+
+// These are the valid statuses of blockchains.
+const (
+	// BlockChainPending means the blockchain has been accepted by the system, but one or more of the containers
+	// has not been started. This includes time before being bound to a node, as well as time spent
+	// pulling images onto the host.
+	BlockChainFactoryPending BlockChainFactoryPhase = "Pending"
+
+	BlockChainFactoryInitializing BlockChainFactoryPhase = "Initializing"
+
+	BlockChainFactoryInitialized BlockChainFactoryPhase = "Initialized"
+
+	BlockChainFactoryReady BlockChainFactoryPhase = "Ready"
+)
+
+type BlockChainType struct {
+	Type string `json:name`
+}
+
+// BlockChainFactoryStrategy describes how to replace existing assemblys with new ones.
+type BlockChainFactoryStrategy struct {
+	// Type of deployment. Can be "Recreate" or "RollingUpdate". Default is RollingUpdate.
+	// +optional
+	Type BlockChainFactoryStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=AssemblyFactoryStrategyType"`
+
+	// Rolling update config params. Present only if BlockChainFactoryType =
+	// RollingUpdate.
+	//---
+	// TODO: Update this to follow our convention for oneOf, whatever we decide it
+	// to be.
+	// +optional
+	RollingUpdate *RollingUpdateDeployment `json:"rolling_update,omitempty" protobuf:"bytes,2,opt,name=rollingUpdate"`
+}
+
+// BlockChainList is the whole list of all BlockChains which have been registered with master.
+type BlockChainFactoryList struct {
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ListMeta `json:"metadata,omitempty"`
+
+	Items []BlockChainFactory `json:"items,omitempty"`
+}
+
+type BlockChainFactoryStrategyType string
+
+const (
+	// Kill all existing assemblys before creating new ones.
+	RecreateBlockChainFactoryStrategyType BlockChainFactoryStrategyType = "Recreate"
+
+	// Replace the old RCs by new one using rolling update i.e gradually scale down the old RCs and scale up the new one.
+	RollingUpdateBlockChainFactoryStrategyType BlockChainFactoryStrategyType = "RollingUpdate"
+
+	BlockChainFactoryReplicaFailure BlockChainFactoryConditionType = "ReplicaFailure"
+	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
+	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	// BlockChainFactoryReasonUnschedulable = "Unschedulable"
+	//
+	BlockChainFactoryReplicaReady BlockChainFactoryConditionType = "ReplicaReady"
+	//
+	// ReasonReplicasRunning = "ReplicasRunning"
+	//
+	// ReasonReplicasPending = "ReplicasPending"
+)
+
 type AssemblySpec struct {
 	Volumes []Volume `json:"volumes"`
 
 	Endpoints Endpoints `json:"endpoints"`
 
 	AssemblyFactory *AssemblyFactory `json:"assembly_factory"`
+
+	BlockChainFactory *BlockChainFactory `json:"blockchain_factory"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
 
