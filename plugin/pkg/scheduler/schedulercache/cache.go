@@ -7,11 +7,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/golang/glog"
-	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	// "github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	// buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 var (
@@ -32,67 +33,108 @@ type schedulerCache struct {
 	stop   <-chan struct{}
 	ttl    time.Duration
 	period time.Duration
+	*nodeCache
+	caches map[string]Cache
+}
 
+type nodeCache struct {
 	// This mutex guards all fields within this cache struct.
-	mu sync.Mutex
-	// a set of assumed assembly keys.
-	// The key could further be used to get an entry in assemblyStates.
-	assumedAssemblys map[string]bool
-	// a map from assembly key to assemblyState.
-	assemblyStates map[string]*assemblyState
-
+	mu    sync.Mutex
 	nodes map[string]*NodeInfo
-	// The key could further be used to get an entry in serviceStates.
-	assumedServices map[string]bool
-	// a map from service key to serviceState.
-	serviceStates map[string]*serviceState
-	// a map from build key to buildStates.
-	buildStates map[string]*buildState
-	// The key could further be used to get an entry in buildStates.
-	assumedBuilds map[string]bool
-}
-
-type assemblyState struct {
-	assembly *v1.Assembly
-	// Used by assumedAssembly to determinate expiration.
-	deadline *time.Time
-	// Used to block cache from expiring assumedAssembly if binding still runs
-	bindingFinished bool
-}
-
-type serviceState struct {
-	service *v1.Service
-	// Used by assumedAssembly to determinate expiration.
-	deadline *time.Time
-	// Used to block cache from expiring assumedService if binding still runs
-	bindingFinished bool
-}
-
-type buildState struct {
-	build *buildapi.Build
-	// Used by assumedAssembly to determinate expiration.
-	deadline *time.Time
-	// Used to block cache from expiring assumedService if binding still runs
-	bindingFinished bool
 }
 
 func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedulerCache {
-	return &schedulerCache{
-		ttl:    ttl,
-		period: period,
-		stop:   stop,
+	cache := &schedulerCache{
+		ttl:       ttl,
+		period:    period,
+		stop:      stop,
+		nodeCache: new(nodeCache).init(),
+	}
+	cache.caches = map[string]Cache{
+		apihelpers.KindAssembly: new(assemblyCache).init(cache),
+		apihelpers.KindService:  new(serviceCache).init(cache),
+		apihelpers.KindBuild:    new(buildCache).init(cache),
+	}
+	return cache
+}
 
-		nodes:            make(map[string]*NodeInfo),
-		assumedAssemblys: make(map[string]bool),
-		assemblyStates:   make(map[string]*assemblyState),
-		assumedServices:  make(map[string]bool),
-		serviceStates:    make(map[string]*serviceState),
-		assumedBuilds:    make(map[string]bool),
-		buildStates:      make(map[string]*buildState),
+func (sched *schedulerCache) run() {
+	for _, c := range sched.caches {
+		c.run()
 	}
 }
 
-func (cache *schedulerCache) UpdateNodeIdToInfoMap(nodeIdToInfo map[string]*NodeInfo) error {
+func (sched *schedulerCache) getCache(obj interface{}) (Cache, error) {
+	kind := apihelpers.GetKind(obj)
+	if c, ok := sched.caches[kind]; ok {
+		return c, nil
+	}
+	return nil, fmt.Errorf("Unsupported scheduler (%s) cache", kind)
+}
+
+func (sched *schedulerCache) Assume(obj interface{}) error {
+	cache, err := sched.getCache(obj)
+	if err != nil {
+		return err
+	}
+	return cache.Assume(obj)
+}
+
+func (sched *schedulerCache) FinishBinding(obj interface{}) error {
+	cache, err := sched.getCache(obj)
+	if err != nil {
+		return err
+	}
+	return cache.FinishBinding(obj)
+}
+
+func (sched *schedulerCache) Forget(obj interface{}) error {
+	cache, err := sched.getCache(obj)
+	if err != nil {
+		return err
+	}
+	return cache.Forget(obj)
+}
+
+func (sched *schedulerCache) Add(object interface{}) error {
+	cache, err := sched.getCache(object)
+	if err != nil {
+		return err
+	}
+	return cache.Add(object)
+}
+
+func (sched *schedulerCache) Update(oldObj, newObj interface{}) error {
+	cache, err := sched.getCache(oldObj)
+	if err != nil {
+		return err
+	}
+	return cache.Update(oldObj, newObj)
+}
+
+func (sched *schedulerCache) Remove(obj interface{}) error {
+	cache, err := sched.getCache(obj)
+	if err != nil {
+		return err
+	}
+	return cache.Remove(obj)
+}
+
+func (sched *schedulerCache) List(selector labels.Selector, obj interface{}) (interface{}, error) {
+	cache, err := sched.getCache(obj)
+	if err != nil {
+		return nil, err
+	}
+	return cache.List(selector, obj)
+}
+
+func (cache *nodeCache) init() *nodeCache {
+	return &nodeCache{
+		nodes: make(map[string]*NodeInfo, 0),
+	}
+}
+
+func (cache *nodeCache) UpdateNodeIdToInfoMap(nodeIdToInfo map[string]*NodeInfo) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 	for id, info := range cache.nodes {
@@ -108,216 +150,7 @@ func (cache *schedulerCache) UpdateNodeIdToInfoMap(nodeIdToInfo map[string]*Node
 	return nil
 }
 
-func (cache *schedulerCache) ListAssembly(selector labels.Selector) ([]*v1.Assembly, error) {
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-	var assemblys []*v1.Assembly
-	for _, info := range cache.nodes {
-		for _, assembly := range info.assemblys {
-			if selector.Matches(labels.Set(assembly.Labels)) {
-				assemblys = append(assemblys, assembly)
-			}
-		}
-	}
-	return assemblys, nil
-}
-
-func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
-	key, err := getAssemblyKey(assembly)
-	if err != nil {
-		return err
-	}
-
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-	if _, ok := cache.assemblyStates[key]; ok {
-		return fmt.Errorf("assembly %v state wasn't initial but get assumed", key)
-	}
-
-	cache.addAssembly(assembly)
-	ps := &assemblyState{
-		assembly: assembly,
-	}
-	cache.assemblyStates[key] = ps
-	cache.assumedAssemblys[key] = true
-	return nil
-}
-
-func (cache *schedulerCache) FinishAssemblyBinding(assembly *v1.Assembly) error {
-	return cache.finishBinding(assembly, time.Now())
-}
-
-// finishBinding exists to make tests determinitistic by injecting now as an argument
-func (cache *schedulerCache) finishBinding(assembly *v1.Assembly, now time.Time) error {
-	key, err := getAssemblyKey(assembly)
-	if err != nil {
-		return err
-	}
-
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-
-	glog.V(5).Infof("Finished binding for assembly %v. Can be expired.", key)
-	currState, ok := cache.assemblyStates[key]
-	if ok && cache.assumedAssemblys[key] {
-		dl := now.Add(cache.ttl)
-		currState.bindingFinished = true
-		currState.deadline = &dl
-	}
-	return nil
-}
-
-func (cache *schedulerCache) ForgetAssembly(assembly *v1.Assembly) error {
-	key, err := getAssemblyKey(assembly)
-	if err != nil {
-		return err
-	}
-
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-
-	currState, ok := cache.assemblyStates[key]
-	if ok && currState.assembly.GetNodeID() != assembly.GetNodeID() {
-		return fmt.Errorf("assembly %v state was assumed on a different node", key)
-	}
-
-	switch {
-	// Only assumed assembly can be forgotten.
-	case ok && cache.assumedAssemblys[key]:
-		err := cache.removeAssembly(assembly)
-		if err != nil {
-			return err
-		}
-		delete(cache.assumedAssemblys, key)
-		delete(cache.assemblyStates, key)
-	default:
-		return fmt.Errorf("assembly %v state wasn't assumed but get forgotten", key)
-	}
-	return nil
-}
-
-// Assumes that lock is already acquired.
-func (cache *schedulerCache) addAssembly(assembly *v1.Assembly) {
-	n, ok := cache.nodes[assembly.GetNodeID()]
-	if !ok {
-		n = NewNodeInfo()
-		cache.nodes[assembly.GetNodeID()] = n
-	}
-	n.addAssembly(assembly)
-}
-
-// Assumes that lock is already acquired.
-func (cache *schedulerCache) updateAssembly(oldAssembly, newAssembly *v1.Assembly) error {
-	if err := cache.removeAssembly(oldAssembly); err != nil {
-		return err
-	}
-	cache.addAssembly(newAssembly)
-	return nil
-}
-
-// Assumes that lock is already acquired.
-func (cache *schedulerCache) removeAssembly(assembly *v1.Assembly) error {
-	n := cache.nodes[assembly.GetNodeID()]
-	if err := n.removeAssembly(assembly); err != nil {
-		return err
-	}
-	if len(n.assemblys) == 0 && n.node == nil {
-		delete(cache.nodes, assembly.GetNodeID())
-	}
-	return nil
-}
-
-func (cache *schedulerCache) AddAssembly(assembly *v1.Assembly) error {
-	key, err := getAssemblyKey(assembly)
-	if err != nil {
-		return err
-	}
-
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-
-	currState, ok := cache.assemblyStates[key]
-	switch {
-	case ok && cache.assumedAssemblys[key]:
-		if currState.assembly.GetNodeID() != assembly.GetNodeID() {
-			// The assembly was added to a different node than it was assumed to.
-			glog.Warningf("Assembly %v assumed to a different node than added to.", key)
-			// Clean this up.
-			cache.removeAssembly(currState.assembly)
-			cache.addAssembly(assembly)
-		}
-		delete(cache.assumedAssemblys, key)
-		cache.assemblyStates[key].deadline = nil
-	case !ok:
-		// Assembly was expired. We should add it back.
-		cache.addAssembly(assembly)
-		ps := &assemblyState{
-			assembly: assembly,
-		}
-		cache.assemblyStates[key] = ps
-	default:
-		return fmt.Errorf("assembly was already in added state. Assembly key: %v", key)
-	}
-	return nil
-}
-
-func (cache *schedulerCache) UpdateAssembly(oldAssembly, newAssembly *v1.Assembly) error {
-	key, err := getAssemblyKey(oldAssembly)
-	if err != nil {
-		return err
-	}
-
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-
-	currState, ok := cache.assemblyStates[key]
-	switch {
-	// An assumed assembly won't have Update/Remove event. It needs to have Add event
-	// before Update event, in which case the state would change from Assumed to Added.
-	case ok && !cache.assumedAssemblys[key]:
-		if currState.assembly.GetNodeID() != newAssembly.GetNodeID() {
-			glog.Errorf("Assembly %v updated on a different node than previously added to.", key)
-			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
-		}
-		if err := cache.updateAssembly(oldAssembly, newAssembly); err != nil {
-			return err
-		}
-	default:
-		return fmt.Errorf("assembly %v state wasn't added but get updated", key)
-	}
-	return nil
-}
-
-func (cache *schedulerCache) RemoveAssembly(assembly *v1.Assembly) error {
-	key, err := getAssemblyKey(assembly)
-	if err != nil {
-		return err
-	}
-
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-
-	currState, ok := cache.assemblyStates[key]
-	switch {
-	// An assumed assembly won't have Delete/Remove event. It needs to have Add event
-	// before Remove event, in which case the state would change from Assumed to Added.
-	case ok && !cache.assumedAssemblys[key]:
-		if currState.assembly.GetNodeID() != assembly.GetNodeID() {
-			glog.Errorf("Assembly %v removed from a different node than previously added to.", key)
-			glog.Fatalf("Schedulercache is corrupted and can badly affect scheduling decisions")
-		}
-		err := cache.removeAssembly(currState.assembly)
-		if err != nil {
-			return err
-		}
-		delete(cache.assemblyStates, key)
-	default:
-		return fmt.Errorf("assembly state wasn't added but get removed. Assembly key: %v", key)
-	}
-	return nil
-}
-
-func (cache *schedulerCache) AddNode(node *v1.Node) error {
+func (cache *nodeCache) AddNode(node *v1.Node) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
@@ -329,7 +162,14 @@ func (cache *schedulerCache) AddNode(node *v1.Node) error {
 	return n.SetNode(node)
 }
 
-func (cache *schedulerCache) UpdateNode(oldNode, newNode *v1.Node) error {
+func (cache *nodeCache) ListNode() map[string]*NodeInfo {
+	if cache.nodes != nil {
+		return cache.nodes
+	}
+	return make(map[string]*NodeInfo, 0)
+}
+
+func (cache *nodeCache) UpdateNode(oldNode, newNode *v1.Node) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
@@ -341,7 +181,7 @@ func (cache *schedulerCache) UpdateNode(oldNode, newNode *v1.Node) error {
 	return n.SetNode(newNode)
 }
 
-func (cache *schedulerCache) RemoveNode(node *v1.Node) error {
+func (cache *nodeCache) RemoveNode(node *v1.Node) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
@@ -353,51 +193,8 @@ func (cache *schedulerCache) RemoveNode(node *v1.Node) error {
 	// We can't do it unconditionally, because notifications about assemblys are delivered
 	// in a different watch, and thus can potentially be observed later, even though
 	// they happened before node removal.
-	if len(n.assemblys) == 0 && n.node == nil {
+	if (len(n.assemblys) == 0 && len(n.builds) == 0 && len(n.services) == 0) && n.node == nil {
 		delete(cache.nodes, node.Id)
 	}
-	return nil
-}
-
-func (cache *schedulerCache) run() {
-	go wait.Until(cache.cleanupExpiredAssumedAssemblys, cache.period, cache.stop)
-	go wait.Until(cache.cleanupExpiredAssumedServices, cache.period, cache.stop)
-}
-
-func (cache *schedulerCache) cleanupExpiredAssumedAssemblys() {
-	cache.cleanupAssumedAssemblys(time.Now())
-}
-
-// cleanupAssumedAssemblys exists for making test deterministic by taking time as input argument.
-func (cache *schedulerCache) cleanupAssumedAssemblys(now time.Time) {
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-
-	// The size of assumedAssemblys should be small
-	for key := range cache.assumedAssemblys {
-		ps, ok := cache.assemblyStates[key]
-		if !ok {
-			panic("Key found in assumed set but not in assemblyStates. Potentially a logical error.")
-		}
-		if !ps.bindingFinished {
-			glog.Warningf("Couldn't expire cache for assembly %v/%v. Binding is still in progress.",
-				ps.assembly.Namespace, ps.assembly.Name)
-			continue
-		}
-		if now.After(*ps.deadline) {
-			glog.Warningf("Assembly %s/%s expired", ps.assembly.Namespace, ps.assembly.Name)
-			if err := cache.expireAssembly(key, ps); err != nil {
-				glog.Errorf("ExpireAssembly failed for %s: %v", key, err)
-			}
-		}
-	}
-}
-
-func (cache *schedulerCache) expireAssembly(key string, ps *assemblyState) error {
-	if err := cache.removeAssembly(ps.assembly); err != nil {
-		return err
-	}
-	delete(cache.assumedAssemblys, key)
-	delete(cache.assemblyStates, key)
 	return nil
 }

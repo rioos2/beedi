@@ -64,7 +64,7 @@ type NodeLister interface {
 type AssemblyLister interface {
 	// We explicitly return []*v1.Assembly, instead of v1.AssemblyList, to avoid
 	// performing expensive copies that are unneeded.
-	ListAssembly(labels.Selector) ([]*v1.Assembly, error)
+	List(labels.Selector, interface{}) (interface{}, error)
 }
 
 // AssemblyFactoryLister interface represents anything that can list assemblyfactorys for a scheduler.
