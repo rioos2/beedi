@@ -21,7 +21,6 @@ type BucketsGetter interface {
 type BucketInterface interface {
 	Create(*bucketv1.Bucket) (*bucketv1.Bucket, error)
 	Update(*bucketv1.Bucket) (*bucketv1.Bucket, error)
-	UpdateStatus(*bucketv1.Bucket) (*bucketv1.Bucket, error)
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*bucketv1.Bucket, error)
@@ -49,7 +48,10 @@ func (c *buckets) Create(bucket *bucketv1.Bucket) (result *bucketv1.Bucket, err 
 	result = &bucketv1.Bucket{}
 	err = c.client.Post().
 		Namespace(c.ns).
-		Resource("buckets").
+		Resource("accounts").
+		Name(bucket.ObjectMeta.Account).
+		SubResource("buckets").
+		SubResource(bucket.Name).
 		Body(bucket).
 		Do().
 		Into(result)
@@ -63,22 +65,6 @@ func (c *buckets) Update(bucket *bucketv1.Bucket) (result *bucketv1.Bucket, err 
 		Namespace("").
 		Resource("buckets").
 		Name(bucket.Id).
-		Body(bucket).
-		Do().
-		Into(result)
-	return
-}
-
-// UpdateStatus was generated because the type contains a Status member.
-// Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
-
-func (c *buckets) UpdateStatus(bucket *bucketv1.Bucket) (result *bucketv1.Bucket, err error) {
-	result = &bucketv1.Bucket{}
-	err = c.client.Put().
-		Namespace(c.ns).
-		Resource("buckets").
-		Name(bucket.Name).
-		SubResource("status").
 		Body(bucket).
 		Do().
 		Into(result)
