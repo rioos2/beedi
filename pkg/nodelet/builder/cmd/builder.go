@@ -266,6 +266,8 @@ func (c *Builder) Build(newbuild *buildapiv1.Build) error {
 		br = s2iBuilder{}
 	case buildapiv1.CustomBuildStrategyType:
 		br = dockerBuilder{}
+	case buildapiv1.FabricBuildStrategyType:
+		br = fabricBuilder{}
 	default:
 		return fmt.Errorf("Unknown build strategy (%s) for the build %s , supported strategy [%s]. Refer %s", builderType, c.config.build.Name, buildapiv1.SupportedBuildStrategies, apihelpers.RioOSAdminReferenceURL)
 	}
@@ -346,6 +348,13 @@ type s2iBuilder struct{}
 // Build starts an S2I build.
 func (s2iBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error {
 	return bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits).Build()
+}
+
+type fabricBuilder struct{}
+
+// Build starts a Docker build.
+func (fabricBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error {
+	return bld.NewFabricBuilder(dockerClient, sock, buildsClient, build, cgLimits).Build()
 }
 
 func runBuild(out io.Writer, builder builder) error {
