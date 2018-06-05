@@ -27,6 +27,7 @@ type HorizontalScalerInterface interface {
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*v2.HorizontalScaling, error)
 	GetByAssemblyFactory(id string) (*v2.HorizontalScaling, error)
+	GetByBlockChainFactory(id string) (*v2.HorizontalScaling, error)
 	ScaleGet(name string) (*corev1.AssemblyFactory, error)
 	List(opts v1.ListOptions) (*v2.HorizontalScalingList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
@@ -135,6 +136,18 @@ func (c *horizontalScalers) GetByAssemblyFactory(factoryId string) (result *v2.H
 	return
 }
 
+// Get takes id of the blockchinfactory's horizontalScaler, and returns the corresponding horizontalScaler object, and an error if there is any.
+func (c *horizontalScalers) GetByBlockChainFactory(factoryId string) (result *v2.HorizontalScaling, err error) {
+	result = &v2.HorizontalScaling{}
+	err = c.client.Get().
+		Resource("horizontalscaling").
+		SubResource(factoryId).
+		Name("blockchainfactory").
+		Do().
+		Into(result)
+
+	return
+}
 func (c *horizontalScalers) ScaleGet(id string) (result *corev1.AssemblyFactory, err error) {
 	result = &corev1.AssemblyFactory{}
 	err = c.client.Get().

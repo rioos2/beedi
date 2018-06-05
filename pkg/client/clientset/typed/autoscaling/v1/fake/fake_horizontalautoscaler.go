@@ -88,6 +88,16 @@ func (c *FakeHorizontalScalers) GetByAssemblyFactory(factoryId string) (result *
 	return obj.(*v2.HorizontalScaling), err
 }
 
+func (c *FakeHorizontalScalers) GetByBlockChainFactory(factoryId string) (result *v2.HorizontalScaling, err error) {
+	obj, err := c.Fake.
+		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, factoryId), &v2.HorizontalScaling{})
+
+	if obj == nil {
+		return nil, err
+	}
+	return obj.(*v2.HorizontalScaling), err
+}
+
 func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalingList, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewListAction(horizontalscalersResource, horizontalscalersKind, c.ns, opts), &v2.HorizontalScalingList{})

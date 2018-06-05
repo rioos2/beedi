@@ -9,6 +9,7 @@ package app
 import (
 	"github.com/golang/glog"
 	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
+	blockchainfactory "gitlab.com/rioos/beedi/pkg/controller/blockchainfactory"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
 	plancontroller "gitlab.com/rioos/beedi/pkg/controller/planfactory"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
@@ -80,7 +81,16 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 	return true, nil
 }
 
-func starPlanFactoryController(ctx ControllerContext) (bool, error) {
+func startBlockChainFactoryController(ctx ControllerContext) (bool, error) {
+	go blockchainfactory.NewBlockChainFactoryController(
+		ctx.InformerFactory.Core().V1().BlockChainFactorys(),
+		ctx.InformerFactory.Core().V1().Assemblys(),
+		ctx.InformerFactory.Core().V1().Services(),
+		ctx.Client,
+	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	return true, nil
+}
+func startPlanFactoryController(ctx ControllerContext) (bool, error) {
 	planController, err := plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),
 		ctx.Client,
