@@ -29,7 +29,7 @@ type BlockChainFactoryInterface interface {
 	Describe(name string) (result *v1.AssemblyList, err error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.BlockChainFactory, err error)
-	// BlockChainFactoryExpansion
+	BlockChainFactoryExpansion
 }
 
 // blockChainFactorys implements BlockChainFactoryInterface

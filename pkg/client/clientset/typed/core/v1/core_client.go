@@ -31,6 +31,7 @@ type CoreV1Interface interface {
 	ResourceQuotasGetter
 	SecretsGetter
 	ServicesGetter
+	BucketsGetter
 	BlockChainFactorysGetter
 	ServiceAccountsGetter
 	DownloadersGetter
@@ -91,6 +92,10 @@ func (c *CoreV1Client) Plans() PlanInterface {
 
 func (c *CoreV1Client) AssemblyFactorys() AssemblyFactoryInterface {
 	return newAssemblyFactorys(c)
+}
+
+func (c *CoreV1Client) Buckets() BucketInterface {
+	return newBuckets(c)
 }
 
 func (c *CoreV1Client) BlockChainFactorys() BlockChainFactoryInterface {
