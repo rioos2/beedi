@@ -88,6 +88,22 @@ type SecretListerExpansion interface{}
 // SecretNamespaceLister.
 type SecretNamespaceListerExpansion interface{}
 
+// BucketListerExpansion allows custom methods to be added to
+// BucketLister.
+type BucketListerExpansion interface{}
+
+// BucketNamespaceListerExpansion allows custom methods to be added to
+// BucketamespaceLister.
+type BucketNamespaceListerExpansion interface{}
+
+// BlockChainFactoryListerExpansion allows custom methods to be added to
+// BlockChainFactoryLister.
+type BlockChainFactoryListerExpansion interface{}
+
+// BlockChainFactoryAccountListerExpansion allows custom methods to be added to
+// BlockChainFactoryAccountLister.
+type BlockChainFactoryAccountListerExpansion interface{}
+
 // ServiceAccountListerExpansion allows custom methods to be added to
 // ServiceAccountLister.
 type ServiceAccountListerExpansion interface{}
