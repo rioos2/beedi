@@ -17,7 +17,7 @@ type BucketLister interface {
 	// List lists all Buckets in the indexer.
 	List(selector labels.Selector) (ret []*bucketv1.Bucket, err error)
 	// Buckets returns an object that can list and get Buckets.
-	Buckets(namespace string) BucketNamespaceLister
+	Buckets(account string) BucketAccountLister
 	BucketListerExpansion
 }
 
@@ -40,37 +40,41 @@ func (s *bucketLister) List(selector labels.Selector) (ret []*bucketv1.Bucket, e
 }
 
 // Buckets returns an object that can list and get Buckets.
-func (s *bucketLister) Buckets(namespace string) BucketNamespaceLister {
-	return bucketNamespaceLister{indexer: s.indexer, namespace: namespace}
+func (s *bucketLister) Buckets(account string) BucketAccountLister {
+	return bucketAccountLister{indexer: s.indexer, account: account}
 }
 
-// BucketNamespaceLister helps list and get Buckets.
-type BucketNamespaceLister interface {
-	// List lists all Buckets in the indexer for a given namespace.
+// BucketAccountLister helps list and get Buckets.
+type BucketAccountLister interface {
+	// List lists all Buckets in the indexer for a given account.
 	List(selector labels.Selector) (ret []*bucketv1.Bucket, err error)
-	// Get retrieves the Bucket from the indexer for a given namespace and name.
+	// Get retrieves the Bucket from the indexer for a given account and name.
 	Get(name string) (*bucketv1.Bucket, error)
-	BucketNamespaceListerExpansion
+	BucketAccountListerExpansion
 }
 
-// bucketNamespaceLister implements the BucketNamespaceLister
+// bucketAccountLister implements the BucketAccountLister
 // interface.
-type bucketNamespaceLister struct {
-	indexer   cache.Indexer
-	namespace string
+type bucketAccountLister struct {
+	indexer cache.Indexer
+	account string
 }
 
-// List lists all Buckets in the indexer for a given namespace.
-func (s bucketNamespaceLister) List(selector labels.Selector) (ret []*bucketv1.Bucket, err error) {
-	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
+// List lists all Buckets in the indexer for a given account.
+func (s bucketAccountLister) List(selector labels.Selector) (ret []*bucketv1.Bucket, err error) {
+	err = cache.ListAllByAccount(s.indexer, s.account, selector, func(m interface{}) {
 		ret = append(ret, m.(*bucketv1.Bucket))
 	})
 	return ret, err
 }
 
-// Get retrieves the Bucket from the indexer for a given namespace and name.
-func (s bucketNamespaceLister) Get(name string) (*bucketv1.Bucket, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
+// Get retrieves the Bucket from the indexer for a given account and name.
+func (s bucketAccountLister) Get(name string) (*bucketv1.Bucket, error) {
+	key := name
+	if len(s.account) > 0 {
+		key = s.account + "/" + name
+	}
+	obj, exists, err := s.indexer.GetByKey(key)
 	if err != nil {
 		return nil, err
 	}

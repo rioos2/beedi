@@ -31,8 +31,6 @@ type Interface interface {
 
 	AssemblyFactorys() AssemblyFactoryInformer
 
-	Buckets() BucketInformer
-
 	BlockChainFactorys() BlockChainFactoryInformer
 	// PersistentVolumes returns a PersistentVolumeInformer.
 	PersistentVolumes() PersistentVolumeInformer
@@ -100,10 +98,6 @@ func (v *version) Assemblys() AssemblyInformer {
 
 func (v *version) AssemblyFactorys() AssemblyFactoryInformer {
 	return &assemblyfactoryInformer{factory: v.SharedInformerFactory}
-}
-
-func (v *version) Buckets() BucketInformer {
-	return &bucketInformer{factory: v.SharedInformerFactory}
 }
 
 func (v *version) BlockChainFactorys() BlockChainFactoryInformer {
