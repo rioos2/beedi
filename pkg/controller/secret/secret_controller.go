@@ -83,31 +83,48 @@ func (c *SecretController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Shutting down secret pod controller")
 }
 
-func (bc *SecretController) worker() {
+func (sc *SecretController) worker() {
 	for {
-		if quit := bc.work(); quit {
+		if quit := sc.work(); quit {
 			return
 		}
 	}
 }
 
-func (bc *SecretController) work() bool {
-	key, quit := bc.queue.Get()
+func (sc *SecretController) work() bool {
+	key, quit := sc.queue.Get()
 	if quit {
 		return true
 	}
-	defer bc.queue.Done(key)
+	defer sc.queue.Done(key)
 
-	bconfig, err := bc.getSecretByKey(key.(string))
+	secret, err := sc.getSecretByKey(key.(string))
 	if err != nil {
 		utilruntime.HandleError(err)
 	}
 
-	if bconfig == nil {
+	if secret == nil {
 		return false
 	}
 
+	err = sc.HandleSecret(secret)
+	sc.handleError(err, key, secret)
+
 	return false
+}
+
+func (c *SecretController) HandleSecret(sc *secretapi.Secret) error {
+	glog.V(4).Infof("Handling Secret %s/%s", sc.Namespace, sc.Name)
+
+	if sc.Type == "" {
+		return nil
+	}
+
+	if sc.Type == "blockchain" {
+		// call the interface based on  configtxgen or crpytogen
+	}
+
+	return nil
 }
 
 func (sc *SecretController) addSecret(obj interface{}) {
