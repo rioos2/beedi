@@ -53,6 +53,9 @@ type ConfigFactory struct {
 	assemblyLister algorithm.AssemblyLister
 	// a means to list all assemblyFactorys
 	assemblyFactoryLister corelisters.AssemblyFactoryLister
+
+	// a means to list all blockchainFactorys
+	blockchainLister corelisters.BlockChainFactoryLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
 	buildLister algorithm.BuildLister
 	// a means to list all known scheduled assemblys.
@@ -104,6 +107,7 @@ func NewConfigFactory(
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	assemblyFactoryInformer coreinformers.AssemblyFactoryInformer,
+	blockchainInformer coreinformers.BlockChainFactoryInformer,
 	buildInformer buildinformers.BuildInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
@@ -119,6 +123,7 @@ func NewConfigFactory(
 		client:                              client,
 		assemblyLister:                      schedulerCache, // assemblyInformer.Lister()
 		assemblyFactoryLister:               assemblyFactoryInformer.Lister(),
+		blockchainLister:                    blockchainInformer.Lister(),
 		pVLister:                            pvInformer.Lister(),
 		pVCLister:                           pvcInformer.Lister(),
 		serviceLister:                       serviceInformer.Lister(),
@@ -612,11 +617,12 @@ func (f *ConfigFactory) GetPredicates(predicateKeys sets.String) (map[string]alg
 
 func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
-		AssemblyLister:        f.assemblyLister,
-		AssemblyFactoryLister: f.assemblyFactoryLister,
-		ServiceLister:         f.serviceLister,
-		BuildLister:           f.buildLister,
-		ControllerLister:      f.controllerLister,
+		AssemblyLister:          f.assemblyLister,
+		AssemblyFactoryLister:   f.assemblyFactoryLister,
+		BlockChainFactoryLister: f.blockchainLister,
+		ServiceLister:           f.serviceLister,
+		BuildLister:             f.buildLister,
+		ControllerLister:        f.controllerLister,
 		// All fit predicates only need to consider schedulable nodes.
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},

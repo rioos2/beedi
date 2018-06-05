@@ -79,7 +79,7 @@ func GetPodQOS(pod *v1.Pod) v1.PodQOSClass {
 	return v1.PodQOSBurstable
 }
 
-func GetAssemblyFactoryQOS(assembly *v1.AssemblyFactory) v1.AssemblyQOSClass {
+func GetAssemblyFactoryQOS(_ interface{}) v1.AssemblyQOSClass {
 	return v1.AssemblyQOSBurstable
 }
 

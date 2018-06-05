@@ -45,7 +45,7 @@ func assemblyWithID(id string, desiredHost map[string]string) *v1.Assembly {
 		ObjectMeta: metav1.ObjectMeta{Name: id},
 		Metadata:   desiredHost,
 		Spec: &v1.AssemblySpec{
-			AssemblyFactory: &v1.AssemblyFactory{},
+			CommonFactory: &v1.CommonFactory{},
 		},
 		Status: &v1.AssemblyStatus{
 			Phase: v1.AssemblyPending,
@@ -59,7 +59,7 @@ func deletingAssembly(id string) *v1.Assembly {
 		ObjectMeta: metav1.ObjectMeta{Name: id, DeletedAt: deletionTimestamp},
 		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
 		Spec: &v1.AssemblySpec{
-			AssemblyFactory: &v1.AssemblyFactory{},
+			CommonFactory: &v1.CommonFactory{},
 		},
 		Status: &v1.AssemblyStatus{
 			Phase: v1.AssemblyPending,
@@ -130,7 +130,7 @@ type mockScheduler struct {
 	err     error
 }
 
-func (es mockScheduler) Schedule(assembly *v1.AssemblyFactory, ml algorithm.NodeLister) (string, error) {
+func (es mockScheduler) Schedule(assembly *v1.CommonFactory, ml algorithm.NodeLister) (string, error) {
 	return es.machine, es.err
 }
 
@@ -509,7 +509,7 @@ func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	select {
 	case err := <-errChan:
 		expectErr := &core.FitError{
-			AssemblyFactory:  secondAssembly.Spec.AssemblyFactory,
+			CommonFactory:  secondAssembly.Spec.CommonFactory,
 			FailedPredicates: core.FailedPredicateMap{node.Name: []algorithm.PredicateFailureReason{predicates.ErrAssemblyNotFitsHostPorts}},
 		}
 		if !reflect.DeepEqual(expectErr, err) {
@@ -693,7 +693,7 @@ func TestSchedulerFailedSchedulingReasons(t *testing.T) {
 	select {
 	case err := <-errChan:
 		expectErr := &core.FitError{
-			AssemblyFactory:  assemblyWithTooBigResourceRequests.Spec.AssemblyFactory,
+			CommonFactory:  assemblyWithTooBigResourceRequests.Spec.CommonFactory,
 			FailedPredicates: failedPredicatesMap,
 		}
 		if len(fmt.Sprint(expectErr)) > 150 {

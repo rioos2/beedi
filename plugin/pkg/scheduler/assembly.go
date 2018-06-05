@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	helperv2 "gitlab.com/rioos/beedi/pkg/apis/apihelpers/utils"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -110,17 +111,39 @@ func (sched *AssemblyScheduler) schedule() {
 	// Synchronously attempt to find a fit for the assembly.
 
 	start := time.Now()
-	af := &v1.AssemblyFactory{}
+	var af *v1.CommonFactory
 	if assembly.Spec.AssemblyFactory != nil {
-		af = assembly.Spec.AssemblyFactory
-	} else {
+		af = helperv2.AssemblyFactoryToCommonFactory(assembly.Spec.AssemblyFactory)
+	}
+	if assembly.Spec.BlockChainFactory != nil {
+		af = helperv2.BlockchainFactoryToCommonFactory(assembly.Spec.BlockChainFactory)
+	}
+
+	if af == nil {
 		factory_id := assembly.ParentId()
-		assemblyfactory, err := sched.apiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
-		if err != nil {
-			glog.V(4).Infof("Error getting assembly factory (%s) from assembly : %s", factory_id, err)
-			return
+		if len(factory_id) > 0 {
+			assemblyfactory, err := sched.apiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
+			if err != nil {
+				glog.V(4).Infof("Error getting assembly factory (%s) from assembly err: %s", factory_id, err)
+				return
+			}
+			glog.Infof("Schedule assembly(%s) based on assembly factory (%s)", assembly.Name, factory_id)
+
+			af = helperv2.AssemblyFactoryToCommonFactory(assemblyfactory)
+		} else {
+			factoryname, factory_id := apihelpers.GetOwnerReference(assembly, apihelpers.GetKind(v1.BlockChainFactory{}))
+			factory, err := sched.apiClient.Core().BlockChainFactorys().Get(factory_id, metav1.GetOptions{})
+			if err != nil {
+				glog.V(4).Infof("Error getting blockchain factory (%s) from assembly err: %s", factory_id, err)
+				return
+			}
+			af = helperv2.BlockchainFactoryToCommonFactory(factory)
+			glog.Infof("Schedule assembly(%s) based on blockchain factory (%s)", assembly.Name, factoryname)
 		}
-		af = assemblyfactory
+	}
+	if af == nil {
+		glog.Errorf("Unable to find assembly owner, Supported kind are [AssemblyFactory, BlockChainFactory]")
+		return
 	}
 	glog.V(3).Infof("Attempting to schedule assembly: %v/%v OK", assembly.Account, assembly.Name)
 	suggestedHost, err := sched.scheduler.schedule(af)
@@ -132,7 +155,10 @@ func (sched *AssemblyScheduler) schedule() {
 			assembly.Status.Phase = v1.AssemblyFailed
 			assembly.Status.Message = fmt.Sprintf("Resource (%s) is full capacity for location (%s). Contact admin for deploying in another location.  Refer <%s> to setup new location.", failedResource, assembly.ClusterName, apihelpers.RioOSUserReferenceURL)
 			assembly.Status.Reason = v1.InsufficientResource
-			_, err = sched.apiClient.Core().Assemblys().UpdateStatus(assembly)
+			if _, err := sched.apiClient.Core().Assemblys().UpdateStatus(assembly); err != nil {
+				glog.V(4).Infof("Failed to update assembly status %v", err)
+			}
+			return
 		}
 		if strings.Contains(err.Error(), UnavailableNode) {
 			assembly.Status.Phase = v1.AssemblyFailed

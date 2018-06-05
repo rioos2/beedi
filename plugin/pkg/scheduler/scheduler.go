@@ -139,14 +139,13 @@ func (sched *Scheduler) Config() *Config {
 }
 
 // schedule implements the scheduling algorithm and returns the suggested host.
-func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, error) {
-	assemblyfactory.Spec = &v1.AssemblyFactorySpec{}
-	host, err := sched.config.Algorithm.Schedule(assemblyfactory, sched.config.NodeLister)
+func (sched *Scheduler) schedule(factory *v1.CommonFactory) (string, error) {
+	host, err := sched.config.Algorithm.Schedule(factory, sched.config.NodeLister)
 	if err != nil {
 		//Error only handle for test-case
 		// sched.config.Error(sched.config.NextAssembly(), err)
-		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assemblyfactory.Account, assemblyfactory.Name)
-		sched.config.Recorder.Eventf(assemblyfactory, nil, v1.EventTypeWarning, events.FailedScheduling, "Failed to schedule assembly: %v", err)
+		glog.V(1).Infof("Failed to schedule assembly: %v/%v", factory.Account, factory.Name)
+		sched.config.Recorder.Eventf(factory, nil, v1.EventTypeWarning, events.FailedScheduling, "Failed to schedule assembly: %v", err)
 		return "", err
 	}
 	return host, err

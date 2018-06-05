@@ -16,15 +16,15 @@ import (
 // It calculates the percentage of memory and CPU requested by assemblys scheduled on the node, and prioritizes
 // based on the minimum of the average of the fraction of requested to capacity.
 // Details: cpu((capacity - sum(requested)) * 10 / capacity) + memory((capacity - sum(requested)) * 10 / capacity) / 2
-func LeastRequestedPriorityMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func LeastRequestedPriorityMap(factory *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	var nonZeroRequest *schedulercache.Resource
 	if priorityMeta, ok := meta.(*priorityMetadata); ok {
 		nonZeroRequest = priorityMeta.nonZeroRequest
 	} else {
 		// We couldn't parse metadata - fallback to computing it.
-		nonZeroRequest = getNonZeroRequests(assemblyfactory)
+		nonZeroRequest = getNonZeroRequests(factory)
 	}
-	return calculateUnusedPriority(assemblyfactory, nonZeroRequest, nodeInfo)
+	return calculateUnusedPriority(factory, nonZeroRequest, nodeInfo)
 }
 
 // The unused capacity is calculated on a scale of 0-10
@@ -45,7 +45,7 @@ func calculateUnusedScore(requested int64, capacity int64, node string) int64 {
 // Calculates host priority based on the amount of unused resources.
 // 'node' has information about the resources on the node.
 // 'assemblys' is a list of assemblys currently scheduled on the node.
-func calculateUnusedPriority(assemblyfactory *v1.AssemblyFactory, assemblyRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func calculateUnusedPriority(factory *v1.CommonFactory, assemblyRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
@@ -63,7 +63,7 @@ func calculateUnusedPriority(assemblyfactory *v1.AssemblyFactory, assemblyReques
 		// not logged. There is visible performance gain from it.
 		glog.V(10).Infof(
 			"%v -> %v: Least Requested Priority, capacity %d millicores %d memory bytes, total request %d millicores %d memory bytes, score %d CPU %d memory",
-			assemblyfactory.Name, node.Name,
+			factory.Name, node.Name,
 			allocatableResources.MilliCPU, allocatableResources.Memory,
 			totalResources.MilliCPU, totalResources.Memory,
 			cpuScore, memoryScore,

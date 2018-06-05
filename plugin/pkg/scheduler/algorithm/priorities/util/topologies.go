@@ -24,10 +24,10 @@ func GetNamespacesFromAssemblyAffinityTerm(assembly *v1.Assembly, assemblyAffini
 // GetNamespacesFromAssemblyAffinityTerm returns a set of names
 // according to the namespaces indicated in assemblyAffinityTerm.
 // If namespaces is empty it considers the given assembly's namespace.
-func GetNamespacesFromAssemblyFactoryAffinityTerm(assemblyfactory *v1.AssemblyFactory, assemblyAffinityTerm *v1.AssemblyAffinityTerm) sets.String {
+func GetNamespacesFromCommonFactoryAffinityTerm(factory *v1.CommonFactory, assemblyAffinityTerm *v1.AssemblyAffinityTerm) sets.String {
 	names := sets.String{}
 	if len(assemblyAffinityTerm.Namespaces) == 0 {
-		names.Insert(assemblyfactory.Namespace)
+		names.Insert(factory.Namespace)
 	} else {
 		names.Insert(assemblyAffinityTerm.Namespaces...)
 	}
@@ -49,12 +49,12 @@ func AssemblyMatchesTermsNamespaceAndSelector(assembly *v1.Assembly, namespaces 
 
 // FactoryMatchesTermsNamespaceAndSelector returns true if the given <assembly>
 // matches the namespace and selector defined by <affinityAssembly>`s <term>.
-func FactoryMatchesTermsNamespaceAndSelector(assemblyfactory *v1.AssemblyFactory, namespaces sets.String, selector labels.Selector) bool {
-	if !namespaces.Has(assemblyfactory.Namespace) {
+func FactoryMatchesTermsNamespaceAndSelector(factory *v1.CommonFactory, namespaces sets.String, selector labels.Selector) bool {
+	if !namespaces.Has(factory.Namespace) {
 		return false
 	}
 
-	if !selector.Matches(labels.Set(assemblyfactory.Labels)) {
+	if !selector.Matches(labels.Set(factory.Labels)) {
 		return false
 	}
 	return true

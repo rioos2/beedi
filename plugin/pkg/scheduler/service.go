@@ -4,6 +4,8 @@ package scheduler
 
 import (
 	"fmt"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	helperv2 "gitlab.com/rioos/beedi/pkg/apis/apihelpers/utils"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -99,14 +101,29 @@ func (sched *ServiceScheduler) schedule() {
 
 	// Synchronously attempt to find a fit for the service.
 	start := time.Now()
-	factory_id := service.ParentId()
-	assemblyfactory, err := sched.apiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
-	if err != nil {
-		glog.V(4).Infof("Error getting assembly factory from service %s ", service.Name)
+	var cf *v1.CommonFactory
+	if _, factory_id := apihelpers.GetOwnerReference(service, apihelpers.GetKind(v1.AssemblyFactory{})); len(factory_id) > 0 {
+		assemblyfactory, err := sched.apiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
+		if err != nil {
+			glog.V(4).Infof("Error getting assembly factory from service (%s) err: %v", service.Name, err)
+			return
+		}
+		cf = helperv2.AssemblyFactoryToCommonFactory(assemblyfactory)
+	} else if _, factory_id := apihelpers.GetOwnerReference(service, apihelpers.GetKind(v1.BlockChainFactory{})); len(factory_id) > 0 {
+		factory, err := sched.apiClient.Core().BlockChainFactorys().Get(factory_id, metav1.GetOptions{})
+		if err != nil {
+			glog.V(4).Infof("Error getting blockchain factory from service (%s) err: %v", service.Name, err)
+			return
+		}
+		cf = helperv2.BlockchainFactoryToCommonFactory(factory)
+	}
+
+	if cf == nil {
+		glog.Errorf("Unable to find build owner, Supported kind are [AssemblyFactory, BlockChainFactory]")
 		return
 	}
 
-	suggestedHost, err := sched.scheduler.schedule(assemblyfactory)
+	suggestedHost, err := sched.scheduler.schedule(cf)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		return

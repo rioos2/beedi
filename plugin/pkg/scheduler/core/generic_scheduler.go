@@ -32,7 +32,7 @@ import (
 type FailedPredicateMap map[string][]algorithm.PredicateFailureReason
 
 type FitError struct {
-	AssemblyFactory  *v1.AssemblyFactory
+	CommonFactory    *v1.CommonFactory
 	FailedPredicates FailedPredicateMap
 }
 
@@ -82,8 +82,8 @@ type genericScheduler struct {
 // Schedule tries to schedule the given assembly to one of node in the node list.
 // If it succeeds, it will return the name of the node.
 // If it fails, it will return a Fiterror error with reasons.
-func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLister algorithm.NodeLister) (string, error) {
-	trace := utiltrace.New(fmt.Sprintf("Scheduling %s/%s", assemblyfactory.Namespace, assemblyfactory.Name))
+func (g *genericScheduler) Schedule(factory *v1.CommonFactory, nodeLister algorithm.NodeLister) (string, error) {
+	trace := utiltrace.New(fmt.Sprintf("Scheduling %s/%s", factory.Namespace, factory.Name))
 	defer trace.LogIfLong(100 * time.Millisecond)
 
 	nodes, err := nodeLister.List()
@@ -109,25 +109,25 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 		return "", err
 	}
 
-	dcNodes, err := findNodesThatFitWithDatacenter(assemblyfactory, dcList.Items, nodes)
+	dcNodes, err := findNodesThatFitWithDatacenter(factory, dcList.Items, nodes)
 	if err != nil {
 		return "", err
 	}
 
 	if len(dcNodes) <= 0 {
-		msg := fmt.Sprintf("Couldn't find a datacenter (%s) with nodes for assembly (%s).", assemblyfactory.Region(), assemblyfactory.Name)
-		g.recorder.Eventf(assemblyfactory, nil, v1.EventTypeWarning, "CouldNotFindNode", msg)
+		msg := fmt.Sprintf("Couldn't find a datacenter (%s) with nodes for assembly (%s).", factory.Region(), factory.Name)
+		g.recorder.Eventf(factory, nil, v1.EventTypeWarning, "CouldNotFindNode", msg)
 		return "", fmt.Errorf(msg)
 	}
 
-	filteredNodes, failedPredicateMap, err := findNodesThatFit(assemblyfactory, g.cachedNodeInfoMap, dcNodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
+	filteredNodes, failedPredicateMap, err := findNodesThatFit(factory, g.cachedNodeInfoMap, dcNodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
 	if err != nil {
 		return "", err
 	}
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("filteredNodes %v", filteredNodes), "green", "", "bold"))
 	if len(filteredNodes) == 0 {
 		return "", &FitError{
-			AssemblyFactory:  assemblyfactory,
+			CommonFactory:    factory,
 			FailedPredicates: failedPredicateMap,
 		}
 	}
@@ -137,21 +137,21 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 		return "", err
 	}
 
-	filteredNetworks, err := findNetworkThatFitWithDcNodes(assemblyfactory, dcList.Items, networks.Items, filteredNodes)
+	filteredNetworks, err := findNetworkThatFitWithDcNodes(factory, dcList.Items, networks.Items, filteredNodes)
 	if err != nil {
 		return "", err
 	}
 
 	if len(filteredNetworks) == 0 {
 		return "", &FitError{
-			AssemblyFactory:  assemblyfactory,
+			CommonFactory:    factory,
 			FailedPredicates: failedPredicateMap,
 		}
 	}
 
 	trace.Step("Prioritizing")
-	metaPrioritiesInterface := g.priorityMetaProducer(assemblyfactory, g.cachedNodeInfoMap)
-	priorityList, err := PrioritizeNodes(assemblyfactory, g.cachedNodeInfoMap, metaPrioritiesInterface, g.prioritizers, filteredNodes, g.extenders)
+	metaPrioritiesInterface := g.priorityMetaProducer(factory, g.cachedNodeInfoMap)
+	priorityList, err := PrioritizeNodes(factory, g.cachedNodeInfoMap, metaPrioritiesInterface, g.prioritizers, filteredNodes, g.extenders)
 	if err != nil {
 		return "", err
 	}
@@ -209,7 +209,7 @@ func (g *genericScheduler) getNetworks() (*networkv1.NetworkList, error) {
 
 // Filters the nodes to find the ones that fit based on the given datacenter
 func findNetworkThatFitWithDcNodes(
-	assemblyfactory *v1.AssemblyFactory,
+	factory *v1.CommonFactory,
 	datacenters []dcv1.Datacenter,
 	networks []networkv1.Network,
 	nodes []*v1.Node) ([]networkv1.Network, error) {
@@ -217,7 +217,7 @@ func findNetworkThatFitWithDcNodes(
 	filterdNet := make([]networkv1.Network, 0)
 	dc := &dcv1.Datacenter{}
 	var requestNet, availNet []string
-	region := assemblyfactory.Region()
+	region := factory.Region()
 	for _, item := range datacenters {
 		if item.Name == region || item.Id == region {
 			dc = &item
@@ -237,9 +237,9 @@ func findNetworkThatFitWithDcNodes(
 	if len(filterdNet) <= 0 {
 		return nil, fmt.Errorf("All network IPs filled in the region (%s)", dc.Name)
 	}
-
+	fmt.Printf("\n**************8 requested resources %v", factory.Resources)
 	for _, net := range filterdNet {
-		if strings.EqualFold(assemblyfactory.Resources[net.NetworkType], "true") {
+		if strings.EqualFold(factory.Resources[net.NetworkType], "true") {
 			requestNet = append(requestNet, net.NetworkType)
 			filterd = append(filterd, net)
 		}
@@ -255,14 +255,14 @@ func findNetworkThatFitWithDcNodes(
 
 // Filters the nodes to find the ones that fit based on the given datacenter
 func findNodesThatFitWithDatacenter(
-	assemblyfactory *v1.AssemblyFactory,
+	factory *v1.CommonFactory,
 	datacenters []dcv1.Datacenter,
 	nodes []*v1.Node) ([]*v1.Node, error) {
 	filterd := make([]*v1.Node, 0)
 	filledNodes := []string{}
 	dc := &dcv1.Datacenter{}
-	region := assemblyfactory.Region()
-	glog.V(4).Infof("Filtering datacenter (%s) for the assembly (%s)", region, assemblyfactory.Name)
+	region := factory.Region()
+	glog.V(4).Infof("Filtering datacenter (%s) for the assembly (%s)", region, factory.Name)
 	for _, item := range datacenters {
 		if item.Name == region || item.Id == region {
 			dc = &item
@@ -270,7 +270,7 @@ func findNodesThatFitWithDatacenter(
 		}
 	}
 
-	glog.V(4).Infof("Filtering nodes for the datacenter (%s) for assembly (%s)", region, assemblyfactory.Name)
+	glog.V(4).Infof("Filtering nodes for the datacenter (%s) for assembly (%s)", region, factory.Name)
 	for _, node := range nodes {
 		if slice.HasElem(dc.Nodes, node.Id) {
 			filterd = append(filterd, node)
@@ -278,7 +278,7 @@ func findNodesThatFitWithDatacenter(
 		}
 	}
 
-	glog.V(4).Infof("Filtered nodes (%v) for assembly(%s) for datacenter (%s)", filledNodes, assemblyfactory.Name, dc.Name)
+	glog.V(4).Infof("Filtered nodes (%v) for assembly(%s) for datacenter (%s)", filledNodes, factory.Name, dc.Name)
 	return filterd, nil
 
 }
@@ -286,7 +286,7 @@ func findNodesThatFitWithDatacenter(
 // Filters the nodes to find the ones that fit based on the given predicate functions
 // Each node is passed through the predicate functions to determine if it is a fit
 func findNodesThatFit(
-	assemblyfactory *v1.AssemblyFactory,
+	factory *v1.CommonFactory,
 	nodeNameToInfo map[string]*schedulercache.NodeInfo,
 	nodes []*v1.Node,
 	predicateFuncs map[string]algorithm.FitPredicate,
@@ -308,10 +308,10 @@ func findNodesThatFit(
 		var filteredLen int32
 
 		// We can use the same metadata producer for all nodes.
-		meta := metadataProducer(assemblyfactory, nodeNameToInfo)
+		meta := metadataProducer(factory, nodeNameToInfo)
 		checkNode := func(i int) {
 			nodeName := nodes[i].Id
-			fits, failedPredicates, err := assemblyFitsOnNode(assemblyfactory, meta, nodeNameToInfo[nodeName], predicateFuncs, ecache)
+			fits, failedPredicates, err := assemblyFitsOnNode(factory, meta, nodeNameToInfo[nodeName], predicateFuncs, ecache)
 			if err != nil {
 				predicateResultLock.Lock()
 				errs[err.Error()]++
@@ -335,7 +335,7 @@ func findNodesThatFit(
 
 	if len(filtered) > 0 && len(extenders) != 0 {
 		for _, extender := range extenders {
-			filteredList, failedMap, err := extender.Filter(assemblyfactory, filtered, nodeNameToInfo)
+			filteredList, failedMap, err := extender.Filter(factory, filtered, nodeNameToInfo)
 			if err != nil {
 				return []*v1.Node{}, FailedPredicateMap{}, err
 			}
@@ -366,7 +366,7 @@ func regionFitsOnNode(regions []string, nodes []v1.Node) []v1.Node {
 }
 
 // Checks whether node with a given name and NodeInfo satisfies all predicateFuncs.
-func assemblyFitsOnNode(assemblyfactory *v1.AssemblyFactory, meta interface{}, info *schedulercache.NodeInfo, predicateFuncs map[string]algorithm.FitPredicate,
+func assemblyFitsOnNode(factory *v1.CommonFactory, meta interface{}, info *schedulercache.NodeInfo, predicateFuncs map[string]algorithm.FitPredicate,
 	ecache *EquivalenceCache) (bool, []algorithm.PredicateFailureReason, error) {
 	var (
 		equivalenceHash  uint64
@@ -379,19 +379,19 @@ func assemblyFitsOnNode(assemblyfactory *v1.AssemblyFactory, meta interface{}, i
 	)
 	if ecache != nil {
 		// getHashEquivalenceAssembly will return immediately if no equivalence assembly found
-		equivalenceHash = ecache.getHashEquivalenceAssembly(assemblyfactory)
+		equivalenceHash = ecache.getHashEquivalenceAssembly(factory)
 		eCacheAvailable = (equivalenceHash != 0)
 	}
 	for predicateKey, predicate := range predicateFuncs {
 		// If equivalenceCache is available
 		if eCacheAvailable {
 			// PredicateWithECache will returns it's cached predicate results
-			fit, reasons, invalid = ecache.PredicateWithECache(assemblyfactory, info.Node().GetName(), predicateKey, equivalenceHash)
+			fit, reasons, invalid = ecache.PredicateWithECache(factory, info.Node().GetName(), predicateKey, equivalenceHash)
 		}
 
 		if !eCacheAvailable || invalid {
 			// we need to execute predicate functions since equivalence cache does not work
-			fit, reasons, err = predicate(assemblyfactory, meta, info)
+			fit, reasons, err = predicate(factory, meta, info)
 			if err != nil {
 				return false, []algorithm.PredicateFailureReason{}, err
 			}
@@ -399,7 +399,7 @@ func assemblyFitsOnNode(assemblyfactory *v1.AssemblyFactory, meta interface{}, i
 			if eCacheAvailable {
 				// update equivalence cache with newly computed fit & reasons
 				// TODO(resouer) should we do this in another thread? any race?
-				ecache.UpdateCachedPredicateItem(assemblyfactory, info.Node().GetName(), predicateKey, fit, reasons, equivalenceHash)
+				ecache.UpdateCachedPredicateItem(factory, info.Node().GetName(), predicateKey, fit, reasons, equivalenceHash)
 			}
 		}
 
@@ -418,7 +418,7 @@ func assemblyFitsOnNode(assemblyfactory *v1.AssemblyFactory, meta interface{}, i
 // The node scores returned by the priority function are multiplied by the weights to get weighted scores
 // All scores are finally combined (added) to get the total weighted scores of all nodes
 func PrioritizeNodes(
-	assemblyfactory *v1.AssemblyFactory,
+	factory *v1.CommonFactory,
 	nodeNameToInfo map[string]*schedulercache.NodeInfo,
 	meta interface{},
 	priorityConfigs []algorithm.PriorityConfig,
@@ -430,7 +430,7 @@ func PrioritizeNodes(
 	if len(priorityConfigs) == 0 && len(extenders) == 0 {
 		result := make(schedulerapi.HostPriorityList, 0, len(nodes))
 		for i := range nodes {
-			hostPriority, err := EqualPriorityMap(assemblyfactory, meta, nodeNameToInfo[nodes[i].Id])
+			hostPriority, err := EqualPriorityMap(factory, meta, nodeNameToInfo[nodes[i].Id])
 			if err != nil {
 				return nil, err
 			}
@@ -461,7 +461,7 @@ func PrioritizeNodes(
 			go func(index int, config algorithm.PriorityConfig) {
 				defer wg.Done()
 				var err error
-				results[index], err = config.Function(assemblyfactory, nodeNameToInfo, nodes)
+				results[index], err = config.Function(factory, nodeNameToInfo, nodes)
 				if err != nil {
 					appendError(err)
 				}
@@ -477,7 +477,7 @@ func PrioritizeNodes(
 			if priorityConfigs[i].Function != nil {
 				continue
 			}
-			results[i][index], err = priorityConfigs[i].Map(assemblyfactory, meta, nodeInfo)
+			results[i][index], err = priorityConfigs[i].Map(factory, meta, nodeInfo)
 			if err != nil {
 				appendError(err)
 				return
@@ -492,7 +492,7 @@ func PrioritizeNodes(
 		wg.Add(1)
 		go func(index int, config algorithm.PriorityConfig) {
 			defer wg.Done()
-			if err := config.Reduce(assemblyfactory, meta, nodeNameToInfo, results[index]); err != nil {
+			if err := config.Reduce(factory, meta, nodeNameToInfo, results[index]); err != nil {
 				appendError(err)
 			}
 		}(i, priorityConfig)
@@ -519,7 +519,7 @@ func PrioritizeNodes(
 			wg.Add(1)
 			go func(ext algorithm.SchedulerExtender) {
 				defer wg.Done()
-				prioritizedList, weight, err := ext.Prioritize(assemblyfactory, nodes)
+				prioritizedList, weight, err := ext.Prioritize(factory, nodes)
 				if err != nil {
 					// Prioritization errors from extender can be ignored, let k8s/other extenders determine the priorities
 					return
@@ -548,7 +548,7 @@ func PrioritizeNodes(
 }
 
 // EqualPriority is a prioritizer function that gives an equal weight of one to all nodes
-func EqualPriorityMap(_ *v1.AssemblyFactory, _ interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func EqualPriorityMap(_ *v1.CommonFactory, _ interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
