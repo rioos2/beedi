@@ -433,8 +433,9 @@ type Bootstrapper struct {
 // New creates a new Bootstrapper for generating genesis blocks
 func New(config *genesisconfig.Profile) *Bootstrapper {
 	channelGroup, err := NewChannelGroup(config)
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panicf("Error creating channel group: %s", err)
+		logger.Errorf("Error creating channel group: %s", err)
 	}
 	return &Bootstrapper{
 		channelGroup: channelGroup,
@@ -444,8 +445,9 @@ func New(config *genesisconfig.Profile) *Bootstrapper {
 // GenesisBlock produces a genesis block for the default test chain id
 func (bs *Bootstrapper) GenesisBlock() *cb.Block {
 	block, err := genesis.NewFactoryImpl(bs.channelGroup).Block(genesisconfig.TestChainID)
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panicf("Error creating genesis block from channel group: %s", err)
+		logger.Errorf("Error creating genesis block from channel group: %s", err)
 	}
 	return block
 }
@@ -453,8 +455,9 @@ func (bs *Bootstrapper) GenesisBlock() *cb.Block {
 // GenesisBlockForChannel produces a genesis block for a given channel ID
 func (bs *Bootstrapper) GenesisBlockForChannel(channelID string) *cb.Block {
 	block, err := genesis.NewFactoryImpl(bs.channelGroup).Block(channelID)
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panicf("Error creating genesis block from channel group: %s", err)
+		logger.Errorf("Error creating genesis block from channel group: %s", err)
 	}
 	return block
 }

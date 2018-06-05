@@ -207,40 +207,40 @@ func configtxgen() {
 	}
 
 	topLevelConfig := genesisconfig.LoadTopLevel()
-
+	//TODO: Handle Error
 	if outputBlock != "" {
 		if err := doOutputBlock(profileConfig, channelID, outputBlock); err != nil {
-			logger.Fatalf("Error on outputBlock: %s", err)
+			logger.Errorf("Error on outputBlock: %s", err)
 		}
 	}
 
 	if outputChannelCreateTx != "" {
 		if err := doOutputChannelCreateTx(profileConfig, channelID, outputChannelCreateTx); err != nil {
-			logger.Fatalf("Error on outputChannelCreateTx: %s", err)
+			logger.Errorf("Error on outputChannelCreateTx: %s", err)
 		}
 	}
 
 	if inspectBlock != "" {
 		if err := doInspectBlock(inspectBlock); err != nil {
-			logger.Fatalf("Error on inspectBlock: %s", err)
+			logger.Errorf("Error on inspectBlock: %s", err)
 		}
 	}
 
 	if inspectChannelCreateTx != "" {
 		if err := doInspectChannelCreateTx(inspectChannelCreateTx); err != nil {
-			logger.Fatalf("Error on inspectChannelCreateTx: %s", err)
+			logger.Errorf("Error on inspectChannelCreateTx: %s", err)
 		}
 	}
 
 	if outputAnchorPeersUpdate != "" {
 		if err := doOutputAnchorPeersUpdate(profileConfig, channelID, outputAnchorPeersUpdate, asOrg); err != nil {
-			logger.Fatalf("Error on inspectChannelCreateTx: %s", err)
+			logger.Errorf("Error on inspectChannelCreateTx: %s", err)
 		}
 	}
 
 	if printOrg != "" {
 		if err := doPrintOrg(topLevelConfig, printOrg); err != nil {
-			logger.Fatalf("Error on printOrg: %s", err)
+			logger.Errorf("Error on printOrg: %s", err)
 		}
 	}
 }

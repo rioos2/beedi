@@ -196,15 +196,17 @@ func LoadTopLevel() *TopLevel {
 	config.SetEnvKeyReplacer(replacer)
 
 	err := config.ReadInConfig()
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panic("Error reading configuration: ", err)
+		logger.Error("Error reading configuration: ", err)
 	}
 	logger.Debugf("Using config file: %s", config.ConfigFileUsed())
 
 	var uconf TopLevel
 	err = viperutil.EnhancedExactUnmarshal(config, &uconf)
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panic("Error unmarshaling config into struct: ", err)
+		logger.Error("Error unmarshaling config into struct: ", err)
 	}
 
 	(&uconf).completeInitialization(filepath.Dir(config.ConfigFileUsed()))
@@ -228,20 +230,23 @@ func Load(profile string) *Profile {
 	config.SetEnvKeyReplacer(replacer)
 
 	err := config.ReadInConfig()
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panic("Error reading configuration: ", err)
+		logger.Error("Error reading configuration: ", err)
 	}
 	logger.Debugf("Using config file: %s", config.ConfigFileUsed())
 
 	var uconf TopLevel
 	err = viperutil.EnhancedExactUnmarshal(config, &uconf)
+	//TODO: Handle Error
 	if err != nil {
-		logger.Panic("Error unmarshaling config into struct: ", err)
+		logger.Error("Error unmarshaling config into struct: ", err)
 	}
 
 	result, ok := uconf.Profiles[profile]
+	//TODO: Handle Error
 	if !ok {
-		logger.Panic("Could not find profile: ", profile)
+		logger.Error("Could not find profile: ", profile)
 	}
 
 	result.completeInitialization(filepath.Dir(config.ConfigFileUsed()))
