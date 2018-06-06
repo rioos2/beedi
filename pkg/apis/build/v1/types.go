@@ -653,7 +653,7 @@ const (
 	JenkinsPipelineBuildStrategyType BuildStrategyType = "JenkinsPipeline"
 
 	// FabricBuildStrategyType indicates the build will run via Jenkine Pipeline.
-	FabricBuildStrategyType BuildStrategyType = "Fabric"
+	FabricBuildStrategyType BuildStrategyType = "FabricPipeline"
 
 	// CustomBuildStrategyBaseImageKey is the environment variable that indicates the base image to be used when
 	// performing a custom build, if needed.
