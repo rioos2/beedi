@@ -4,18 +4,49 @@ package schedulercache
 
 import (
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
-func (cache *schedulerCache) ListService(selector labels.Selector) ([]*v1.Service, error) {
+type serviceCache struct {
+	// This mutex guards all fields within this cache struct.
+	mu sync.Mutex
+	// a set of assumed service keys.
+	serviceStates map[string]*serviceState
+	// The key could further be used to get an entry in serviceState.
+	assumedServices map[string]bool
+
+	schedCache *schedulerCache
+	*schedulerCache
+}
+
+type serviceState struct {
+	service *v1.Service
+	// Used by assumedAssembly to determinate expiration.
+	deadline *time.Time
+	// Used to block cache from expiring assumedService if binding still runs
+	bindingFinished bool
+}
+
+func (cache *serviceCache) init(schedCache *schedulerCache) *serviceCache {
+	return &serviceCache{
+		schedCache:      schedCache,
+		assumedServices: make(map[string]bool),
+		serviceStates:   make(map[string]*serviceState),
+		schedulerCache:  schedCache,
+	}
+}
+
+func (cache *serviceCache) List(selector labels.Selector, _ interface{}) (interface{}, error) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 	var services []*v1.Service
-	for _, info := range cache.nodes {
+	for _, info := range cache.schedCache.ListNode() {
 		for _, service := range info.services {
 			if selector.Matches(labels.Set(service.Labels)) {
 				services = append(services, service)
@@ -25,7 +56,8 @@ func (cache *schedulerCache) ListService(selector labels.Selector) ([]*v1.Servic
 	return services, nil
 }
 
-func (cache *schedulerCache) AssumeService(service *v1.Service) error {
+func (cache *serviceCache) Assume(obj interface{}) error {
+	service, _ := obj.(*v1.Service)
 	key, err := getServiceKey(service)
 	if err != nil {
 		return err
@@ -47,12 +79,13 @@ func (cache *schedulerCache) AssumeService(service *v1.Service) error {
 	return nil
 }
 
-func (cache *schedulerCache) FinishServiceBinding(service *v1.Service) error {
+func (cache *serviceCache) FinishBinding(obj interface{}) error {
+	service, _ := obj.(*v1.Service)
 	return cache.finishServiceBinding(service, time.Now())
 }
 
 // finishBinding exists to make tests determinitistic by injecting now as an argument
-func (cache *schedulerCache) finishServiceBinding(service *v1.Service, now time.Time) error {
+func (cache *serviceCache) finishServiceBinding(service *v1.Service, now time.Time) error {
 	key, err := getServiceKey(service)
 	if err != nil {
 		return err
@@ -64,14 +97,15 @@ func (cache *schedulerCache) finishServiceBinding(service *v1.Service, now time.
 	glog.V(5).Infof("Finished binding for service %v. Can be expired.", key)
 	currState, ok := cache.serviceStates[key]
 	if ok && cache.assumedServices[key] {
-		dl := now.Add(cache.ttl)
+		dl := now.Add(cache.schedCache.ttl)
 		currState.bindingFinished = true
 		currState.deadline = &dl
 	}
 	return nil
 }
 
-func (cache *schedulerCache) ForgetService(service *v1.Service) error {
+func (cache *serviceCache) Forget(obj interface{}) error {
+	service, _ := obj.(*v1.Service)
 	key, err := getServiceKey(service)
 	if err != nil {
 		return err
@@ -101,17 +135,18 @@ func (cache *schedulerCache) ForgetService(service *v1.Service) error {
 }
 
 // Assumes that lock is already acquired.
-func (cache *schedulerCache) addService(service *v1.Service) {
-	n, ok := cache.nodes[service.Metadata[v1.NodeID]]
-	if !ok {
+func (cache *serviceCache) addService(service *v1.Service) {
+	n, ok := cache.schedCache.ListNode()[service.Metadata[v1.NodeID]]
+	if !ok && service.Metadata[v1.NodeID] != "" {
 		n = NewNodeInfo()
-		cache.nodes[service.Metadata[v1.NodeID]] = n
+		cache.schedCache.UpdateNodeIdToInfoMap(map[string]*NodeInfo{service.Metadata[v1.NodeID]: n})
+
 	}
 	n.addService(service)
 }
 
 // Assumes that lock is already acquired.
-func (cache *schedulerCache) updateService(oldService, newService *v1.Service) error {
+func (cache *serviceCache) updateService(oldService, newService *v1.Service) error {
 	if err := cache.removeService(oldService); err != nil {
 		return err
 	}
@@ -120,18 +155,20 @@ func (cache *schedulerCache) updateService(oldService, newService *v1.Service) e
 }
 
 // Assumes that lock is already acquired.
-func (cache *schedulerCache) removeService(service *v1.Service) error {
-	n := cache.nodes[service.Metadata[v1.NodeID]]
+func (cache *serviceCache) removeService(service *v1.Service) error {
+	n, ok := cache.schedCache.ListNode()[service.Metadata[v1.NodeID]]
+	if !ok {
+		return fmt.Errorf("Node (%s) has been removed from cache", service.Metadata[v1.NodeID])
+	}
 	if err := n.removeService(service); err != nil {
 		return err
 	}
-	if len(n.services) == 0 && n.node == nil {
-		delete(cache.nodes, service.Metadata[v1.NodeID])
-	}
+
 	return nil
 }
 
-func (cache *schedulerCache) AddService(service *v1.Service) error {
+func (cache *serviceCache) Add(obj interface{}) error {
+	service, _ := obj.(*v1.Service)
 	key, err := getServiceKey(service)
 	if err != nil {
 		return err
@@ -165,7 +202,9 @@ func (cache *schedulerCache) AddService(service *v1.Service) error {
 	return nil
 }
 
-func (cache *schedulerCache) UpdateService(oldService, newService *v1.Service) error {
+func (cache *serviceCache) Update(oldobj, newobj interface{}) error {
+	newService, _ := newobj.(*v1.Service)
+	oldService, _ := oldobj.(*v1.Service)
 	key, err := getServiceKey(oldService)
 	if err != nil {
 		return err
@@ -192,7 +231,8 @@ func (cache *schedulerCache) UpdateService(oldService, newService *v1.Service) e
 	return nil
 }
 
-func (cache *schedulerCache) RemoveService(service *v1.Service) error {
+func (cache *serviceCache) Remove(obj interface{}) error {
+	service, _ := obj.(*v1.Service)
 	key, err := getServiceKey(service)
 	if err != nil {
 		return err
@@ -221,12 +261,16 @@ func (cache *schedulerCache) RemoveService(service *v1.Service) error {
 	return nil
 }
 
-func (cache *schedulerCache) cleanupExpiredAssumedServices() {
+func (cache *serviceCache) Run() {
+	go wait.Until(cache.cleanupExpiredAssumedServices, cache.schedCache.period, cache.schedCache.stop)
+}
+
+func (cache *serviceCache) cleanupExpiredAssumedServices() {
 	cache.cleanupAssumedServices(time.Now())
 }
 
 // cleanupAssumedServices exists for making test deterministic by taking time as input argument.
-func (cache *schedulerCache) cleanupAssumedServices(now time.Time) {
+func (cache *serviceCache) cleanupAssumedServices(now time.Time) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
@@ -250,7 +294,7 @@ func (cache *schedulerCache) cleanupAssumedServices(now time.Time) {
 	}
 }
 
-func (cache *schedulerCache) expireService(key string, ps *serviceState) error {
+func (cache *serviceCache) expireService(key string, ps *serviceState) error {
 	if err := cache.removeService(ps.service); err != nil {
 		return err
 	}

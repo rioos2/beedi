@@ -3,7 +3,6 @@
 package schedulercache
 
 import (
-	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
@@ -32,10 +31,10 @@ import (
 //         Forget             Expire
 //
 //
-// Note that an assumed assembly can expire, because if we haven't received Add event notifying us
-// for a while, there might be some problems and we shouldn't keep the assembly in cache anymore.
+// Note that an assumed object (assembly/service/build) can expire, because if we haven't received Add event notifying us
+// for a while, there might be some problems and we shouldn't keep the object (assembly/service/build) in cache anymore.
 //
-// Note that "Initial", "Expired", and "Deleted" assemblys do not actually exist in cache.
+// Note that "Initial", "Expired", and "Deleted" assemblys/services/builds do not actually exist in cache.
 // Based on existing use cases, we are making the following assumptions:
 // - No assembly would be assumed twice
 // - A assembly could be added without going through scheduler. In this case, we will see Add but not Assume event.
@@ -43,26 +42,34 @@ import (
 // - Both "Expired" and "Deleted" are valid end states. In case of some problems, e.g. network issue,
 //   a assembly might have changed its state (e.g. added and deleted) without delivering notification to the cache.
 type Cache interface {
-	// AssumeAssembly assumes a assembly scheduled and aggregates the assembly's information into its node.
-	// The implementation also decides the policy to expire assembly before being confirmed (receiving Add event).
+	NodeCache
+	// Assume runtime objcet (Assembly/Service/Build) assumes a object (Assembly/Service/Build) scheduled and aggregates the objects's information into its node.
+	// The implementation also decides the policy to expire object before being confirmed (receiving Add event).
 	// After expiration, its information would be subtracted.
-	AssumeAssembly(assembly *v1.Assembly) error
+	Assume(obj interface{}) error
 
-	// FinishBinding signals that cache for assumed assembly can be expired
-	FinishAssemblyBinding(assembly *v1.Assembly) error
+	// FinishBinding signals that cache for assumed object can be expired
+	FinishBinding(obj interface{}) error
 
-	// ForgetAssembly removes an assumed assembly from cache.
-	ForgetAssembly(assembly *v1.Assembly) error
+	// Forget removes an assumed object from cache.
+	Forget(obj interface{}) error
+	// Remove removes a object. The object's information would be subtracted from assigned node.
+	Remove(object interface{}) error
+	// Add either confirms a object if it's assumed, or adds it back if it's expired.
+	// If added back, the object's information would be added again.
+	Add(object interface{}) error
 
-	// AddAssembly either confirms a assembly if it's assumed, or adds it back if it's expired.
-	// If added back, the assembly's information would be added again.
-	AddAssembly(assembly *v1.Assembly) error
+	// Update removes oldObjects's information and adds newObject's information.
+	Update(oldObj, newObj interface{}) error
 
-	// UpdateAssembly removes oldAssembly's information and adds newAssembly's information.
-	UpdateAssembly(oldAssembly, newAssembly *v1.Assembly) error
+	// List lists all cached objects (AssemblyList/ServiceList/BuildList) (including assumed ones).
+	List(labels.Selector, interface{}) (interface{}, error)
 
-	// RemoveAssembly removes a assembly. The assembly's information would be subtracted from assigned node.
-	RemoveAssembly(assembly *v1.Assembly) error
+	Run()
+}
+
+type NodeCache interface {
+	ListNode() map[string]*NodeInfo
 
 	// AddNode adds overall information about node.
 	AddNode(node *v1.Node) error
@@ -77,52 +84,4 @@ type Cache interface {
 	// The node info contains aggregated information of assemblys scheduled (including assumed to be)
 	// on this node.
 	UpdateNodeIdToInfoMap(infoMap map[string]*NodeInfo) error
-
-	// List lists all cached assemblys (including assumed ones).
-	ListAssembly(labels.Selector) ([]*v1.Assembly, error)
-
-	// List lists all cached assemblys (including assumed ones).
-	ListService(labels.Selector) ([]*v1.Service, error)
-
-	// AssumeService assumes a service scheduled and aggregates the service's information into its node.
-	// The implementation also decides the policy to expire service before being confirmed (receiving Add event).
-	// After expiration, its information would be subtracted.
-	AssumeService(service *v1.Service) error
-
-	// FinishBinding signals that cache for assumed service can be expired
-	FinishServiceBinding(service *v1.Service) error
-
-	// ForgetService removes an assumed service from cache.
-	ForgetService(service *v1.Service) error
-
-	// AddService either confirms a service if it's assumed, or adds it back if it's expired.
-	// If added back, the service's information would be added again.
-	AddService(service *v1.Service) error
-
-	// UpdateService removes oldService's information and adds newService's information.
-	UpdateService(oldService, newService *v1.Service) error
-
-	// RemoveService removes a service. The service's information would be subtracted from assigned node.
-	RemoveService(service *v1.Service) error
-
-	// AssumeBuild assumes a build scheduled and aggregates the build's information into its node.
-	// The implementation also decides the policy to expire build before being confirmed (receiving Add event).
-	// After expiration, its information would be subtracted.
-	AssumeBuild(build *buildapi.Build) error
-
-	// FinishBinding signals that cache for assumed build can be expired
-	FinishBuildBinding(build *buildapi.Build) error
-
-	// ForgetBuild removes an assumed build from cache.
-	ForgetBuild(build *buildapi.Build) error
-
-	// AddBuild either confirms a build if it's assumed, or adds it back if it's expired.
-	// If added back, the build's information would be added again.
-	AddBuild(build *buildapi.Build) error
-
-	// UpdateBuild removes oldBuild's information and adds newBuild's information.
-	UpdateBuild(oldBuild, newBuild *buildapi.Build) error
-
-	// RemoveBuild removes a build. The build's information would be subtracted from assigned node.
-	RemoveBuild(build *buildapi.Build) error
 }

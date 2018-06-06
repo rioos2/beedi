@@ -255,21 +255,21 @@ func (asm *Assembly) InstanceType() string {
 }
 
 func (a *Assembly) ParentId() string {
-	for _, owner := range a.ObjectMeta.GetOwnerReferences() {
-		if owner.Kind == "AssemblyFactory" {
-			return owner.UID
-		}
-	}
-	return ""
+	return a.OwnerID("AssemblyFactory")
 }
 
 func (s *Service) ParentId() string {
-	for _, owner := range s.ObjectMeta.GetOwnerReferences() {
-		if owner.Kind == "AssemblyFactory" {
-			return owner.UID
-		}
-	}
-	return ""
+	return s.OwnerID("AssemblyFactory")
+}
+
+func (s *Assembly) OwnerID(kind string) string {
+	_, uid := apihelpers.GetOwnerReference(s, kind)
+	return uid
+}
+
+func (s *Service) OwnerID(kind string) string {
+	_, uid := apihelpers.GetOwnerReference(s, kind)
+	return uid
 }
 
 func (a *Assembly) Resources() map[string]string {

@@ -113,3 +113,13 @@ func FormObjectMeta(obj interface{}, id, name string) metav1.ObjectMeta {
 	})
 	return objectMeta
 }
+
+func GetOwnerReference(obj interface{}, kind string) (string, string) {
+	m, _ := meta.Accessor(obj)
+	for _, owner := range m.GetOwnerReferences() {
+		if owner.Kind == kind {
+			return owner.Name, owner.UID
+		}
+	}
+	return "", ""
+}
