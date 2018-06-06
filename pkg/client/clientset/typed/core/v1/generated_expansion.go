@@ -24,6 +24,4 @@ type SecretExpansion interface{}
 
 type BlockChainFactoryExpansion interface{}
 
-type BucketExpansion interface{}
-
 type ServiceAccountExpansion interface{}
