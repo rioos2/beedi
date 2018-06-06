@@ -354,7 +354,8 @@ type fabricBuilder struct{}
 
 // Build starts a Docker build.
 func (fabricBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error {
-	return bld.NewFabricBuilder(dockerClient, sock, buildsClient, build, cgLimits).Build()
+	list := []bld.MulitiBuilderInterface{bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits)}
+	return bld.NewFabricBuilder(buildsClient, build, list).Build()
 }
 
 func runBuild(out io.Writer, builder builder) error {

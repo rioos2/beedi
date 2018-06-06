@@ -629,9 +629,9 @@ type BuildStrategy struct {
 
 	// JenkinsPipelineStrategy holds the parameters to the Jenkins Pipeline build strategy.
 	// This strategy is in tech preview.
-	JenkinsPipelineStrategy *JenkinsPipelineBuildStrategy
+	JenkinsPipelineStrategy *JenkinsPipelineBuildStrategy `json:"jenkins_strategy"`
 
-	FabricStrategy *FabricStrategy `json:"fabric_strategy"`
+	FabricPipelineStrategy *FabricPipelineStrategy `json:"fabric_strategy"`
 }
 
 // BuildStrategyType describes a particular way of performing a build.
@@ -809,8 +809,8 @@ type JenkinsPipelineBuildStrategy struct {
 	Env []corev1.EnvVar
 }
 
-// FabricStrategy defines input parameters specific to an Source build.
-type FabricStrategy struct {
+// FabricPipelineStrategy defines input parameters specific to an Source build.
+type FabricPipelineStrategy struct {
 	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
 	// the docker image should be pulled
 	From *corev1.ObjectReference `json:"from,omitempty"`
