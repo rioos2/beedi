@@ -69,8 +69,8 @@ func (p *assemblyAffinityPriorityMap) setError(err error) {
 	}
 }
 
-func (p *assemblyAffinityPriorityMap) processTerm(term *v1.AssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck *v1.AssemblyFactory, fixedNode *v1.Node, weight float64) {
-	namespaces := priorityutil.GetNamespacesFromAssemblyFactoryAffinityTerm(assemblyDefiningAffinityTerm, term)
+func (p *assemblyAffinityPriorityMap) processTerm(term *v1.AssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck *v1.CommonFactory, fixedNode *v1.Node, weight float64) {
+	namespaces := priorityutil.GetNamespacesFromCommonFactoryAffinityTerm(assemblyDefiningAffinityTerm, term)
 	selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 	if err != nil {
 		p.setError(err)
@@ -90,7 +90,7 @@ func (p *assemblyAffinityPriorityMap) processTerm(term *v1.AssemblyAffinityTerm,
 	}
 }
 
-func (p *assemblyAffinityPriorityMap) processTerms(terms []v1.WeightedAssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck *v1.AssemblyFactory, fixedNode *v1.Node, multiplier int) {
+func (p *assemblyAffinityPriorityMap) processTerms(terms []v1.WeightedAssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck *v1.CommonFactory, fixedNode *v1.Node, multiplier int) {
 	for i := range terms {
 		term := &terms[i]
 		p.processTerm(&term.AssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck, fixedNode, float64(term.Weight*int32(multiplier)))
@@ -102,8 +102,8 @@ func (p *assemblyAffinityPriorityMap) processTerms(terms []v1.WeightedAssemblyAf
 // that node; the node(s) with the highest sum are the most preferred.
 // Symmetry need to be considered for preferredDuringSchedulingIgnoredDuringExecution from assemblyAffinity & assemblyAntiAffinity,
 // symmetry need to be considered for hard requirements from assemblyAffinity
-func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-	affinity := assemblyfactory.Spec.Affinity
+func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(factory *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	affinity := factory.Spec.Affinity
 	hasAffinityConstraints := affinity != nil && affinity.AssemblyAffinity != nil
 	hasAntiAffinityConstraints := affinity != nil && affinity.AssemblyAntiAffinity != nil
 
@@ -119,34 +119,34 @@ func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(assembl
 	// the node.
 	pm := newAssemblyAffinityPriorityMap(nodes)
 
-	processAssembly := func(existingAssemblyfactory *v1.AssemblyFactory) error {
-		existingAssemblyNode, err := ipa.info.GetNodeInfo("") // existingAssemblyfactory.NodeName
+	processAssembly := func(existingCommonfactory *v1.CommonFactory) error {
+		existingAssemblyNode, err := ipa.info.GetNodeInfo("") // existingCommonfactory.NodeName
 		if err != nil {
 			return err
 		}
-		existingAssemblyAffinity := existingAssemblyfactory.Spec.Affinity
+		existingAssemblyAffinity := existingCommonfactory.Spec.Affinity
 		existingHasAffinityConstraints := existingAssemblyAffinity != nil && existingAssemblyAffinity.AssemblyAffinity != nil
 		existingHasAntiAffinityConstraints := existingAssemblyAffinity != nil && existingAssemblyAffinity.AssemblyAntiAffinity != nil
 
 		if hasAffinityConstraints {
-			// For every soft assemblyfactory affinity term of <assemblyfactory>, if <existingAssemblyfactory> matches the term,
+			// For every soft factory affinity term of <factory>, if <existingCommonfactory> matches the term,
 			// increment <pm.counts> for every node in the cluster with the same <term.TopologyKey>
 			// value as that of <existingAssemblys>`s node by the term`s weight.
 			terms := affinity.AssemblyAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, assemblyfactory, existingAssemblyfactory, existingAssemblyNode, 1)
+			pm.processTerms(terms, factory, existingCommonfactory, existingAssemblyNode, 1)
 		}
 		if hasAntiAffinityConstraints {
-			// For every soft assemblyfactory anti-affinity term of <assemblyfactory>, if <existingAssemblyfactory> matches the term,
+			// For every soft factory anti-affinity term of <factory>, if <existingCommonfactory> matches the term,
 			// decrement <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingAssemblyfactory>`s node by the term`s weight.
+			// value as that of <existingCommonfactory>`s node by the term`s weight.
 			terms := affinity.AssemblyAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, assemblyfactory, existingAssemblyfactory, existingAssemblyNode, -1)
+			pm.processTerms(terms, factory, existingCommonfactory, existingAssemblyNode, -1)
 		}
 
 		if existingHasAffinityConstraints {
-			// For every hard assemblyfactory affinity term of <existingAssemblyfactory>, if <assemblyfactory> matches the term,
+			// For every hard factory affinity term of <existingCommonfactory>, if <factory> matches the term,
 			// increment <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingAssemblyfactory>'s node by the constant <ipa.hardAssemblyAffinityWeight>
+			// value as that of <existingCommonfactory>'s node by the constant <ipa.hardAssemblyAffinityWeight>
 			if ipa.hardAssemblyAffinityWeight > 0 {
 				terms := existingAssemblyAffinity.AssemblyAffinity.RequiredDuringSchedulingIgnoredDuringExecution
 				// TODO: Uncomment this block when implement RequiredDuringSchedulingRequiredDuringExecution.
@@ -154,21 +154,21 @@ func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(assembl
 				//	terms = append(terms, existingAssemblyAffinity.AssemblyAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
 				//}
 				for _, term := range terms {
-					pm.processTerm(&term, existingAssemblyfactory, assemblyfactory, existingAssemblyNode, float64(ipa.hardAssemblyAffinityWeight))
+					pm.processTerm(&term, existingCommonfactory, factory, existingAssemblyNode, float64(ipa.hardAssemblyAffinityWeight))
 				}
 			}
-			// For every soft assemblyfactory affinity term of <existingAssemblyfactory>, if <assemblyfactory> matches the term,
+			// For every soft factory affinity term of <existingCommonfactory>, if <factory> matches the term,
 			// increment <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingAssemblyfactory>'s node by the term's weight.
+			// value as that of <existingCommonfactory>'s node by the term's weight.
 			terms := existingAssemblyAffinity.AssemblyAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, existingAssemblyfactory, assemblyfactory, existingAssemblyNode, 1)
+			pm.processTerms(terms, existingCommonfactory, factory, existingAssemblyNode, 1)
 		}
 		if existingHasAntiAffinityConstraints {
-			// For every soft assemblyfactory anti-affinity term of <existingAssemblyfactory>, if <assemblyfactory> matches the term,
+			// For every soft factory anti-affinity term of <existingCommonfactory>, if <factory> matches the term,
 			// decrement <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingAssemblyfactory>'s node by the term's weight.
+			// value as that of <existingCommonfactory>'s node by the term's weight.
 			terms := existingAssemblyAffinity.AssemblyAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, existingAssemblyfactory, assemblyfactory, existingAssemblyNode, -1)
+			pm.processTerms(terms, existingCommonfactory, factory, existingAssemblyNode, -1)
 		}
 		return nil
 	}
@@ -176,16 +176,16 @@ func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(assembl
 		nodeInfo := nodeNameToInfo[allNodeNames[i]]
 		if hasAffinityConstraints || hasAntiAffinityConstraints {
 			// We need to process all the nodes.
-			for _, existingAssemblyfactory := range nodeInfo.AssemblyFactorys() {
-				if err := processAssembly(existingAssemblyfactory); err != nil {
+			for _, existingCommonfactory := range nodeInfo.CommonFactorys() {
+				if err := processAssembly(existingCommonfactory); err != nil {
 					pm.setError(err)
 				}
 			}
 		} else {
-			// The assemblyfactory doesn't have any constraints - we need to check only existing
+			// The factory doesn't have any constraints - we need to check only existing
 			// ones that have some.
-			for _, existingAssemblyfactory := range nodeInfo.AssemblyFactorysWithAffinity() {
-				if err := processAssembly(existingAssemblyfactory); err != nil {
+			for _, existingCommonfactory := range nodeInfo.FactorysWithAffinity() {
+				if err := processAssembly(existingCommonfactory); err != nil {
 					pm.setError(err)
 				}
 			}
@@ -216,7 +216,7 @@ func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(assembl
 		if glog.V(10) {
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
-			glog.V(10).Infof("%v -> %v: InterAssemblyAffinityPriority, Score: (%d)", assemblyfactory.Name, node.Name, int(fScore))
+			glog.V(10).Infof("%v -> %v: InterAssemblyAffinityPriority, Score: (%d)", factory.Name, node.Name, int(fScore))
 		}
 	}
 	return result, nil

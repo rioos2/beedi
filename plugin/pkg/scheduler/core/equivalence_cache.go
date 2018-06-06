@@ -6,6 +6,7 @@ import (
 	"hash/fnv"
 	"sync"
 
+	helperv2 "gitlab.com/rioos/beedi/pkg/apis/apihelpers/utils"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
@@ -52,7 +53,7 @@ func NewEquivalenceCache(getEquivalenceAssemblyFunc algorithm.GetEquivalenceAsse
 }
 
 // UpdateCachedPredicateItem updates assembly predicate for equivalence class
-func (ec *EquivalenceCache) UpdateCachedPredicateItem(assemblyfactory *v1.AssemblyFactory, nodeName, predicateKey string, fit bool, reasons []algorithm.PredicateFailureReason, equivalenceHash uint64) {
+func (ec *EquivalenceCache) UpdateCachedPredicateItem(factory *v1.CommonFactory, nodeName, predicateKey string, fit bool, reasons []algorithm.PredicateFailureReason, equivalenceHash uint64) {
 	ec.Lock()
 	defer ec.Unlock()
 	if _, exist := ec.algorithmCache[nodeName]; !exist {
@@ -73,7 +74,7 @@ func (ec *EquivalenceCache) UpdateCachedPredicateItem(assemblyfactory *v1.Assemb
 				equivalenceHash: predicateItem,
 			})
 	}
-	glog.V(5).Infof("Updated cached predicate: %v for assembly: %v on node: %s, with item %v", predicateKey, assemblyfactory.GetName(), nodeName, predicateItem)
+	glog.V(5).Infof("Updated cached predicate: %v for assembly: %v on node: %s, with item %v", predicateKey, factory.GetName(), nodeName, predicateItem)
 }
 
 // PredicateWithECache returns:
@@ -81,10 +82,10 @@ func (ec *EquivalenceCache) UpdateCachedPredicateItem(assemblyfactory *v1.Assemb
 // 2. reasons if not fit
 // 3. if this cache is invalid
 // based on cached predicate results
-func (ec *EquivalenceCache) PredicateWithECache(assemblyfactory *v1.AssemblyFactory, nodeName, predicateKey string, equivalenceHash uint64) (bool, []algorithm.PredicateFailureReason, bool) {
+func (ec *EquivalenceCache) PredicateWithECache(factory *v1.CommonFactory, nodeName, predicateKey string, equivalenceHash uint64) (bool, []algorithm.PredicateFailureReason, bool) {
 	ec.RLock()
 	defer ec.RUnlock()
-	glog.V(5).Infof("Begin to calculate predicate: %v for assembly: %s on node: %s based on equivalence cache", predicateKey, assemblyfactory.GetName(), nodeName)
+	glog.V(5).Infof("Begin to calculate predicate: %v for assembly: %s on node: %s based on equivalence cache", predicateKey, factory.GetName(), nodeName)
 	if algorithmCache, exist := ec.algorithmCache[nodeName]; exist {
 		if cachePredicate, exist := algorithmCache.predicatesCache.Get(predicateKey); exist {
 			predicateMap := cachePredicate.(PredicateMap)
@@ -149,7 +150,7 @@ func (ec *EquivalenceCache) InvalidateCachedPredicateItemForAssembly(nodeName st
 	if len(predicateKeys) == 0 {
 		return
 	}
-	equivalenceHash := ec.getHashEquivalenceAssembly(assembly.Spec.AssemblyFactory)
+	equivalenceHash := ec.getHashEquivalenceAssembly(helperv2.AssemblyFactoryToCommonFactory(assembly.Spec.AssemblyFactory))
 	if equivalenceHash == 0 {
 		// no equivalence assembly found, just return
 		return
@@ -190,11 +191,11 @@ func (ec *EquivalenceCache) InvalidateCachedPredicateItemForAssemblyAdd(assembly
 
 // getHashEquivalenceAssembly returns the hash of equivalence assembly.
 // if no equivalence assembly found, return 0
-func (ec *EquivalenceCache) getHashEquivalenceAssembly(assemblyfactory *v1.AssemblyFactory) uint64 {
-	equivalenceAssemblyFactory := ec.getEquivalenceAssembly(assemblyfactory)
-	if equivalenceAssemblyFactory != nil {
+func (ec *EquivalenceCache) getHashEquivalenceAssembly(factory *v1.CommonFactory) uint64 {
+	equivalenceFactory := ec.getEquivalenceAssembly(factory)
+	if equivalenceFactory != nil {
 		hash := fnv.New32a()
-		hashutil.DeepHashObject(hash, equivalenceAssemblyFactory)
+		hashutil.DeepHashObject(hash, equivalenceFactory)
 		return uint64(hash.Sum32())
 	}
 	return 0

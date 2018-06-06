@@ -203,19 +203,19 @@ func TestCreateFromEmptyConfig(t *testing.T) {
 	factory.CreateFromConfig(policy)
 }
 
-func PredicateOne(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func PredicateOne(assembly *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	return true, nil, nil
 }
 
-func PredicateTwo(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func PredicateTwo(assembly *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	return true, nil, nil
 }
 
-func PriorityOne(assembly *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func PriorityOne(assembly *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	return []schedulerapi.HostPriority{}, nil
 }
 
-func PriorityTwo(assembly *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func PriorityTwo(assembly *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	return []schedulerapi.HostPriority{}, nil
 }
 
@@ -374,9 +374,9 @@ func TestResponsibleForAssembly(t *testing.T) {
 		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 	// scheduler annotations to be tested
-	schedulerFitsDefault := &v1.AssemblyFactory{}
-	schedulerFitsFoo := &v1.AssemblyFactory{}
-	schedulerFitsNone := &v1.AssemblyFactory{}
+	schedulerFitsDefault := &v1.CommonFactory{}
+	schedulerFitsFoo := &v1.CommonFactory{}
+	schedulerFitsNone := &v1.CommonFactory{}
 
 	tests := []struct {
 		assembly        *v1.Assembly
@@ -386,21 +386,21 @@ func TestResponsibleForAssembly(t *testing.T) {
 		{
 			// assembly with "spec.Schedulername=default-scheduler" should be picked
 			// by the scheduler of name "default-scheduler", NOT by the one of name "foo-scheduler"
-			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsDefault}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{CommonFactory: schedulerFitsDefault}},
 			pickedByDefault: true,
 			pickedByFoo:     false,
 		},
 		{
 			// assembly with "spec.SchedulerName=foo-scheduler" should be NOT
 			// be picked by the scheduler of name "default-scheduler", but by the one of name "foo-scheduler"
-			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsFoo}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{CommonFactory: schedulerFitsFoo}},
 			pickedByDefault: false,
 			pickedByFoo:     true,
 		},
 		{
 			// assembly with "spec.SchedulerName=foo-scheduler" should be NOT
 			// be picked by niether the scheduler of name "default-scheduler" nor the one of name "foo-scheduler"
-			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsNone}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{CommonFactory: schedulerFitsNone}},
 			pickedByDefault: false,
 			pickedByFoo:     false,
 		},

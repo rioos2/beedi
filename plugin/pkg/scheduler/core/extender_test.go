@@ -16,45 +16,45 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
-type fitPredicate func(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error)
-type priorityFunc func(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error)
+type fitPredicate func(assembly *v1.CommonFactory, node *v1.Node) (bool, error)
+type priorityFunc func(assembly *v1.CommonFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error)
 
 type priorityConfig struct {
 	function priorityFunc
 	weight   int
 }
 
-func errorPredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+func errorPredicateExtender(assembly *v1.CommonFactory, node *v1.Node) (bool, error) {
 	return false, fmt.Errorf("Some error")
 }
 
-func falsePredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+func falsePredicateExtender(assembly *v1.CommonFactory, node *v1.Node) (bool, error) {
 	return false, nil
 }
 
-func truePredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+func truePredicateExtender(assembly *v1.CommonFactory, node *v1.Node) (bool, error) {
 	return true, nil
 }
 
-func machine1PredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+func machine1PredicateExtender(assembly *v1.CommonFactory, node *v1.Node) (bool, error) {
 	if node.Name == "machine1" {
 		return true, nil
 	}
 	return false, nil
 }
 
-func machine2PredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+func machine2PredicateExtender(assembly *v1.CommonFactory, node *v1.Node) (bool, error) {
 	if node.Name == "machine2" {
 		return true, nil
 	}
 	return false, nil
 }
 
-func errorPrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
+func errorPrioritizerExtender(assembly *v1.CommonFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
 	return &schedulerapi.HostPriorityList{}, fmt.Errorf("Some error")
 }
 
-func machine1PrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
+func machine1PrioritizerExtender(assembly *v1.CommonFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
 	result := schedulerapi.HostPriorityList{}
 	for _, node := range nodes {
 		score := 1
@@ -66,7 +66,7 @@ func machine1PrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node)
 	return &result, nil
 }
 
-func machine2PrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
+func machine2PrioritizerExtender(assembly *v1.CommonFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
 	result := schedulerapi.HostPriorityList{}
 	for _, node := range nodes {
 		score := 1
@@ -78,7 +78,7 @@ func machine2PrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node)
 	return &result, nil
 }
 
-func machine2Prioritizer(_ *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func machine2Prioritizer(_ *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	result := []schedulerapi.HostPriority{}
 	for _, node := range nodes {
 		score := 1
@@ -98,7 +98,7 @@ type FakeExtender struct {
 	filteredNodes    []*v1.Node
 }
 
-func (f *FakeExtender) Filter(assembly *v1.AssemblyFactory, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
+func (f *FakeExtender) Filter(assembly *v1.CommonFactory, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
 	filtered := []*v1.Node{}
 	failedNodesMap := schedulerapi.FailedNodesMap{}
 	for _, node := range nodes {
@@ -127,7 +127,7 @@ func (f *FakeExtender) Filter(assembly *v1.AssemblyFactory, nodes []*v1.Node, no
 	return filtered, failedNodesMap, nil
 }
 
-func (f *FakeExtender) Prioritize(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
+func (f *FakeExtender) Prioritize(assembly *v1.CommonFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
 	result := schedulerapi.HostPriorityList{}
 	combinedScores := map[string]int{}
 	for _, prioritizer := range f.prioritizers {
@@ -304,10 +304,10 @@ func TestGenericSchedulerWithExtenders(t *testing.T) {
 		assemblyIgnored := &v1.Assembly{
 			ObjectMeta: metav1.ObjectMeta{Name: "123"},
 			Spec: &v1.AssemblySpec{
-				AssemblyFactory: &v1.AssemblyFactory{},
+				CommonFactory: &v1.CommonFactory{},
 			},
 		}
-		machine, err := scheduler.Schedule(assemblyIgnored.Spec.AssemblyFactory, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
+		machine, err := scheduler.Schedule(assemblyIgnored.Spec.CommonFactory, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
 		if test.expectsErr {
 			if err == nil {
 				t.Errorf("Unexpected non-error for %s, machine %s", test.name, machine)
