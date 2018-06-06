@@ -259,7 +259,7 @@ func (cache *assemblyCache) Remove(obj interface{}) error {
 	return nil
 }
 
-func (cache *assemblyCache) run() {
+func (cache *assemblyCache) Run() {
 	go wait.Until(cache.cleanupExpiredAssumedAssemblys, cache.schedCache.period, cache.schedCache.stop)
 }
 

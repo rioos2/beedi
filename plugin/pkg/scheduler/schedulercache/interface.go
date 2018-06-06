@@ -64,7 +64,8 @@ type Cache interface {
 
 	// List lists all cached objects (AssemblyList/ServiceList/BuildList) (including assumed ones).
 	List(labels.Selector, interface{}) (interface{}, error)
-	run()
+
+	Run()
 }
 
 type NodeCache interface {

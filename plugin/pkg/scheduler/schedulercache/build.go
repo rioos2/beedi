@@ -263,7 +263,7 @@ func (cache *buildCache) cleanupExpiredAssumedBuilds() {
 	cache.cleanupAssumedBuilds(time.Now())
 }
 
-func (cache *buildCache) run() {
+func (cache *buildCache) Run() {
 	go wait.Until(cache.cleanupExpiredAssumedBuilds, cache.schedCache.period, cache.schedCache.stop)
 }
 

@@ -261,7 +261,7 @@ func (cache *serviceCache) Remove(obj interface{}) error {
 	return nil
 }
 
-func (cache *serviceCache) run() {
+func (cache *serviceCache) Run() {
 	go wait.Until(cache.cleanupExpiredAssumedServices, cache.schedCache.period, cache.schedCache.stop)
 }
 

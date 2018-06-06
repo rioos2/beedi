@@ -25,7 +25,7 @@ var (
 // "stop" is the channel that would close the background goroutine.
 func New(ttl time.Duration, stop <-chan struct{}) Cache {
 	cache := newSchedulerCache(ttl, cleanAssumedPeriod, stop)
-	cache.run()
+	cache.Run()
 	return cache
 }
 
@@ -58,9 +58,9 @@ func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedul
 	return cache
 }
 
-func (sched *schedulerCache) run() {
+func (sched *schedulerCache) Run() {
 	for _, c := range sched.caches {
-		c.run()
+		c.Run()
 	}
 }
 
