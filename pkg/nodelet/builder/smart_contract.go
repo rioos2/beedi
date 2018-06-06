@@ -44,5 +44,6 @@ func newSmartContract(dockerClient DockerClient, dockerSocket string, buildsClie
 // Build executes SmartContract build based on configured builder, SmartContract builder factory
 // and SmartContract config validator
 func (s *SmartContract) Build() error {
+
 	return nil
 }
