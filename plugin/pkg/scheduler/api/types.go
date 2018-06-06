@@ -143,7 +143,7 @@ type ExtenderArgs struct {
 	// Assembly being scheduled
 	// Assembly v1.Assembly
 
-	AssemblyFactory v1.AssemblyFactory
+	CommonFactory v1.CommonFactory
 	// List of candidate nodes where the assembly can be scheduled; to be populated
 	// only if ExtenderConfig.NodeCacheCapable == false
 	Nodes *v1.NodeList

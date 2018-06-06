@@ -32,12 +32,12 @@ func AddUnsetLabelsToMap(aL map[string]string, labelsToAdd []string, labelSet la
 	}
 }
 
-// FilterAssemblysByNamespace filters assemblys outside a namespace from the given list.
-func FilterAssemblysByNamespace(assemblyfactorys []*v1.AssemblyFactory, ns string) []*v1.AssemblyFactory {
-	filtered := []*v1.AssemblyFactory{}
-	for _, nsAssembly := range assemblyfactorys {
-		if nsAssembly.Namespace == ns {
-			filtered = append(filtered, nsAssembly)
+// FilterFactorysByNamespace filters assemblys outside a namespace from the given list.
+func FilterFactorysByNamespace(factorys []*v1.CommonFactory, ns string) []*v1.CommonFactory {
+	filtered := []*v1.CommonFactory{}
+	for _, factory := range factorys {
+		if factory.Namespace == ns {
+			filtered = append(filtered, factory)
 		}
 	}
 	return filtered

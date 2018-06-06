@@ -21,7 +21,7 @@ type BlockChainFactoryLister interface {
 	BlockChainFactorys(account string) BlockChainFactoryAccountLister
 
 	Get(name string) (*v1.BlockChainFactory, error)
-	// BlockChainFactoryListerExpansion
+	BlockChainFactoryListerExpansion
 }
 
 // blockChainfactoryLister implements the BlockChainFactoryLister interface.
@@ -66,7 +66,7 @@ type BlockChainFactoryAccountLister interface {
 	List(selector labels.Selector) (ret []*v1.BlockChainFactory, err error)
 	// Get retrieves the BlockChainFactory from the indexer for a given account and name.
 	Get(name string) (*v1.BlockChainFactory, error)
-	// BlockChainFactoryAccountListerExpansion
+	BlockChainFactoryAccountListerExpansion
 }
 
 // blockChainfactoryAccountLister implements the BlockChainFactoryAccountLister

@@ -13,25 +13,25 @@ import (
 // FitPredicate is a function that indicates if a assembly fits into an existing node.
 // The failure information is given by the error.
 // TODO: Change interface{} to a specific type.
-type FitPredicate func(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []PredicateFailureReason, error)
+type FitPredicate func(factory *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []PredicateFailureReason, error)
 
 // PriorityMapFunction is a function that computes per-node results for a given node.
 // TODO: Figure out the exact API of this method.
 // TODO: Change interface{} to a specific type.
-type PriorityMapFunction func(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error)
+type PriorityMapFunction func(factory *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error)
 
 // PriorityReduceFunction is a function that aggregated per-node results and computes
 // final scores for all nodes.
 // TODO: Figure out the exact API of this method.
 // TODO: Change interface{} to a specific type.
-type PriorityReduceFunction func(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeNameToInfo map[string]*schedulercache.NodeInfo, result schedulerapi.HostPriorityList) error
+type PriorityReduceFunction func(factory *v1.CommonFactory, meta interface{}, nodeNameToInfo map[string]*schedulercache.NodeInfo, result schedulerapi.HostPriorityList) error
 
 // MetadataProducer is a function that computes metadata for a given assembly.
-type MetadataProducer func(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo) interface{}
+type MetadataProducer func(factory *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo) interface{}
 
 // DEPRECATED
 // Use Map-Reduce pattern for priority functions.
-type PriorityFunction func(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error)
+type PriorityFunction func(factory *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error)
 
 type PriorityConfig struct {
 	Map    PriorityMapFunction
@@ -43,7 +43,7 @@ type PriorityConfig struct {
 }
 
 // EmptyMetadataProducer returns a no-op MetadataProducer type.
-func EmptyMetadataProducer(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo) interface{} {
+func EmptyMetadataProducer(factory *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo) interface{} {
 	return nil
 }
 
@@ -51,7 +51,7 @@ type PredicateFailureReason interface {
 	GetReason() string
 }
 
-type GetEquivalenceAssemblyFunc func(assembly *v1.AssemblyFactory) interface{}
+type GetEquivalenceAssemblyFunc func(factory *v1.CommonFactory) interface{}
 
 // NodeLister interface represents anything that can list nodes for a scheduler.
 type NodeLister interface {
@@ -64,7 +64,7 @@ type NodeLister interface {
 type AssemblyLister interface {
 	// We explicitly return []*v1.Assembly, instead of v1.AssemblyList, to avoid
 	// performing expensive copies that are unneeded.
-	ListAssembly(labels.Selector) ([]*v1.Assembly, error)
+	List(labels.Selector, interface{}) (interface{}, error)
 }
 
 // AssemblyFactoryLister interface represents anything that can list assemblyfactorys for a scheduler.
@@ -72,6 +72,13 @@ type AssemblyFactoryLister interface {
 	// We explicitly return []*v1.AssemblyFactory, instead of v1.AssemblyFactoryList, to avoid
 	// performing expensive copies that are unneeded.
 	List(labels.Selector) ([]*v1.AssemblyFactory, error)
+}
+
+// BlockChainFactoryLister interface represents anything that can list blockchainfactorys for a scheduler.
+type BlockChainFactoryLister interface {
+	// We explicitly return []*v1.BlockChainFactory, instead of v1.AssemblyFactoryList, to avoid
+	// performing expensive copies that are unneeded.
+	List(labels.Selector) ([]*v1.BlockChainFactory, error)
 }
 
 // ServiceLister interface represents anything that can produce a list of services; the list is consumed by a scheduler.

@@ -25,15 +25,15 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
-func falsePredicate(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func falsePredicate(assembly *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	return false, []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate}, nil
 }
 
-func truePredicate(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func truePredicate(assembly *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	return true, nil, nil
 }
 
-func matchesPredicate(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func matchesPredicate(assembly *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
@@ -44,14 +44,14 @@ func matchesPredicate(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *
 	return false, []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate}, nil
 }
 
-func hasNoAssemblysPredicate(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func hasNoAssemblysPredicate(assembly *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	if len(nodeInfo.Assemblys()) == 0 {
 		return true, nil, nil
 	}
 	return false, []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate}, nil
 }
 
-func numericPriority(assembly *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func numericPriority(assembly *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	result := []schedulerapi.HostPriority{}
 	for _, node := range nodes {
 		score, err := strconv.Atoi(node.Name)
@@ -66,7 +66,7 @@ func numericPriority(assembly *v1.AssemblyFactory, nodeNameToInfo map[string]*sc
 	return result, nil
 }
 
-func reverseNumericPriority(assembly *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func reverseNumericPriority(assembly *v1.CommonFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	var maxScore float64
 	minScore := math.MaxFloat64
 	reverseResult := []schedulerapi.HostPriority{}
@@ -180,10 +180,10 @@ func TestGenericScheduler(t *testing.T) {
 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
 			nodes:        []string{"machine1", "machine2"},
 			expectsErr:   true,
-			assembly:     &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:     &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}},
 			name:         "test 1",
 			wErr: &FitError{
-				AssemblyFactory: &v1.AssemblyFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
+				CommonFactory: &v1.CommonFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
 				FailedPredicates: FailedPredicateMap{
 					"machine1": []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate},
 					"machine2": []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate},
@@ -193,7 +193,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"true": truePredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
 			nodes:         []string{"machine1", "machine2"},
-			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}},
 			expectedHosts: sets.NewString("machine1", "machine2"),
 			name:          "test 2",
 			wErr:          nil,
@@ -203,7 +203,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"matches": matchesPredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
 			nodes:         []string{"machine1", "machine2"},
-			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "machine2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "machine2"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}},
 			expectedHosts: sets.NewString("machine2"),
 			name:          "test 3",
 			wErr:          nil,
@@ -212,7 +212,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"true": truePredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}},
 			nodes:         []string{"3", "2", "1"},
-			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}},
 			expectedHosts: sets.NewString("3"),
 			name:          "test 4",
 			wErr:          nil,
@@ -221,7 +221,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"matches": matchesPredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}},
 			nodes:         []string{"3", "2", "1"},
-			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}},
 			expectedHosts: sets.NewString("2"),
 			name:          "test 5",
 			wErr:          nil,
@@ -230,7 +230,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"true": truePredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}, {Function: reverseNumericPriority, Weight: 2}},
 			nodes:         []string{"3", "2", "1"},
-			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}},
 			expectedHosts: sets.NewString("1"),
 			name:          "test 6",
 			wErr:          nil,
@@ -243,7 +243,7 @@ func TestGenericScheduler(t *testing.T) {
 			expectsErr:   true,
 			name:         "test 7",
 			wErr: &FitError{
-				AssemblyFactory: &v1.AssemblyFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
+				CommonFactory: &v1.CommonFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
 				FailedPredicates: FailedPredicateMap{
 					"3": []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate},
 					"2": []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate},
@@ -261,7 +261,7 @@ func TestGenericScheduler(t *testing.T) {
 					ObjectMeta: metav1.ObjectMeta{Name: "2"},
 					NodeName:   "2",
 					Spec: &v1.AssemblySpec{
-						AssemblyFactory: &v1.AssemblyFactory{},
+						CommonFactory: &v1.CommonFactory{},
 					},
 					Status: &v1.AssemblyStatus{
 						Phase: v1.AssemblyRunning,
@@ -274,7 +274,7 @@ func TestGenericScheduler(t *testing.T) {
 			expectsErr:   true,
 			name:         "test 8",
 			wErr: &FitError{
-				AssemblyFactory: &v1.AssemblyFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
+				CommonFactory: &v1.CommonFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
 				FailedPredicates: FailedPredicateMap{
 					"1": []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate},
 					"2": []algorithm.PredicateFailureReason{algorithmpredicates.ErrFakePredicate},
@@ -294,7 +294,7 @@ func TestGenericScheduler(t *testing.T) {
 		scheduler := NewGenericScheduler(
 			cache, nil, test.predicates, algorithm.EmptyMetadataProducer, test.prioritizers, algorithm.EmptyMetadataProducer,
 			[]algorithm.SchedulerExtender{})
-		machine, err := scheduler.Schedule(test.assembly.Spec.AssemblyFactory, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
+		machine, err := scheduler.Schedule(test.assembly.Spec.CommonFactory, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
 
 		if !reflect.DeepEqual(err, test.wErr) {
 			t.Errorf("Failed : %s, Unexpected error: %v, expected: %v", test.name, err, test.wErr)
@@ -313,7 +313,7 @@ func TestFindFitAllError(t *testing.T) {
 		"2": schedulercache.NewNodeInfo(),
 		"1": schedulercache.NewNodeInfo(),
 	}
-	_, predicateMap, err := findNodesThatFit(&v1.AssemblyFactory{}, nodeNameToInfo, makeNodeList(nodes), predicates, nil, algorithm.EmptyMetadataProducer, nil)
+	_, predicateMap, err := findNodesThatFit(&v1.CommonFactory{}, nodeNameToInfo, makeNodeList(nodes), predicates, nil, algorithm.EmptyMetadataProducer, nil)
 
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
@@ -337,7 +337,7 @@ func TestFindFitAllError(t *testing.T) {
 func TestFindFitSomeError(t *testing.T) {
 	nodes := []string{"3", "2", "1"}
 	predicates := map[string]algorithm.FitPredicate{"true": truePredicate, "match": matchesPredicate}
-	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "1"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}}
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "1"}, Spec: &v1.AssemblySpec{CommonFactory: &v1.CommonFactory{}}}
 	nodeNameToInfo := map[string]*schedulercache.NodeInfo{
 		"3": schedulercache.NewNodeInfo(),
 		"2": schedulercache.NewNodeInfo(),
@@ -347,7 +347,7 @@ func TestFindFitSomeError(t *testing.T) {
 		nodeNameToInfo[name].SetNode(&v1.Node{ObjectMeta: metav1.ObjectMeta{Name: name}})
 	}
 
-	_, predicateMap, err := findNodesThatFit(assembly.Spec.AssemblyFactory, nodeNameToInfo, makeNodeList(nodes), predicates, nil, algorithm.EmptyMetadataProducer, nil)
+	_, predicateMap, err := findNodesThatFit(assembly.Spec.CommonFactory, nodeNameToInfo, makeNodeList(nodes), predicates, nil, algorithm.EmptyMetadataProducer, nil)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -388,7 +388,7 @@ func makeNode(node string, milliCPU, memory int64) *v1.Node {
 
 func TestHumanReadableFitError(t *testing.T) {
 	error := &FitError{
-		AssemblyFactory: &v1.AssemblyFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
+		CommonFactory: &v1.CommonFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
 		FailedPredicates: FailedPredicateMap{
 			"1": []algorithm.PredicateFailureReason{algorithmpredicates.ErrNodeUnderMemoryPressure},
 			"2": []algorithm.PredicateFailureReason{algorithmpredicates.ErrNodeUnderDiskPressure},
@@ -415,13 +415,13 @@ func TestZeroRequest(t *testing.T) {
 	// noResources1.NodeName = "machine1"
 	// A assembly with the same resources as a 0-request assembly gets by default as its resources (for spreading).
 	small := &v1.AssemblySpec{
-		AssemblyFactory: &v1.AssemblyFactory{},
+		CommonFactory: &v1.CommonFactory{},
 	}
 	small2 := small
 	// small2.NodeName = "machine2"
 	// A larger assembly.
 	large := &v1.AssemblySpec{
-		AssemblyFactory: &v1.AssemblyFactory{},
+		CommonFactory: &v1.CommonFactory{},
 	}
 	large1 := large
 	// large1.NodeName = "machine1"
@@ -485,7 +485,7 @@ func TestZeroRequest(t *testing.T) {
 		}
 		nodeNameToInfo := schedulercache.CreateNodeNameToInfoMap(test.assemblys, test.nodes)
 		list, err := PrioritizeNodes(
-			test.assembly.Spec.AssemblyFactory, nodeNameToInfo, algorithm.EmptyMetadataProducer, priorityConfigs,
+			test.assembly.Spec.CommonFactory, nodeNameToInfo, algorithm.EmptyMetadataProducer, priorityConfigs,
 			schedulertesting.FakeNodeLister(test.nodes), []algorithm.SchedulerExtender{})
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)

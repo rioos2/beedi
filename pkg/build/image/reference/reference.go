@@ -1,3 +1,5 @@
+/* Copyright (c) 2018 Rio Advancement Inc. */
+
 // Package reference provides a general type to represent any way of referencing images within the registry.
 // Its main purpose is to abstract tags and digests (content-addressable hash).
 //

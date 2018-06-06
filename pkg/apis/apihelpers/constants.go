@@ -11,6 +11,8 @@ const (
 	NoRecordFoundError     = "No Record Found"
 	KindBuild              = "Build"
 	KindBuildConfig        = "BuildConfig"
+	KindAssembly           = "Assembly"
+	KindService            = "Service"
 )
 
 // Events

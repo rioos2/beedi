@@ -39,7 +39,7 @@ func getAllTolerationPreferNoSchedule(tolerations []v1.Toleration) (tolerationLi
 }
 
 // ComputeTaintTolerationPriorityMap prepares the priority list for all the nodes based on the number of intolerable taints on the node
-func ComputeTaintTolerationPriorityMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func ComputeTaintTolerationPriorityMap(factory *v1.CommonFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
@@ -50,7 +50,7 @@ func ComputeTaintTolerationPriorityMap(assemblyfactory *v1.AssemblyFactory, meta
 		tolerationsPreferNoSchedule = priorityMeta.assemblyTolerations
 
 	} else {
-		tolerationsPreferNoSchedule = getAllTolerationPreferNoSchedule(assemblyfactory.Spec.Tolerations)
+		tolerationsPreferNoSchedule = getAllTolerationPreferNoSchedule(factory.Spec.Tolerations)
 	}
 
 	return schedulerapi.HostPriority{
@@ -60,7 +60,7 @@ func ComputeTaintTolerationPriorityMap(assemblyfactory *v1.AssemblyFactory, meta
 }
 
 // ComputeTaintTolerationPriorityReduce calculates the source of each node based on the number of intolerable taints on the node
-func ComputeTaintTolerationPriorityReduce(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeNameToInfo map[string]*schedulercache.NodeInfo, result schedulerapi.HostPriorityList) error {
+func ComputeTaintTolerationPriorityReduce(factory *v1.CommonFactory, meta interface{}, nodeNameToInfo map[string]*schedulercache.NodeInfo, result schedulerapi.HostPriorityList) error {
 	var maxCount int
 	for i := range result {
 		if result[i].Score > maxCount {
@@ -80,7 +80,7 @@ func ComputeTaintTolerationPriorityReduce(assemblyfactory *v1.AssemblyFactory, m
 		if glog.V(10) {
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
-			glog.Infof("%v -> %v: Taint Toleration Priority, Score: (%d)", assemblyfactory.Name, result[i].Host, int(fScore))
+			glog.Infof("%v -> %v: Taint Toleration Priority, Score: (%d)", factory.Name, result[i].Host, int(fScore))
 		}
 		result[i].Score = int(fScore)
 	}

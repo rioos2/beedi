@@ -21,6 +21,7 @@ import (
 type PluginFactoryArgs struct {
 	AssemblyLister                      algorithm.AssemblyLister
 	AssemblyFactoryLister               algorithm.AssemblyFactoryLister
+	BlockChainFactoryLister             algorithm.BlockChainFactoryLister
 	BuildLister                         algorithm.BuildLister
 	ServiceLister                       algorithm.ServiceLister
 	ControllerLister                    algorithm.ControllerLister
@@ -112,6 +113,7 @@ func RegisterCustomFitPredicate(policy schedulerapi.PredicatePolicy) string {
 				predicate, precomputationFunction := predicates.NewServiceAffinityPredicate(
 					args.AssemblyLister,
 					args.AssemblyFactoryLister,
+					args.BlockChainFactoryLister,
 					args.ServiceLister,
 					args.NodeInfo,
 					policy.Argument.ServiceAffinity.Labels,

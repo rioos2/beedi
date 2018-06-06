@@ -31,8 +31,8 @@ type NodeInfo struct {
 	builds             []*buildapi.Build
 	buildsWithAffinity []*buildapi.Build
 
-	assemblyFactorys             []*v1.AssemblyFactory
-	assemblyFactorysWithAffinity []*v1.AssemblyFactory
+	factorys             []*v1.CommonFactory
+	factorysWithAffinity []*v1.CommonFactory
 
 	usedPorts map[int]bool
 
@@ -185,11 +185,11 @@ func (n *NodeInfo) Assemblys() []*v1.Assembly {
 }
 
 // Assemblys return all assemblys scheduled (including assumed to be) on this node.
-func (n *NodeInfo) AssemblyFactorys() []*v1.AssemblyFactory {
+func (n *NodeInfo) CommonFactorys() []*v1.CommonFactory {
 	if n == nil {
 		return nil
 	}
-	return n.assemblyFactorys
+	return n.factorys
 }
 
 // Services return all assemblys scheduled (including assumed to be) on this node.
@@ -216,11 +216,11 @@ func (n *NodeInfo) AssemblysWithAffinity() []*v1.Assembly {
 }
 
 // AssemblysWithAffinity return all assemblys with (anti)affinity constraints on this node.
-func (n *NodeInfo) AssemblyFactorysWithAffinity() []*v1.AssemblyFactory {
+func (n *NodeInfo) FactorysWithAffinity() []*v1.CommonFactory {
 	if n == nil {
 		return nil
 	}
-	return n.assemblyFactorysWithAffinity
+	return n.factorysWithAffinity
 }
 
 func (n *NodeInfo) AllowedAssemblyNumber() int {
