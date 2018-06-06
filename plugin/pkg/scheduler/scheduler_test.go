@@ -9,6 +9,7 @@ import (
 	// "time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -42,8 +43,16 @@ func (fc fakeAssemblyConditionUpdater) Update(assembly *v1.Assembly, assemblyCon
 
 func assemblyWithID(id string, desiredHost map[string]string) *v1.Assembly {
 	return &v1.Assembly{
-		ObjectMeta: metav1.ObjectMeta{Name: id},
-		Metadata:   desiredHost,
+		ObjectMeta: metav1.ObjectMeta{
+			Name: id,
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind: "AssemblyFactory",
+					UID:  "101",
+				},
+			},
+		},
+		Metadata: desiredHost,
 		Spec: &v1.AssemblySpec{
 			AssemblyFactory: &v1.AssemblyFactory{},
 		},
@@ -56,8 +65,17 @@ func assemblyWithID(id string, desiredHost map[string]string) *v1.Assembly {
 func deletingAssembly(id string) *v1.Assembly {
 	deletionTimestamp := metav1.Now().String()
 	return &v1.Assembly{
-		ObjectMeta: metav1.ObjectMeta{Name: id, DeletedAt: deletionTimestamp},
-		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      id,
+			DeletedAt: deletionTimestamp,
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind: "AssemblyFactory",
+					UID:  "101",
+				},
+			},
+		},
+		Metadata: map[string]string{"rioos_sh_scheduled_node": ""},
 		Spec: &v1.AssemblySpec{
 			AssemblyFactory: &v1.AssemblyFactory{},
 		},
@@ -85,8 +103,16 @@ func assemblyWithResources(id string, desiredHost map[string]string, limits v1.R
 
 func BuildWithID(id string, desiredHost map[string]string) *buildapi.Build {
 	return &buildapi.Build{
-		ObjectMeta: metav1.ObjectMeta{Name: id},
-		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: id,
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind: "AssemblyFactory",
+					UID:  "101",
+				},
+			},
+		},
+		Metadata: map[string]string{"rioos_sh_scheduled_node": ""},
 		Status: buildapi.BuildStatus{
 			Phase: buildapi.BuildPhaseNew,
 		},
@@ -96,8 +122,16 @@ func BuildWithID(id string, desiredHost map[string]string) *buildapi.Build {
 func deletingBuild(id string) *buildapi.Build {
 	deletionTimestamp := metav1.Now().String()
 	return &buildapi.Build{
-		ObjectMeta: metav1.ObjectMeta{Name: id, DeletedAt: deletionTimestamp},
-		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      id,
+			DeletedAt: deletionTimestamp,
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind: "AssemblyFactory",
+					UID:  "101",
+				},
+			}},
+		Metadata: map[string]string{"rioos_sh_scheduled_node": ""},
 		Status: buildapi.BuildStatus{
 			Phase: buildapi.BuildPhaseNew,
 		},
@@ -106,8 +140,15 @@ func deletingBuild(id string) *buildapi.Build {
 
 func ServiceWithID(id string, desiredHost map[string]string) *v1.Service {
 	return &v1.Service{
-		ObjectMeta: metav1.ObjectMeta{Name: id},
-		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: id,
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind: "AssemblyFactory",
+					UID:  "101",
+				},
+			}},
+		Metadata: map[string]string{"rioos_sh_scheduled_node": ""},
 		Status: v1.ServiceStatus{
 			Phase: v1.ServicePending,
 		},
@@ -117,8 +158,17 @@ func ServiceWithID(id string, desiredHost map[string]string) *v1.Service {
 func deletingService(id string) *v1.Service {
 	deletionTimestamp := metav1.Now().String()
 	return &v1.Service{
-		ObjectMeta: metav1.ObjectMeta{Name: id, DeletedAt: deletionTimestamp},
-		Metadata:   map[string]string{"rioos_sh_scheduled_node": ""},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      id,
+			DeletedAt: deletionTimestamp,
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind: "AssemblyFactory",
+					UID:  "101",
+				},
+			},
+		},
+		Metadata: map[string]string{"rioos_sh_scheduled_node": ""},
 		Status: v1.ServiceStatus{
 			Phase: v1.ServicePending,
 		},
@@ -130,7 +180,7 @@ type mockScheduler struct {
 	err     error
 }
 
-func (es mockScheduler) Schedule(assembly *v1.AssemblyFactory, ml algorithm.NodeLister) (string, error) {
+func (es mockScheduler) Schedule(factory *v1.CommonFactory, ml algorithm.NodeLister) (string, error) {
 	return es.machine, es.err
 }
 
@@ -181,33 +231,45 @@ func TestAssemblyScheduler(t *testing.T) {
 		var gotError error
 		var gotAssembly *v1.Assembly
 		var gotAssumedAssembly *v1.Assembly
-
+		client := &fake.Clientset{}
+		recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"})
 		configurator := &FakeConfigurator{
 			Config: &Config{
 				SchedulerCache: &schedulertesting.FakeCache{
-					AssumeFunc: func(assembly *v1.Assembly) {
-						gotAssumedAssembly = assembly
+					AssumeFunc: func(obj interface{}) {
+						gotAssumedAssembly = obj.(*v1.Assembly)
 					},
 				},
 				NodeLister: schedulertesting.FakeNodeLister(
 					[]*v1.Node{&testNode},
 				),
-				Algorithm:                item.algo,
-				AssemblyConditionUpdater: fakeAssemblyConditionUpdater{},
-				Error: func(p *v1.Assembly, err error) {
-					gotAssembly = p
-					gotError = err
+				Algorithm: item.algo,
+				Managers: map[string]SchedulerManager{
+					apihelpers.KindAssembly: new(AssemblyScheduler).New(
+						client,
+						&fakeAssemblyConditionUpdater{},
+						func() *v1.Assembly {
+							return item.sendAssembly
+						},
+						func() bool {
+							return true
+						},
+						func(p *v1.Assembly, err error) {
+							gotAssembly = p
+							gotError = err
+						},
+						recorder,
+					),
 				},
-				NextAssembly: func() *v1.Assembly {
-					return item.sendAssembly
-				},
-				Recorder:  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"}),
-				ApiClient: &fake.Clientset{},
+				Recorder:  recorder,
+				ApiClient: client,
 			},
 		}
 
 		s, _ := NewFromConfigurator(configurator, nil...)
-
+		sched := s.config.Managers[apihelpers.KindAssembly]
+		sched.Run(s)
+		sched.schedule()
 		// called := make(chan struct{})
 
 		// events := eventBroadcaster.StartEventWatcher(func(e *clientv1.Event) {
@@ -216,7 +278,6 @@ func TestAssemblyScheduler(t *testing.T) {
 		// 	}
 		// 	close(called)
 		// })
-		s.scheduleAssembly()
 
 		// <-called
 
@@ -274,36 +335,48 @@ func TestServiceScheduler(t *testing.T) {
 	}
 
 	for i, item := range table {
-		var gotError error
-		var gotService *v1.Assembly
+		// var gotError error
+		// var gotService *v1.Assembly
 		var gotAssumedService *v1.Service
+		client := &fake.Clientset{}
+		recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"})
 
 		configurator := &FakeConfigurator{
 			Config: &Config{
 				SchedulerCache: &schedulertesting.FakeCache{
-					AssumeServiceFunc: func(service *v1.Service) {
-						gotAssumedService = service
+					AssumeFunc: func(obj interface{}) {
+						gotAssumedService = obj.(*v1.Service)
 					},
 				},
 				NodeLister: schedulertesting.FakeNodeLister(
 					[]*v1.Node{&testNode},
 				),
-				Algorithm:                item.algo,
-				AssemblyConditionUpdater: fakeAssemblyConditionUpdater{},
-				Error: func(p *v1.Assembly, err error) {
-					gotService = p
-					gotError = err
+				Algorithm: item.algo,
+				Managers: map[string]SchedulerManager{
+					apihelpers.KindService: new(ServiceScheduler).New(
+						client,
+						func() *v1.Service {
+							return item.sendService
+						},
+						func() bool {
+							return true
+						},
+						// func(p *v1.Assembly, err error) {
+						// 	gotService = p
+						// 	gotError = err
+						// },
+						recorder,
+					),
 				},
-				NextService: func() *v1.Service {
-					return item.sendService
-				},
-				Recorder:  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"}),
-				ApiClient: &fake.Clientset{},
+				Recorder:  recorder,
+				ApiClient: client,
 			},
 		}
 
 		s, _ := NewFromConfigurator(configurator, nil...)
-
+		sched := s.config.Managers[apihelpers.KindService]
+		sched.Run(s)
+		sched.schedule()
 		// called := make(chan struct{})
 
 		// events := eventBroadcaster.StartEventWatcher(func(e *clientv1.Event) {
@@ -312,7 +385,6 @@ func TestServiceScheduler(t *testing.T) {
 		// 	}
 		// 	close(called)
 		// })
-		s.scheduleService()
 
 		// <-called
 
@@ -370,36 +442,49 @@ func TestBuildScheduler(t *testing.T) {
 	}
 
 	for i, item := range table {
-		var gotError error
-		var gotBuild *v1.Assembly
+		// var gotError error
+		// var gotBuild *v1.Assembly
 		var gotAssumedBuild *buildapi.Build
+		client := &fake.Clientset{}
+		recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"})
 
 		configurator := &FakeConfigurator{
 			Config: &Config{
 				SchedulerCache: &schedulertesting.FakeCache{
-					AssumeBuildFunc: func(build *buildapi.Build) {
-						gotAssumedBuild = build
+					AssumeFunc: func(obj interface{}) {
+						gotAssumedBuild = obj.(*buildapi.Build)
 					},
 				},
 				NodeLister: schedulertesting.FakeNodeLister(
 					[]*v1.Node{&testNode},
 				),
-				Algorithm:                item.algo,
-				AssemblyConditionUpdater: fakeAssemblyConditionUpdater{},
-				Error: func(p *v1.Assembly, err error) {
-					gotBuild = p
-					gotError = err
+				Algorithm: item.algo,
+				Managers: map[string]SchedulerManager{
+					apihelpers.KindBuild: new(BuildScheduler).New(
+						client,
+						func() *buildapi.Build {
+							return item.sendBuild
+						},
+						func() bool {
+							return true
+						},
+						// func(p *v1.Assembly, err error) {
+						// 	gotBuild = p
+						// 	gotError = err
+						// },
+						recorder,
+					),
 				},
-				NextBuild: func() *buildapi.Build {
-					return item.sendBuild
-				},
-				Recorder:  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"}),
-				ApiClient: &fake.Clientset{},
+
+				Recorder:  recorder,
+				ApiClient: client,
 			},
 		}
 
 		s, _ := NewFromConfigurator(configurator, nil...)
-
+		sched := s.config.Managers[apihelpers.KindBuild]
+		sched.Run(s)
+		sched.schedule()
 		// called := make(chan struct{})
 
 		// events := eventBroadcaster.StartEventWatcher(func(e *clientv1.Event) {
@@ -408,8 +493,6 @@ func TestBuildScheduler(t *testing.T) {
 		// 	}
 		// 	close(called)
 		// })
-		s.scheduleBuild()
-
 		// <-called
 
 		if gotAssumedBuild == nil && (i != 1 && i != 2) {
@@ -472,7 +555,7 @@ func TestBuildScheduler(t *testing.T) {
 	// We use conflicted assembly ports to incur fit predicate failure if first assembly not removed.
 	secondAssembly := assemblyWithPort("bar", map[string]string{"rioos_sh_scheduled_node": ""}, 8080)
 	queuedAssemblyStore.Add(secondAssembly)
-	scheduler.scheduleAssembly()
+	scheduler.schedule()
 	select {
 	case b := <-bindingChan:
 		expectBinding := &v1.Binding{
@@ -505,11 +588,11 @@ func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	// queuedAssemblyStore: [bar:8080]
 	// cache: [(assumed)foo:8080]
 
-	scheduler.scheduleAssembly()
+	scheduler.schedule()
 	select {
 	case err := <-errChan:
 		expectErr := &core.FitError{
-			AssemblyFactory:  secondAssembly.Spec.AssemblyFactory,
+			CommonFactory:  helperv2.AssemblyFactoryToCommonFactory(secondAssembly.Spec.AssemblyFactory),
 			FailedPredicates: core.FailedPredicateMap{node.Name: []algorithm.PredicateFailureReason{predicates.ErrAssemblyNotFitsHostPorts}},
 		}
 		if !reflect.DeepEqual(expectErr, err) {
@@ -532,7 +615,7 @@ func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	}
 
 	queuedAssemblyStore.Add(secondAssembly)
-	scheduler.scheduleAssembly()
+	scheduler.schedule()
 	select {
 	case b := <-bindingChan:
 		expectBinding := &v1.Binding{
@@ -617,7 +700,7 @@ func setupTestSchedulerWithOneAssemblyOnNode(t *testing.T, queuedAssemblyStore *
 	// queuedAssemblyStore: [foo:8080]
 	// cache: []
 
-	scheduler.scheduleAssembly()
+	scheduler.schedule()
 	// queuedAssemblyStore: []
 	// cache: [(assumed)foo:8080]
 
@@ -689,11 +772,11 @@ func TestSchedulerFailedSchedulingReasons(t *testing.T) {
 	scheduler, _, errChan := setupTestScheduler(queuedAssemblyStore, scache, nodeLister, predicateMap)
 
 	queuedAssemblyStore.Add(assemblyWithTooBigResourceRequests)
-	scheduler.scheduleAssembly()
+	scheduler.schedule()
 	select {
 	case err := <-errChan:
 		expectErr := &core.FitError{
-			AssemblyFactory:  assemblyWithTooBigResourceRequests.Spec.AssemblyFactory,
+			CommonFactory:  assemblyWithTooBigResourceRequests.Spec.AssemblyFactory,
 			FailedPredicates: failedPredicatesMap,
 		}
 		if len(fmt.Sprint(expectErr)) > 150 {
@@ -742,7 +825,7 @@ func setupTestScheduler(queuedAssemblyStore *clientcache.FIFO, scache schedulerc
 	}
 
 	sched, _ := NewFromConfigurator(configurator, nil...)
-
+	s.Run()
 	return sched, bindingChan, errChan
 }
 
@@ -783,6 +866,6 @@ func setupTestSchedulerLongBindingWithRetry(queuedAssemblyStore *clientcache.FIF
 	}
 
 	sched, _ := NewFromConfigurator(configurator, nil...)
-
+	s.Run()
 	return sched, bindingChan
 }*/

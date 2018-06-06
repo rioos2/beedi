@@ -91,7 +91,7 @@ func TestAssumeAssemblyScheduled(t *testing.T) {
 	for i, tt := range tests {
 		cache := newSchedulerCache(time.Second, time.Second, nil)
 		for _, assembly := range tt.assemblys {
-			if err := cache.AssumeAssembly(assembly); err != nil {
+			if err := cache.Assume(assembly); err != nil {
 				t.Fatalf("AssumeAssembly failed: %v", err)
 			}
 		}
@@ -99,7 +99,7 @@ func TestAssumeAssemblyScheduled(t *testing.T) {
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 
 		for _, assembly := range tt.assemblys {
-			if err := cache.ForgetAssembly(assembly); err != nil {
+			if err := cache.Forget(assembly); err != nil {
 				t.Fatalf("ForgetAssembly failed: %v", err)
 			}
 		}
@@ -115,7 +115,7 @@ type testExpireAssemblyStruct struct {
 }
 
 func assumeAndFinishBinding(cache *schedulerCache, assembly *v1.Assembly, assumedTime time.Time) error {
-	if err := cache.AssumeAssembly(assembly); err != nil {
+	if err := cache.Assume(assembly); err != nil {
 		return err
 	}
 	return cache.finishBinding(assembly, assumedTime)
@@ -220,7 +220,7 @@ func TestAddAssemblyWillConfirm(t *testing.T) {
 			}
 		}
 		for _, assemblyToAdd := range tt.assemblysToAdd {
-			if err := cache.AddAssembly(assemblyToAdd); err != nil {
+			if err := cache.Add(assemblyToAdd); err != nil {
 				t.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
@@ -325,7 +325,7 @@ func TestUpdateAssembly(t *testing.T) {
 	for _, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
 		for _, assemblyToAdd := range tt.assemblysToAdd {
-			if err := cache.AddAssembly(assemblyToAdd); err != nil {
+			if err := cache.Add(assemblyToAdd); err != nil {
 				t.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
@@ -334,7 +334,7 @@ func TestUpdateAssembly(t *testing.T) {
 			if i == 0 {
 				continue
 			}
-			if err := cache.UpdateAssembly(tt.assemblysToUpdate[i-1], tt.assemblysToUpdate[i]); err != nil {
+			if err := cache.Update(tt.assemblysToUpdate[i-1], tt.assemblysToUpdate[i]); err != nil {
 				t.Fatalf("UpdateAssembly failed: %v", err)
 			}
 			// check after expiration. confirmed assemblys shouldn't be expired.
@@ -400,7 +400,7 @@ func TestExpireAddUpdateAssembly(t *testing.T) {
 		cache.cleanupAssumedAssemblys(now.Add(2 * ttl))
 
 		for _, assemblyToAdd := range tt.assemblysToAdd {
-			if err := cache.AddAssembly(assemblyToAdd); err != nil {
+			if err := cache.Add(assemblyToAdd); err != nil {
 				t.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
@@ -409,7 +409,7 @@ func TestExpireAddUpdateAssembly(t *testing.T) {
 			if i == 0 {
 				continue
 			}
-			if err := cache.UpdateAssembly(tt.assemblysToUpdate[i-1], tt.assemblysToUpdate[i]); err != nil {
+			if err := cache.Update(tt.assemblysToUpdate[i-1], tt.assemblysToUpdate[i]); err != nil {
 				t.Fatalf("UpdateAssembly failed: %v", err)
 			}
 			// check after expiration. confirmed assemblys shouldn't be expired.
@@ -445,13 +445,13 @@ func TestRemoveAssembly(t *testing.T) {
 
 	for i, tt := range tests {
 		cache := newSchedulerCache(time.Second, time.Second, nil)
-		if err := cache.AddAssembly(tt.assembly); err != nil {
+		if err := cache.Add(tt.assembly); err != nil {
 			t.Fatalf("AddAssembly failed: %v", err)
 		}
 		n := cache.nodes[nodeName]
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 
-		if err := cache.RemoveAssembly(tt.assembly); err != nil {
+		if err := cache.Remove(tt.assembly); err != nil {
 			t.Fatalf("RemoveAssembly failed: %v", err)
 		}
 
@@ -481,7 +481,7 @@ func TestForgetAssembly(t *testing.T) {
 			}
 		}
 		for _, assembly := range tt.assemblys {
-			if err := cache.ForgetAssembly(assembly); err != nil {
+			if err := cache.Forget(assembly); err != nil {
 				t.Fatalf("ForgetAssembly failed: %v", err)
 			}
 		}
@@ -638,7 +638,7 @@ func TestNodeOperators(t *testing.T) {
 		cache := newSchedulerCache(time.Second, time.Second, nil)
 		cache.AddNode(node)
 		for _, assembly := range test.assemblys {
-			cache.AddAssembly(assembly)
+			cache.Add(assembly)
 		}
 
 		// Case 1: the node was added into cache successfully.
@@ -688,7 +688,7 @@ func BenchmarkList1kNodes30kAssemblys(b *testing.B) {
 	cache := setupCacheOf1kNodes30kAssemblys(b)
 	b.ResetTimer()
 	for n := 0; n < b.N; n++ {
-		cache.ListAssembly(labels.Everything())
+		cache.List(labels.Everything())
 	}
 }
 
@@ -745,7 +745,7 @@ func setupCacheOf1kNodes30kAssemblys(b *testing.B) Cache {
 			objName := fmt.Sprintf("%s-assembly-%d", nodeName, j)
 			assembly := makeBaseAssembly(nodeName, objName, "0", "0", nil)
 
-			if err := cache.AddAssembly(assembly); err != nil {
+			if err := cache.Add(assembly); err != nil {
 				b.Fatalf("AddAssembly failed: %v", err)
 			}
 		}

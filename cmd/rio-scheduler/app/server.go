@@ -73,6 +73,7 @@ func Run(s *options.SchedulerServer) error {
 		informerFactorynode.Core().V1().Nodes(),
 		assemblyInformer,
 		dummyinformerFactory.Core().V1().AssemblyFactorys(),
+		dummyinformerFactory.Core().V1().BlockChainFactorys(),
 		dummyinformerFactory.Core().V1().PersistentVolumes(),
 		dummyinformerFactory.Core().V1().PersistentVolumeClaims(),
 		dummyinformerFactory.Core().V1().ReplicationControllers(),
@@ -98,9 +99,7 @@ func Run(s *options.SchedulerServer) error {
 	informerFactorynode.WaitForCacheSync(stop)
 	// controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
 	run := func(_ <-chan struct{}) {
-		go sched.RunAssembly()
-		go sched.RunService()
-		go sched.RunBuild()
+		sched.Run()
 		select {}
 	}
 

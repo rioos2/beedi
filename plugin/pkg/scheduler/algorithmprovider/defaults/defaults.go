@@ -38,7 +38,7 @@ func init() {
 	// Register functions that extract metadata used by predicates and priorities computations.
 	factory.RegisterPredicateMetadataProducerFactory(
 		func(args factory.PluginFactoryArgs) algorithm.MetadataProducer {
-			return predicates.NewPredicateMetadataFactory(args.AssemblyLister, args.AssemblyFactoryLister)
+			return predicates.NewPredicateMetadataFactory(args.AssemblyLister, args.AssemblyFactoryLister, args.BlockChainFactoryLister)
 		})
 	factory.RegisterPriorityMetadataProducerFactory(
 		func(args factory.PluginFactoryArgs) algorithm.MetadataProducer {
@@ -133,7 +133,7 @@ func defaultPredicates() sets.String {
 		factory.RegisterFitPredicateFactory(
 			"MatchInterAssemblyAffinity",
 			func(args factory.PluginFactoryArgs) algorithm.FitPredicate {
-				return predicates.NewAssemblyAffinityPredicate(args.NodeInfo, args.AssemblyLister, args.AssemblyFactoryLister)
+				return predicates.NewAssemblyAffinityPredicate(args.NodeInfo, args.AssemblyLister, args.AssemblyFactoryLister, args.BlockChainFactoryLister)
 			},
 		),
 
@@ -230,13 +230,13 @@ func copyAndReplace(set sets.String, replaceWhat, replaceWith string) sets.Strin
 }
 
 // GetEquivalenceAssembly returns a EquivalenceAssembly which contains a group of assembly attributes which can be reused.
-func GetEquivalenceAssembly(assemblyfactory *v1.AssemblyFactory) interface{} {
+func GetEquivalenceAssembly(factory *v1.CommonFactory) interface{} {
 	// For now we only consider assemblys:
 	// 1. OwnerReferences is Controller
 	// 2. with same OwnerReferences
 	// to be equivalent
-	if len(assemblyfactory.OwnerReferences) != 0 {
-		for _, ref := range assemblyfactory.OwnerReferences {
+	if len(factory.OwnerReferences) != 0 {
+		for _, ref := range factory.OwnerReferences {
 			if *ref.Controller {
 				// a assembly can only belongs to one controller
 				return &EquivalenceAssembly{

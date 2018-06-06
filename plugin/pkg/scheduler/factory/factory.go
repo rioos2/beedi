@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -44,18 +45,17 @@ const (
 // TODO make this private if possible, so that only its interface is externally used.
 type ConfigFactory struct {
 	client clientset.Interface
-	// queue for assemblys that need scheduling
-	assemblyQueue *cache.FIFO
-	// queue for services that need scheduling
-	serviceQueue *cache.FIFO
-	// queue for build that need scheduling
-	buildQueue *cache.FIFO
+	// map of queue for list of objects (assembly/service/build) that need scheduling
+	mapQueue map[string]*cache.FIFO
 	// a means to list all known scheduled assemblys.
 	scheduledAssemblyLister corelisters.AssemblyLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
 	assemblyLister algorithm.AssemblyLister
 	// a means to list all assemblyFactorys
 	assemblyFactoryLister corelisters.AssemblyFactoryLister
+
+	// a means to list all blockchainFactorys
+	blockchainLister corelisters.BlockChainFactoryLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
 	buildLister algorithm.BuildLister
 	// a means to list all known scheduled assemblys.
@@ -107,6 +107,7 @@ func NewConfigFactory(
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	assemblyFactoryInformer coreinformers.AssemblyFactoryInformer,
+	blockchainInformer coreinformers.BlockChainFactoryInformer,
 	buildInformer buildinformers.BuildInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
@@ -120,11 +121,9 @@ func NewConfigFactory(
 
 	c := &ConfigFactory{
 		client:                              client,
-		assemblyLister:                      schedulerCache,
+		assemblyLister:                      schedulerCache, // assemblyInformer.Lister()
 		assemblyFactoryLister:               assemblyFactoryInformer.Lister(),
-		assemblyQueue:                       cache.NewFIFO(cache.MetaAccountKeyFunc),
-		serviceQueue:                        cache.NewFIFO(cache.MetaAccountKeyFunc),
-		buildQueue:                          cache.NewFIFO(cache.MetaAccountKeyFunc),
+		blockchainLister:                    blockchainInformer.Lister(),
 		pVLister:                            pvInformer.Lister(),
 		pVCLister:                           pvcInformer.Lister(),
 		serviceLister:                       serviceInformer.Lister(),
@@ -135,6 +134,11 @@ func NewConfigFactory(
 		schedulerName:                       schedulerName,
 		hardAssemblyAffinitySymmetricWeight: hardAssemblyAffinitySymmetricWeight,
 		recorder: recorder,
+		mapQueue: map[string]*cache.FIFO{
+			apihelpers.KindAssembly: cache.NewFIFO(cache.MetaAccountKeyFunc),
+			apihelpers.KindService:  cache.NewFIFO(cache.MetaAccountKeyFunc),
+			apihelpers.KindBuild:    cache.NewFIFO(cache.MetaAccountKeyFunc),
+		},
 	}
 
 	c.scheduledAssemblysHasSynced = assemblyInformer.Informer().HasSynced
@@ -151,9 +155,9 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc:    c.addAssemblyToCache,
-				UpdateFunc: c.updateAssemblyInCache,
-				DeleteFunc: c.deleteAssemblyFromCache,
+				AddFunc:    c.addToCache,
+				UpdateFunc: c.updateInCache,
+				DeleteFunc: c.deleteFromCache,
 			},
 		},
 	)
@@ -170,36 +174,16 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc: func(obj interface{}) {
-					if err := c.assemblyQueue.Add(obj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to queue %T: %v", obj, err))
-					}
-				},
-				UpdateFunc: func(oldObj, newObj interface{}) {
-					if err := c.assemblyQueue.Update(newObj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
-					}
-				},
-				DeleteFunc: func(obj interface{}) {
-					if err := c.assemblyQueue.Delete(obj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
-					}
-				},
+				AddFunc:    c.enqueueObj,
+				UpdateFunc: c.queueUpdateObj,
+				DeleteFunc: c.dequeueObj,
 			},
 		},
 	)
 	// ScheduledAssemblyLister is something we provide to plug-in functions that
 	// they may need to call.
 	c.scheduledAssemblyLister = assignedAssemblyLister{assemblyInformer.Lister()}
-	// Only nodes in the "Ready" condition with status == "True" are schedulable
-	nodeInformer.Informer().AddEventHandlerWithResyncPeriod(
-		cache.ResourceEventHandlerFuncs{
-			AddFunc:    c.addNodeToCache,
-			UpdateFunc: c.updateNodeInCache,
-			DeleteFunc: c.deleteNodeFromCache,
-		},
-		0,
-	)
+
 	c.scheduledServicesHasSynced = serviceInformer.Informer().HasSynced
 	// scheduled service cache
 	serviceInformer.Informer().AddEventHandler(
@@ -214,9 +198,9 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc:    c.addServiceToCache,
-				UpdateFunc: c.updateServiceInCache,
-				DeleteFunc: c.deleteServiceFromCache,
+				AddFunc:    c.addToCache,
+				UpdateFunc: c.updateInCache,
+				DeleteFunc: c.deleteFromCache,
 			},
 		},
 	)
@@ -233,21 +217,9 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc: func(obj interface{}) {
-					if err := c.serviceQueue.Add(obj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to queue %T: %v", obj, err))
-					}
-				},
-				UpdateFunc: func(oldObj, newObj interface{}) {
-					if err := c.serviceQueue.Update(newObj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
-					}
-				},
-				DeleteFunc: func(obj interface{}) {
-					if err := c.serviceQueue.Delete(obj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
-					}
-				},
+				AddFunc:    c.enqueueObj,
+				UpdateFunc: c.queueUpdateObj,
+				DeleteFunc: c.dequeueObj,
 			},
 		},
 	)
@@ -265,9 +237,9 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc:    c.addBuildToCache,
-				UpdateFunc: c.updateBuildInCache,
-				DeleteFunc: c.deleteBuildFromCache,
+				AddFunc:    c.addToCache,
+				UpdateFunc: c.updateInCache,
+				DeleteFunc: c.deleteFromCache,
 			},
 		},
 	)
@@ -284,21 +256,9 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc: func(obj interface{}) {
-					if err := c.buildQueue.Add(obj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to queue %T: %v", obj, err))
-					}
-				},
-				UpdateFunc: func(oldObj, newObj interface{}) {
-					if err := c.buildQueue.Update(newObj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
-					}
-				},
-				DeleteFunc: func(obj interface{}) {
-					if err := c.buildQueue.Delete(obj); err != nil {
-						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
-					}
-				},
+				AddFunc:    c.enqueueObj,
+				UpdateFunc: c.queueUpdateObj,
+				DeleteFunc: c.dequeueObj,
 			},
 		},
 	)
@@ -327,6 +287,32 @@ func (c *ConfigFactory) GetNodeLister() corelisters.NodeLister {
 	return c.nodeLister
 }
 
+func (c *ConfigFactory) enqueueObj(obj interface{}) {
+	if queue, ok := c.mapQueue[apihelpers.GetKind(obj)]; ok {
+		if err := queue.Add(obj); err != nil {
+			runtime.HandleError(fmt.Errorf("unable to update %T: %v", obj, err))
+		}
+	}
+	glog.Errorf("Queue for (%s) object  is not initialized", apihelpers.GetKind(obj))
+}
+func (c *ConfigFactory) queueUpdateObj(oldObj, newObj interface{}) {
+	if queue, ok := c.mapQueue[apihelpers.GetKind(newObj)]; ok {
+		if err := queue.Update(newObj); err != nil {
+			runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
+		}
+	}
+	glog.Errorf("Queue for (%s) object  is not initialized", apihelpers.GetKind(newObj))
+}
+
+func (c *ConfigFactory) dequeueObj(obj interface{}) {
+	if queue, ok := c.mapQueue[apihelpers.GetKind(obj)]; ok {
+		if err := queue.Delete(obj); err != nil {
+			runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
+		}
+	}
+	glog.Errorf("Queue for (%s) object  is not initialized", apihelpers.GetKind(obj))
+}
+
 func (c *ConfigFactory) GetHardAssemblyAffinitySymmetricWeight() int {
 	return c.hardAssemblyAffinitySymmetricWeight
 }
@@ -346,155 +332,50 @@ func (c *ConfigFactory) GetScheduledAssemblyLister() corelisters.AssemblyLister 
 }
 
 // TODO(resouer) need to update all the handlers here and below for equivalence cache
-func (c *ConfigFactory) addAssemblyToCache(obj interface{}) {
-	assembly, ok := obj.(*v1.Assembly)
-	if !ok {
-		glog.Errorf("cannot convert to *v1.Assembly: %v", obj)
-		return
-	}
-
-	if err := c.schedulerCache.AddAssembly(assembly); err != nil {
-		glog.Errorf("scheduler cache AddAssembly failed: %v", err)
+func (c *ConfigFactory) addToCache(obj interface{}) {
+	if err := c.schedulerCache.Add(obj); err != nil {
+		glog.Errorf("scheduler cache (%v) failed: %v", apihelpers.GetKind(obj), err)
 	}
 }
 
-func (c *ConfigFactory) updateAssemblyInCache(oldObj, newObj interface{}) {
-	oldAssembly, ok := oldObj.(*v1.Assembly)
-	if !ok {
-		glog.Errorf("cannot convert oldObj to *v1.Assembly: %v", oldObj)
-		return
-	}
-	newAssembly, ok := newObj.(*v1.Assembly)
-	if !ok {
-		glog.Errorf("cannot convert newObj to *v1.Assembly: %v", newObj)
-		return
-	}
-
-	if err := c.schedulerCache.UpdateAssembly(oldAssembly, newAssembly); err != nil {
-		glog.Errorf("scheduler cache UpdateAssembly failed: %v", err)
+func (c *ConfigFactory) updateInCache(oldObj, newObj interface{}) {
+	if err := c.schedulerCache.Update(oldObj, newObj); err != nil {
+		glog.Errorf("scheduler cache Update (%v) failed: %v", apihelpers.GetKind(newObj), err)
 	}
 }
 
-func (c *ConfigFactory) deleteAssemblyFromCache(obj interface{}) {
-	var assembly *v1.Assembly
+func (c *ConfigFactory) toSupportedTypes(obj interface{}) (interface{}, error) {
 	switch t := obj.(type) {
 	case *v1.Assembly:
-		assembly = t
-	case cache.DeletedFinalStateUnknown:
-		var ok bool
-		assembly, ok = t.Obj.(*v1.Assembly)
-		if !ok {
-			glog.Errorf("cannot convert to *v1.Assembly: %v", t.Obj)
-			return
-		}
-	default:
-		glog.Errorf("cannot convert to *v1.Assembly: %v", t)
-		return
-	}
-	if err := c.schedulerCache.RemoveAssembly(assembly); err != nil {
-		glog.Errorf("scheduler cache RemoveAssembly failed: %v", err)
-	}
-}
-
-// TODO(resouer) need to update all the handlers here and below for equivalence cache
-func (c *ConfigFactory) addServiceToCache(obj interface{}) {
-	service, ok := obj.(*v1.Service)
-	if !ok {
-		glog.Errorf("cannot convert to *v1.Service: %v", obj)
-		return
-	}
-
-	if err := c.schedulerCache.AddService(service); err != nil {
-		glog.Errorf("scheduler cache AddService failed: %v", err)
-	}
-}
-
-func (c *ConfigFactory) updateServiceInCache(oldObj, newObj interface{}) {
-	oldService, ok := oldObj.(*v1.Service)
-	if !ok {
-		glog.Errorf("cannot convert oldObj to *v1.Service: %v", oldObj)
-		return
-	}
-	newService, ok := newObj.(*v1.Service)
-	if !ok {
-		glog.Errorf("cannot convert newObj to *v1.Service: %v", newObj)
-		return
-	}
-
-	if err := c.schedulerCache.UpdateService(oldService, newService); err != nil {
-		glog.Errorf("scheduler cache UpdateService failed: %v", err)
-	}
-}
-
-func (c *ConfigFactory) deleteServiceFromCache(obj interface{}) {
-	var service *v1.Service
-	switch t := obj.(type) {
+		return t, nil
 	case *v1.Service:
-		service = t
-	case cache.DeletedFinalStateUnknown:
-		var ok bool
-		service, ok = t.Obj.(*v1.Service)
-		if !ok {
-			glog.Errorf("cannot convert to *v1.Service: %v", t.Obj)
-			return
-		}
-	default:
-		glog.Errorf("cannot convert to *v1.Service: %v", t)
-		return
-	}
-	if err := c.schedulerCache.RemoveService(service); err != nil {
-		glog.Errorf("scheduler cache RemoveService failed: %v", err)
-	}
-}
-
-// TODO(resouer) need to update all the handlers here and below for equivalence cache
-func (c *ConfigFactory) addBuildToCache(obj interface{}) {
-	build, ok := obj.(*buildapi.Build)
-	if !ok {
-		glog.Errorf("cannot convert to *buildapi.Build: %v", obj)
-		return
-	}
-
-	if err := c.schedulerCache.AddBuild(build); err != nil {
-		glog.Errorf("scheduler cache AddBuild failed: %v", err)
-	}
-}
-
-func (c *ConfigFactory) updateBuildInCache(oldObj, newObj interface{}) {
-	oldBuild, ok := oldObj.(*buildapi.Build)
-	if !ok {
-		glog.Errorf("cannot convert oldObj to *buildapi.Build: %v", oldObj)
-		return
-	}
-	newBuild, ok := newObj.(*buildapi.Build)
-	if !ok {
-		glog.Errorf("cannot convert newObj to *buildapi.Build: %v", newObj)
-		return
-	}
-
-	if err := c.schedulerCache.UpdateBuild(oldBuild, newBuild); err != nil {
-		glog.Errorf("scheduler cache UpdateBuild failed: %v", err)
-	}
-}
-
-func (c *ConfigFactory) deleteBuildFromCache(obj interface{}) {
-	var build *buildapi.Build
-	switch t := obj.(type) {
+		return t, nil
 	case *buildapi.Build:
-		build = t
+		return t, nil
 	case cache.DeletedFinalStateUnknown:
-		var ok bool
-		build, ok = t.Obj.(*buildapi.Build)
-		if !ok {
-			glog.Errorf("cannot convert to *buildapi.Build: %v", t.Obj)
-			return
+		if a, ok := t.Obj.(*v1.Assembly); ok {
+			return a, nil
 		}
+		if a, ok := t.Obj.(*v1.Service); ok {
+			return a, nil
+		}
+		if a, ok := t.Obj.(*buildapi.Build); ok {
+			return a, nil
+		}
+		return obj, fmt.Errorf("cannot convert to any supported types [Assembly, Service, Build]: %v", t.Obj)
+
 	default:
-		glog.Errorf("cannot convert to *buildapi.Build: %v", t)
+		return obj, fmt.Errorf("cannot convert to *v1.Assembly: %v", t)
+	}
+}
+func (c *ConfigFactory) deleteFromCache(obj interface{}) {
+	t, err := c.toSupportedTypes(obj)
+	if err != nil {
+		glog.Errorf("scheduler error: %v", apihelpers.GetKind(t), err)
 		return
 	}
-	if err := c.schedulerCache.RemoveBuild(build); err != nil {
-		glog.Errorf("scheduler cache RemoveBuild failed: %v", err)
+	if err := c.schedulerCache.Remove(t); err != nil {
+		glog.Errorf("scheduler cache Remove (%v) failed: %v", apihelpers.GetKind(t), err)
 	}
 }
 
@@ -652,26 +533,40 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		Algorithm:  algo,
 		Binder:     f.getBinder(extenders),
-		AssemblyConditionUpdater: &assemblyConditionUpdater{f.client},
-		WaitForCacheSyncAssembly: func() bool {
-			return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"assembly": f.scheduledAssemblysHasSynced})
+		Managers: map[string]scheduler.SchedulerManager{
+			apihelpers.KindAssembly: new(scheduler.AssemblyScheduler).New(
+				f.client,
+				&assemblyConditionUpdater{f.client},
+				func() *v1.Assembly {
+					return f.getNextAssembly()
+				},
+				func() bool {
+					return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"assembly": f.scheduledAssemblysHasSynced})
+				},
+				f.MakeDefaultErrorFunc(assemblyBackoff, f.mapQueue[apihelpers.KindAssembly]),
+				f.recorder,
+			),
+			apihelpers.KindService: new(scheduler.ServiceScheduler).New(
+				f.client,
+				func() *v1.Service {
+					return f.getNextService()
+				},
+				func() bool {
+					return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"service": f.scheduledServicesHasSynced})
+				},
+				f.recorder,
+			),
+			apihelpers.KindBuild: new(scheduler.BuildScheduler).New(
+				f.client,
+				func() *buildapi.Build {
+					return f.getNextBuild()
+				},
+				func() bool {
+					return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"build": f.scheduledBuildsHasSynced})
+				},
+				f.recorder,
+			),
 		},
-		NextAssembly: func() *v1.Assembly {
-			return f.getNextAssembly()
-		},
-		WaitForCacheSyncService: func() bool {
-			return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"service": f.scheduledServicesHasSynced})
-		},
-		NextService: func() *v1.Service {
-			return f.getNextService()
-		},
-		WaitForCacheSyncBuild: func() bool {
-			return cache.WaitForCacheSyncMap("scheduler", f.StopEverything, map[string]cache.InformerSynced{"build": f.scheduledBuildsHasSynced})
-		},
-		NextBuild: func() *buildapi.Build {
-			return f.getNextBuild()
-		},
-		Error:          f.MakeDefaultErrorFunc(assemblyBackoff, f.assemblyQueue),
 		StopEverything: f.StopEverything,
 		ApiClient:      f.GetClient(),
 	}, nil
@@ -722,11 +617,12 @@ func (f *ConfigFactory) GetPredicates(predicateKeys sets.String) (map[string]alg
 
 func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
-		AssemblyLister:        f.assemblyLister,
-		AssemblyFactoryLister: f.assemblyFactoryLister,
-		ServiceLister:         f.serviceLister,
-		BuildLister:           f.buildLister,
-		ControllerLister:      f.controllerLister,
+		AssemblyLister:          f.assemblyLister,
+		AssemblyFactoryLister:   f.assemblyFactoryLister,
+		BlockChainFactoryLister: f.blockchainLister,
+		ServiceLister:           f.serviceLister,
+		BuildLister:             f.buildLister,
+		ControllerLister:        f.controllerLister,
 		// All fit predicates only need to consider schedulable nodes.
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},
@@ -738,7 +634,7 @@ func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 
 func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 	for {
-		assembly := cache.Pop(f.assemblyQueue).(*v1.Assembly)
+		assembly := cache.Pop(f.mapQueue[apihelpers.KindAssembly]).(*v1.Assembly)
 		if f.ResponsibleForAssembly(assembly) {
 			glog.V(4).Infof("About to try and schedule assembly %v", assembly.Name)
 			return assembly
@@ -753,7 +649,7 @@ func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
 
 func (f *ConfigFactory) getNextService() *v1.Service {
 	for {
-		service := cache.Pop(f.serviceQueue).(*v1.Service)
+		service := cache.Pop(f.mapQueue[apihelpers.KindService]).(*v1.Service)
 		if f.ResponsibleForService(service) {
 			glog.V(4).Infof("About to try and schedule service %v", service.Name)
 			return service
@@ -768,7 +664,7 @@ func (f *ConfigFactory) ResponsibleForService(service *v1.Service) bool {
 
 func (f *ConfigFactory) getNextBuild() *buildapi.Build {
 	for {
-		build := cache.Pop(f.buildQueue).(*buildapi.Build)
+		build := cache.Pop(f.mapQueue[apihelpers.KindBuild]).(*buildapi.Build)
 		if f.ResponsibleForBuild(build) {
 			glog.V(4).Infof("About to try and schedule build %v", build.Name)
 			return build
