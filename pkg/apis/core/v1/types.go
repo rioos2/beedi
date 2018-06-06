@@ -383,6 +383,8 @@ const (
 	// BlockChainFactoryReasonUnschedulable = "Unschedulable"
 	//
 	BlockChainFactoryReplicaReady BlockChainFactoryConditionType = "ReplicaReady"
+
+	BlockChainFactorySecretReady BlockChainFactoryConditionType = "SecretReady"
 	//
 	// ReasonReplicasRunning = "ReplicasRunning"
 	//

@@ -44,6 +44,15 @@ func (s *BlockChainFactoryStatus) SetCondition(afType BlockChainFactoryCondition
 	})
 }
 
+func (asm *BlockChainFactoryStatus) IsConditionTrue(ctype BlockChainFactoryConditionType) bool {
+	for _, cond := range asm.Conditions {
+		if cond.Type == ctype && cond.Status == ConditionTrue {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *BlockChainFactoryStatus) RemoveCondition(bcfType BlockChainFactoryConditionType) {
 	newConds := make([]BlockChainFactoryCondition, 0)
 	if s.Conditions == nil {

@@ -55,6 +55,10 @@ const (
 	RepositoryToken            = "rioos_sh_git_repository_token"
 	RepositoryUserName         = "rioos_sh_git_repository_username"
 
+	RioOSBlockChainNetwork = "rioos_sh_blockchain_network"
+	RioOSFabric            = "fabric"
+	RioOSEtherium          = "etherium"
+
 	RioOSContainer  = "container"
 	RioOSMachine    = "machine"
 	RioOSBlockchain = "blockchain"
@@ -67,4 +71,5 @@ const (
 	NoOperation         = "rioos_sh/noop"
 )
 
+var BlockchainNetworks = []string{RioOSFabric, RioOSEtherium}
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}

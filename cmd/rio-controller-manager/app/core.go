@@ -8,6 +8,9 @@ package app
 
 import (
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/blockchain"
+	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger"
 	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
 	blockchainfactory "gitlab.com/rioos/beedi/pkg/controller/blockchainfactory"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
@@ -82,14 +85,29 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 }
 
 func startBlockChainFactoryController(ctx ControllerContext) (bool, error) {
+	managers := map[string]blockchain.GenManager{
+		v1.RioOSFabric: hyperledger.NewHyperledgerGenerator(
+			ctx.InformerFactory.Core().V1().BlockChainFactorys(),
+			ctx.InformerFactory.Core().V1().Assemblys(),
+			ctx.InformerFactory.Core().V1().Services(),
+			ctx.Client,
+			"/var/lib/rioos/secret/temp",
+		),
+	}
+
 	go blockchainfactory.NewBlockChainFactoryController(
 		ctx.InformerFactory.Core().V1().BlockChainFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Client,
+		blockchain.NewSecretGenerator(
+			ctx.Client,
+			managers,
+		),
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }
+
 func startPlanFactoryController(ctx ControllerContext) (bool, error) {
 	planController, err := plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),

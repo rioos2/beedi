@@ -24,6 +24,22 @@ var exitCode = 0
 
 var logger = flogging.MustGetLogger("common/tools/configtxgen")
 
+func init() {
+	hyperledger.Register(&configtxGen{name: "rioos_sh_configtxgen"})
+}
+
+type configtxGen struct {
+	name string
+}
+
+func (c *configtxGen) GetName() string {
+	c.name
+}
+
+func (c *configtxGen) Generate(obj interface{}, path string) error {
+	return fmt.Errorf("configtxGen not yet implemented")
+}
+
 func doOutputBlock(config *genesisconfig.Profile, channelID string, outputBlock string) error {
 	pgen := encoder.New(config)
 	logger.Info("Generating genesis block")
