@@ -24,3 +24,9 @@ type BucketList struct {
 
 	Items []Bucket `json:"items,omitempty"`
 }
+
+type BucketStorage struct {
+	metav1.TypeMeta `json:",inline"`
+
+	Url string `json:"url,omitempty"`
+}
