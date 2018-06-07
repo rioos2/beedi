@@ -1,11 +1,11 @@
 package builder
 
 import (
-	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
+	"errors"
 
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
+	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
 )
 
 // S2IBuilder performs an STI build given the build object
@@ -44,6 +44,5 @@ func newSmartContract(dockerClient DockerClient, dockerSocket string, buildsClie
 // Build executes SmartContract build based on configured builder, SmartContract builder factory
 // and SmartContract config validator
 func (s *SmartContract) Build() error {
-
-	return nil
+	return errors.New("Not yet implemented")
 }

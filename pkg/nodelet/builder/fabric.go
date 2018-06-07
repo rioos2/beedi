@@ -37,7 +37,10 @@ func newFabricBuilder(buildsClient buildclientv1.BuildInterface, build *buildapi
 func (s *FabricBuilder) Build() error {
 	glog.V(4).Infof("Source build initializing %s ...", s.build.Name)
 	for _, build := range s.multibuilders {
-		build.Build()
+		err := build.Build()
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
