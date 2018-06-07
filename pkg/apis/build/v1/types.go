@@ -629,7 +629,9 @@ type BuildStrategy struct {
 
 	// JenkinsPipelineStrategy holds the parameters to the Jenkins Pipeline build strategy.
 	// This strategy is in tech preview.
-	JenkinsPipelineStrategy *JenkinsPipelineBuildStrategy
+	JenkinsPipelineStrategy *JenkinsPipelineBuildStrategy `json:"jenkins_strategy"`
+
+	FabricPipelineStrategy *FabricPipelineStrategy `json:"fabric_strategy"`
 }
 
 // BuildStrategyType describes a particular way of performing a build.
@@ -650,12 +652,15 @@ const (
 	// JenkinsPipelineBuildStrategyType indicates the build will run via Jenkine Pipeline.
 	JenkinsPipelineBuildStrategyType BuildStrategyType = "JenkinsPipeline"
 
+	// FabricBuildStrategyType indicates the build will run via Jenkine Pipeline.
+	FabricBuildStrategyType BuildStrategyType = "FabricPipeline"
+
 	// CustomBuildStrategyBaseImageKey is the environment variable that indicates the base image to be used when
 	// performing a custom build, if needed.
 	CustomBuildStrategyBaseImageKey = "OPENSHIFT_CUSTOM_BUILD_BASE_IMAGE"
 )
 
-var SupportedBuildStrategies = []BuildStrategyType{SourceBuildStrategyType, DockerBuildStrategyType, CustomBuildStrategyType}
+var SupportedBuildStrategies = []BuildStrategyType{SourceBuildStrategyType, DockerBuildStrategyType, CustomBuildStrategyType, FabricBuildStrategyType}
 
 // CustomBuildStrategy defines input parameters specific to Custom build.
 type CustomBuildStrategy struct {
@@ -802,6 +807,45 @@ type JenkinsPipelineBuildStrategy struct {
 	// Env contains additional environment variables you want to pass into a build pipeline.
 	// ValueFrom is not supported.
 	Env []corev1.EnvVar
+}
+
+// FabricPipelineStrategy defines input parameters specific to an Source build.
+type FabricPipelineStrategy struct {
+	// From is reference to an DockerImage, ImageReference, ImageMark, or ImageReferenceImage from which
+	// the docker image should be pulled
+	From *corev1.ObjectReference `json:"from,omitempty"`
+
+	// PullSecret is the name of a Secret that would be used for setting up
+	// the authentication for pulling the Docker images from the private Docker
+	// registries
+	PullSecret *string `json:"pull_secret,omitempty"`
+
+	// Env contains additional environment variables you want to pass into a builder container.
+	// ValueFrom is not supported.
+	Env []corev1.EnvVar `json:"env,omitempty"`
+
+	// Scripts is the location of Source scripts
+	Scripts string `json:"scripts,omitempty"`
+
+	// Incremental flag forces the Source build to do incremental builds if true.
+	Incremental *bool `json:"incremetal,omitempty"`
+
+	// ForcePull describes if the builder should pull the images from registry prior to building.
+	ForcePull bool `json:"force_pull,omitempty"`
+
+	// RuntimeImage is an optional image that is used to run an application
+	// without unneeded dependencies installed. The building of the application
+	// is still done in the builder image but, post build, you can copy the
+	// needed artifacts in the runtime image for use.
+	// This field and the feature it enables are in tech preview.
+	RuntimeImage *corev1.ObjectReference `json:"runtime_image,omitempty"`
+
+	// RuntimeArtifacts specifies a list of source/destination pairs that will be
+	// copied from the builder to a runtime image. sourcePath can be a file or
+	// directory. destinationDir must be a directory. destinationDir can also be
+	// empty or equal to ".", in this case it just refers to the root of WORKDIR.
+	// This field and the feature it enables are in tech preview.
+	RuntimeArtifacts []ImageSourcePath `json:"runtime_artifacts"`
 }
 
 // A BuildPostCommitSpec holds a build post commit hook specification. The hook

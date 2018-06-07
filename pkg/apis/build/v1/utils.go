@@ -47,6 +47,8 @@ func StrategyType(strategy BuildStrategy) string {
 		return "Source"
 	case strategy.JenkinsPipelineStrategy != nil:
 		return "JenkinsPipeline"
+	case strategy.FabricPipelineStrategy != nil:
+		return "FabricPipeline"
 	}
 	return ""
 }
@@ -66,6 +68,8 @@ func (b *Build) GetBuildStrategyType() BuildStrategyType {
 		return CustomBuildStrategyType
 	case b.Spec.Strategy.IsSourceBuild():
 		return SourceBuildStrategyType
+	case b.Spec.Strategy.IsFabricBuild():
+		return FabricBuildStrategyType
 	}
 	return BuildStrategyType("Unknown")
 }
@@ -98,6 +102,13 @@ func (b *BuildStrategy) IsDockerBuild() bool {
 	return !b.DockerStrategy.IsEmpty()
 }
 
+func (b *BuildStrategy) IsFabricBuild() bool {
+	if b.FabricPipelineStrategy == nil {
+		return true
+	}
+	return !b.FabricPipelineStrategy.IsEmpty()
+}
+
 func (ds *DockerBuildStrategy) IsEmpty() bool {
 	if ds.From == nil {
 		return true
@@ -106,6 +117,13 @@ func (ds *DockerBuildStrategy) IsEmpty() bool {
 }
 
 func (ds *SourceBuildStrategy) IsEmpty() bool {
+	if ds.From == nil {
+		return true
+	}
+	return *ds.From == emptyFrom
+}
+
+func (ds *FabricPipelineStrategy) IsEmpty() bool {
 	if ds.From == nil {
 		return true
 	}
@@ -273,6 +291,8 @@ func (b *Build) StrategyFrom() *corev1.ObjectReference {
 		return &b.Spec.Strategy.CustomStrategy.From
 	case SourceBuildStrategyType:
 		return b.Spec.Strategy.SourceStrategy.From
+	case FabricBuildStrategyType:
+		return b.Spec.Strategy.FabricPipelineStrategy.From
 	}
 	return nil
 }

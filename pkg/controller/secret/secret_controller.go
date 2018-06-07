@@ -118,14 +118,12 @@ func (sc *SecretController) work() bool {
 func (c *SecretController) HandleSecret(sc *secretapi.Secret) error {
 	glog.V(4).Infof("Handling Secret %s/%s", sc.Namespace, sc.Name)
 
-	if sc.Type == "" {
+	switch sc.Type {
+	case corev1.SecurityBlockchainFabricAuth:
+		return nil
+	case "":
 		return nil
 	}
-
-	if sc.Type == "blockchain" {
-		// call the interface based on  configtxgen or crpytogen
-	}
-
 	return nil
 }
 
