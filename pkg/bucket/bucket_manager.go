@@ -10,6 +10,7 @@ import (
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"path/filepath"
 	"time"
 )
 
@@ -42,7 +43,7 @@ func (b bucketManager) GetUrl(accountId, bucketName, fileName string) (string, e
 }
 
 func (b bucketManager) Download(accountId, bucketName, fileName string) (string, error) {
-	outpath := fmt.Sprintf("%s%s%s%s", b.outPath, accountId, bucketName, fileName)
+	outpath := filepath.Join(b.outPath, accountId, bucketName)
 	url, err := b.GetUrl(accountId, bucketName, fileName)
 	if err != nil {
 		return "", err
