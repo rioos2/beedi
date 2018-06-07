@@ -14,10 +14,10 @@ import (
 	"text/template"
 
 	hyperledger "gitlab.com/rioos/beedi/pkg/blockchain/api"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/ca"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/csp"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/msp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/ca"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/csp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/msp"
 )
 
 const (
@@ -180,7 +180,10 @@ func (c *cryptoGen) Generate(obj interface{}, path string) error {
 	if !ok {
 		fmt.Errorf("Unsupported config struct %#v", obj)
 	}
-
+	if err := c.generate(config); err != nil {
+		return err
+	}
+	return nil
 }
 
 func getConfig() (*hyperledger.CryptoConfig, error) {

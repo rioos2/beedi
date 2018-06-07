@@ -2,6 +2,10 @@
 
 package api
 
+import (
+	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/localconfig"
+)
+
 const (
 	RioOSHyperledgerFabricNetwork = "rioos_sh_hyperledger_fabric"
 )
@@ -42,4 +46,11 @@ type OrgSpec struct {
 type CryptoConfig struct {
 	OrdererOrgs []OrgSpec `yaml:"OrdererOrgs"`
 	PeerOrgs    []OrgSpec `yaml:"PeerOrgs"`
+}
+
+type ConfigtxOpt struct {
+	ConfigTx               *genesisconfig.TopLevel
+	ChannelID              string
+	ComposerChannel        string
+	ComposerOrdererGenesis string
 }

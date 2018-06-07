@@ -3,7 +3,9 @@
 package configtxgen
 
 import (
+	"encoding/json"
 	"fmt"
+	"gopkg.in/yaml.v2"
 	"io/ioutil"
 	"os"
 
@@ -14,8 +16,8 @@ import (
 	cb "github.com/hyperledger/fabric/protos/common"
 	pb "github.com/hyperledger/fabric/protos/peer"
 	"github.com/hyperledger/fabric/protos/utils"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/configtxgen/encoder"
-	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/configtxgen/localconfig"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/encoder"
+	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/localconfig"
 
 	"github.com/pkg/errors"
 )
@@ -24,8 +26,25 @@ var exitCode = 0
 
 var logger = flogging.MustGetLogger("common/tools/configtxgen")
 
+const (
+	defaultComposerGenesis = "composer-genesis.block"
+	defaultComposerChennel = "composer-channel.tx"
+)
+
 func init() {
 	hyperledger.Register(&configtxGen{name: "rioos_sh_configtxgen"})
+}
+
+type confgitxOptions struct {
+	outputBlock             string
+	outputChannelCreateTx   string
+	profile                 string
+	channelID               string
+	inspectBlock            string
+	inspectChannelCreateTx  string
+	outputAnchorPeersUpdate string
+	asOrg                   string
+	printOrg                string
 }
 
 type configtxGen struct {
@@ -37,7 +56,43 @@ func (c *configtxGen) GetName() string {
 }
 
 func (c *configtxGen) Generate(obj interface{}, path string) error {
-	return fmt.Errorf("configtxGen not yet implemented")
+	config, ok := obj.(*api.ConfigtxOpt)
+	if !ok {
+		fmt.Errorf("Unsupported config struct %#v", obj)
+	}
+	// by default search configtx file at FABRIC_CFG_PATH
+	// export FABRIC_CFG_PATH=$PWD
+	os.Setenv(DefaultConfigPathEnv, path)
+	// Write configtx if not present
+	configFile := Prefix + ".yaml"
+	// configByte, err := json.Marshal(config.ConfigTx)
+	// if err != nil {
+	// 	return err
+	// }
+
+	configByte, err := yaml.Marshal(config.ConfigTx)
+	if err != nil {
+		return err
+	}
+	err := ioutil.WriteFile(filepath.Join(path, configFile), configByte, 0644)
+	if err != nil {
+		return fmt.Errorf("Error writing file (%s) : %s", configFile, err)
+	}
+	// configtxgen -profile ComposerOrdererGenesis -outputBlock ./composer-genesis.block
+	err = configtxgen(confgitxOptions{profile: config.ComposerOrdererGenesis, outputBlock: defaultComposerGenesis})
+	if err != nil {
+		return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
+	}
+	// configtxgen -profile ComposerChannel -outputCreateChannelTx ./composer-channel.tx -channelID composerchannel
+	err = configtxgen(confgitxOptions{
+		profile:     config.ComposerChannel,
+		outputBlock: defaultComposerGenesis,
+		channelID:   config.ChannelID,
+	})
+	if err != nil {
+		return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
+	}
+	return nil
 }
 
 func doOutputBlock(config *genesisconfig.Profile, channelID string, outputBlock string) error {
@@ -213,50 +268,54 @@ func doPrintOrg(t *genesisconfig.TopLevel, printOrg string) error {
 	return errors.Errorf("organization %s not found", printOrg)
 }
 
-func configtxgen() {
-	var outputBlock, outputChannelCreateTx, profile, channelID, inspectBlock, inspectChannelCreateTx, outputAnchorPeersUpdate, asOrg, printOrg string
-
+func configtxgen(opts confgitxOptions) error {
 	factory.InitFactories(nil)
 	var profileConfig *genesisconfig.Profile
-	if outputBlock != "" || outputChannelCreateTx != "" || outputAnchorPeersUpdate != "" {
+	if opts.outputBlock != "" || opts.outputChannelCreateTx != "" || opts.outputAnchorPeersUpdate != "" {
 		profileConfig = genesisconfig.Load(profile)
 	}
 
 	topLevelConfig := genesisconfig.LoadTopLevel()
 	//TODO: Handle Error
-	if outputBlock != "" {
-		if err := doOutputBlock(profileConfig, channelID, outputBlock); err != nil {
+	if opts.outputBlock != "" {
+		if err := doOutputBlock(profileConfig, opts.channelID, opts.outputBlock); err != nil {
 			logger.Errorf("Error on outputBlock: %s", err)
+			return err
 		}
 	}
 
-	if outputChannelCreateTx != "" {
-		if err := doOutputChannelCreateTx(profileConfig, channelID, outputChannelCreateTx); err != nil {
+	if opts.outputChannelCreateTx != "" {
+		if err := doOutputChannelCreateTx(profileConfig, opts.channelID, opts.outputChannelCreateTx); err != nil {
 			logger.Errorf("Error on outputChannelCreateTx: %s", err)
+			return err
 		}
 	}
 
-	if inspectBlock != "" {
-		if err := doInspectBlock(inspectBlock); err != nil {
+	if opts.inspectBlock != "" {
+		if err := doInspectBlock(opts.inspectBlock); err != nil {
 			logger.Errorf("Error on inspectBlock: %s", err)
+			return err
 		}
 	}
 
-	if inspectChannelCreateTx != "" {
-		if err := doInspectChannelCreateTx(inspectChannelCreateTx); err != nil {
+	if opts.inspectChannelCreateTx != "" {
+		if err := doInspectChannelCreateTx(opts.inspectChannelCreateTx); err != nil {
 			logger.Errorf("Error on inspectChannelCreateTx: %s", err)
+			return err
 		}
 	}
 
-	if outputAnchorPeersUpdate != "" {
-		if err := doOutputAnchorPeersUpdate(profileConfig, channelID, outputAnchorPeersUpdate, asOrg); err != nil {
+	if opts.outputAnchorPeersUpdate != "" {
+		if err := doOutputAnchorPeersUpdate(profileConfig, opts.channelID, opts.outputAnchorPeersUpdate, opts.asOrg); err != nil {
 			logger.Errorf("Error on inspectChannelCreateTx: %s", err)
+			return err
 		}
 	}
 
-	if printOrg != "" {
-		if err := doPrintOrg(topLevelConfig, printOrg); err != nil {
+	if opts.printOrg != "" {
+		if err := doPrintOrg(topLevelConfig, opts.printOrg); err != nil {
 			logger.Errorf("Error on printOrg: %s", err)
+			return err
 		}
 	}
 }

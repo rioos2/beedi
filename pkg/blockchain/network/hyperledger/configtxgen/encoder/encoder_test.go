@@ -14,7 +14,7 @@ import (
 	cb "github.com/hyperledger/fabric/protos/common"
 	pb "github.com/hyperledger/fabric/protos/peer"
 	"github.com/hyperledger/fabric/protos/utils"
-	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/configtxgen/localconfig"
+	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/localconfig"
 
 	"github.com/golang/protobuf/proto"
 	"github.com/stretchr/testify/assert"

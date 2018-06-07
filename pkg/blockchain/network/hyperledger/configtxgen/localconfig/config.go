@@ -25,7 +25,8 @@ const (
 	pkgLogID = "common/tools/configtxgen/localconfig"
 
 	// Prefix identifies the prefix for the configtxgen-related ENV vars.
-	Prefix string = "CONFIGTX"
+	Prefix               string = "CONFIGTX"
+	DefaultConfigPathEnv        = "FABRIC_CFG_PATH"
 )
 
 var (
@@ -162,6 +163,73 @@ type BatchSize struct {
 // Kafka contains configuration for the Kafka-based orderer.
 type Kafka struct {
 	Brokers []string `yaml:"Brokers"`
+}
+
+func DefaultTopLevel() *TopLevel {
+	top := &TopLevel{}
+	profiles := make(map[string]*Profile, 0)
+	for key, profile := range defaultProfiles {
+		pr := new(Profile)
+		*pr = *profile
+		profiles[key] = pr
+	}
+	*top = genesisDefaults
+	top.Profiles = profiles
+	return top
+}
+
+/*
+Profiles:
+
+    ComposerOrdererGenesis:
+        Orderer:
+            <<: *OrdererDefaults
+            Organizations:
+                - *OrdererOrg
+        Consortiums:
+            ComposerConsortium:
+                Organizations:
+                    - *Org1
+    ComposerChannel:
+        Consortium: ComposerConsortium
+        Application:
+            <<: *ApplicationDefaults
+            Organizations:
+                - *Org1
+*/
+
+var defaultOrg = Organization{
+	Name:           "Org1",
+	ID:             "Org1MSP",
+	AdminPrincipal: MemberRoleAdminPrincipal,
+	AnchorPeers:    []*AnchorPeer{},
+}
+
+var defaultProfiles = map[string]*Profile{
+	"ComposerOrdererGenesis": &Profile{
+		Orderer: &Orderer{
+			Organizations: []*Organization{},
+		},
+		Consortiums: map[string]*Consortium{
+			"ComposerConsortium": &Consortium{
+				Organizations: []*Organization{
+					{
+						Name: "Org1",
+					},
+				},
+			},
+		},
+	},
+	"ComposerChannel": &Profile{
+		Consortium: "ComposerConsortium",
+		Application: &Application{
+			Organizations: []*Organization{
+				{
+					Name: "Org1",
+				},
+			},
+		},
+	},
 }
 
 var genesisDefaults = TopLevel{

@@ -10,12 +10,13 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/blockchain"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger"
 	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
 	blockchainfactory "gitlab.com/rioos/beedi/pkg/controller/blockchainfactory"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
 	plancontroller "gitlab.com/rioos/beedi/pkg/controller/planfactory"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
+	"gitlab.com/rioos/beedi/pkg/util/path"
 	"net"
 )
 
@@ -91,7 +92,7 @@ func startBlockChainFactoryController(ctx ControllerContext) (bool, error) {
 			ctx.InformerFactory.Core().V1().Assemblys(),
 			ctx.InformerFactory.Core().V1().Services(),
 			ctx.Client,
-			"/var/lib/rioos/secret/temp",
+			path.PathWithPrefix(v1.RioOSBlockChainNetworkDir, v1.RioOSFabric),
 		),
 	}
 
@@ -100,9 +101,10 @@ func startBlockChainFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Client,
-		blockchain.NewSecretGenerator(
+		blockchain.NewConfigurationGenerator(
 			ctx.Client,
 			managers,
+			path.PathWithPrefix(v1.RioOSBlockChainNetworkDir),
 		),
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil

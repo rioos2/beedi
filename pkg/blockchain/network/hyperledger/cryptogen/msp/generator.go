@@ -14,8 +14,8 @@ import (
 	"github.com/hyperledger/fabric/bccsp"
 	"github.com/hyperledger/fabric/bccsp/factory"
 	fabricmsp "github.com/hyperledger/fabric/msp"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/ca"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/csp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/ca"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/csp"
 )
 
 const (

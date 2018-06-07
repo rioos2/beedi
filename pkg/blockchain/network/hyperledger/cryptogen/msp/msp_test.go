@@ -12,8 +12,8 @@ import (
 	"gopkg.in/yaml.v2"
 
 	fabricmsp "github.com/hyperledger/fabric/msp"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/ca"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/msp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/ca"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/msp"
 )
 
 const (

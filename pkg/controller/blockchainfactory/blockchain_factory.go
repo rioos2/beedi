@@ -520,7 +520,7 @@ func (bfc *BlockChainFactoryController) syncBlockChainFactory(key string) error 
 	}
 
 	if !bf.Status.IsConditionTrue(v1.BlockChainFactorySecretReady) {
-		out, err := bfc.generatorClient.SecretGenerate(bf, false, true)
+		out, err := bfc.generatorClient.ConfigGenerate(bf, false, true)
 		if err != nil {
 			return err
 		}

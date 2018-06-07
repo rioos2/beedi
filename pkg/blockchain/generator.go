@@ -19,32 +19,34 @@ type GenManager interface {
 
 // GeneratorClient is the API client used by the generator
 type GeneratorClient interface {
-	SecretGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error)
+	ConfigGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error)
 }
 
-// SecretGenerator is the API client used by the generator
-type secretGenerator struct {
-	aranClient              clientset.Interface
-	defaultTempGeneratorDir string
-	managers                map[string]GenManager
+// configurationGenerator is the API client used by the generator
+type configurationGenerator struct {
+	aranClient        clientset.Interface
+	defaultNetworkDir string
+	managers          map[string]GenManager
 }
 
 // NewSecretGenerator creates a new NewSecretGenerator.
-func NewSecretGenerator(
+func NewConfigurationGenerator(
 	client clientset.Interface,
-	managers map[string]GenManager) GeneratorClient {
-	return &secretGenerator{
-		aranClient: client,
+	managers map[string]GenManager,
+	networkDir string) GeneratorClient {
+	return &configurationGenerator{
+		aranClient:        client,
+		defaultNetworkDir: networkDir,
 	}
 }
 
-func (sg *secretGenerator) SecretGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error) {
+func (sg *configurationGenerator) ConfigGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error) {
 	glog.Infof("Initiate secret generation for blockchain (%s)", blockchain.Name)
-	output := filepath.Join(sg.defaultTempGeneratorDir, blockchain.Id)
-	network := blockchain.Metadata[corev1.RioOSBlockChainNetwork]
-	manager, ok := sg.managers[network]
+	networkName := blockchain.Metadata[corev1.RioOSBlockChainNetwork]
+	output := filepath.Join(sg.defaultNetworkDir, networkName, blockchain.Id)
+	manager, ok := sg.managers[networkName]
 	if !ok {
-		return output, fmt.Errorf("Unsupported blockchain (%s) network (%s), supported networks are %v", blockchain.Name, network, corev1.BlockchainNetworks)
+		return output, fmt.Errorf("Unsupported blockchain (%s) network (%s), supported networks are %v", blockchain.Name, networkName, corev1.BlockchainNetworks)
 	}
 	if preOp {
 		if err := manager.PreOperation(blockchain, output); err != nil {
