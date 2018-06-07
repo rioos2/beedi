@@ -24,10 +24,10 @@ type BucketInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*bucketv1.Bucket, error)
+	GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (*bucketv1.BucketStorage, error)
 	List(opts meta_v1.ListOptions) (*bucketv1.BucketList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *bucketv1.Bucket, err error)
-	BucketExpansion
 }
 
 // buckets implements BucketInterface
@@ -37,7 +37,7 @@ type buckets struct {
 }
 
 // newBuckets returns a Buckets
-func newBuckets(c *CoreV1Client) *buckets {
+func newBuckets(c *BucketV1Client) *buckets {
 	return &buckets{
 		client: c.RESTClient(),
 	}
@@ -49,9 +49,8 @@ func (c *buckets) Create(bucket *bucketv1.Bucket) (result *bucketv1.Bucket, err 
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("accounts").
-		Name(bucket.ObjectMeta.Account).
+		Name(bucket.Account).
 		SubResource("buckets").
-		SubResource(bucket.Name).
 		Body(bucket).
 		Do().
 		Into(result)
@@ -100,6 +99,20 @@ func (c *buckets) Get(name string, options meta_v1.GetOptions) (result *bucketv1
 		Namespace(c.ns).
 		Resource("buckets").
 		Name(name).
+		VersionedParams(&options, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+func (c *buckets) GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (result *bucketv1.BucketStorage, err error) {
+	//accounts/{id}/buckets/{name}/files/{name}/download
+	result = &bucketv1.BucketStorage{}
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("accounts").
+		Name(id).
+		SubResource(subresources...).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
 		Into(result)

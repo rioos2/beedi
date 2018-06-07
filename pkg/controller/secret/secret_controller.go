@@ -1,3 +1,5 @@
+/*Copyright (c) 2018 Rio Advancement Inc.*/
+
 package secret
 
 import (
@@ -20,12 +22,12 @@ import (
 )
 
 const (
-	// We must avoid processing build pods until the build and pod stores have synced.
+	// We must avoid processing build assemblys until the build and assembly stores have synced.
 	// If they haven't synced, to avoid a hot loop, we'll wait this long between checks.
 	maxRetries = 15
 )
 
-// BuildConfigController watches pods running builds and manages the build state
+// BuildConfigController watches assemblys running builds and manages the build state
 type SecretController struct {
 	secretLister secretlisters.SecretLister
 
@@ -80,7 +82,7 @@ func (c *SecretController) Run(workers int, stopCh <-chan struct{}) {
 	}
 
 	<-stopCh
-	glog.Infof("Shutting down secret pod controller")
+	glog.Infof("Shutting down secret controller")
 }
 
 func (sc *SecretController) worker() {
