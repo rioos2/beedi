@@ -5223,6 +5223,8 @@ const (
 
 	SecurtySSHAuth SecretType = "rioos_sh/ssh-auth"
 
+	SecurityBlockchainFabricAuth SecretType = "rioos_sh/blockchain-fabric"
+
 	// DockerConfigKey is the key of the required data for SecretTypeDockercfg secrets
 	DockerConfigKey = ".dockercfg"
 
