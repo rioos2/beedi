@@ -1,6 +1,6 @@
 /* Copyright (c) 2018 Rio Advancement Inc. */
 
-package blockchain
+package configaration
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ import (
 )
 
 type GenManager interface {
-	Generate(blockchain *corev1.BlockChainFactory, output string) error
+	Generate(blockchain *corev1.BlockChainFactory, output string) (string, error)
 	PreOperation(blockchain *corev1.BlockChainFactory, output string) error
 	PostOperation(blockchain *corev1.BlockChainFactory, output string) error
 }
@@ -42,20 +42,23 @@ func NewConfigurationGenerator(
 
 func (sg *configurationGenerator) ConfigGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error) {
 	glog.Infof("Initiate secret generation for blockchain (%s)", blockchain.Name)
+	var output string
+	var err error
 	networkName := blockchain.Metadata[corev1.RioOSBlockChainNetwork]
-	output := filepath.Join(sg.defaultNetworkDir, networkName, blockchain.Id)
+	confDir := filepath.Join(sg.defaultNetworkDir, networkName, blockchain.Id)
 	manager, ok := sg.managers[networkName]
 	if !ok {
 		return output, fmt.Errorf("Unsupported blockchain (%s) network (%s), supported networks are %v", blockchain.Name, networkName, corev1.BlockchainNetworks)
 	}
 	if preOp {
-		if err := manager.PreOperation(blockchain, output); err != nil {
+		if err := manager.PreOperation(blockchain, confDir); err != nil {
 			return output, err
 		}
 	}
 	ok, _ = utildir.IsExist(output)
+
 	if !ok {
-		err := manager.Generate(blockchain, output)
+		output, err = manager.Generate(blockchain, confDir)
 		if err != nil {
 			return output, err
 		}

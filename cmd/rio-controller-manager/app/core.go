@@ -9,8 +9,8 @@ package app
 import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/blockchain"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger"
+	blockchainconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger"
 	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
 	blockchainfactory "gitlab.com/rioos/beedi/pkg/controller/blockchainfactory"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
@@ -86,7 +86,7 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 }
 
 func startBlockChainFactoryController(ctx ControllerContext) (bool, error) {
-	managers := map[string]blockchain.GenManager{
+	managers := map[string]blockchainconfig.GenManager{
 		v1.RioOSFabric: hyperledger.NewHyperledgerGenerator(
 			ctx.InformerFactory.Core().V1().BlockChainFactorys(),
 			ctx.InformerFactory.Core().V1().Assemblys(),
@@ -101,7 +101,7 @@ func startBlockChainFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Client,
-		blockchain.NewConfigurationGenerator(
+		blockchainconfig.NewConfigurationGenerator(
 			ctx.Client,
 			managers,
 			path.PathWithPrefix(v1.RioOSBlockChainNetworkDir),

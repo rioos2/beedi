@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/hyperledger/fabric/bccsp/factory"
-	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/localconfig"
+	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/configtxgen/localconfig"
 
 	"github.com/stretchr/testify/assert"
 )

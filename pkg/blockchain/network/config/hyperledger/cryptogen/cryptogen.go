@@ -14,10 +14,10 @@ import (
 	"text/template"
 
 	hyperledger "gitlab.com/rioos/beedi/pkg/blockchain/api"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/ca"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/csp"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/msp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/ca"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/csp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/msp"
 )
 
 const (

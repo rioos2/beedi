@@ -11,11 +11,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/blockchain/api"
-	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/localconfig"
+	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/configtxgen/localconfig"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
+	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
 )
 
 type GenTool interface {
@@ -57,33 +59,39 @@ func NewHyperledgerGenerator(
 	}
 }
 
-func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) error {
+func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (string, error) {
 	tool, ok := tools["rioos_sh_cryptogen"]
 	if !ok {
-		return fmt.Errorf("Crypto gen tool not initialized yet")
+		return "", fmt.Errorf("Crypto gen tool not initialized yet")
 	}
 	cryptoConfig, err := h.hyperledgerConfig(bf)
 	if err != nil {
-		return fmt.Errorf("Failed to generate crypto config err: %v", err)
+		return "", fmt.Errorf("Failed to generate crypto config err: %v", err)
 	}
 
 	if err := tool.Generate(cryptoConfig, path); err != nil {
-		return fmt.Errorf("Failed to generate crypto config err: %v", err)
+		return "", fmt.Errorf("Failed to generate crypto config err: %v", err)
 	}
 
 	txConfig, err := h.hyperledgerConfigTx(bf, path, cryptoConfig)
 	if err != nil {
-		return fmt.Errorf("Failed to generate configtx err: %v", err)
+		return "", fmt.Errorf("Failed to generate configtx err: %v", err)
 	}
 	tool, ok = tools["rioos_sh_configtxgen"]
 	if !ok {
-		return fmt.Errorf("Crypto gen tool not initialized yet")
+		return "", fmt.Errorf("Crypto gen tool not initialized yet")
 	}
 
 	if err := tool.Generate(txConfig, path); err != nil {
-		return fmt.Errorf("Failed to generate configtx err: %v", err)
+		return "", fmt.Errorf("Failed to generate configtx err: %v", err)
 	}
-	return nil
+	t := tar.New(fs.NewFileSystem())
+	fileName, err := t.CreateTarFile("", path)
+	if err != nil {
+		return fileName, err
+	}
+	glog.Infof("Generated configarations compressed to (%s)", fileName)
+	return fileName, nil
 }
 
 func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api.CryptoConfig, error) {
@@ -182,10 +190,12 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 }
 
 func (h *HyperledgerGenerator) PreOperation(blockchain *v1.BlockChainFactory, output string) error {
-	return fmt.Errorf("Hyperledger PreOperation not yet implemented")
+	glog.Errorf("Hyperledger PreOperation not yet implemented")
+	return nil
 }
 func (h *HyperledgerGenerator) PostOperation(blockchain *v1.BlockChainFactory, output string) error {
-	return fmt.Errorf("Hyperledger PostOperation not yet implemented")
+	glog.Errorf("Hyperledger PostOperation not yet implemented")
+	return nil
 }
 
 func Register(name string, mgr GenTool) {

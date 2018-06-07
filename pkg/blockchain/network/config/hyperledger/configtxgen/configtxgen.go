@@ -16,8 +16,8 @@ import (
 	cb "github.com/hyperledger/fabric/protos/common"
 	pb "github.com/hyperledger/fabric/protos/peer"
 	"github.com/hyperledger/fabric/protos/utils"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/encoder"
-	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/configtxgen/localconfig"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/configtxgen/encoder"
+	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/configtxgen/localconfig"
 
 	"github.com/pkg/errors"
 )

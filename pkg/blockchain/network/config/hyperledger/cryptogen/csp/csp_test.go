@@ -12,7 +12,7 @@ import (
 
 	"github.com/hyperledger/fabric/bccsp"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/rioos/beedi/pkg/blockchain/network/hyperledger/cryptogen/csp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/csp"
 )
 
 // mock implementation of bccsp.Key interface
