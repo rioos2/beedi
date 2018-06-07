@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/action"
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -16,6 +17,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
+	kevents "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	acs "gitlab.com/rioos/beedi/pkg/storlet/actions"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
@@ -70,6 +72,8 @@ type StorletHanshakeManager struct {
 	tasks map[string][]*action.Action
 
 	apiStorageConnectorIds map[sv1.StorageType]string
+
+	recorder record.EventRecorder
 }
 
 // NewStorletHanshakeManager configures a replica set controller with the specified event recorder
@@ -83,12 +87,14 @@ func NewStorletHanshakeManager(
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 	eventBroadcaster := record.NewBroadcaster()
+	recorder := eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "storelet"})
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
 	sp := &StorletHanshakeManager{
 		aranClient: aranClient,
 		hostIP:     hostIP,
+		recorder:   recorder,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
 	}
@@ -352,13 +358,14 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 		Phase:       stgPool.Status.Phase,
 		AranClient:  shm.aranClient,
 	}
+	shm.recorder.Eventf(storage, nil, v1.EventTypeNormal, kevents.StorageAddToCluster, fmt.Sprintf("Create  datacenter client access pipeline (%s) for pool (%s)OK", task, stgPool.Name))
 
 	err = pipeline.Execute(args)
 	if err != nil {
+		shm.recorder.Eventf(storage, nil, v1.EventTypeWarning, kevents.StorageRemoveFromCluster, fmt.Sprintf("Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err))
 		glog.V(4).Infof("Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 		return err
 	}
-
 	glog.V(4).Infof("Create  datacenter client pipeline (%s) for storage pool (%s)OK", task, stgPool.Name)
 	return nil
 }
