@@ -26,6 +26,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/bucket"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
@@ -94,6 +95,8 @@ const (
 	// Location of container logs.
 	ContainerLogsDir = "/var/log/containers"
 
+	// Location of bucket files download.
+	BucketFileOutputPath = "/var/lib/rioos/storages/"
 	// Location of container logs.
 	DigitalCloudLogsDir = "/var/log/digitalclouds"
 
@@ -533,6 +536,7 @@ func NewMainNodelet(
 		containerRefManager,
 		nodeDeps.Recorder)
 
+	nlet.bucketManager = bucket.NewManager(nodeDeps.AranClient, BucketFileOutputPath)
 	nlet.volumePluginMgr, err =
 		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
 
@@ -886,6 +890,9 @@ type Nodelet struct {
 
 	// Secret manager.
 	secretManager secret.Manager
+
+	// Bucket manager.
+	bucketManager bucket.Manager
 
 	// ConfigMap manager.
 	configMapManager configmap.Manager

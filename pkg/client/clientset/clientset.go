@@ -11,6 +11,7 @@ import (
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
+	bucketv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/bucket/v1"
 	buildv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -71,6 +72,8 @@ type Interface interface {
 
 	JobV1() jobv1.JobV1Interface
 
+	BucketV1() bucketv1.BucketV1Interface
+
 	DatacenterV1() dc.DatacenterV1Interface
 	IsNil() bool
 }
@@ -93,6 +96,7 @@ type Clientset struct {
 	*storagev1.StorageV1Client
 	*buildv1.BuildV1Client
 	*jobv1.JobV1Client
+	*bucketv1.BucketV1Client
 	*dc.DatacenterV1Client
 }
 
@@ -310,6 +314,13 @@ func (c *Clientset) JobV1() jobv1.JobV1Interface {
 	return c.JobV1Client
 }
 
+func (c *Clientset) BucketV1() bucketv1.BucketV1Interface {
+	if c == nil {
+		return nil
+	}
+	return c.BucketV1Client
+}
+
 // Discovery retrieves the DiscoveryClient
 func (c *Clientset) Discovery() discovery.DiscoveryInterface {
 	if c == nil {
@@ -393,6 +404,10 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
+	cs.BucketV1Client, err = bucketv1.NewForConfig(&configShallowCopy)
+	if err != nil {
+		return nil, err
+	}
 	cs.DiscoveryClient, err = discovery.NewDiscoveryClientForConfig(&configShallowCopy)
 	if err != nil {
 		glog.Errorf("failed to create the DiscoveryClient: %v", err)
@@ -419,6 +434,7 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.StorageV1Client = storagev1.NewForConfigOrDie(c)
 	cs.BuildV1Client = buildv1.NewForConfigOrDie(c)
 	cs.JobV1Client = jobv1.NewForConfigOrDie(c)
+	cs.BucketV1Client = bucketv1.NewForConfigOrDie(c)
 	cs.DatacenterV1Client = dc.NewForConfigOrDie(c)
 
 	cs.DiscoveryClient = discovery.NewDiscoveryClientForConfigOrDie(c)
@@ -442,6 +458,7 @@ func New(c rest.Interface) *Clientset {
 	cs.StorageV1Client = storagev1.New(c)
 	cs.BuildV1Client = buildv1.New(c)
 	cs.JobV1Client = jobv1.New(c)
+	cs.BucketV1Client = bucketv1.New(c)
 	cs.DatacenterV1Client = dc.New(c)
 
 	cs.DiscoveryClient = discovery.NewDiscoveryClient(c)
