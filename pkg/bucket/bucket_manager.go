@@ -53,7 +53,7 @@ func (b bucketManager) Download(opts v1.DownloadOption) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	opts.RemoteUrl = bstg.Metadata[v1.RioOSRemoteUrl]
+	opts.RemoteUrl = bstg.URL
 	run := func() (bool, error) {
 		downloadErr := b.client.BucketV1().Downloaders().WGet(opts)
 		downloaded, _ := pkgutil.FileExists(outpath)
@@ -77,7 +77,7 @@ func (b bucketManager) Upload(opts v1.UploadOption) error {
 	if err != nil {
 		return err
 	}
-	opts.RemoteUrl = bstg.Metadata[v1.RioOSRemoteUrl]
+	opts.RemoteUrl = bstg.URL
 	opts.AuthHeaders = map[string]string{
 		v1.RioOSBucketContentType:   bstg.Metadata[v1.RioOSBucketContentType],
 		v1.RioOSBucketDate:          bstg.Metadata[v1.RioOSBucketDate],

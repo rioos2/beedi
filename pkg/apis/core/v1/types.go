@@ -384,7 +384,7 @@ const (
 	//
 	BlockChainFactoryReplicaReady BlockChainFactoryConditionType = "ReplicaReady"
 
-	BlockChainFactorySecretReady BlockChainFactoryConditionType = "SecretReady"
+	BlockchainConfigurationReady BlockChainFactoryConditionType = "ConfigurationReady"
 	//
 	// ReasonReplicasRunning = "ReplicasRunning"
 	//

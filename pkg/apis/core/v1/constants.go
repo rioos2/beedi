@@ -78,7 +78,7 @@ const (
 	KindAssembly        = "Assembly"
 	KindService         = "Service"
 	NetworkFullReason   = "Ip not available"
-	NoOperation         = "rioos_sh/noop"
+	NoOperation         = "rioos_sh_noop"
 )
 
 var BlockchainNetworks = []string{RioOSFabric, RioOSEtherium}

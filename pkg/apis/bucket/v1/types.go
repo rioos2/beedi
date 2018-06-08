@@ -36,6 +36,8 @@ type BucketList struct {
 type BucketAccessor struct {
 	metav1.TypeMeta `json:",inline"`
 
+	URL string `json:"url"`
+
 	Metadata map[string]string `json:"data,omitempty"`
 }
 
