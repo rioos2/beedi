@@ -55,16 +55,31 @@ const (
 	RepositoryToken            = "rioos_sh_git_repository_token"
 	RepositoryUserName         = "rioos_sh_git_repository_username"
 
-	RioOSContainer  = "container"
-	RioOSMachine    = "machine"
-	RioOSBlockchain = "blockchain"
+	RioOSFabricCryptoGen            = "rioos_sh_fabric_cryptogen"
+	RioOSFabricConfigTx             = "rioos_sh_fabric_configtx"
+	RioOSFabricPeers                = "rioos_sh_fabric_peers"
+	RioOSFabricOrderer              = "rioos_sh_fabric_orderers"
+	RioOSBlockChainNetwork          = "rioos_sh_blockchain_network"
+	RioOSFabricOrdererName          = "rioos_sh_fabric_orderer_name"
+	RioOSFabricOrdererOrgDomainName = "rioos_sh_fabric_orderer_org_domain"
+	RioOSFabricPeerOrgDomainName    = "rioos_sh_fabric_peer_org_domain"
+	RioOSFabricOrgName              = "rioos_sh_fabric_org_name"
+	RioOSUserBucketName             = "rioos_sh_user_bucket_name"
+	RioOSFabric                     = "fabric"
+	RioOSEtherium                   = "etherium"
+
+	RioOSContainer            = "container"
+	RioOSMachine              = "machine"
+	RioOSBlockchain           = "blockchain"
+	RioOSBlockChainNetworkDir = "blockchainnetwork"
 
 	KindAssemblyFactory = "AssemblyFactory"
 	KindPlanFactory     = "PlanFactory"
 	KindAssembly        = "Assembly"
 	KindService         = "Service"
 	NetworkFullReason   = "Ip not available"
-	NoOperation         = "rioos_sh/noop"
+	NoOperation         = "rioos_sh_noop"
 )
 
+var BlockchainNetworks = []string{RioOSFabric, RioOSEtherium}
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}

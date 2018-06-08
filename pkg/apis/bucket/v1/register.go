@@ -32,7 +32,7 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&Bucket{},
 		&BucketList{},
-		&BucketStorage{},
+		&BucketAccessor{},
 	)
 
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)

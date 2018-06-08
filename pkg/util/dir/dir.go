@@ -102,6 +102,17 @@ func ListFileTree(src string) (list []string, err error) {
 	return
 }
 
+func IsExist(dst string) (bool, error) {
+	_, err := os.Stat(dst)
+	if err != nil && !os.IsNotExist(err) {
+		return false, err
+	}
+	if err == nil {
+		return true, nil
+	}
+	return !os.IsNotExist(err), nil
+}
+
 // CopyDir recursively copies a directory tree, attempting to preserve permissions.
 // Source directory must exist, destination directory may exist or *not*.
 // Symlinks are ignored and skipped.

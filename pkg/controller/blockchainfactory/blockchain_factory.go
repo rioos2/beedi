@@ -14,7 +14,9 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	blockchain "gitlab.com/rioos/beedi/pkg/blockchain/network/config"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -24,7 +26,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
-	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -93,6 +94,8 @@ type BlockChainFactoryController struct {
 	queue workqueue.RateLimitingInterface
 	// Assemblys that need to be synced
 	assemblyQueue workqueue.RateLimitingInterface
+
+	generatorClient blockchain.GeneratorClient
 }
 
 // NewBlockChainFactoryController creates a new BlockChainFactoryController.
@@ -100,7 +103,8 @@ func NewBlockChainFactoryController(
 	factoryInformer coreinformers.BlockChainFactoryInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	serviceInformer coreinformers.ServiceInformer,
-	client clientset.Interface) *BlockChainFactoryController {
+	client clientset.Interface,
+	generatorClient blockchain.GeneratorClient) *BlockChainFactoryController {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
@@ -110,11 +114,12 @@ func NewBlockChainFactoryController(
 		metrics.RegisterMetricAndTrackRateLimiterUsage("blockchainfactory_controller", client.Core().RESTClient().GetRateLimiter())
 	}
 	dc := &BlockChainFactoryController{
-		client:        client,
-		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "blockchainfactory-controller"}),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "blockchainfactory-controller"),
-		assemblyQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "blockchainfactory-controller-assemblyy"),
+		client:          client,
+		generatorClient: generatorClient,
+		expectations:    controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
+		eventRecorder:   eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "blockchainfactory-controller"}),
+		queue:           workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "blockchainfactory-controller"),
+		assemblyQueue:   workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "blockchainfactory-controller-assemblyy"),
 	}
 
 	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -489,7 +494,7 @@ func (dc *BlockChainFactoryController) getAssemblysForBlockChainFactory(d *v1.Bl
 
 // syncBlockChainFactory will sync the blockchainfactory with the given key.
 // This function is not meant to be invoked concurrently with the same key.
-func (afc *BlockChainFactoryController) syncBlockChainFactory(key string) error {
+func (bfc *BlockChainFactoryController) syncBlockChainFactory(key string) error {
 
 	startTime := time.Now()
 	defer func() {
@@ -500,81 +505,61 @@ func (afc *BlockChainFactoryController) syncBlockChainFactory(key string) error 
 	if err != nil {
 		return err
 	}
-	af, err := afc.factorLister.BlockChainFactorys(account).Get(name)
+	bf, err := bfc.factorLister.BlockChainFactorys(account).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
-		afc.expectations.DeleteExpectations(key)
+		bfc.expectations.DeleteExpectations(key)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 
-	rsNeedsSync := afc.expectations.SatisfiedExpectations(key)
-
-	if !rsNeedsSync && af.DeletionTimestamp != nil {
+	if bf.DeletedAt != "" {
 		return nil
 	}
 
-	// list all assemblys to include the assemblys that don't match the af`s selector
+	if !bf.Status.IsConditionTrue(v1.BlockchainConfigurationReady) {
+		out, err := bfc.generatorClient.ConfigGenerate(bf, false, true)
+		if err != nil {
+			return err
+		}
+		glog.Infof("Blockchain secret (%s) generated successfully", out)
+	}
+
+	// list all assemblys to include the assemblys that don't match the bf`s selector
 	// anymore but has the stale controller ref.
 	// TODO: Do the List and Filter in a single pass, or use an index.
-	allAssemblys, err := afc.assemblyLister.Assemblys(af.Account).List(labels.Everything())
+	allAssemblys, err := bfc.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return err
 	}
+
 	// Ignore inactive assemblys.
 	var filteredAssemblys []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if controller.IsAssemblyActive(assembly) && assembly.ParentId() == af.Id {
+		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
 			filteredAssemblys = append(filteredAssemblys, assembly)
 		}
 	}
 
-	if len(filteredAssemblys) > 1 {
-		if err := afc.manageCurrentReplicas(af, filteredAssemblys); err != nil {
-			return err
-		}
-	}
-
-	newStatus := calculateStatusFactory(af, filteredAssemblys)
-	af.Status = newStatus
-	if !reflect.DeepEqual(af.Status, newStatus) && newStatus != nil {
+	newStatus := calculateStatusFactory(bf, filteredAssemblys)
+	bf.Status = newStatus
+	if !reflect.DeepEqual(bf.Status, newStatus) && newStatus != nil {
 		// Always updates status as assemblys come up or die.
-		if _, err := afc.client.CoreV1().BlockChainFactorys().UpdateStatus(af); err != nil {
+		if _, err := bfc.client.CoreV1().BlockChainFactorys().UpdateStatus(bf); err != nil {
 			// Multiple things could lead to this update failing. Requeuing the replica set ensures
 			// Returning an error causes a requeue without forcing a hotloop
-			glog.Errorf("Failed to update blockchainfactory (%s) status [%s] err: %v", af.Name, af.Status.Phase, err)
+			glog.Errorf("Failed to update blockchainfactory (%s) status [%s] err: %v", bf.Name, bf.Status.Phase, err)
 			return err
 		}
 	} else {
-		glog.Infof("No changes in blockchainfactory (%s) status [%v] ", af.Name, af.Status.Phase)
+		glog.Infof("No changes in blockchainfactory (%s) status [%v] ", bf.Name, bf.Status.Phase)
 	}
 	return nil
 }
 
-func (afc *BlockChainFactoryController) manageCurrentReplicas(af *v1.BlockChainFactory, filteredAssemblys []*v1.Assembly) error {
-	hs, err := afc.client.Autoscalingv1().HorizontalScalers().GetByBlockChainFactory(af.Id)
-	if !apierrors.IsNotFound(err) && hs != nil && hs.Status.CurrentReplicas != int32(len(filteredAssemblys)) {
-		hs.Status.CurrentReplicas = int32(len(filteredAssemblys))
-		if _, err := afc.client.Autoscalingv1().HorizontalScalers().UpdateStatus(hs); err != nil {
-			return err
-		}
-	} else {
-		glog.Infof("factory (%s) doesn't apply Horizontal scalling policy", af.Name)
-	}
-
-	if af.Replicas != len(filteredAssemblys) {
-		// TODO: have to maintain ready/unready/failed  replicas
-		af.Replicas = len(filteredAssemblys)
-		if _, err := afc.client.CoreV1().BlockChainFactorys().Update(af); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func calculateStatusFactory(af *v1.BlockChainFactory, filteredAssemblys []*v1.Assembly) *v1.BlockChainFactoryStatus {
+func calculateStatusFactory(bf *v1.BlockChainFactory, filteredAssemblys []*v1.Assembly) *v1.BlockChainFactoryStatus {
 	newStatus := &v1.BlockChainFactoryStatus{}
 	conditions := make([]v1.BlockChainFactoryCondition, 0)
 	var errList []string
@@ -582,7 +567,7 @@ func calculateStatusFactory(af *v1.BlockChainFactory, filteredAssemblys []*v1.As
 	for _, assembly := range filteredAssemblys {
 		if assembly.IsAssemblyReady() {
 			readyReplicasCount++
-			// if assembly.IsAssemblyAvailable(af.Spec.MinReadySeconds, metav1.Now()) {
+			// if assembly.IsAssemblyAvailable(bf.Spec.MinReadySeconds, metav1.Now()) {
 			// 	availableReplicasCount++
 			// }
 		} else {
@@ -592,10 +577,10 @@ func calculateStatusFactory(af *v1.BlockChainFactory, filteredAssemblys []*v1.As
 		}
 	}
 
-	failureCond := af.Status.GetCondition(v1.BlockChainFactoryReplicaFailure)
+	failureCond := bf.Status.GetCondition(v1.BlockChainFactoryReplicaFailure)
 	if len(errList) > 0 && failureCond == nil {
 		var reason string
-		if diff := len(filteredAssemblys) - int(af.Replicas); diff < 0 {
+		if diff := len(filteredAssemblys) - int(bf.Replicas); diff < 0 {
 			reason = "FailedCreate"
 		} else if diff > 0 {
 			reason = "FailedDelete"
@@ -606,12 +591,12 @@ func calculateStatusFactory(af *v1.BlockChainFactory, filteredAssemblys []*v1.As
 		newStatus.RemoveCondition(v1.BlockChainFactoryReplicaFailure)
 	}
 
-	af.Replicas = len(filteredAssemblys)
+	bf.Replicas = len(filteredAssemblys)
 	// TODO We may use in future
 	// newStatus.ReadyReplicas = int32(readyReplicasCount)
 	// newStatus.AvailableReplicas = int32(availableReplicasCount)
 
-	if readyReplicasCount == af.Replicas {
+	if readyReplicasCount == bf.Replicas {
 		newStatus.Phase = v1.BlockChainFactoryReady
 		newStatus.Reason = v1.ReasonEveryChildAssemblyReady
 		conditions = append(conditions, v1.BlockChainFactoryCondition{
@@ -620,8 +605,8 @@ func calculateStatusFactory(af *v1.BlockChainFactory, filteredAssemblys []*v1.As
 			Status: v1.ConditionTrue,
 		})
 	} else {
-		newStatus.Phase = af.Status.Phase
-		newStatus.Reason = af.Status.Reason
+		newStatus.Phase = bf.Status.Phase
+		newStatus.Reason = bf.Status.Reason
 		conditions = append(conditions, v1.BlockChainFactoryCondition{
 			Type:   v1.BlockChainFactoryReplicaReady,
 			Reason: v1.ReasonReplicasPending,
@@ -633,20 +618,20 @@ func calculateStatusFactory(af *v1.BlockChainFactory, filteredAssemblys []*v1.As
 	return newStatus
 }
 
-func (rsc *BlockChainFactoryController) claimAssemblys(af *v1.BlockChainFactory, selector labels.Selector, filteredAssemblys []*v1.Assembly) ([]*v1.Assembly, error) {
+func (rsc *BlockChainFactoryController) claimAssemblys(bf *v1.BlockChainFactory, selector labels.Selector, filteredAssemblys []*v1.Assembly) ([]*v1.Assembly, error) {
 	// If any adoptions are attempted, we should first recheck for deletion with
 	// an uncached quorum read sometime after listing Assemblys (see #42639).
 	canAdoptFunc := controller.RecheckDeletionTimestamp(func() (metav1.Object, error) {
-		fresh, err := rsc.client.CoreV1().BlockChainFactorys().Get(af.Name, metav1.GetOptions{})
+		fresh, err := rsc.client.CoreV1().BlockChainFactorys().Get(bf.Name, metav1.GetOptions{})
 		if err != nil {
 			return nil, err
 		}
-		if fresh.Id != af.Id {
-			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", af.Namespace, af.Name, fresh.Id, af.Id)
+		if fresh.Id != bf.Id {
+			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", bf.Namespace, bf.Name, fresh.Id, bf.Id)
 		}
 		return fresh, nil
 	})
-	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, af, selector, controllerKind, canAdoptFunc)
+	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, bf, selector, controllerKind, canAdoptFunc)
 	return cm.ClaimAssemblys(filteredAssemblys)
 }
 
