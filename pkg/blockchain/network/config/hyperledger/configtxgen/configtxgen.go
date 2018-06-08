@@ -60,24 +60,7 @@ func (c *configtxGen) Generate(obj interface{}, path string) error {
 	if !ok {
 		fmt.Errorf("Unsupported config struct %#v", obj)
 	}
-	// by default search configtx file at FABRIC_CFG_PATH
-	// export FABRIC_CFG_PATH=$PWD
-	os.Setenv(DefaultConfigPathEnv, path)
-	// Write configtx if not present
-	configFile := Prefix + ".yaml"
-	// configByte, err := json.Marshal(config.ConfigTx)
-	// if err != nil {
-	// 	return err
-	// }
 
-	configByte, err := yaml.Marshal(config.ConfigTx)
-	if err != nil {
-		return err
-	}
-	err := ioutil.WriteFile(filepath.Join(path, configFile), configByte, 0644)
-	if err != nil {
-		return fmt.Errorf("Error writing file (%s) : %s", configFile, err)
-	}
 	// configtxgen -profile ComposerOrdererGenesis -outputBlock ./composer-genesis.block
 	err = configtxgen(confgitxOptions{profile: config.ComposerOrdererGenesis, outputBlock: defaultComposerGenesis})
 	if err != nil {
@@ -268,14 +251,15 @@ func doPrintOrg(t *genesisconfig.TopLevel, printOrg string) error {
 	return errors.Errorf("organization %s not found", printOrg)
 }
 
-func configtxgen(opts confgitxOptions) error {
+func configtxgen(opts confgitxOptions, topLevelConfig *genesisconfig.TopLevel) error {
 	factory.InitFactories(nil)
-	var profileConfig *genesisconfig.Profile
+	profileConfig := topLevelConfig[opts.profile]
 	if opts.outputBlock != "" || opts.outputChannelCreateTx != "" || opts.outputAnchorPeersUpdate != "" {
-		profileConfig = genesisconfig.Load(profile)
+		if profileConfig == nil {
+			return fmt.Errorf("Provided profile(%s) config is %v", opts.profile, profileConfig)
+		}
 	}
 
-	topLevelConfig := genesisconfig.LoadTopLevel()
 	//TODO: Handle Error
 	if opts.outputBlock != "" {
 		if err := doOutputBlock(profileConfig, opts.channelID, opts.outputBlock); err != nil {

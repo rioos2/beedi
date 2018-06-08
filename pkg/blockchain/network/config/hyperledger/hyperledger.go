@@ -60,7 +60,7 @@ func NewHyperledgerGenerator(
 }
 
 func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (string, error) {
-	tool, ok := tools["rioos_sh_cryptogen"]
+	tool, ok := tools[v1.RioOSFabricConfigTx]
 	if !ok {
 		return "", fmt.Errorf("Crypto gen tool not initialized yet")
 	}
@@ -77,7 +77,7 @@ func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (
 	if err != nil {
 		return "", fmt.Errorf("Failed to generate configtx err: %v", err)
 	}
-	tool, ok = tools["rioos_sh_configtxgen"]
+	tool, ok = tools[v1.RioOSFabricConfigTx]
 	if !ok {
 		return "", fmt.Errorf("Crypto gen tool not initialized yet")
 	}
@@ -104,7 +104,7 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api
 	var peers []*v1.Assembly
 	for _, assembly := range allAssemblys {
 		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
-			if _, ok := assembly.Metadata["rioos_sh_hyperledger_peer"]; ok {
+			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
 				peers = append(peers, assembly)
 			}
 		}
@@ -150,7 +150,7 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 	var peers []*v1.Assembly
 	for _, assembly := range allAssemblys {
 		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
-			if _, ok := assembly.Metadata["rioos_sh_hyperledger_peer"]; ok {
+			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
 				peers = append(peers, assembly)
 			}
 		}

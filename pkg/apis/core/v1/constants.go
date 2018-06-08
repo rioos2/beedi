@@ -55,6 +55,10 @@ const (
 	RepositoryToken            = "rioos_sh_git_repository_token"
 	RepositoryUserName         = "rioos_sh_git_repository_username"
 
+	RioOSFabricCryptoGen            = "rioos_sh_fabric_cryptogen"
+	RioOSFabricConfigTx             = "rioos_sh_fabric_configtx"
+	RioOSFabricPeers                = "rioos_sh_fabric_peers"
+	RioOSFabricOrderer              = "rioos_sh_fabric_orderers"
 	RioOSBlockChainNetwork          = "rioos_sh_blockchain_network"
 	RioOSFabricOrdererName          = "rioos_sh_fabric_orderer_name"
 	RioOSFabricOrdererOrgDomainName = "rioos_sh_fabric_orderer_org_domain"
