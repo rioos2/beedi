@@ -362,7 +362,7 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 
 	err = pipeline.Execute(args)
 	if err != nil {
-		shm.recorder.Eventf(storage, nil, v1.EventTypeWarning, kevents.StorageAddClusterFailed, fmt.Sprintf("Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err))
+		shm.recorder.Eventf(storage, nil, v1.EventTypeWarning, kevents.StorageRemoveFromCluster, fmt.Sprintf("Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err))
 		glog.V(4).Infof("Failed to create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 		return err
 	}

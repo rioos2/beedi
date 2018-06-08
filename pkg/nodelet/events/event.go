@@ -72,8 +72,8 @@ const (
 	UnsupportedMountOption               = "UnsupportedMountOption"
 	UsedDefaultImageSize                 = "UsedDefaultImageSize"
 
-	StorageAddToCluster     = "StorageAddToCluster"
-	StorageAddClusterFailed = "StorageAddClusterFailed"
+	StorageAddToCluster      = "StorageAddToCluster"
+	StorageRemoveFromCluster = "StorageRemoveFromCluster"
 
 	FailedDeployInstance = "FailedDeploy"
 	// Image manager event reason list
