@@ -512,7 +512,7 @@ func (afc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 
 	rsNeedsSync := afc.expectations.SatisfiedExpectations(key)
 
-	if !rsNeedsSync && af.DeletionTimestamp != nil {
+	if !rsNeedsSync && af.DeletedAt != "" {
 		return nil
 	}
 

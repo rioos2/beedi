@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/hyperledger/fabric/bccsp/utils"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/csp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/csp"
 )
 
 type CA struct {

@@ -20,10 +20,12 @@ import (
 	"io"
 	"io/ioutil"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -533,6 +535,16 @@ func (r *Request) SetHeader(key, value string) *Request {
 	return r
 }
 
+func (r *Request) SetHeaders(headers map[string]string) *Request {
+	if r.headers == nil {
+		r.headers = http.Header{}
+	}
+	for key, value := range headers {
+		r.headers.Set(key, value)
+	}
+	return r
+}
+
 func (r *Request) GetHeader(key string) string {
 	if r.headers == nil {
 		return ""
@@ -967,13 +979,48 @@ func (r *Request) Do() Result {
 	return result
 }
 
-// DownloadFile will download a url to a local file. It's efficient because it will
-// write as it downloads and not load the whole file into memory. We pass an io.TeeReader
-// into Copy() to report progress on the download.
-func (r *Request) WGet(gUrl, filepath string) error {
+func (r *Request) Multipart(filePath string) *Request {
+	file, err := os.Open(filePath)
+	if err != nil {
+		r.err = err
+		return r
+	}
+	defer file.Close()
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, err := writer.CreateFormFile("file", filepath.Base(filePath))
+	if err != nil {
+		r.err = err
+		return r
+	}
+	_, err = io.Copy(part, file)
+	if err != nil {
+		r.err = err
+		return r
+	}
+	// // Create our progress reporter and pass it to be used alongside our writer
+	// counter := &WriteCounter{Process: "Uploading"}
+	// _, err = io.Copy(out, io.TeeReader(resp.Body, counter))
+	// if err != nil {
+	// 	r.err = err
+	// 	return
+	// }
+
+	err = writer.Close()
+	if err != nil {
+		r.err = err
+		return r
+	}
+	r.body = body
+
+	return r
+}
+
+func (r *Request) doRaw(gUrl string) (*http.Response, error) {
 	finalURL, err := url.Parse(gUrl)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	//Metrics for total request latency
 	start := time.Now()
@@ -983,7 +1030,7 @@ func (r *Request) WGet(gUrl, filepath string) error {
 
 	if r.err != nil {
 		glog.V(4).Infof("Error in request: %v", r.err)
-		return r.err
+		return nil, r.err
 	}
 
 	client := r.client
@@ -995,7 +1042,7 @@ func (r *Request) WGet(gUrl, filepath string) error {
 
 	req, err := http.NewRequest(r.verb, url, r.body)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if r.ctx != nil {
@@ -1014,7 +1061,7 @@ func (r *Request) WGet(gUrl, filepath string) error {
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(finalURL))
 
-	resp, err := client.Do(req)
+	resp, err := r.client.Do(req)
 	updateURLMetrics(r, resp, err)
 	if err != nil {
 		r.backoffMgr.UpdateBackoff(finalURL, err, 0)
@@ -1022,16 +1069,38 @@ func (r *Request) WGet(gUrl, filepath string) error {
 		r.backoffMgr.UpdateBackoff(finalURL, err, resp.StatusCode)
 	}
 	if resp == nil {
-		return err
+		return nil, err
 	}
-
 	if err := r.IsErrorResponse(resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+// UploadFile will upload a file to a remote s3 storage with signed url. It's efficient because it will
+func (r *Request) Push(rUrl string) error {
+	_, err := r.doRaw(rUrl)
+	if err != nil {
 		return err
 	}
+	return nil
+}
 
+// DownloadFile will download a url to a local file. It's efficient because it will
+// write as it downloads and not load the whole file into memory. We pass an io.TeeReader
+// into Copy() to report progress on the download.
+func (r *Request) WGet(gUrl, filePath string) error {
+	resp, err := r.doRaw(gUrl)
+	if err != nil {
+		return err
+	}
+	return writeFile(resp, filePath)
+}
+
+func writeFile(resp *http.Response, filePath string) error {
 	// Create the file, but give it a tmp file extension, this means we won't overwrite a
 	// file until it's downloaded, but we'll remove the tmp extension once downloaded.
-	out, err := os.Create(filepath + ".tmp")
+	out, err := os.Create(filePath + ".tmp")
 	if err != nil {
 		return err
 	}
@@ -1049,7 +1118,7 @@ func (r *Request) WGet(gUrl, filepath string) error {
 	// The progress use the same line so print a new line once it's finished downloading
 	fmt.Print("\n")
 
-	err = os.Rename(filepath+".tmp", filepath)
+	err = os.Rename(filePath+".tmp", filePath)
 	if err != nil {
 		return err
 	}
@@ -1077,7 +1146,8 @@ func (r *Request) IsErrorResponse(resp *http.Response) error {
 // interface and we can pass this into io.TeeReader() which will report progress on each
 // write cycle.
 type WriteCounter struct {
-	Total uint64
+	Total   uint64
+	Process string
 }
 
 func (wc *WriteCounter) Write(p []byte) (int, error) {
@@ -1093,7 +1163,7 @@ func (wc WriteCounter) PrintProgress() {
 	// fmt.Printf("\r%s", strings.Repeat(" ", 35))
 	// Return again and print current status of download
 	// We use the humanize package to print the bytes in a meaningful way (e.g. 10 MB)
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("\rDownloading... %s complete", humanize.Bytes(wc.Total)), "green", "", "bold"))
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("\r%s... %s complete", wc.Process, humanize.Bytes(wc.Total)), "green", "", "bold"))
 }
 
 // DoRaw executes the request but does not process the response body.

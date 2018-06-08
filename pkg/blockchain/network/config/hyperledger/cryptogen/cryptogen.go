@@ -5,6 +5,7 @@ package cryptogen
 import (
 	"bytes"
 	"fmt"
+	"gopkg.in/yaml.v2"
 	"io"
 	"io/ioutil"
 	"os"
@@ -12,10 +13,11 @@ import (
 	"strings"
 	"text/template"
 
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/ca"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/csp"
-	"gitlab.com/rioos/beedi/pkg/blockchain/hyperledger/cryptogen/msp"
-	"gopkg.in/yaml.v2"
+	hyperledger "gitlab.com/rioos/beedi/pkg/blockchain/api"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/ca"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/csp"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/cryptogen/msp"
 )
 
 const (
@@ -35,44 +37,6 @@ type SpecData struct {
 	Hostname   string
 	Domain     string
 	CommonName string
-}
-
-type NodeTemplate struct {
-	Count    int      `yaml:"Count"`
-	Start    int      `yaml:"Start"`
-	Hostname string   `yaml:"Hostname"`
-	SANS     []string `yaml:"SANS"`
-}
-
-type NodeSpec struct {
-	Hostname           string   `yaml:"Hostname"`
-	CommonName         string   `yaml:"CommonName"`
-	Country            string   `yaml:"Country"`
-	Province           string   `yaml:"Province"`
-	Locality           string   `yaml:"Locality"`
-	OrganizationalUnit string   `yaml:"OrganizationalUnit"`
-	StreetAddress      string   `yaml:"StreetAddress"`
-	PostalCode         string   `yaml:"PostalCode"`
-	SANS               []string `yaml:"SANS"`
-}
-
-type UsersSpec struct {
-	Count int `yaml:"Count"`
-}
-
-type OrgSpec struct {
-	Name          string       `yaml:"Name"`
-	Domain        string       `yaml:"Domain"`
-	EnableNodeOUs bool         `yaml:"EnableNodeOUs"`
-	CA            NodeSpec     `yaml:"CA"`
-	Template      NodeTemplate `yaml:"Template"`
-	Specs         []NodeSpec   `yaml:"Specs"`
-	Users         UsersSpec    `yaml:"Users"`
-}
-
-type Config struct {
-	OrdererOrgs []OrgSpec `yaml:"OrdererOrgs"`
-	PeerOrgs    []OrgSpec `yaml:"PeerOrgs"`
 }
 
 var defaultConfig = `
@@ -199,7 +163,30 @@ var (
 	extConfigFile = strings.NewReader("")
 )
 
-func getConfig() (*Config, error) {
+func init() {
+	hyperledger.Register(&cryptoGen{name: "rioos_sh_cryptogen"})
+}
+
+type cryptoGen struct {
+	name string
+}
+
+func (c *cryptoGen) GetName() string {
+	c.name
+}
+
+func (c *cryptoGen) Generate(obj interface{}, path string) error {
+	config, ok := obj.(*hyperledger.CryptoConfig)
+	if !ok {
+		fmt.Errorf("Unsupported config struct %#v", obj)
+	}
+	if err := c.generate(config); err != nil {
+		return err
+	}
+	return nil
+}
+
+func getConfig() (*hyperledger.CryptoConfig, error) {
 	var configData string
 
 	if genConfigFile != nil {
@@ -220,7 +207,7 @@ func getConfig() (*Config, error) {
 		configData = defaultConfig
 	}
 
-	config := &Config{}
+	config := &hyperledger.CryptoConfig{}
 	err := yaml.Unmarshal([]byte(configData), &config)
 	if err != nil {
 		return nil, fmt.Errorf("Error Unmarshaling YAML: %s", err)
@@ -229,40 +216,42 @@ func getConfig() (*Config, error) {
 	return config, nil
 }
 
-func extend() {
+func extend() error {
 
 	config, err := getConfig()
 	if err != nil {
-		fmt.Printf("Error reading config: %s", err)
-		os.Exit(-1)
+		return fmt.Errorf("Error reading config: %s", err)
 	}
 
 	for _, orgSpec := range config.PeerOrgs {
 		err = renderOrgSpec(&orgSpec, "peer")
 		if err != nil {
-			fmt.Printf("Error processing peer configuration: %s", err)
-			os.Exit(-1)
+			return fmt.Errorf("Error processing peer configuration: %s", err)
 		}
-		extendPeerOrg(orgSpec)
+		err = extendPeerOrg(orgSpec)
+		if err != nil {
+			return fmt.Errorf("Error extend peer org configuration: %s", err)
+		}
 	}
 
 	for _, orgSpec := range config.OrdererOrgs {
-		renderOrgSpec(&orgSpec, "orderer")
+		err = renderOrgSpec(&orgSpec, "orderer")
 		if err != nil {
-			fmt.Printf("Error processing orderer configuration: %s", err)
-			os.Exit(-1)
+			return fmt.Errorf("Error processing orderer configuration: %s", err)
 		}
-		extendOrdererOrg(orgSpec)
+		err = extendOrdererOrg(orgSpec)
+		if err != nil {
+			return fmt.Errorf("Error processing orderer configuration: %s", err)
+		}
 	}
 
 }
 
-func extendPeerOrg(orgSpec OrgSpec) {
+func extendPeerOrg(orgSpec OrgSpec) error {
 	orgName := orgSpec.Domain
 	orgDir := filepath.Join(inputDir, "peerOrganizations", orgName)
 	if _, err := os.Stat(orgDir); os.IsNotExist(err) {
-		generatePeerOrg(inputDir, orgSpec)
-		return
+		return generatePeerOrg(inputDir, orgSpec)
 	}
 
 	peersDir := filepath.Join(orgDir, "peers")
@@ -273,8 +262,10 @@ func extendPeerOrg(orgSpec OrgSpec) {
 	signCA := getCA(caDir, orgSpec, orgSpec.CA.CommonName)
 	tlsCA := getCA(tlscaDir, orgSpec, "tls"+orgSpec.CA.CommonName)
 
-	generateNodes(peersDir, orgSpec.Specs, signCA, tlsCA, msp.PEER, orgSpec.EnableNodeOUs)
-
+	err = generateNodes(peersDir, orgSpec.Specs, signCA, tlsCA, msp.PEER, orgSpec.EnableNodeOUs)
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
 	adminUser := NodeSpec{
 		CommonName: fmt.Sprintf("%s@%s", adminBaseName, orgName),
 	}
@@ -283,9 +274,8 @@ func extendPeerOrg(orgSpec OrgSpec) {
 		err := copyAdminCert(usersDir,
 			filepath.Join(peersDir, spec.CommonName, "msp", "admincerts"), adminUser.CommonName)
 		if err != nil {
-			fmt.Printf("Error copying admin cert for org %s peer %s:\n%v\n",
+			return fmt.Errorf("Error copying admin cert for org %s peer %s:\n%v\n",
 				orgName, spec.CommonName, err)
-			os.Exit(1)
 		}
 	}
 
@@ -299,10 +289,10 @@ func extendPeerOrg(orgSpec OrgSpec) {
 		users = append(users, user)
 	}
 
-	generateNodes(usersDir, users, signCA, tlsCA, msp.CLIENT, orgSpec.EnableNodeOUs)
+	return generateNodes(usersDir, users, signCA, tlsCA, msp.CLIENT, orgSpec.EnableNodeOUs)
 }
 
-func extendOrdererOrg(orgSpec OrgSpec) {
+func extendOrdererOrg(orgSpec OrgSpec) error {
 	orgName := orgSpec.Domain
 
 	orgDir := filepath.Join(inputDir, "ordererOrganizations", orgName)
@@ -311,52 +301,47 @@ func extendOrdererOrg(orgSpec OrgSpec) {
 	tlscaDir := filepath.Join(orgDir, "tlsca")
 	orderersDir := filepath.Join(orgDir, "orderers")
 	if _, err := os.Stat(orgDir); os.IsNotExist(err) {
-		generateOrdererOrg(inputDir, orgSpec)
-		return
+		return generateOrdererOrg(inputDir, orgSpec)
 	}
 
 	signCA := getCA(caDir, orgSpec, orgSpec.CA.CommonName)
 	tlsCA := getCA(tlscaDir, orgSpec, "tls"+orgSpec.CA.CommonName)
 
-	generateNodes(orderersDir, orgSpec.Specs, signCA, tlsCA, msp.ORDERER, false)
-
+	err := generateNodes(orderersDir, orgSpec.Specs, signCA, tlsCA, msp.ORDERER, false)
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
 	adminUser := NodeSpec{
 		CommonName: fmt.Sprintf("%s@%s", adminBaseName, orgName),
 	}
 
 	for _, spec := range orgSpec.Specs {
-		err := copyAdminCert(usersDir,
+		err = copyAdminCert(usersDir,
 			filepath.Join(orderersDir, spec.CommonName, "msp", "admincerts"), adminUser.CommonName)
 		if err != nil {
-			fmt.Printf("Error copying admin cert for org %s orderer %s:\n%v\n",
+			return fmt.Errorf("Error copying admin cert for org %s orderer %s:\n%v\n",
 				orgName, spec.CommonName, err)
-			os.Exit(1)
 		}
 	}
+	return nil
 }
 
-func generate() {
-
-	config, err := getConfig()
-	if err != nil {
-		fmt.Printf("Error reading config: %s", err)
-		os.Exit(-1)
-	}
-
+func (c *cryptoGen) generate(config *hyperledger.CryptoConfig) error {
 	for _, orgSpec := range config.PeerOrgs {
 		err = renderOrgSpec(&orgSpec, "peer")
 		if err != nil {
-			fmt.Printf("Error processing peer configuration: %s", err)
-			os.Exit(-1)
+			return fmt.Errorf("Error processing peer configuration: %s", err)
 		}
-		generatePeerOrg(outputDir, orgSpec)
+		err = generatePeerOrg(outputDir, orgSpec)
+		if err != nil {
+			return fmt.Errorf("Error processing generate PeerOrg: %s", err)
+		}
 	}
 
 	for _, orgSpec := range config.OrdererOrgs {
 		renderOrgSpec(&orgSpec, "orderer")
 		if err != nil {
-			fmt.Printf("Error processing orderer configuration: %s", err)
-			os.Exit(-1)
+			return fmt.Errorf("Error processing orderer configuration: %s", err)
 		}
 		generateOrdererOrg(outputDir, orgSpec)
 	}
@@ -465,7 +450,7 @@ func renderOrgSpec(orgSpec *OrgSpec, prefix string) error {
 	return nil
 }
 
-func generatePeerOrg(baseDir string, orgSpec OrgSpec) {
+func generatePeerOrg(baseDir string, orgSpec OrgSpec) error {
 
 	orgName := orgSpec.Domain
 
@@ -481,24 +466,23 @@ func generatePeerOrg(baseDir string, orgSpec OrgSpec) {
 	// generate signing CA
 	signCA, err := ca.NewCA(caDir, orgName, orgSpec.CA.CommonName, orgSpec.CA.Country, orgSpec.CA.Province, orgSpec.CA.Locality, orgSpec.CA.OrganizationalUnit, orgSpec.CA.StreetAddress, orgSpec.CA.PostalCode)
 	if err != nil {
-		fmt.Printf("Error generating signCA for org %s:\n%v\n", orgName, err)
-		os.Exit(1)
+		return fmt.Errorf("Error generating signCA for org %s:\n%v\n", orgName, err)
 	}
 	// generate TLS CA
 	tlsCA, err := ca.NewCA(tlsCADir, orgName, "tls"+orgSpec.CA.CommonName, orgSpec.CA.Country, orgSpec.CA.Province, orgSpec.CA.Locality, orgSpec.CA.OrganizationalUnit, orgSpec.CA.StreetAddress, orgSpec.CA.PostalCode)
 	if err != nil {
-		fmt.Printf("Error generating tlsCA for org %s:\n%v\n", orgName, err)
-		os.Exit(1)
+		return fmt.Errorf("Error generating tlsCA for org %s:\n%v\n", orgName, err)
 	}
 
 	err = msp.GenerateVerifyingMSP(mspDir, signCA, tlsCA, orgSpec.EnableNodeOUs)
 	if err != nil {
-		fmt.Printf("Error generating MSP for org %s:\n%v\n", orgName, err)
-		os.Exit(1)
+		return fmt.Errorf("Error generating MSP for org %s:\n%v\n", orgName, err)
 	}
 
-	generateNodes(peersDir, orgSpec.Specs, signCA, tlsCA, msp.PEER, orgSpec.EnableNodeOUs)
-
+	err = generateNodes(peersDir, orgSpec.Specs, signCA, tlsCA, msp.PEER, orgSpec.EnableNodeOUs)
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
 	// TODO: add ability to specify usernames
 	users := []NodeSpec{}
 	for j := 1; j <= orgSpec.Users.Count; j++ {
@@ -514,14 +498,18 @@ func generatePeerOrg(baseDir string, orgSpec OrgSpec) {
 	}
 
 	users = append(users, adminUser)
-	generateNodes(usersDir, users, signCA, tlsCA, msp.CLIENT, orgSpec.EnableNodeOUs)
-
+	err = generateNodes(usersDir, users, signCA, tlsCA, msp.CLIENT, orgSpec.EnableNodeOUs)
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
 	// copy the admin cert to the org's MSP admincerts
 	err = copyAdminCert(usersDir, adminCertsDir, adminUser.CommonName)
 	if err != nil {
-		fmt.Printf("Error copying admin cert for org %s:\n%v\n",
+		return fmt.Errorf("Error copying admin cert for org %s:\n%v\n",
 			orgName, err)
-		os.Exit(1)
 	}
 
 	// copy the admin cert to each of the org's peer's MSP admincerts
@@ -529,9 +517,8 @@ func generatePeerOrg(baseDir string, orgSpec OrgSpec) {
 		err = copyAdminCert(usersDir,
 			filepath.Join(peersDir, spec.CommonName, "msp", "admincerts"), adminUser.CommonName)
 		if err != nil {
-			fmt.Printf("Error copying admin cert for org %s peer %s:\n%v\n",
+			return fmt.Errorf("Error copying admin cert for org %s peer %s:\n%v\n",
 				orgName, spec.CommonName, err)
-			os.Exit(1)
 		}
 	}
 }
@@ -561,21 +548,22 @@ func copyAdminCert(usersDir, adminCertsDir, adminUserName string) error {
 
 }
 
-func generateNodes(baseDir string, nodes []NodeSpec, signCA *ca.CA, tlsCA *ca.CA, nodeType int, nodeOUs bool) {
-
+func generateNodes(baseDir string, nodes []NodeSpec, signCA *ca.CA, tlsCA *ca.CA, nodeType int, nodeOUs bool) error {
 	for _, node := range nodes {
 		nodeDir := filepath.Join(baseDir, node.CommonName)
 		if _, err := os.Stat(nodeDir); os.IsNotExist(err) {
 			err := msp.GenerateLocalMSP(nodeDir, node.CommonName, node.SANS, signCA, tlsCA, nodeType, nodeOUs)
 			if err != nil {
-				fmt.Printf("Error generating local MSP for %s:\n%v\n", node, err)
-				os.Exit(1)
+				return fmt.Errorf("Error generating local MSP for %s:\n%v\n", node, err)
 			}
+		} else {
+			return err
 		}
 	}
+	return nil
 }
 
-func generateOrdererOrg(baseDir string, orgSpec OrgSpec) {
+func generateOrdererOrg(baseDir string, orgSpec OrgSpec) error {
 
 	orgName := orgSpec.Domain
 
@@ -590,24 +578,23 @@ func generateOrdererOrg(baseDir string, orgSpec OrgSpec) {
 	// generate signing CA
 	signCA, err := ca.NewCA(caDir, orgName, orgSpec.CA.CommonName, orgSpec.CA.Country, orgSpec.CA.Province, orgSpec.CA.Locality, orgSpec.CA.OrganizationalUnit, orgSpec.CA.StreetAddress, orgSpec.CA.PostalCode)
 	if err != nil {
-		fmt.Printf("Error generating signCA for org %s:\n%v\n", orgName, err)
-		os.Exit(1)
+		return fmt.Errorf("Error generating signCA for org %s:\n%v\n", orgName, err)
 	}
 	// generate TLS CA
 	tlsCA, err := ca.NewCA(tlsCADir, orgName, "tls"+orgSpec.CA.CommonName, orgSpec.CA.Country, orgSpec.CA.Province, orgSpec.CA.Locality, orgSpec.CA.OrganizationalUnit, orgSpec.CA.StreetAddress, orgSpec.CA.PostalCode)
 	if err != nil {
-		fmt.Printf("Error generating tlsCA for org %s:\n%v\n", orgName, err)
-		os.Exit(1)
+		return fmt.Errorf("Error generating tlsCA for org %s:\n%v\n", orgName, err)
 	}
 
 	err = msp.GenerateVerifyingMSP(mspDir, signCA, tlsCA, false)
 	if err != nil {
-		fmt.Printf("Error generating MSP for org %s:\n%v\n", orgName, err)
-		os.Exit(1)
+		return fmt.Errorf("Error generating MSP for org %s:\n%v\n", orgName, err)
 	}
 
-	generateNodes(orderersDir, orgSpec.Specs, signCA, tlsCA, msp.ORDERER, false)
-
+	err = generateNodes(orderersDir, orgSpec.Specs, signCA, tlsCA, msp.ORDERER, false)
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
 	adminUser := NodeSpec{
 		CommonName: fmt.Sprintf("%s@%s", adminBaseName, orgName),
 	}
@@ -616,14 +603,15 @@ func generateOrdererOrg(baseDir string, orgSpec OrgSpec) {
 	users := []NodeSpec{}
 	// add an admin user
 	users = append(users, adminUser)
-	generateNodes(usersDir, users, signCA, tlsCA, msp.CLIENT, false)
-
+	err = generateNodes(usersDir, users, signCA, tlsCA, msp.CLIENT, false)
+	if err != nil {
+		return fmt.Errorf("Error generating nodes for org %s:\n%v\n", orgName, err)
+	}
 	// copy the admin cert to the org's MSP admincerts
 	err = copyAdminCert(usersDir, adminCertsDir, adminUser.CommonName)
 	if err != nil {
-		fmt.Printf("Error copying admin cert for org %s:\n%v\n",
+		return fmt.Errorf("Error copying admin cert for org %s:\n%v\n",
 			orgName, err)
-		os.Exit(1)
 	}
 
 	// copy the admin cert to each of the org's orderers's MSP admincerts
@@ -631,12 +619,11 @@ func generateOrdererOrg(baseDir string, orgSpec OrgSpec) {
 		err = copyAdminCert(usersDir,
 			filepath.Join(orderersDir, spec.CommonName, "msp", "admincerts"), adminUser.CommonName)
 		if err != nil {
-			fmt.Printf("Error copying admin cert for org %s orderer %s:\n%v\n",
+			return fmt.Errorf("Error copying admin cert for org %s orderer %s:\n%v\n",
 				orgName, spec.CommonName, err)
-			os.Exit(1)
 		}
 	}
-
+	return nil
 }
 
 func copyFile(src, dst string) error {

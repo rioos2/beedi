@@ -24,7 +24,7 @@ type BucketInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*bucketv1.Bucket, error)
-	GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (*bucketv1.BucketStorage, error)
+	GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (*bucketv1.BucketAccessor, error)
 	List(opts meta_v1.ListOptions) (*bucketv1.BucketList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *bucketv1.Bucket, err error)
@@ -105,9 +105,9 @@ func (c *buckets) Get(name string, options meta_v1.GetOptions) (result *bucketv1
 	return
 }
 
-func (c *buckets) GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (result *bucketv1.BucketStorage, err error) {
+func (c *buckets) GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (result *bucketv1.BucketAccessor, err error) {
 	//accounts/{id}/buckets/{name}/files/{name}/download
-	result = &bucketv1.BucketStorage{}
+	result = &bucketv1.BucketAccessor{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("accounts").

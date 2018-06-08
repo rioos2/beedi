@@ -29,7 +29,7 @@ build:
   image: golang:1.10-stretch
   script:
     - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install libguestfs-dev libvirt-dev librbd-dev -y
+    - DEBIAN_FRONTEND=noninteractive apt-get install libguestfs-dev libvirt-dev librbd-dev libltdl-dev -y
     - cd ${APP_PATH}
     - echo ${APP_PATH}
     - make clean

@@ -6,6 +6,14 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
+const (
+	RioOSDefaultBucket       = "rioos_system"
+	RioOSRemoteUrl           = "rioos_sh_remote_url"
+	RioOSBucketContentType   = "Content-Type"
+	RioOSBucketDate          = "Date"
+	RioOSBucketAuthorization = "Authorization"
+)
+
 type Bucket struct {
 	metav1.TypeMeta `json:"type_meta"`
 
@@ -25,8 +33,27 @@ type BucketList struct {
 	Items []Bucket `json:"items,omitempty"`
 }
 
-type BucketStorage struct {
+type BucketAccessor struct {
 	metav1.TypeMeta `json:",inline"`
 
-	Url string `json:"url,omitempty"`
+	URL string `json:"url"`
+
+	Metadata map[string]string `json:"data,omitempty"`
+}
+
+type DownloadOption struct {
+	Account    string
+	BucketName string
+	FileName   string
+	RemoteUrl  string
+	LocalDir   string
+}
+
+type UploadOption struct {
+	Account       string
+	BucketName    string
+	FileName      string
+	LocalFilePath string
+	RemoteUrl     string
+	AuthHeaders   map[string]string
 }
