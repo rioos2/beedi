@@ -9,9 +9,11 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/blockchain/api"
 	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/configtxgen/localconfig"
+	"gitlab.com/rioos/beedi/pkg/bucket"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -41,6 +43,8 @@ type HyperledgerGenerator struct {
 	serviceLister corelisters.ServiceLister
 
 	defaultTempGeneratorDir string
+
+	bucketManager bucket.Manager
 }
 
 // NewHyperledgerGenerator creates a new NewHyperledgerGenerator.
@@ -56,6 +60,7 @@ func NewHyperledgerGenerator(
 		assemblyLister:          assemblyInformer.Lister(),
 		serviceLister:           serviceInformer.Lister(),
 		defaultTempGeneratorDir: tempDir,
+		bucketManager:           bucket.NewManager(client, tempDir),
 	}
 }
 
@@ -193,9 +198,20 @@ func (h *HyperledgerGenerator) PreOperation(blockchain *v1.BlockChainFactory, ou
 	glog.Errorf("Hyperledger PreOperation not yet implemented")
 	return nil
 }
-func (h *HyperledgerGenerator) PostOperation(blockchain *v1.BlockChainFactory, output string) error {
-	glog.Errorf("Hyperledger PostOperation not yet implemented")
-	return nil
+
+func (h *HyperledgerGenerator) PostOperation(bf *v1.BlockChainFactory, output string) error {
+	glog.Errorf("Start PostOperation upload file (%s) to remote storage")
+	bucketName := bf.Metadata[v1.RioOSUserBucketName]
+	if len(bucketName) <= 0 {
+		bucketName = bucketv1.RioOSDefaultBucket
+		// TODO check whethere user has bucket / create new bucket for user
+	}
+
+	err := h.bucketManager.Upload(bucketv1.UploadOption{
+		Account:       bf.Account,
+		BucketName:    bucketName,
+		LocalFilePath: output})
+	return err
 }
 
 func Register(name string, mgr GenTool) {

@@ -4,7 +4,12 @@ package v1
 
 import ()
 
-func FormUrl(accountId, bucketName, fileName string) []string {
-	resource := []string{"buckets", bucketName, "files", fileName, "download"}
-	return resource
+func FormUrl(opt interface{}) (resources []string) {
+	switch t := opt.(type) {
+	case UploadOption:
+		resources = []string{"buckets", t.BucketName, "files", t.FileName, "upload"}
+	case DownloadOption:
+		resources = []string{"buckets", t.BucketName, "files", t.FileName, "download"}
+	}
+	return
 }

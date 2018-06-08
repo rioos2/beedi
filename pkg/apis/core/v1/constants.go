@@ -64,6 +64,7 @@ const (
 	RioOSFabricOrdererOrgDomainName = "rioos_sh_fabric_orderer_org_domain"
 	RioOSFabricPeerOrgDomainName    = "rioos_sh_fabric_peer_org_domain"
 	RioOSFabricOrgName              = "rioos_sh_fabric_org_name"
+	RioOSUserBucketName             = "rioos_sh_user_bucket_name"
 	RioOSFabric                     = "fabric"
 	RioOSEtherium                   = "etherium"
 
