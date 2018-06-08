@@ -30,6 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	bld "gitlab.com/rioos/beedi/pkg/nodelet/builder"
+	blc "gitlab.com/rioos/beedi/pkg/nodelet/builder/blockchain"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd/scmauth"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/timing"
 	builderutil "gitlab.com/rioos/beedi/pkg/nodelet/builder/util"
@@ -64,7 +65,7 @@ type Builder struct {
 }
 
 type builder interface {
-	Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error
+	Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error
 }
 
 type builderConfig struct {
@@ -325,7 +326,7 @@ func (c *builderConfig) execute(b builder) error {
 		return fmt.Errorf("failed to retrieve cgroup limits: %v", err)
 	}
 	glog.V(4).Infof("Running build with cgroup limits: %#v", *cgLimits)
-	if err := b.Build(c.dockerClient, c.dockerEndpoint, c.buildsClient, c.build, cgLimits); err != nil {
+	if err := b.Build(c.dockerClient, c.dockerEndpoint, c.buildsClient, c.build, cgLimits, c.aranClient); err != nil {
 		return fmt.Errorf("build error: %v", err)
 	}
 
@@ -339,22 +340,22 @@ func (c *builderConfig) execute(b builder) error {
 type dockerBuilder struct{}
 
 // Build starts a Docker build.
-func (dockerBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error {
+func (dockerBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
 	return bld.NewDockerBuilder(dockerClient, buildsClient, build, cgLimits).Build()
 }
 
 type s2iBuilder struct{}
 
 // Build starts an S2I build.
-func (s2iBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error {
+func (s2iBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
 	return bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits).Build()
 }
 
 type fabricBuilder struct{}
 
 // Build starts a Docker build.
-func (fabricBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) error {
-	list := []bld.MulitiBuilderInterface{bld.NewSmartContract(dockerClient, sock, buildsClient, build, cgLimits), bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits)}
+func (fabricBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
+	list := []bld.MulitiBuilderInterface{bld.NewSmartContract(dockerClient, sock, buildsClient, build, cgLimits, map[string]blc.ChainCoreBuilder{"": blc.NewChainCodeBuilder(build * buildapiv1.Build)}, aranClient), bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits)}
 	return bld.NewFabricBuilder(buildsClient, build, list).Build()
 }
 
