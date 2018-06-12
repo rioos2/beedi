@@ -188,6 +188,7 @@ func (s *S2IBuilder) Build() error {
 	}
 
 	networkMode, resolvConfHostPath, err := getContainerNetworkConfig()
+	fmt.Printf("---=> %v\n", networkMode)
 	if err != nil {
 		return err
 	}

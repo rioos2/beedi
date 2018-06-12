@@ -15,15 +15,21 @@ import (
 // It returns a suitable argument for NetworkMode.  If the container platform is
 // CRI-O, it also returns a path for /etc/resolv.conf, suitable for bindmounting.
 func getContainerNetworkConfig() (string, string, error) {
+	fmt.Println("+++++++++++++++++++getContainerNetworkConfig+++++++++++++++++++++++++++++++++++")
 	file, err := os.Open("/proc/self/cgroup")
+	fmt.Printf("--file-=> %v\n", file)
 	if err != nil {
+		fmt.Printf("--err-=> %v\n", err)
 		return "", "", err
 	}
 	defer file.Close()
 
 	if id, containerType := readNetClsCGroup(file); id != "" {
+		fmt.Printf("--id-=> %v\n", id)
+		fmt.Printf("--containerType-=> %v\n", containerType)
 		glog.V(5).Infof("container type=%s", containerType)
 		if containerType != "crio" {
+			fmt.Printf("--containerType2-=> %v\n", s2iapi.DockerNetworkModeContainerPrefix+id)
 			return s2iapi.DockerNetworkModeContainerPrefix + id, "", nil
 		}
 	}
