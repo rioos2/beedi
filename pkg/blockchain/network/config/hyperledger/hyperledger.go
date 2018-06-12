@@ -17,6 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
@@ -37,6 +38,8 @@ type HyperledgerGenerator struct {
 	aranClient clientset.Interface
 	// factorLister can list/get blockchainfactorys from the shared informer's store
 	factorLister corelisters.StacksFactoryLister
+	// assemblyFactorLister can list/get assemblyfactorys from the shared informer's store
+	assemblyFactoryLister corelisters.AssemblyFactoryLister
 	// assemblyLister can list/get assembly sets from the shared informer's store
 	assemblyLister corelisters.AssemblyLister
 	// serviceLister can list/get sevices from the shared informer's store
@@ -50,6 +53,7 @@ type HyperledgerGenerator struct {
 // NewHyperledgerGenerator creates a new NewHyperledgerGenerator.
 func NewHyperledgerGenerator(
 	factoryInformer coreinformers.StacksFactoryInformer,
+	assemblyFactoryInformer coreinformers.AssemblyFactoryInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	client clientset.Interface,
@@ -57,6 +61,7 @@ func NewHyperledgerGenerator(
 	return &HyperledgerGenerator{
 		aranClient:              client,
 		factorLister:            factoryInformer.Lister(),
+		assemblyFactoryLister:   assemblyFactoryInformer.Lister(),
 		assemblyLister:          assemblyInformer.Lister(),
 		serviceLister:           serviceInformer.Lister(),
 		defaultTempGeneratorDir: tempDir,
@@ -146,6 +151,7 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.Cry
 
 func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
 	config := api.DefaultConfigTxOpt()
+	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(bf.Account).List(labels.Everything())
 	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
@@ -153,10 +159,12 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path st
 
 	// Ignore inactive assemblys.
 	var peers []*v1.Assembly
-	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.StacksFactory{})) == bf.Id {
-			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
-				peers = append(peers, assembly)
+	for _, af := range allFactorys {
+		for _, assembly := range allAssemblys {
+			if assembly.OwnerID(apihelpers.GetKind(v1.AssemblyFactory{})) == af.Id {
+				if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
+					peers = append(peers, assembly)
+				}
 			}
 		}
 	}
@@ -195,7 +203,14 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path st
 }
 
 func (h *HyperledgerGenerator) PreOperation(blockchain *v1.StacksFactory, output string) error {
-	glog.Errorf("Hyperledger PreOperation not yet implemented")
+	glog.V(4).Info("Start PreOperation create bucket (%s) on remote storage", bucketv1.RioOSDefaultBucket)
+	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})
+	if err != nil {
+		glog.V(4).Info("Failed to get bucket information err:(%v)", err)
+	}
+	if bucket == nil {
+		// bucket, err = h.aranClient.BucketV1().Buckets().Create(bucketv1.RioOSDefaultBucket)
+	}
 	return nil
 }
 

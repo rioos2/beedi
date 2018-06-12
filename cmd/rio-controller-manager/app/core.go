@@ -89,6 +89,7 @@ func startStacksFactoryController(ctx ControllerContext) (bool, error) {
 	managers := map[string]blockchainconfig.GenManager{
 		v1.RioOSFabric: hyperledger.NewHyperledgerGenerator(
 			ctx.InformerFactory.Core().V1().StacksFactorys(),
+			ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 			ctx.InformerFactory.Core().V1().Assemblys(),
 			ctx.InformerFactory.Core().V1().Services(),
 			ctx.Client,

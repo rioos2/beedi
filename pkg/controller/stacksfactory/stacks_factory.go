@@ -22,7 +22,6 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -755,18 +754,12 @@ func (dc *StacksFactoryController) syncAssembly(key string) error {
 			}
 		}
 	}
-	// Deep-copy otherwise we are mutating our cache.
-	// TODO: Deep-copy only when needed.
-	d, err := util.AssemblyDeepCopy(assembly)
-	if err != nil {
-		return err
-	}
 
 	switch af.Spec.Strategy.Type {
 	case v1.RecreateAssemblyFactoryStrategyType:
-		return dc.rolloutRecreate(d)
+		return nil
 	case v1.RollingUpdateAssemblyFactoryStrategyType:
-		return dc.rolloutRolling(d)
+		return nil
 	}
 	return fmt.Errorf("unexpected stacksfactory strategy type: %s", af.Spec.Strategy.Type)
 }

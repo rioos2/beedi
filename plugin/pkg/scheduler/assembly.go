@@ -127,15 +127,6 @@ func (sched *AssemblyScheduler) schedule() {
 			glog.Infof("Schedule assembly(%s) based on assembly factory (%s)", assembly.Name, factory_id)
 
 			af = helperv2.AssemblyFactoryToCommonFactory(assemblyfactory)
-		} else {
-			factoryname, factory_id := apihelpers.GetOwnerReference(assembly, apihelpers.GetKind(v1.StacksFactory{}))
-			factory, err := sched.apiClient.Core().StacksFactorys().Get(factory_id, metav1.GetOptions{})
-			if err != nil {
-				glog.V(4).Infof("Error getting stacks factory (%s) from assembly err: %s", factory_id, err)
-				return
-			}
-			af = helperv2.StacksFactoryToCommonFactory(factory)
-			glog.Infof("Schedule assembly(%s) based on stacks factory (%s)", assembly.Name, factoryname)
 		}
 	}
 	if af == nil {

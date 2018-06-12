@@ -109,15 +109,7 @@ func (sched *ServiceScheduler) schedule() {
 			return
 		}
 		cf = helperv2.AssemblyFactoryToCommonFactory(assemblyfactory)
-	} else if _, factory_id := apihelpers.GetOwnerReference(service, apihelpers.GetKind(v1.StacksFactory{})); len(factory_id) > 0 {
-		factory, err := sched.apiClient.Core().StacksFactorys().Get(factory_id, metav1.GetOptions{})
-		if err != nil {
-			glog.V(4).Infof("Error getting stacks factory from service (%s) err: %v", service.Name, err)
-			return
-		}
-		cf = helperv2.StacksFactoryToCommonFactory(factory)
 	}
-
 	if cf == nil {
 		glog.Errorf("Unable to find build owner, Supported kind are [AssemblyFactory, StacksFactory]")
 		return
