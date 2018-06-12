@@ -379,6 +379,8 @@ const (
 	// StacksFactoryReasonUnschedulable = "Unschedulable"
 	//
 	StacksFactoryReplicaReady StacksFactoryConditionType = "ReplicaReady"
+
+	StacksConfigurationReady StacksFactoryConditionType = "ConfigurationReady"
 	//
 	// ReasonReplicasRunning = "ReplicasRunning"
 	//

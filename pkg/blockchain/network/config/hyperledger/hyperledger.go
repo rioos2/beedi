@@ -36,7 +36,7 @@ var (
 type HyperledgerGenerator struct {
 	aranClient clientset.Interface
 	// factorLister can list/get blockchainfactorys from the shared informer's store
-	factorLister corelisters.BlockChainFactoryLister
+	factorLister corelisters.StacksFactoryLister
 	// assemblyLister can list/get assembly sets from the shared informer's store
 	assemblyLister corelisters.AssemblyLister
 	// serviceLister can list/get sevices from the shared informer's store
@@ -49,7 +49,7 @@ type HyperledgerGenerator struct {
 
 // NewHyperledgerGenerator creates a new NewHyperledgerGenerator.
 func NewHyperledgerGenerator(
-	factoryInformer coreinformers.BlockChainFactoryInformer,
+	factoryInformer coreinformers.StacksFactoryInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	client clientset.Interface,
@@ -64,7 +64,7 @@ func NewHyperledgerGenerator(
 	}
 }
 
-func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (string, error) {
+func (h *HyperledgerGenerator) Generate(bf *v1.StacksFactory, path string) (string, error) {
 	tool, ok := tools[v1.RioOSFabricConfigTx]
 	if !ok {
 		return "", fmt.Errorf("Crypto gen tool not initialized yet")
@@ -99,7 +99,7 @@ func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (
 	return fileName, nil
 }
 
-func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api.CryptoConfig, error) {
+func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.CryptoConfig, error) {
 	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
@@ -108,7 +108,7 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api
 	// Ignore inactive assemblys.
 	var peers []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
+		if assembly.OwnerID(apihelpers.GetKind(v1.StacksFactory{})) == bf.Id {
 			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
 				peers = append(peers, assembly)
 			}
@@ -144,7 +144,7 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
+func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
 	config := api.DefaultConfigTxOpt()
 	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
@@ -154,7 +154,7 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 	// Ignore inactive assemblys.
 	var peers []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
+		if assembly.OwnerID(apihelpers.GetKind(v1.StacksFactory{})) == bf.Id {
 			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
 				peers = append(peers, assembly)
 			}
@@ -194,12 +194,12 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) PreOperation(blockchain *v1.BlockChainFactory, output string) error {
+func (h *HyperledgerGenerator) PreOperation(blockchain *v1.StacksFactory, output string) error {
 	glog.Errorf("Hyperledger PreOperation not yet implemented")
 	return nil
 }
 
-func (h *HyperledgerGenerator) PostOperation(bf *v1.BlockChainFactory, output string) error {
+func (h *HyperledgerGenerator) PostOperation(bf *v1.StacksFactory, output string) error {
 	glog.Errorf("Start PostOperation upload file (%s) to remote storage")
 	bucketName := bf.Metadata[v1.RioOSUserBucketName]
 	if len(bucketName) <= 0 {

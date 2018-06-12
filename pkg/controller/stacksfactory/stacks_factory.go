@@ -26,6 +26,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -103,7 +104,8 @@ func NewStacksFactoryController(
 	factoryInformer coreinformers.StacksFactoryInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	serviceInformer coreinformers.ServiceInformer,
-	client clientset.Interface) *StacksFactoryController {
+	client clientset.Interface,
+	generatorClient blockchain.GeneratorClient) *StacksFactoryController {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
@@ -113,11 +115,12 @@ func NewStacksFactoryController(
 		metrics.RegisterMetricAndTrackRateLimiterUsage("stacksfactory_controller", client.Core().RESTClient().GetRateLimiter())
 	}
 	dc := &StacksFactoryController{
-		client:        client,
-		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "stacksfactory-controller"}),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "stacksfactory-controller"),
-		assemblyQueue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "stacksfactory-controller-assemblyy"),
+		client:          client,
+		generatorClient: generatorClient,
+		expectations:    controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
+		eventRecorder:   eventBroadcaster.NewRecorder(api.Scheme, v1.EventSource{Component: "stacksfactory-controller"}),
+		queue:           workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "stacksfactory-controller"),
+		assemblyQueue:   workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "stacksfactory-controller-assemblyy"),
 	}
 
 	factoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -506,19 +509,18 @@ func (afc *StacksFactoryController) syncStacksFactory(key string) error {
 	af, err := afc.factorLister.StacksFactorys(account).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
-		bfc.expectations.DeleteExpectations(key)
+		afc.expectations.DeleteExpectations(key)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 
-	if bf.DeletedAt != "" {
+	if af.DeletedAt != "" {
 		return nil
 	}
-
-	if !bf.Status.IsConditionTrue(v1.BlockchainConfigurationReady) {
-		out, err := bfc.generatorClient.ConfigGenerate(bf, false, true)
+	if !af.Status.IsConditionTrue(v1.StacksConfigurationReady) {
+		out, err := afc.generatorClient.ConfigGenerate(af, false, true)
 		if err != nil {
 			return err
 		}
@@ -528,7 +530,7 @@ func (afc *StacksFactoryController) syncStacksFactory(key string) error {
 	// list all assemblys to include the assemblys that don't match the bf`s selector
 	// anymore but has the stale controller ref.
 	// TODO: Do the List and Filter in a single pass, or use an index.
-	allAssemblys, err := bfc.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
+	allAssemblys, err := afc.assemblyLister.Assemblys(af.Account).List(labels.Everything())
 	if err != nil {
 		return err
 	}
@@ -536,14 +538,14 @@ func (afc *StacksFactoryController) syncStacksFactory(key string) error {
 	// Ignore inactive assemblys.
 	var filteredAssemblys []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
+		if assembly.OwnerID(apihelpers.GetKind(v1.StacksFactory{})) == af.Id {
 			filteredAssemblys = append(filteredAssemblys, assembly)
 		}
 	}
 
-	newStatus := calculateStatusFactory(bf, filteredAssemblys)
-	bf.Status = newStatus
-	if !reflect.DeepEqual(bf.Status, newStatus) && newStatus != nil {
+	newStatus := calculateStatusFactory(af, filteredAssemblys)
+	af.Status = newStatus
+	if !reflect.DeepEqual(af.Status, newStatus) && newStatus != nil {
 		// Always updates status as assemblys come up or die.
 		if _, err := afc.client.CoreV1().StacksFactorys().UpdateStatus(af); err != nil {
 			// Multiple things could lead to this update failing. Requeuing the replica set ensures
@@ -599,7 +601,7 @@ func calculateStatusFactory(af *v1.StacksFactory, filteredAssemblys []*v1.Assemb
 	failureCond := af.Status.GetCondition(v1.StacksFactoryReplicaFailure)
 	if len(errList) > 0 && failureCond == nil {
 		var reason string
-		if diff := len(filteredAssemblys) - int(bf.Replicas); diff < 0 {
+		if diff := len(filteredAssemblys) - int(af.Replicas); diff < 0 {
 			reason = "FailedCreate"
 		} else if diff > 0 {
 			reason = "FailedDelete"
@@ -610,7 +612,7 @@ func calculateStatusFactory(af *v1.StacksFactory, filteredAssemblys []*v1.Assemb
 		newStatus.RemoveCondition(v1.StacksFactoryReplicaFailure)
 	}
 
-	bf.Replicas = len(filteredAssemblys)
+	af.Replicas = len(filteredAssemblys)
 	// TODO We may use in future
 	// newStatus.ReadyReplicas = int32(readyReplicasCount)
 	// newStatus.AvailableReplicas = int32(availableReplicasCount)
@@ -645,12 +647,12 @@ func (rsc *StacksFactoryController) claimAssemblys(af *v1.StacksFactory, selecto
 		if err != nil {
 			return nil, err
 		}
-		if fresh.Id != bf.Id {
-			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", bf.Namespace, bf.Name, fresh.Id, bf.Id)
+		if fresh.Id != af.Id {
+			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", af.Namespace, af.Name, fresh.Id, af.Id)
 		}
 		return fresh, nil
 	})
-	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, bf, selector, controllerKind, canAdoptFunc)
+	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, af, selector, controllerKind, canAdoptFunc)
 	return cm.ClaimAssemblys(filteredAssemblys)
 }
 

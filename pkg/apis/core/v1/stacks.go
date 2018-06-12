@@ -92,6 +92,15 @@ func (af *StacksFactory) CPU() string {
 	return af.Resources["cpu"]
 }
 
+func (asm *StacksFactoryStatus) IsConditionTrue(ctype StacksFactoryConditionType) bool {
+	for _, cond := range asm.Conditions {
+		if cond.Type == ctype && cond.Status == ConditionTrue {
+			return true
+		}
+	}
+	return false
+}
+
 /*
 // Returns the CPU limit if specified.
 func (asm *Assembly) Cpu() string {

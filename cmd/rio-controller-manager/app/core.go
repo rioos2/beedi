@@ -16,6 +16,7 @@ import (
 	plancontroller "gitlab.com/rioos/beedi/pkg/controller/planfactory"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 	stacksfactory "gitlab.com/rioos/beedi/pkg/controller/stacksfactory"
+	"gitlab.com/rioos/beedi/pkg/util/path"
 	"net"
 )
 
@@ -85,6 +86,15 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 }
 
 func startStacksFactoryController(ctx ControllerContext) (bool, error) {
+	managers := map[string]blockchainconfig.GenManager{
+		v1.RioOSFabric: hyperledger.NewHyperledgerGenerator(
+			ctx.InformerFactory.Core().V1().StacksFactorys(),
+			ctx.InformerFactory.Core().V1().Assemblys(),
+			ctx.InformerFactory.Core().V1().Services(),
+			ctx.Client,
+			path.PathWithPrefix(v1.RioOSBlockChainNetworkDir, v1.RioOSFabric),
+		),
+	}
 	go stacksfactory.NewStacksFactoryController(
 		ctx.InformerFactory.Core().V1().StacksFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
