@@ -12,6 +12,7 @@ import (
 type BucketV1Interface interface {
 	RESTClient() rest.Interface
 	BucketsGetter
+	RemoteFiles
 }
 
 // BucketV1Client is used to interact with features provided by the storage.k8s.io group.
@@ -21,6 +22,14 @@ type BucketV1Client struct {
 
 func (c *BucketV1Client) Buckets() BucketInterface {
 	return newBuckets(c)
+}
+
+func (c *BucketV1Client) Downloaders() DownloaderInterface {
+	return newDownloader(c)
+}
+
+func (c *BucketV1Client) Uploaders() UploaderInterface {
+	return newUploader(c)
 }
 
 // NewForConfig creates a new BucketV1Client for the given config.

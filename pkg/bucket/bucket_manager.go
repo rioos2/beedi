@@ -20,8 +20,9 @@ const (
 )
 
 type Manager interface {
-	GetUrl(string, string, string) (string, error)
-	Download(string, string, string) (string, error)
+	GetUrl(account string, opts interface{}) (*v1.BucketAccessor, error)
+	Download(opts v1.DownloadOption) (string, error)
+	Upload(opts v1.UploadOption) error
 }
 
 type bucketManager struct {
@@ -33,35 +34,68 @@ func NewManager(client clientset.Interface, outPath string) Manager {
 	return &bucketManager{client: client, outPath: outPath}
 }
 
-func (b bucketManager) GetUrl(accountId, bucketName, fileName string) (string, error) {
-	resource := v1.FormUrl(accountId, bucketName, fileName)
-	bucketUrl, err := b.client.BucketV1().Buckets().GetStorageUrl(accountId, metav1.GetOptions{}, resource...)
+func (b bucketManager) GetUrl(account string, opts interface{}) (*v1.BucketAccessor, error) {
+	resource := v1.FormUrl(opts)
+	bucket, err := b.client.BucketV1().Buckets().GetStorageUrl(account, metav1.GetOptions{}, resource...)
 	if err != nil {
-		return "", err
+		return bucket, err
 	}
-	return bucketUrl.Url, err
+	return bucket, err
 }
 
-func (b bucketManager) Download(accountId, bucketName, fileName string) (string, error) {
-	outpath := filepath.Join(b.outPath, accountId, bucketName)
-	url, err := b.GetUrl(accountId, bucketName, fileName)
+func (b bucketManager) Download(opts v1.DownloadOption) (string, error) {
+	if opts.LocalDir == "" {
+		opts.LocalDir = filepath.Join(b.outPath, opts.Account, opts.BucketName)
+		glog.Infof("File (%s) will be store in local path (%s)", opts.LocalDir)
+	}
+	outpath := filepath.Join(opts.LocalDir, opts.FileName)
+	bstg, err := b.GetUrl(opts.Account, opts)
 	if err != nil {
 		return "", err
 	}
+	opts.RemoteUrl = bstg.URL
 	run := func() (bool, error) {
-		downloadErr := b.client.CoreV1().Downloaders().WGet(url, outpath)
+		downloadErr := b.client.BucketV1().Downloaders().WGet(opts)
 		downloaded, _ := pkgutil.FileExists(outpath)
 		if downloadErr == nil && downloaded {
-			glog.V(4).Infof("Download files [%s]: %s succeeded", fileName, outpath)
+			glog.V(4).Infof("Download files [%s]: %s succeeded", opts.FileName, outpath)
 			return downloaded, nil
 		}
-		glog.Errorf("Error downloading image %s from %s : %v", fileName, url, downloadErr)
+		glog.Errorf("Error downloading image %s from %s : %v", opts.FileName, opts.RemoteUrl, downloadErr)
 		return false, downloadErr
 	}
 
 	err = utilwait.Poll(createRetryInterval, (createRetryInterval * time.Duration(createRetryCount)), run)
 	if err != nil {
-		return outpath, fmt.Errorf("Failed to downloading file (%q)  err: %v", fileName, err)
+		return outpath, fmt.Errorf("Failed to downloading file (%q)  err: %v", opts.FileName, err)
 	}
 	return outpath, nil
+}
+
+func (b bucketManager) Upload(opts v1.UploadOption) error {
+	bstg, err := b.GetUrl(opts.Account, opts)
+	if err != nil {
+		return err
+	}
+	opts.RemoteUrl = bstg.URL
+	opts.AuthHeaders = map[string]string{
+		v1.RioOSBucketContentType:   bstg.Metadata[v1.RioOSBucketContentType],
+		v1.RioOSBucketDate:          bstg.Metadata[v1.RioOSBucketDate],
+		v1.RioOSBucketAuthorization: bstg.Metadata[v1.RioOSBucketAuthorization],
+	}
+	run := func() (bool, error) {
+		uploadErr := b.client.BucketV1().Uploaders().Push(opts)
+		if uploadErr == nil {
+			glog.V(4).Infof("Upload file [%s]: %s succeeded", opts.FileName)
+			return true, nil
+		}
+		glog.Errorf("Error uploading file (%s) from path (%s) : %v", opts.FileName, opts.LocalFilePath, uploadErr)
+		return false, uploadErr
+	}
+
+	err = utilwait.Poll(createRetryInterval, (createRetryInterval * time.Duration(createRetryCount)), run)
+	if err != nil {
+		return fmt.Errorf("Failed to upload file (%q) err: %v", opts.FileName, err)
+	}
+	return nil
 }

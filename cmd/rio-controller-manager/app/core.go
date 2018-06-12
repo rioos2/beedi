@@ -8,6 +8,9 @@ package app
 
 import (
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	blockchainconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config"
+	"gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger"
 	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
 	plancontroller "gitlab.com/rioos/beedi/pkg/controller/planfactory"
@@ -87,9 +90,15 @@ func startStacksFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Client,
+		blockchainconfig.NewConfigurationGenerator(
+			ctx.Client,
+			managers,
+			path.PathWithPrefix(v1.RioOSBlockChainNetworkDir),
+		),
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }
+
 func startPlanFactoryController(ctx ControllerContext) (bool, error) {
 	planController, err := plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),

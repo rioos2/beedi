@@ -14,7 +14,9 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	blockchain "gitlab.com/rioos/beedi/pkg/blockchain/network/config"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -24,7 +26,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
-	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -93,6 +94,8 @@ type StacksFactoryController struct {
 	queue workqueue.RateLimitingInterface
 	// Assemblys that need to be synced
 	assemblyQueue workqueue.RateLimitingInterface
+
+	generatorClient blockchain.GeneratorClient
 }
 
 // NewStacksFactoryController creates a new StacksFactoryController.
@@ -503,43 +506,44 @@ func (afc *StacksFactoryController) syncStacksFactory(key string) error {
 	af, err := afc.factorLister.StacksFactorys(account).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
-		afc.expectations.DeleteExpectations(key)
+		bfc.expectations.DeleteExpectations(key)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 
-	rsNeedsSync := afc.expectations.SatisfiedExpectations(key)
-
-	if !rsNeedsSync && af.DeletionTimestamp != nil {
+	if bf.DeletedAt != "" {
 		return nil
 	}
 
-	// list all assemblys to include the assemblys that don't match the af`s selector
+	if !bf.Status.IsConditionTrue(v1.BlockchainConfigurationReady) {
+		out, err := bfc.generatorClient.ConfigGenerate(bf, false, true)
+		if err != nil {
+			return err
+		}
+		glog.Infof("Blockchain secret (%s) generated successfully", out)
+	}
+
+	// list all assemblys to include the assemblys that don't match the bf`s selector
 	// anymore but has the stale controller ref.
 	// TODO: Do the List and Filter in a single pass, or use an index.
-	allAssemblys, err := afc.assemblyLister.Assemblys(af.Account).List(labels.Everything())
+	allAssemblys, err := bfc.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return err
 	}
+
 	// Ignore inactive assemblys.
 	var filteredAssemblys []*v1.Assembly
 	for _, assembly := range allAssemblys {
-		if controller.IsAssemblyActive(assembly) && assembly.ParentId() == af.Id {
+		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
 			filteredAssemblys = append(filteredAssemblys, assembly)
 		}
 	}
 
-	if len(filteredAssemblys) > 1 {
-		if err := afc.manageCurrentReplicas(af, filteredAssemblys); err != nil {
-			return err
-		}
-	}
-
-	newStatus := calculateStatusFactory(af, filteredAssemblys)
-	af.Status = newStatus
-	if !reflect.DeepEqual(af.Status, newStatus) && newStatus != nil {
+	newStatus := calculateStatusFactory(bf, filteredAssemblys)
+	bf.Status = newStatus
+	if !reflect.DeepEqual(bf.Status, newStatus) && newStatus != nil {
 		// Always updates status as assemblys come up or die.
 		if _, err := afc.client.CoreV1().StacksFactorys().UpdateStatus(af); err != nil {
 			// Multiple things could lead to this update failing. Requeuing the replica set ensures
@@ -582,7 +586,7 @@ func calculateStatusFactory(af *v1.StacksFactory, filteredAssemblys []*v1.Assemb
 	for _, assembly := range filteredAssemblys {
 		if assembly.IsAssemblyReady() {
 			readyReplicasCount++
-			// if assembly.IsAssemblyAvailable(af.Spec.MinReadySeconds, metav1.Now()) {
+			// if assembly.IsAssemblyAvailable(bf.Spec.MinReadySeconds, metav1.Now()) {
 			// 	availableReplicasCount++
 			// }
 		} else {
@@ -595,7 +599,7 @@ func calculateStatusFactory(af *v1.StacksFactory, filteredAssemblys []*v1.Assemb
 	failureCond := af.Status.GetCondition(v1.StacksFactoryReplicaFailure)
 	if len(errList) > 0 && failureCond == nil {
 		var reason string
-		if diff := len(filteredAssemblys) - int(af.Replicas); diff < 0 {
+		if diff := len(filteredAssemblys) - int(bf.Replicas); diff < 0 {
 			reason = "FailedCreate"
 		} else if diff > 0 {
 			reason = "FailedDelete"
@@ -606,7 +610,7 @@ func calculateStatusFactory(af *v1.StacksFactory, filteredAssemblys []*v1.Assemb
 		newStatus.RemoveCondition(v1.StacksFactoryReplicaFailure)
 	}
 
-	af.Replicas = len(filteredAssemblys)
+	bf.Replicas = len(filteredAssemblys)
 	// TODO We may use in future
 	// newStatus.ReadyReplicas = int32(readyReplicasCount)
 	// newStatus.AvailableReplicas = int32(availableReplicasCount)
@@ -641,12 +645,12 @@ func (rsc *StacksFactoryController) claimAssemblys(af *v1.StacksFactory, selecto
 		if err != nil {
 			return nil, err
 		}
-		if fresh.Id != af.Id {
-			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", af.Namespace, af.Name, fresh.Id, af.Id)
+		if fresh.Id != bf.Id {
+			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", bf.Namespace, bf.Name, fresh.Id, bf.Id)
 		}
 		return fresh, nil
 	})
-	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, af, selector, controllerKind, canAdoptFunc)
+	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, bf, selector, controllerKind, canAdoptFunc)
 	return cm.ClaimAssemblys(filteredAssemblys)
 }
 
