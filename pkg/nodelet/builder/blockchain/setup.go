@@ -1,5 +1,6 @@
 package blockchain
 
+/*
 import (
 	"fmt"
 	"github.com/hyperledger/fabric-sdk-go/api/apitxn/chclient"
@@ -83,7 +84,6 @@ func (setup *FabricSetup) Initialize() error {
 		return fmt.Errorf("org peers failed to join the channel: %v", err)
 	}
 
-	fmt.Printf("Initialization Successful")
 	setup.initialized = true
 	return nil
 }
@@ -123,6 +123,6 @@ func (setup *FabricSetup) InstallAndInstantiateCC() error {
 		return fmt.Errorf("failed to create new channel client: %v", err)
 	}
 
-	fmt.Printf("Chaincode Installation & Instantiation Successful")
 	return nil
 }
+*/
