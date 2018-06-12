@@ -115,7 +115,7 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.Cry
 	var peers []*v1.Assembly
 	for _, af := range allFactorys {
 		for _, assembly := range allAssemblys {
-			if assembly.OwnerID(apihelpers.GetKind(v1.AssemblyFactory{})) == bf.Id {
+			if assembly.OwnerID(apihelpers.GetKind(v1.AssemblyFactory{})) == af.Id {
 				if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
 					peers = append(peers, assembly)
 				}
