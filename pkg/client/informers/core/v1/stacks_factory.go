@@ -16,29 +16,29 @@ import (
 	time "time"
 )
 
-// BlockChainFactoryInformer provides access to a shared informer and lister for
-// BlockChainFactorys.
-type BlockChainFactoryInformer interface {
+// StacksFactoryInformer provides access to a shared informer and lister for
+// StacksFactorys.
+type StacksFactoryInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.BlockChainFactoryLister
-	// Lister() core_v1.BlockChainFactoryList
+	Lister() v1.StacksFactoryLister
+	// Lister() core_v1.StacksFactoryList
 }
 
-type blockChainFactoryInformer struct {
+type stacksFactoryInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newBlockChainFactoryInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newStacksFactoryInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
-				return client.CoreV1().BlockChainFactorys().List(options)
+				return client.CoreV1().StacksFactorys().List(options)
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-				return client.CoreV1().BlockChainFactorys().Watch(options)
+				return client.CoreV1().StacksFactorys().Watch(options)
 			},
 		},
-		&core_v1.BlockChainFactory{},
+		&core_v1.StacksFactory{},
 		resyncPeriod,
 		cache.Indexers{cache.AccountIndex: cache.MetaAccountIndexFunc},
 	)
@@ -46,10 +46,10 @@ func newBlockChainFactoryInformer(client clientset.Interface, resyncPeriod time.
 	return sharedIndexInformer
 }
 
-func (f *blockChainFactoryInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&core_v1.BlockChainFactory{}, newBlockChainFactoryInformer)
+func (f *stacksFactoryInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&core_v1.StacksFactory{}, newStacksFactoryInformer)
 }
 
-func (f *blockChainFactoryInformer) Lister() v1.BlockChainFactoryLister {
-	return v1.NewBlockChainFactoryLister(f.Informer().GetIndexer())
+func (f *stacksFactoryInformer) Lister() v1.StacksFactoryLister {
+	return v1.NewStacksFactoryLister(f.Informer().GetIndexer())
 }

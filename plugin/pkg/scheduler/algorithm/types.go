@@ -74,11 +74,11 @@ type AssemblyFactoryLister interface {
 	List(labels.Selector) ([]*v1.AssemblyFactory, error)
 }
 
-// BlockChainFactoryLister interface represents anything that can list blockchainfactorys for a scheduler.
-type BlockChainFactoryLister interface {
-	// We explicitly return []*v1.BlockChainFactory, instead of v1.AssemblyFactoryList, to avoid
+// StacksFactoryLister interface represents anything that can list Stacksfactorys for a scheduler.
+type StacksFactoryLister interface {
+	// We explicitly return []*v1.StacksFactory, instead of v1.AssemblyFactoryList, to avoid
 	// performing expensive copies that are unneeded.
-	List(labels.Selector) ([]*v1.BlockChainFactory, error)
+	List(labels.Selector) ([]*v1.StacksFactory, error)
 }
 
 // ServiceLister interface represents anything that can produce a list of services; the list is consumed by a scheduler.

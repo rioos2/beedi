@@ -253,7 +253,7 @@ type JsonPair struct {
 
 type JsonPairs []*JsonPair
 
-type BlockChainFactory struct {
+type StacksFactory struct {
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -270,14 +270,14 @@ type BlockChainFactory struct {
 
 	Resources map[string]string `json:"resources"`
 
-	Status *BlockChainFactoryStatus `json:"status"`
+	Status *StacksFactoryStatus `json:"status"`
 
-	Spec *BlockChainFactorySpec `json:"spec"`
+	Spec *StacksFactorySpec `json:"spec"`
 
 	CreatedAt string `json:"created_at"`
 }
 
-type BlockChainFactorySpec struct {
+type StacksFactorySpec struct {
 	Plan *PlanFactory `json:"plan"`
 	// Restart policy for all containers within the assemblyfactory.
 	// One of Always, OnFailure, Never.
@@ -296,18 +296,18 @@ type BlockChainFactorySpec struct {
 
 	// The deployment strategy to use to replace existing assemblys with new ones.
 	// +optional
-	Strategy *BlockChainFactoryStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
+	Strategy *StacksFactoryStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
 }
 
-type BlockChainFactoryStatus struct {
-	Phase      BlockChainFactoryPhase       `json:"phase"`
-	Message    string                       `json:"message"`
-	Reason     string                       `json:"reason"`
-	Conditions []BlockChainFactoryCondition `json:"conditions"`
+type StacksFactoryStatus struct {
+	Phase      StacksFactoryPhase       `json:"phase"`
+	Message    string                   `json:"message"`
+	Reason     string                   `json:"reason"`
+	Conditions []StacksFactoryCondition `json:"conditions"`
 }
 
-type BlockChainFactoryCondition struct {
-	Type BlockChainFactoryConditionType `json:"condition_type"`
+type StacksFactoryCondition struct {
+	Type StacksFactoryConditionType `json:"condition_type"`
 
 	Status ConditionStatus `json:"status"`
 
@@ -322,35 +322,31 @@ type BlockChainFactoryCondition struct {
 	Message string `json:"message"`
 }
 
-type BlockChainFactoryConditionType string
+type StacksFactoryConditionType string
 
-type BlockChainFactoryPhase string
+type StacksFactoryPhase string
 
 // These are the valid statuses of blockchains.
 const (
-	// BlockChainPending means the blockchain has been accepted by the system, but one or more of the containers
+	// StacksPending means the blockchain has been accepted by the system, but one or more of the containers
 	// has not been started. This includes time before being bound to a node, as well as time spent
 	// pulling images onto the host.
-	BlockChainFactoryPending BlockChainFactoryPhase = "Pending"
+	StacksFactoryPending StacksFactoryPhase = "Pending"
 
-	BlockChainFactoryInitializing BlockChainFactoryPhase = "Initializing"
+	StacksFactoryInitializing StacksFactoryPhase = "Initializing"
 
-	BlockChainFactoryInitialized BlockChainFactoryPhase = "Initialized"
+	StacksFactoryInitialized StacksFactoryPhase = "Initialized"
 
-	BlockChainFactoryReady BlockChainFactoryPhase = "Ready"
+	StacksFactoryReady StacksFactoryPhase = "Ready"
 )
 
-type BlockChainType struct {
-	Type string `json:name`
-}
-
-// BlockChainFactoryStrategy describes how to replace existing assemblys with new ones.
-type BlockChainFactoryStrategy struct {
+// StacksFactoryStrategy describes how to replace existing assemblys with new ones.
+type StacksFactoryStrategy struct {
 	// Type of deployment. Can be "Recreate" or "RollingUpdate". Default is RollingUpdate.
 	// +optional
-	Type BlockChainFactoryStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=AssemblyFactoryStrategyType"`
+	Type StacksFactoryStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=AssemblyFactoryStrategyType"`
 
-	// Rolling update config params. Present only if BlockChainFactoryType =
+	// Rolling update config params. Present only if StacksFactoryType =
 	// RollingUpdate.
 	//---
 	// TODO: Update this to follow our convention for oneOf, whatever we decide it
@@ -359,30 +355,30 @@ type BlockChainFactoryStrategy struct {
 	RollingUpdate *RollingUpdateDeployment `json:"rolling_update,omitempty" protobuf:"bytes,2,opt,name=rollingUpdate"`
 }
 
-// BlockChainList is the whole list of all BlockChains which have been registered with master.
-type BlockChainFactoryList struct {
+// StacksList is the whole list of all Stacks which have been registered with master.
+type StacksFactoryList struct {
 	metav1.TypeMeta `json:",inline"`
 
 	metav1.ListMeta `json:"metadata,omitempty"`
 
-	Items []BlockChainFactory `json:"items,omitempty"`
+	Items []StacksFactory `json:"items,omitempty"`
 }
 
-type BlockChainFactoryStrategyType string
+type StacksFactoryStrategyType string
 
 const (
 	// Kill all existing assemblys before creating new ones.
-	RecreateBlockChainFactoryStrategyType BlockChainFactoryStrategyType = "Recreate"
+	RecreateStacksFactoryStrategyType StacksFactoryStrategyType = "Recreate"
 
 	// Replace the old RCs by new one using rolling update i.e gradually scale down the old RCs and scale up the new one.
-	RollingUpdateBlockChainFactoryStrategyType BlockChainFactoryStrategyType = "RollingUpdate"
+	RollingUpdateStacksFactoryStrategyType StacksFactoryStrategyType = "RollingUpdate"
 
-	BlockChainFactoryReplicaFailure BlockChainFactoryConditionType = "ReplicaFailure"
+	StacksFactoryReplicaFailure StacksFactoryConditionType = "ReplicaFailure"
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
-	// BlockChainFactoryReasonUnschedulable = "Unschedulable"
+	// StacksFactoryReasonUnschedulable = "Unschedulable"
 	//
-	BlockChainFactoryReplicaReady BlockChainFactoryConditionType = "ReplicaReady"
+	StacksFactoryReplicaReady StacksFactoryConditionType = "ReplicaReady"
 	//
 	// ReasonReplicasRunning = "ReplicasRunning"
 	//
@@ -395,8 +391,6 @@ type AssemblySpec struct {
 	Endpoints Endpoints `json:"endpoints"`
 
 	AssemblyFactory *AssemblyFactory `json:"assembly_factory"`
-
-	BlockChainFactory *BlockChainFactory `json:"blockchain_factory"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
 

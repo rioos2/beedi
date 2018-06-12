@@ -2,7 +2,7 @@
  Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package blockchainfactory
+package stacksfactory
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 )
 
 // rolloutRolling implements the logic for rolling a new replica set.
-func (dc *BlockChainFactoryController) rolloutRolling(assembly *v1.Assembly) error {
+func (dc *StacksFactoryController) rolloutRolling(assembly *v1.Assembly) error {
 
 	glog.Infof("initializing rolling update %s/%s", assembly.Account, assembly.Name)
 
@@ -42,18 +42,18 @@ func (dc *BlockChainFactoryController) rolloutRolling(assembly *v1.Assembly) err
 }
 
 // jobForScaleDownRollUpdate scales down old replica sets when deployment strategy is "Recreate".
-func (dc *BlockChainFactoryController) jobForScaleDownRollUpdate(assembly *v1.Assembly) error {
+func (dc *StacksFactoryController) jobForScaleDownRollUpdate(assembly *v1.Assembly) error {
 	_, err := dc.client.JobV1().Jobs().Create(assembly.NewAssemblyJob(jv1.ActionReleaseCompute))
 	return err
 }
 
-func (dc *BlockChainFactoryController) IsAssemblyInProgress(assembly *v1.Assembly) bool {
+func (dc *StacksFactoryController) IsAssemblyInProgress(assembly *v1.Assembly) bool {
 	// have implement
 	return assembly.IsConditionTrue(v1.RollingUpdateInProgress)
 }
 
 // syncRolloutAssemblyStatus scales down old replica sets when deployment strategy is "Recreate".
-func (dc *BlockChainFactoryController) syncRolloutAssemblyStatus(oldassembly *v1.Assembly, newassembly *v1.Assembly) error {
+func (dc *StacksFactoryController) syncRolloutAssemblyStatus(oldassembly *v1.Assembly, newassembly *v1.Assembly) error {
 	volumes, err := dc.client.CoreV1().Volumes().ListByAssembly(oldassembly.Id)
 	if err != nil {
 		return err

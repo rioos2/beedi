@@ -2,7 +2,7 @@
  Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package blockchainfactory
+package stacksfactory
 
 import (
 	"fmt"
@@ -18,14 +18,14 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
-func TestScaleDownOldBlockChains(t *testing.T) {
+func TestScaleDownOldStacks(t *testing.T) {
 	tests := []struct {
 		oldRSSizes []int
-		d          *v1.BlockChainFactory
+		d          *v1.StacksFactory
 	}{
 		{
 			oldRSSizes: []int{3},
-			d:          newBlockChainFactory("foo", 3, nil, nil, nil, map[string]string{"foo": "bar"}),
+			d:          newStacksFactory("foo", 3, nil, nil, nil, map[string]string{"foo": "bar"}),
 		},
 	}
 
@@ -33,11 +33,11 @@ func TestScaleDownOldBlockChains(t *testing.T) {
 		t.Logf("running scenario %d", i)
 		test := tests[i]
 
-		var oldRSs []*v1.BlockChain
+		var oldRSs []*v1.Stacks
 		var expected []runtime.Object
 
 		for n, size := range test.oldRSSizes {
-			rs := newBlockChain(test.d, fmt.Sprintf("%s-%d", test.d.Name, n), size)
+			rs := newStacks(test.d, fmt.Sprintf("%s-%d", test.d.Name, n), size)
 			oldRSs = append(oldRSs, rs)
 
 			objCopy, err := api.Scheme.Copy(rs)
@@ -45,23 +45,23 @@ func TestScaleDownOldBlockChains(t *testing.T) {
 				t.Errorf("unexpected error while deep-copying: %v", err)
 				continue
 			}
-			rsCopy := objCopy.(*v1.BlockChain)
+			rsCopy := objCopy.(*v1.Stacks)
 
 			zero := int32(0)
 			rsCopy.Spec.Replicas = &zero
 			expected = append(expected, rsCopy)
 
-			if *(oldRSs[n].Spec.Replicas) == *(expected[n].(*v1.BlockChain).Spec.Replicas) {
+			if *(oldRSs[n].Spec.Replicas) == *(expected[n].(*v1.Stacks).Spec.Replicas) {
 				t.Errorf("broken test - original and expected RS have the same size")
 			}
 		}
 
 		kc := fake.NewSimpleClientset(expected...)
 		informers := informers.NewSharedInformerFactory(kc, controller.NoResyncPeriodFunc())
-		c := NewBlockChainFactoryController(informers.Core().V1().BlockChainFactorys(), informers.Core().V1().BlockChains(), informers.Core().V1().Pods(), kc)
+		c := NewStacksFactoryController(informers.Core().V1().StacksFactorys(), informers.Core().V1().Stackss(), informers.Core().V1().Pods(), kc)
 		c.eventRecorder = &record.FakeRecorder{}
 
-		c.scaleDownOldBlockChainsForRecreate(oldRSs, test.d)
+		c.scaleDownOldStackssForRecreate(oldRSs, test.d)
 		for j := range oldRSs {
 			rs := oldRSs[j]
 
@@ -76,8 +76,8 @@ func TestOldPodsRunning(t *testing.T) {
 	tests := []struct {
 		name string
 
-		newRS  *v1.BlockChain
-		oldRSs []*v1.BlockChain
+		newRS  *v1.Stacks
+		oldRSs []*v1.Stacks
 		podMap map[types.UID]*v1.PodList
 
 		expected bool
@@ -88,18 +88,18 @@ func TestOldPodsRunning(t *testing.T) {
 		},
 		{
 			name:     "old RSs with running pods",
-			oldRSs:   []*v1.BlockChain{rsWithUID("some-uid"), rsWithUID("other-uid")},
+			oldRSs:   []*v1.Stacks{rsWithUID("some-uid"), rsWithUID("other-uid")},
 			podMap:   podMapWithUIDs([]string{"some-uid", "other-uid"}),
 			expected: true,
 		},
 		{
 			name:     "old RSs without pods but with non-zero status replicas",
-			oldRSs:   []*v1.BlockChain{newRSWithStatus("rs-blabla", 1, nil)},
+			oldRSs:   []*v1.Stacks{newRSWithStatus("rs-blabla", 1, nil)},
 			expected: true,
 		},
 		{
 			name:     "old RSs without pods or non-zero status replicas",
-			oldRSs:   []*v1.BlockChain{newRSWithStatus("rs-blabla", 0, nil)},
+			oldRSs:   []*v1.Stacks{newRSWithStatus("rs-blabla", 0, nil)},
 			expected: false,
 		},
 	}
@@ -112,8 +112,8 @@ func TestOldPodsRunning(t *testing.T) {
 }
 
 func rsWithUID(uid string) *v1.Assembly {
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	rs := newBlockChain(d, fmt.Sprintf("foo-%s", uid), 0)
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	rs := newStacks(d, fmt.Sprintf("foo-%s", uid), 0)
 	rs.UID = types.UID(uid)
 	return rs
 }

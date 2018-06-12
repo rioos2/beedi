@@ -2,7 +2,7 @@
  Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package blockchainfactory
+package stacksfactory
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ import (
 )
 
 // rolloutRecreate implements the logic for recreating a assembly .
-func (dc *BlockChainFactoryController) rolloutRecreate(assembly *v1.Assembly) error {
+func (dc *StacksFactoryController) rolloutRecreate(assembly *v1.Assembly) error {
 	// scale up new assembly.
 	glog.Infof("rollout recreate process initiate for assembmly (%s)", assembly.Name)
 	if _, err := dc.scaleDownOldAssemblysForRecreate(assembly); err != nil {
@@ -39,7 +39,7 @@ func (dc *BlockChainFactoryController) rolloutRecreate(assembly *v1.Assembly) er
 }
 
 // scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
-func (dc *BlockChainFactoryController) scaleDownOldAssemblysForRecreate(assembly *v1.Assembly) (scaled bool, err error) {
+func (dc *StacksFactoryController) scaleDownOldAssemblysForRecreate(assembly *v1.Assembly) (scaled bool, err error) {
 	assembly.DeletedAt = metav1.Now().Rfc3339Copy().String()
 	if _, err := dc.client.CoreV1().Assemblys().Update(assembly); err != nil {
 		return scaled, err
@@ -51,7 +51,7 @@ func (dc *BlockChainFactoryController) scaleDownOldAssemblysForRecreate(assembly
 }
 
 // updateAssemblyStatus updates assembly status and conditions.
-func (dc *BlockChainFactoryController) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
+func (dc *StacksFactoryController) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
 	if cond != nil {
 		assembly.Status.UpdateAssemblyCondition(cond)
 	}

@@ -2,7 +2,7 @@
  Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package blockchainfactory
+package stacksfactory
 
 import (
 	"testing"
@@ -14,7 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
-func TestBlockChainFactoryController_reconcileNewBlockChain(t *testing.T) {
+func TestStacksFactoryController_reconcileNewStacks(t *testing.T) {
 	tests := []struct {
 		deploymentReplicas  int
 		maxSurge            intstr.IntOrString
@@ -70,15 +70,15 @@ func TestBlockChainFactoryController_reconcileNewBlockChain(t *testing.T) {
 		t.Logf("executing scenario %d", i)
 		newRS := rs("foo-v2", test.newReplicas, nil, noTimestamp)
 		oldRS := rs("foo-v2", test.oldReplicas, nil, noTimestamp)
-		allRSs := []*v1.BlockChain{newRS, oldRS}
+		allRSs := []*v1.Stacks{newRS, oldRS}
 		maxUnavailable := intstr.FromInt(0)
-		deployment := newBlockChainFactory("foo", test.deploymentReplicas, nil, &test.maxSurge, &maxUnavailable, map[string]string{"foo": "bar"})
+		deployment := newStacksFactory("foo", test.deploymentReplicas, nil, &test.maxSurge, &maxUnavailable, map[string]string{"foo": "bar"})
 		fake := fake.Clientset{}
-		controller := &BlockChainFactoryController{
+		controller := &StacksFactoryController{
 			client:        &fake,
 			eventRecorder: &record.FakeRecorder{},
 		}
-		scaled, err := controller.reconcileNewBlockChain(allRSs, newRS, deployment)
+		scaled, err := controller.reconcileNewStacks(allRSs, newRS, deployment)
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 			continue
@@ -97,14 +97,14 @@ func TestBlockChainFactoryController_reconcileNewBlockChain(t *testing.T) {
 			t.Errorf("expected 1 action during scale, got: %v", fake.Actions())
 			continue
 		}
-		updated := fake.Actions()[0].(core.UpdateAction).GetObject().(*v1.BlockChain)
+		updated := fake.Actions()[0].(core.UpdateAction).GetObject().(*v1.Stacks)
 		if e, a := test.expectedNewReplicas, int(*(updated.Spec.Replicas)); e != a {
 			t.Errorf("expected update to %d replicas, got %d", e, a)
 		}
 	}
 }
 
-func TestBlockChainFactoryController_reconcileOldBlockChains(t *testing.T) {
+func TestStacksFactoryController_reconcileOldStackss(t *testing.T) {
 	tests := []struct {
 		deploymentReplicas  int
 		maxUnavailable      intstr.IntOrString
@@ -175,17 +175,17 @@ func TestBlockChainFactoryController_reconcileOldBlockChains(t *testing.T) {
 		newRS.Status.AvailableReplicas = int32(test.readyPodsFromNewRS)
 		oldRS := rs("foo-old", test.oldReplicas, oldSelector, noTimestamp)
 		oldRS.Status.AvailableReplicas = int32(test.readyPodsFromOldRS)
-		oldRSs := []*v1.BlockChain{oldRS}
-		allRSs := []*v1.BlockChain{oldRS, newRS}
+		oldRSs := []*v1.Stacks{oldRS}
+		allRSs := []*v1.Stacks{oldRS, newRS}
 		maxSurge := intstr.FromInt(0)
-		deployment := newBlockChainFactory("foo", test.deploymentReplicas, nil, &maxSurge, &test.maxUnavailable, newSelector)
+		deployment := newStacksFactory("foo", test.deploymentReplicas, nil, &maxSurge, &test.maxUnavailable, newSelector)
 		fakeClientset := fake.Clientset{}
-		controller := &BlockChainFactoryController{
+		controller := &StacksFactoryController{
 			client:        &fakeClientset,
 			eventRecorder: &record.FakeRecorder{},
 		}
 
-		scaled, err := controller.reconcileOldBlockChains(allRSs, oldRSs, newRS, deployment)
+		scaled, err := controller.reconcileOldStackss(allRSs, oldRSs, newRS, deployment)
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 			continue
@@ -201,7 +201,7 @@ func TestBlockChainFactoryController_reconcileOldBlockChains(t *testing.T) {
 	}
 }
 
-func TestBlockChainFactoryController_cleanupUnhealthyReplicas(t *testing.T) {
+func TestStacksFactoryController_cleanupUnhealthyReplicas(t *testing.T) {
 	tests := []struct {
 		oldReplicas          int
 		readyPods            int
@@ -243,13 +243,13 @@ func TestBlockChainFactoryController_cleanupUnhealthyReplicas(t *testing.T) {
 		t.Logf("executing scenario %d", i)
 		oldRS := rs("foo-v2", test.oldReplicas, nil, noTimestamp)
 		oldRS.Status.AvailableReplicas = int32(test.readyPods)
-		oldRSs := []*v1.BlockChain{oldRS}
+		oldRSs := []*v1.Stacks{oldRS}
 		maxSurge := intstr.FromInt(2)
 		maxUnavailable := intstr.FromInt(2)
-		deployment := newBlockChainFactory("foo", 10, nil, &maxSurge, &maxUnavailable, nil)
+		deployment := newStacksFactory("foo", 10, nil, &maxSurge, &maxUnavailable, nil)
 		fakeClientset := fake.Clientset{}
 
-		controller := &BlockChainFactoryController{
+		controller := &StacksFactoryController{
 			client:        &fakeClientset,
 			eventRecorder: &record.FakeRecorder{},
 		}
@@ -265,7 +265,7 @@ func TestBlockChainFactoryController_cleanupUnhealthyReplicas(t *testing.T) {
 	}
 }
 
-func TestBlockChainFactoryController_scaleDownOldBlockChainsForRollingUpdate(t *testing.T) {
+func TestStacksFactoryController_scaleDownOldStackssForRollingUpdate(t *testing.T) {
 	tests := []struct {
 		deploymentReplicas  int
 		maxUnavailable      intstr.IntOrString
@@ -318,16 +318,16 @@ func TestBlockChainFactoryController_scaleDownOldBlockChainsForRollingUpdate(t *
 		t.Logf("executing scenario %d", i)
 		oldRS := rs("foo-v2", test.oldReplicas, nil, noTimestamp)
 		oldRS.Status.AvailableReplicas = int32(test.readyPods)
-		allRSs := []*v1.BlockChain{oldRS}
-		oldRSs := []*v1.BlockChain{oldRS}
+		allRSs := []*v1.Stacks{oldRS}
+		oldRSs := []*v1.Stacks{oldRS}
 		maxSurge := intstr.FromInt(0)
-		deployment := newBlockChainFactory("foo", test.deploymentReplicas, nil, &maxSurge, &test.maxUnavailable, map[string]string{"foo": "bar"})
+		deployment := newStacksFactory("foo", test.deploymentReplicas, nil, &maxSurge, &test.maxUnavailable, map[string]string{"foo": "bar"})
 		fakeClientset := fake.Clientset{}
-		controller := &BlockChainFactoryController{
+		controller := &StacksFactoryController{
 			client:        &fakeClientset,
 			eventRecorder: &record.FakeRecorder{},
 		}
-		scaled, err := controller.scaleDownOldBlockChainsForRollingUpdate(allRSs, oldRSs, deployment)
+		scaled, err := controller.scaleDownOldStackssForRollingUpdate(allRSs, oldRSs, deployment)
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 			continue
@@ -359,7 +359,7 @@ func TestBlockChainFactoryController_scaleDownOldBlockChainsForRollingUpdate(t *
 			t.Errorf("expected an update action")
 			continue
 		}
-		updated := updateAction.GetObject().(*v1.BlockChain)
+		updated := updateAction.GetObject().(*v1.Stacks)
 		if e, a := test.expectedOldReplicas, int(*(updated.Spec.Replicas)); e != a {
 			t.Errorf("expected update to %d replicas, got %d", e, a)
 		}

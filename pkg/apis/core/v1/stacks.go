@@ -17,9 +17,9 @@ import (
 	"time"
 )
 
-func (s *BlockChainFactoryStatus) GetCondition(afType BlockChainFactoryConditionType) *BlockChainFactoryCondition {
+func (s *StacksFactoryStatus) GetCondition(afType StacksFactoryConditionType) *StacksFactoryCondition {
 	if s.Conditions == nil {
-		s.Conditions = []BlockChainFactoryCondition{}
+		s.Conditions = []StacksFactoryCondition{}
 	}
 	for _, cond := range s.Conditions {
 		if cond.Type == afType {
@@ -29,12 +29,12 @@ func (s *BlockChainFactoryStatus) GetCondition(afType BlockChainFactoryCondition
 	return nil
 }
 
-func (s *BlockChainFactoryStatus) SetCondition(afType BlockChainFactoryConditionType, status ConditionStatus, reason, message string) {
+func (s *StacksFactoryStatus) SetCondition(afType StacksFactoryConditionType, status ConditionStatus, reason, message string) {
 	if s.Conditions == nil {
-		s.Conditions = make([]BlockChainFactoryCondition, 0)
+		s.Conditions = make([]StacksFactoryCondition, 0)
 	}
 	s.RemoveCondition(afType)
-	s.Conditions = append(s.Conditions, BlockChainFactoryCondition{
+	s.Conditions = append(s.Conditions, StacksFactoryCondition{
 		Type:               afType,
 		Status:             status,
 		Reason:             reason,
@@ -44,8 +44,8 @@ func (s *BlockChainFactoryStatus) SetCondition(afType BlockChainFactoryCondition
 	})
 }
 
-func (s *BlockChainFactoryStatus) RemoveCondition(bcfType BlockChainFactoryConditionType) {
-	newConds := make([]BlockChainFactoryCondition, 0)
+func (s *StacksFactoryStatus) RemoveCondition(bcfType StacksFactoryConditionType) {
+	newConds := make([]StacksFactoryCondition, 0)
 	if s.Conditions == nil {
 		s.Conditions = newConds
 		return
@@ -58,21 +58,21 @@ func (s *BlockChainFactoryStatus) RemoveCondition(bcfType BlockChainFactoryCondi
 	s.Conditions = newConds
 }
 
-func (af *BlockChainFactory) IsMachine() bool {
+func (af *StacksFactory) IsMachine() bool {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.isMachine()
 	}
 	return false
 }
 
-func (af *BlockChainFactory) IsContainer() bool {
+func (af *StacksFactory) IsContainer() bool {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.isContainer()
 	}
 	return false
 }
 
-func (af *BlockChainFactory) CpuShares() int {
+func (af *StacksFactory) CpuShares() int {
 	cpuu := af.CPU()
 	if cpu, err := strconv.Atoi(cpuu); err == nil {
 		return cpu
@@ -80,15 +80,15 @@ func (af *BlockChainFactory) CpuShares() int {
 	return 0
 }
 
-func (af *BlockChainFactory) Storage() string {
+func (af *StacksFactory) Storage() string {
 	return af.Resources["storage"]
 }
 
-func (af *BlockChainFactory) Memory() string {
+func (af *StacksFactory) Memory() string {
 	return af.Resources["memory"]
 }
 
-func (af *BlockChainFactory) CPU() string {
+func (af *StacksFactory) CPU() string {
 	return af.Resources["cpu"]
 }
 
@@ -127,7 +127,7 @@ func (asm *Assembly) CpuMilliValue() int64 {
 	return 0
 }
 
-func (af *BlockChainFactory) CpuMilliValue() int64 {
+func (af *StacksFactory) CpuMilliValue() int64 {
 	// TODO: get from assemblyfactory
 	throttle := defaultThrottle
 	return int64(af.CpuShares()*(throttle/100)) * int64(1000)
@@ -138,10 +138,10 @@ func BuildAssemblyFullName(name, domain string) string {
 	return name + "-" + domain
 }
 
-func (af *BlockChainFactory) Region() string {
+func (af *StacksFactory) Region() string {
 	return af.ClusterName
 }
-func (af *BlockChainFactory) ContainerImageName() string {
+func (af *StacksFactory) ContainerImageName() string {
 	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
 	}
@@ -149,49 +149,49 @@ func (af *BlockChainFactory) ContainerImageName() string {
 	return af.containerImageName()
 }
 
-func (af *BlockChainFactory) diskDriver() string {
+func (af *StacksFactory) diskDriver() string {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.diskDriver()
 	}
 	return ""
 }
 
-func (af *BlockChainFactory) isBlockChain() bool {
+func (af *StacksFactory) isStacks() bool {
 	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isBlockChain()
+		return af.Spec.Plan.isStacks()
 	}
 	return false
 }
 
-func (af *BlockChainFactory) isTemplate() bool {
+func (af *StacksFactory) isTemplate() bool {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.isTemplate()
 	}
 	return false
 }
 
-func (af *BlockChainFactory) ImageName() (result string) {
+func (af *StacksFactory) ImageName() (result string) {
 	if af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageName()
 	}
 	return
 }
 
-func (af *BlockChainFactory) ImageNameWithExtension() (result string) {
+func (af *StacksFactory) ImageNameWithExtension() (result string) {
 	if af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageNameWithExtension()
 	}
 	return
 }
 
-func (af *BlockChainFactory) containerImageName() (result string) {
+func (af *StacksFactory) containerImageName() (result string) {
 	if af.Spec != nil && af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageName()
 	}
 	return
 }
 
-func (af *BlockChainFactory) Version() string {
+func (af *StacksFactory) Version() string {
 	var vers string
 	if af.Spec.Plan != nil {
 		vers = af.Spec.Plan.version()
@@ -199,21 +199,21 @@ func (af *BlockChainFactory) Version() string {
 	return vers
 }
 
-func (af *BlockChainFactory) Ports() []Port {
+func (af *StacksFactory) Ports() []Port {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan.Ports
 	}
 	return []Port{}
 }
 
-func (af *BlockChainFactory) PlanFactory() *PlanFactory {
+func (af *StacksFactory) PlanFactory() *PlanFactory {
 	if af.Spec.Plan != nil {
 		return af.Spec.Plan
 	}
 	return nil
 }
 
-func (af *BlockChainFactory) ImageExtension() string {
+func (af *StacksFactory) ImageExtension() string {
 	if af.Spec.Plan != nil && len(af.Spec.Plan.Match(RioOSImageExtension)) > 0 {
 		return af.Spec.Plan.Match(RioOSImageExtension)
 	}

@@ -151,17 +151,17 @@ func (sched *BuildScheduler) schedule() {
 			return
 		}
 		cf = helperv2.AssemblyFactoryToCommonFactory(assemblyfactory)
-	} else if _, factory_id := apihelpers.GetOwnerReference(build, apihelpers.GetKind(corev1.BlockChainFactory{})); len(factory_id) > 0 {
-		factory, err := sched.apiClient.Core().BlockChainFactorys().Get(factory_id, metav1.GetOptions{})
+	} else if _, factory_id := apihelpers.GetOwnerReference(build, apihelpers.GetKind(corev1.StacksFactory{})); len(factory_id) > 0 {
+		factory, err := sched.apiClient.Core().StacksFactorys().Get(factory_id, metav1.GetOptions{})
 		if err != nil {
-			glog.V(4).Infof("Error getting blockchain factory from build (%s) err: %v", build.Name, err)
+			glog.V(4).Infof("Error getting stacks factory from build (%s) err: %v", build.Name, err)
 			return
 		}
-		cf = helperv2.BlockchainFactoryToCommonFactory(factory)
+		cf = helperv2.StacksFactoryToCommonFactory(factory)
 	}
 
 	if cf == nil {
-		glog.Errorf("Unable to find build owner, Supported kind are [AssemblyFactory, BlockChainFactory]")
+		glog.Errorf("Unable to find build owner, Supported kind are [AssemblyFactory, StacksFactory]")
 		return
 	}
 
