@@ -105,6 +105,7 @@ func (h *HyperledgerGenerator) Generate(bf *v1.StacksFactory, path string) (stri
 }
 
 func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.CryptoConfig, error) {
+	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(bf.Account).List(labels.Everything())
 	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
@@ -112,10 +113,12 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.Cry
 
 	// Ignore inactive assemblys.
 	var peers []*v1.Assembly
-	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.StacksFactory{})) == bf.Id {
-			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
-				peers = append(peers, assembly)
+	for _, af := range allFactorys {
+		for _, assembly := range allAssemblys {
+			if assembly.OwnerID(apihelpers.GetKind(v1.AssemblyFactory{})) == bf.Id {
+				if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
+					peers = append(peers, assembly)
+				}
 			}
 		}
 	}
@@ -202,15 +205,22 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path st
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) PreOperation(blockchain *v1.StacksFactory, output string) error {
+func (h *HyperledgerGenerator) PreOperation(sf *v1.StacksFactory, output string) error {
+	bucket := &bucketv1.Bucket{}
+	bucket.Name = bucketv1.RioOSDefaultBucket
+	bucket.Account = sf.Account
 	glog.V(4).Info("Start PreOperation create bucket (%s) on remote storage", bucketv1.RioOSDefaultBucket)
 	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})
 	if err != nil {
 		glog.V(4).Info("Failed to get bucket information err:(%v)", err)
 	}
 	if bucket == nil {
-		// bucket, err = h.aranClient.BucketV1().Buckets().Create(bucketv1.RioOSDefaultBucket)
+		bucket, err = h.aranClient.BucketV1().Buckets().Create(bucket)
+		if err != nil {
+			return err
+		}
 	}
+	glog.V(4).Info(" %s bucket successfully created", bucket.Name)
 	return nil
 }
 
