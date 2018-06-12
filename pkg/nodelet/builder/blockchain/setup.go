@@ -84,7 +84,6 @@ package blockchain
 // 		return fmt.Errorf("org peers failed to join the channel: %v", err)
 // 	}
 //
-// 	fmt.Println("Initialization Successful")
 // 	setup.initialized = true
 // 	return nil
 // }
@@ -124,6 +123,5 @@ package blockchain
 // 		return fmt.Errorf("failed to create new channel client: %v", err)
 // 	}
 //
-// 	fmt.Println("Chaincode Installation & Instantiation Successful")
 // 	return nil
 // }

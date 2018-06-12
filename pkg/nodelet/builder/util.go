@@ -107,7 +107,6 @@ func readNetClsCGroup(reader io.Reader) (string, string) {
 	scanner := bufio.NewScanner(reader)
 	for scanner.Scan() {
 		if match := procCGroupPattern.FindStringSubmatch(scanner.Text()); match != nil {
-			fmt.Printf("--->%v\n", match)
 			containerType = strings.TrimSuffix(match[2], "-")
 
 			list := strings.Split(match[1], ",")
