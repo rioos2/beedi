@@ -40,7 +40,7 @@ type Plan struct {
 
 	Environments map[string]Environment `json:"envs"`
 
-	Volume map[string]StatefulVolume `json:stateful_volumes`
+	Volumes []StatefulVolumes `json:stateful_volumes`
 
 	Lifecycle *Lifecycle `json:"lifecycle"`
 
@@ -59,7 +59,7 @@ type PlanFactory struct {
 	Metadata map[string]string `json:"metadata"`
 }
 
-type StatefulVolume struct {
+type StatefulVolumes struct {
 	Name   string      `json:"name"`
 	Volume PlanVolume  `json:"volumes"`
 	Mount  VolumeMount `json:volume_mounts`

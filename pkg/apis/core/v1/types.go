@@ -67,6 +67,8 @@ type Volume struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
+	HostPath string `json:host_path`
+
 	Target string `json:"mount_path"`
 
 	Id string `json:"id"`
