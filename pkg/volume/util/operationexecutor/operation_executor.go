@@ -3,7 +3,7 @@
 // Package operationexecutor implements interfaces that enable execution of
 // attach, detach, mount, and unmount operations with a
 // nestedpendingoperations so that more than one operation is never triggered
-// on the same volume for the same pod.
+// on the same volume for the same assembly.
 package operationexecutor
 
 import (
@@ -66,21 +66,21 @@ type OperationExecutor interface {
 	// Status.VolumesInUse list (operation fails with error if it is).
 	DetachVolume(volumeToDetach AttachedVolume, verifySafeToDetach bool, actualStateOfWorld ActualStateOfWorldAttacherUpdater) error
 
-	// MountVolume mounts the volume to the pod specified in volumeToMount.
+	// MountVolume mounts the volume to the assembly specified in volumeToMount.
 	// Specifically it will:
 	// * Wait for the device to finish attaching (for attachable volumes only).
 	// * Mount device to global mount path (for attachable volumes only).
 	// * Update actual state of world to reflect volume is globally mounted (for
 	//   attachable volumes only).
-	// * Mount the volume to the pod specific path.
-	// * Update actual state of world to reflect volume is mounted to the pod
+	// * Mount the volume to the assembly specific path.
+	// * Update actual state of world to reflect volume is mounted to the assembly
 	//   path.
 	// The parameter "isRemount" is informational and used to adjust logging
 	// verbosity. An initial mount is more log-worthy than a remount, for
 	// example.
 	MountVolume(waitForAttachTimeout time.Duration, volumeToMount VolumeToMount, actualStateOfWorld ActualStateOfWorldMounterUpdater, isRemount bool) error
 
-	// UnmountVolume unmounts the volume from the pod specified in
+	// UnmountVolume unmounts the volume from the assembly specified in
 	// volumeToUnmount and updates the actual state of the world to reflect that.
 	UnmountVolume(volumeToUnmount MountedVolume, actualStateOfWorld ActualStateOfWorldMounterUpdater) error
 
@@ -101,9 +101,9 @@ type OperationExecutor interface {
 	// back off on retries.
 	VerifyControllerAttachedVolume(volumeToMount VolumeToMount, nodeName types.NodeName, actualStateOfWorld ActualStateOfWorldAttacherUpdater) error
 
-	// IsOperationPending returns true if an operation for the given volumeName and podName is pending,
+	// IsOperationPending returns true if an operation for the given volumeName and assemblyName is pending,
 	// otherwise it returns false
-	IsOperationPending(volumeName v1.UniqueVolumeName, podName volumetypes.UniquePodName) bool
+	IsOperationPending(volumeName v1.UniqueVolumeName, assemblyName volumetypes.UniqueAssemblyName) bool
 }
 
 // NewOperationExecutor returns a new instance of OperationExecutor.
@@ -120,11 +120,11 @@ func NewOperationExecutor(
 // ActualStateOfWorldMounterUpdater defines a set of operations updating the actual
 // state of the world cache after successful mount/unmount.
 type ActualStateOfWorldMounterUpdater interface {
-	// Marks the specified volume as mounted to the specified pod
-	MarkVolumeAsMounted(podName volumetypes.UniquePodName, podUID string, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
+	// Marks the specified volume as mounted to the specified assembly
+	MarkVolumeAsMounted(assemblyName volumetypes.UniqueAssemblyName, assemblyUID string, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
 
-	// Marks the specified volume as unmounted from the specified pod
-	MarkVolumeAsUnmounted(podName volumetypes.UniquePodName, volumeName v1.UniqueVolumeName) error
+	// Marks the specified volume as unmounted from the specified assembly
+	MarkVolumeAsUnmounted(assemblyName volumetypes.UniqueAssemblyName, volumeName v1.UniqueVolumeName) error
 
 	// Marks the specified volume as having been globally mounted.
 	MarkDeviceAsMounted(volumeName v1.UniqueVolumeName) error
@@ -216,11 +216,11 @@ type VolumeToAttach struct {
 	// attached to.
 	NodeName types.NodeName
 
-	// scheduledPods is a map containing the set of pods that reference this
+	// scheduledassemblys is a map containing the set of assemblys that reference this
 	// volume and are scheduled to the underlying node. The key in the map is
-	// the name of the pod and the value is a pod object containing more
-	// information about the pod.
-	ScheduledPods []*v1.Pod
+	// the name of the assembly and the value is a assembly object containing more
+	// information about the assembly.
+	ScheduledAssemblys []*v1.Assembly
 }
 
 // GenerateMsgDetailed returns detailed msgs for volumes to attach
@@ -255,28 +255,28 @@ func (volume *VolumeToAttach) GenerateError(prefixMsg string, err error) (simple
 }
 
 // VolumeToMount represents a volume that should be attached to this node and
-// mounted to the PodName.
+// mounted to the assemblyName.
 type VolumeToMount struct {
 	// VolumeName is the unique identifier for the volume that should be
 	// mounted.
 	VolumeName v1.UniqueVolumeName
 
-	// PodName is the unique identifier for the pod that the volume should be
+	// assemblyName is the unique identifier for the assembly that the volume should be
 	// mounted to after it is attached.
-	PodName volumetypes.UniquePodName
+	AssemblyName volumetypes.UniqueAssemblyName
 
 	// VolumeSpec is a volume spec containing the specification for the volume
 	// that should be mounted. Used to create NewMounter. Used to generate
 	// InnerVolumeSpecName.
 	VolumeSpec *volume.Spec
 
-	// outerVolumeSpecName is the podSpec.Volume[x].Name of the volume. If the
+	// outerVolumeSpecName is the assemblySpec.Volume[x].Name of the volume. If the
 	// volume was referenced through a persistent volume claim, this contains
-	// the podSpec.Volume[x].Name of the persistent volume claim.
+	// the assemblySpec.Volume[x].Name of the persistent volume claim.
 	OuterVolumeSpecName string
 
-	// Pod to mount the volume to. Used to create NewMounter.
-	Pod *v1.Pod
+	// Assembly to mount the volume to. Used to create NewMounter.
+	Assembly *v1.Assembly
 
 	// PluginIsAttachable indicates that the plugin for this volume implements
 	// the volume.Attacher interface
@@ -296,7 +296,7 @@ type VolumeToMount struct {
 
 // GenerateMsgDetailed returns detailed msgs for volumes to mount
 func (volume *VolumeToMount) GenerateMsgDetailed(prefixMsg, suffixMsg string) (detailedMsg string) {
-	detailedStr := fmt.Sprintf("(UniqueName: %q) pod %q (UID: %q)", volume.VolumeName, volume.Pod.Name, volume.Pod.UID)
+	detailedStr := fmt.Sprintf("(UniqueName: %q) assembly %q (UID: %q)", volume.VolumeName, volume.Assembly.Name, volume.Assembly.UID)
 	volumeSpecName := "nil"
 	if volume.VolumeSpec != nil {
 		volumeSpecName = volume.VolumeSpec.Name()
@@ -306,7 +306,7 @@ func (volume *VolumeToMount) GenerateMsgDetailed(prefixMsg, suffixMsg string) (d
 
 // GenerateMsg returns simple and detailed msgs for volumes to mount
 func (volume *VolumeToMount) GenerateMsg(prefixMsg, suffixMsg string) (simpleMsg, detailedMsg string) {
-	detailedStr := fmt.Sprintf("(UniqueName: %q) pod %q (UID: %q)", volume.VolumeName, volume.Pod.Name, volume.Pod.UID)
+	detailedStr := fmt.Sprintf("(UniqueName: %q) assembly %q (UID: %q)", volume.VolumeName, volume.Assembly.Name, volume.Assembly.UID)
 	volumeSpecName := "nil"
 	if volume.VolumeSpec != nil {
 		volumeSpecName = volume.VolumeSpec.Name()
@@ -377,19 +377,19 @@ func (volume *AttachedVolume) GenerateError(prefixMsg string, err error) (simple
 	return fmt.Errorf(simpleMsg), fmt.Errorf(detailedMsg)
 }
 
-// MountedVolume represents a volume that has successfully been mounted to a pod.
+// MountedVolume represents a volume that has successfully been mounted to a assembly.
 type MountedVolume struct {
-	// PodName is the unique identifier of the pod mounted to.
-	PodName volumetypes.UniquePodName
+	// assemblyName is the unique identifier of the assembly mounted to.
+	AssemblyName volumetypes.UniqueAssemblyName
 
-	// VolumeName is the unique identifier of the volume mounted to the pod.
+	// VolumeName is the unique identifier of the volume mounted to the assembly.
 	VolumeName v1.UniqueVolumeName
 
 	// InnerVolumeSpecName is the volume.Spec.Name() of the volume. If the
 	// volume was referenced through a persistent volume claims, this contains
 	// the name of the bound persistent volume object.
-	// It is the name that plugins use in their pod mount path, i.e.
-	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{innerVolumeSpecName}/
+	// It is the name that plugins use in their assembly mount path, i.e.
+	// /var/lib/nodelet/assemblys/{assemblyUID}/volumes/{escapeQualifiedPluginName}/{innerVolumeSpecName}/
 	// PVC example,
 	//   apiVersion: v1
 	//   kind: PersistentVolume
@@ -406,7 +406,7 @@ type MountedVolume struct {
 	//       server: 172.17.0.2
 	// Non-PVC example:
 	//   apiVersion: v1
-	//   kind: Pod
+	//   kind: Assembly
 	//   metadata:
 	//     name: test-pd
 	//   spec:
@@ -423,14 +423,14 @@ type MountedVolume struct {
 	//     	   fsType: ext4
 	InnerVolumeSpecName string
 
-	// outerVolumeSpecName is the podSpec.Volume[x].Name of the volume. If the
+	// outerVolumeSpecName is the assemblySpec.Volume[x].Name of the volume. If the
 	// volume was referenced through a persistent volume claim, this contains
-	// the podSpec.Volume[x].Name of the persistent volume claim.
+	// the assemblySpec.Volume[x].Name of the persistent volume claim.
 	// PVC example:
-	//   kind: Pod
+	//   kind: Assembly
 	//   apiVersion: v1
 	//   metadata:
-	//     name: mypod
+	//     name: myassembly
 	//   spec:
 	//     containers:
 	//       - name: myfrontend
@@ -444,7 +444,7 @@ type MountedVolume struct {
 	//           claimName: myclaim
 	// Non-PVC example:
 	//   apiVersion: v1
-	//   kind: Pod
+	//   kind: Assembly
 	//   metadata:
 	//     name: test-pd
 	//   spec:
@@ -464,14 +464,14 @@ type MountedVolume struct {
 	// PluginName is the "Unescaped Qualified" name of the volume plugin used to
 	// mount and unmount this volume. It can be used to fetch the volume plugin
 	// to unmount with, on demand. It is also the name that plugins use, though
-	// escaped, in their pod mount path, i.e.
-	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
+	// escaped, in their assembly mount path, i.e.
+	// /var/lib/nodelet/assemblys/{assemblyUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
 	PluginName string
 
-	// PodUID is the UID of the pod mounted to. It is also the string used by
-	// plugins in their pod mount path, i.e.
-	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
-	PodUID string
+	// assemblyUID is the UID of the assembly mounted to. It is also the string used by
+	// plugins in their assembly mount path, i.e.
+	// /var/lib/nodelet/assemblys/{assemblyUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
+	AssemblyUID string
 
 	// Mounter is the volume mounter used to mount this volume. It is required
 	// by nodelet to create container.VolumeMap.
@@ -483,13 +483,13 @@ type MountedVolume struct {
 
 // GenerateMsgDetailed returns detailed msgs for mounted volumes
 func (volume *MountedVolume) GenerateMsgDetailed(prefixMsg, suffixMsg string) (detailedMsg string) {
-	detailedStr := fmt.Sprintf("(UniqueName: %q) pod %q (UID: %q)", volume.VolumeName, volume.PodName, volume.PodUID)
+	detailedStr := fmt.Sprintf("(UniqueName: %q) assembly %q (UID: %q)", volume.VolumeName, volume.AssemblyName, volume.AssemblyUID)
 	return generateVolumeMsgDetailed(prefixMsg, suffixMsg, volume.OuterVolumeSpecName, detailedStr)
 }
 
 // GenerateMsg returns simple and detailed msgs for mounted volumes
 func (volume *MountedVolume) GenerateMsg(prefixMsg, suffixMsg string) (simpleMsg, detailedMsg string) {
-	detailedStr := fmt.Sprintf("(UniqueName: %q) pod %q (UID: %q)", volume.VolumeName, volume.PodName, volume.PodUID)
+	detailedStr := fmt.Sprintf("(UniqueName: %q) assembly %q (UID: %q)", volume.VolumeName, volume.AssemblyName, volume.AssemblyUID)
 	return generateVolumeMsg(prefixMsg, suffixMsg, volume.OuterVolumeSpecName, detailedStr)
 }
 
@@ -514,8 +514,8 @@ type operationExecutor struct {
 	operationGenerator OperationGenerator
 }
 
-func (oe *operationExecutor) IsOperationPending(volumeName v1.UniqueVolumeName, podName volumetypes.UniquePodName) bool {
-	return oe.pendingOperations.IsOperationPending(volumeName, podName)
+func (oe *operationExecutor) IsOperationPending(volumeName v1.UniqueVolumeName, assemblyName volumetypes.UniqueAssemblyName) bool {
+	return oe.pendingOperations.IsOperationPending(volumeName, assemblyName)
 }
 
 func (oe *operationExecutor) AttachVolume(
@@ -528,7 +528,7 @@ func (oe *operationExecutor) AttachVolume(
 	}
 
 	return oe.pendingOperations.Run(
-		volumeToAttach.VolumeName, "" /* podName */, attachFunc)
+		volumeToAttach.VolumeName, "" /* assemblyName */, attachFunc)
 }
 
 func (oe *operationExecutor) DetachVolume(
@@ -542,7 +542,7 @@ func (oe *operationExecutor) DetachVolume(
 	}
 
 	return oe.pendingOperations.Run(
-		volumeToDetach.VolumeName, "" /* podName */, detachFunc)
+		volumeToDetach.VolumeName, "" /* assemblyName */, detachFunc)
 }
 func (oe *operationExecutor) VerifyVolumesAreAttached(
 	attachedVolumes map[types.NodeName][]AttachedVolume,
@@ -618,7 +618,7 @@ func (oe *operationExecutor) VerifyVolumesAreAttached(
 		}
 		// Ugly hack to ensure - we don't do parallel bulk polling of same volume plugin
 		uniquePluginName := v1.UniqueVolumeName(pluginName)
-		err = oe.pendingOperations.Run(uniquePluginName, "" /* Pod Name */, bulkVerifyVolumeFunc)
+		err = oe.pendingOperations.Run(uniquePluginName, "" /* Assembly Name */, bulkVerifyVolumeFunc)
 		if err != nil {
 			glog.Errorf("BulkVerifyVolumes.Run Error bulk volume verification for plugin %q  with %v", pluginName, err)
 		}
@@ -635,7 +635,7 @@ func (oe *operationExecutor) VerifyVolumesAreAttachedPerNode(
 		return err
 	}
 	// Give an empty UniqueVolumeName so that this operation could be executed concurrently.
-	return oe.pendingOperations.Run("" /* volumeName */, "" /* podName */, volumesAreAttachedFunc)
+	return oe.pendingOperations.Run("" /* volumeName */, "" /* assemblyName */, volumesAreAttachedFunc)
 }
 
 func (oe *operationExecutor) MountVolume(
@@ -649,16 +649,16 @@ func (oe *operationExecutor) MountVolume(
 		return err
 	}
 
-	podName := nestedpendingoperations.EmptyUniquePodName
+	assemblyName := nestedpendingoperations.EmptyUniqueAssemblyName
 	// TODO: remove this -- not necessary
 	if !volumeToMount.PluginIsAttachable {
-		// Non-attachable volume plugins can execute mount for multiple pods
+		// Non-attachable volume plugins can execute mount for multiple assembls
 		// referencing the same volume in parallel
-		podName = volumehelper.GetUniquePodName(volumeToMount.Pod)
+		assemblyName = volumehelper.GetUniqueAssemblyName(volumeToMount.Assembly)
 	}
 
 	return oe.pendingOperations.Run(
-		volumeToMount.VolumeName, podName, mountFunc)
+		volumeToMount.VolumeName, assemblyName, mountFunc)
 }
 
 func (oe *operationExecutor) UnmountVolume(
@@ -671,12 +671,12 @@ func (oe *operationExecutor) UnmountVolume(
 		return err
 	}
 
-	// All volume plugins can execute mount for multiple pods referencing the
+	// All volume plugins can execute mount for multiple Assemblys referencing the
 	// same volume in parallel
-	podName := volumetypes.UniquePodName(volumeToUnmount.PodUID)
+	assemblyName := volumetypes.UniqueAssemblyName(volumeToUnmount.AssemblyUID)
 
 	return oe.pendingOperations.Run(
-		volumeToUnmount.VolumeName, podName, unmountFunc)
+		volumeToUnmount.VolumeName, assemblyName, unmountFunc)
 }
 
 func (oe *operationExecutor) UnmountDevice(
@@ -690,7 +690,7 @@ func (oe *operationExecutor) UnmountDevice(
 	}
 
 	return oe.pendingOperations.Run(
-		deviceToDetach.VolumeName, "" /* podName */, unmountDeviceFunc)
+		deviceToDetach.VolumeName, "" /* assemblyName */, unmountDeviceFunc)
 }
 
 func (oe *operationExecutor) VerifyControllerAttachedVolume(
@@ -704,7 +704,7 @@ func (oe *operationExecutor) VerifyControllerAttachedVolume(
 	}
 
 	return oe.pendingOperations.Run(
-		volumeToMount.VolumeName, "" /* podName */, verifyControllerAttachedVolumeFunc)
+		volumeToMount.VolumeName, "" /* AssemblyName */, verifyControllerAttachedVolumeFunc)
 }
 
 // TODO: this is a workaround for the unmount device issue caused by gci mounter.

@@ -16,18 +16,13 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
-func (kl *Nodelet) ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool) {
+// ListVolumesForassembly returns a map of the mounted volumes for the given assembly.
+// The key in the map is the OuterVolumeSpecName (i.e. assembly.Spec.Volumes[x].Name)
+func (ntl *Nodelet) ListVolumesForAssembly(assemblyUID string) (map[string]volume.Volume, bool) {
 	volumesToReturn := make(map[string]volume.Volume)
-	return volumesToReturn, len(volumesToReturn) > 0
-}
-
-// ListVolumesForPod returns a map of the mounted volumes for the given pod.
-// The key in the map is the OuterVolumeSpecName (i.e. pod.Spec.Volumes[x].Name)
-func (kl *Nodelet) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
-	volumesToReturn := make(map[string]volume.Volume)
-	podVolumes := kl.volumeManager.GetMountedVolumesForPod(
-		volumetypes.UniquePodName(podUID))
-	for outerVolumeSpecName, volume := range podVolumes {
+	assemblyVolumes := ntl.volumeManager.GetMountedVolumesForAssembly(
+		volumetypes.UniqueAssemblyName(assemblyUID))
+	for outerVolumeSpecName, volume := range assemblyVolumes {
 		// TODO: volume.Mounter could be nil if volume object is recovered
 		// from reconciler's sync state process. PR 33616 will fix this problem
 		// to create Mounter object when recovering volume state.
@@ -40,36 +35,23 @@ func (kl *Nodelet) ListVolumesForPod(podUID string) (map[string]volume.Volume, b
 	return volumesToReturn, len(volumesToReturn) > 0
 }
 
-// podVolumesExist checks with the volume manager and returns true any of the
+// assemblyVolumesExist checks with the volume manager and returns true any of the
 // pods for the specified volume are mounted.
-func (kl *Nodelet) podVolumesExist(podUID string) bool {
+func (ntl *Nodelet) assemblyVolumesExist(assemblyUID string) bool {
 	if mountedVolumes :=
-		kl.volumeManager.GetMountedVolumesForPod(
-			volumetypes.UniquePodName(podUID)); len(mountedVolumes) > 0 {
+		ntl.volumeManager.GetMountedVolumesForAssembly(
+			volumetypes.UniqueAssemblyName(assemblyUID)); len(mountedVolumes) > 0 {
 		return true
 	}
 
 	return false
 }
 
-// TODO: Open when enable volume mangar for assembly
-// assemblyVolumesExist checks with the volume manager and returns true any of the
-// assemblys for the specified volume are mounted.
-func (kl *Nodelet) assemblyVolumesExist(assemblyUID string) bool {
-	// if mountedVolumes :=
-	// 	kl.volumeManager.GetMountedVolumesForPod(
-	// 		volumetypes.UniquePodName(podUID)); len(mountedVolumes) > 0 {
-	// 	return true
-	// }
-
-	return false
-}
-
-// newVolumeMounterFromPlugins attempts to find a plugin by volume spec, pod
+// newVolumeMounterFromPlugins attempts to find a plugin by volume spec, assembly
 // and volume options and then creates a Mounter.
 // Returns a valid mounter or an error.
-func (kl *Nodelet) newVolumeMounterFromPlugins(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
-	plugin, err := kl.volumePluginMgr.FindPluginBySpec(spec)
+func (ntl *Nodelet) newVolumeMounterFromPlugins(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
+	plugin, err := ntl.volumePluginMgr.FindPluginBySpec(spec)
 	if err != nil {
 		return nil, fmt.Errorf("Can't use volume plugins for %s: %v", spec.Name(), err)
 	}
@@ -81,9 +63,9 @@ func (kl *Nodelet) newVolumeMounterFromPlugins(spec *volume.Spec, assembly *v1.A
 	return physicalMounter, nil
 }
 
-// cleanupOrphanedAssemblyDirs removes the volumes of pods that should not be
+// cleanupOrphanedAssemblyDirs removes the volumes of assemblys that should not be
 // running and that have no containers running.  Note that we roll up logs here since it runs in the main loop.
-func (kl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runningAssemblys []*rioruntime.Assembly) error {
+func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runningAssemblys []*rioruntime.Assembly) error {
 	allsAssemblys := sets.NewString()
 	for _, assembly := range assemblys {
 		allsAssemblys.Insert(string(assembly.Id))
@@ -92,7 +74,7 @@ func (kl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, running
 		allsAssemblys.Insert(string(assembly.ID))
 	}
 
-	found, err := kl.listAssemblysFromDisk()
+	found, err := ntl.listAssemblysFromDisk()
 	if err != nil {
 		return err
 	}
@@ -106,12 +88,12 @@ func (kl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, running
 		}
 		// If volumes have not been unmounted/detached, do not delete directory.
 		// Doing so may result in corruption of data.
-		if assemblyVolumesExist := kl.assemblyVolumesExist(uid); assemblyVolumesExist {
+		if assemblyVolumesExist := ntl.assemblyVolumesExist(uid); assemblyVolumesExist {
 			glog.V(3).Infof("Orphaned assembly %q found, but volumes are not cleaned up", uid)
 			continue
 		}
 		// If there are still volume directories, do not delete directory
-		volumePaths, err := kl.getAssemblyVolumePathListFromDisk(uid)
+		volumePaths, err := ntl.getAssemblyVolumePathListFromDisk(uid)
 		if err != nil {
 			orphanVolumeErrors = append(orphanVolumeErrors, fmt.Errorf("Orphaned assembly (%s) found, but error [%v] occurred during reading volume dir from disk", uid, err))
 			continue
@@ -121,7 +103,7 @@ func (kl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, running
 			continue
 		}
 		glog.V(3).Infof("Orphaned assembly %q found, removing", uid)
-		if err := removeall.RemoveAllOneFilesystem(kl.mounter, kl.getAssemblyDir(uid)); err != nil {
+		if err := removeall.RemoveAllOneFilesystem(ntl.mounter, ntl.getAssemblyDir(uid)); err != nil {
 			glog.Errorf("Failed to remove orphaned assembly (%s) dir; err: %v", uid, err)
 			orphanRemovalErrors = append(orphanRemovalErrors, err)
 		}
