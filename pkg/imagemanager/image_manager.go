@@ -119,17 +119,17 @@ func (im *imageManager) CreateImage(img *ImageCreateRequest) error {
 		return err
 	}
 	defer im.Cleanup(outpath)
+	for _, plan := range img.Plan.Plans {
+		service, err := im.findImageService(plan.Category)
+		if err != nil {
+			return err
+		}
 
-	service, err := im.findImageService(img.Plan.Category)
-	if err != nil {
-		return err
+		err = service.PushImage(outpath, img)
+		if err != nil {
+			return err
+		}
 	}
-
-	err = service.PushImage(outpath, img)
-	if err != nil {
-		return err
-	}
-
 	return nil
 }
 

@@ -62,9 +62,9 @@ func newWorker(
 	m *manager,
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
-	plan := assembly.GetPlanFactory()
-	if plan == nil {
-		glog.Errorf("Unable to get readiness probe records from plan %v - %v",
+	plans := assembly.GetPlanFactory()
+	if plans == nil {
+		glog.Errorf("Unable to get readiness probe records from plans %v - %v",
 			format.Assembly(assembly), assembly.Name)
 	}
 	w := &worker{
@@ -73,12 +73,13 @@ func newWorker(
 		probeType:    probeType,
 		probeManager: m,
 	}
-
-	switch probeType {
-	case readiness:
-		w.spec = plan.Lifecycle.ReadinessProbe
-		w.resultsManager = m.readinessManager
-		w.initialValue = results.Failure
+	for _, plan := range plans.Plans {
+		switch probeType {
+		case readiness:
+			w.spec = plan.Lifecycle.ReadinessProbe
+			w.resultsManager = m.readinessManager
+			w.initialValue = results.Failure
+		}
 	}
 	return w
 }

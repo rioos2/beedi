@@ -23,12 +23,8 @@ const (
 
 var SupportedPlanCategory []PlanCategory = []PlanCategory{PlanDockerContainer, PlanLibvirtImage}
 
-type PlanFactory struct {
-	metav1.TypeMeta `json:"type_meta"`
-
-	metav1.ObjectMeta `json:"object_meta"`
-
-	Id string `json:"id"`
+type Plan struct {
+	Name string `json:"name"`
 
 	Category PlanCategory `json:"category"`
 
@@ -40,15 +36,37 @@ type PlanFactory struct {
 
 	Characteristics map[string]string `json:"characteristics"`
 
-	Metadata map[string]string `json:"metadata"`
-
 	Ports []Port `json:"ports"`
 
 	Environments map[string]Environment `json:"envs"`
 
+	Volume map[string]StatefulVolume `json:stateful_volumes`
+
 	Lifecycle *Lifecycle `json:"lifecycle"`
 
 	Status *PlanStatus
+}
+
+type PlanFactory struct {
+	metav1.TypeMeta `json:"type_meta"`
+
+	metav1.ObjectMeta `json:"object_meta"`
+
+	Id string `json:"id"`
+
+	Plans []Plan `json:"plans"`
+
+	Metadata map[string]string `json:"metadata"`
+}
+
+type StatefulVolume struct {
+	Name   string      `json:"name"`
+	Volume PlanVolume  `json:"volumes"`
+	Mount  VolumeMount `json:volume_mounts`
+}
+
+type PlanVolume struct {
+	HostPath string `json:"host_path"`
 }
 
 type PlanFactoryList struct {
@@ -127,8 +145,10 @@ type Port struct {
 }
 
 func (p *PlanFactory) Match(key string) string {
-	if len(p.Characteristics[key]) > 0 {
-		return p.Characteristics[key]
+	for _, plan := range p.Plans {
+		if len(plan.Characteristics[key]) > 0 {
+			return plan.Characteristics[key]
+		}
 	}
 	return ""
 }
@@ -163,11 +183,19 @@ func (pf *PlanFactory) DownloadUrl() string {
 }
 
 func (pf *PlanFactory) version() string {
-	return pf.Version
+	var version string
+	for _, plan := range pf.Plans {
+		version = plan.Version
+	}
+	return version
 }
 
 func (pf *PlanFactory) GetCategory() PlanCategory {
-	return pf.Category
+	var category PlanCategory
+	for _, plan := range pf.Plans {
+		category = plan.Category
+	}
+	return category
 }
 
 func (pf *PlanFactory) ImageExtension() string {
@@ -200,46 +228,72 @@ func (pf *PlanFactory) imageTagConjunction() string {
 }
 
 func (pf *PlanFactory) isContainer() bool {
-	return strings.Contains(string(pf.Category), "container")
+	for _, plan := range pf.Plans {
+		if strings.Contains(string(plan.Category), "container") {
+			return true
+		}
+	}
+	return false
 }
 
 func (pf *PlanFactory) isMachine() bool {
-	return strings.Contains(string(pf.Category), "machine")
+	for _, plan := range pf.Plans {
+		if strings.Contains(string(plan.Category), "machine") {
+			return true
+		}
+	}
+	return false
 }
 
 func (pf *PlanFactory) isBlockChain() bool {
-	return strings.Contains(string(pf.Category), "blockchain")
+	for _, plan := range pf.Plans {
+		if strings.Contains(string(plan.Category), "blockchain") {
+			return true
+		}
+	}
+	return false
 }
 
 func (pf *PlanFactory) isTemplate() bool {
-	return strings.Contains(string(pf.Category), "template")
+	for _, plan := range pf.Plans {
+		if strings.Contains(string(plan.Category), "template") {
+			return true
+		}
+	}
+	return false
 }
 
 func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {
-	if pf.Status == nil {
-		return
+	for _, plan := range pf.Plans {
+		if plan.Status == nil {
+			return
+		}
+		result = (plan.Status.Phase == phase)
 	}
-	result = (pf.Status.Phase == phase)
 	return
 }
 
 func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool) {
-	if pf.Status == nil {
-		return
-	}
-	for _, c := range pf.Status.Conditions {
-		if c.Type == scondtype && c.Status == ConditionTrue {
-			result = true
+	for _, plan := range pf.Plans {
+		if plan.Status == nil {
 			return
+		}
+		for _, c := range plan.Status.Conditions {
+			if c.Type == scondtype && c.Status == ConditionTrue {
+				result = true
+				return
+			}
 		}
 	}
 	return
 }
 
 func (pf *PlanFactory) diskDriver() (result string) {
-	if pf.Characteristics == nil {
-		return
+	for _, plan := range pf.Plans {
+		if plan.Characteristics == nil {
+			return
+		}
+		result = plan.Characteristics[RioosDistroDiskDriver]
 	}
-	result = pf.Characteristics[RioosDistroDiskDriver]
 	return
 }

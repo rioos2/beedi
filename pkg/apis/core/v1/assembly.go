@@ -301,7 +301,9 @@ func (a *Assembly) SecretId() string {
 
 func (a *Assembly) GetPlanEnvironments() (envs map[string]Environment) {
 	if pf := a.GetPlanFactory(); pf != nil {
-		envs = pf.Environments
+		for _, plan := range pf.Plans {
+			envs = plan.Environments
+		}
 		return
 	}
 	return
@@ -614,7 +616,9 @@ func (af *AssemblyFactory) Version() string {
 
 func (af *AssemblyFactory) Ports() []Port {
 	if af.Spec.Plan != nil {
-		return af.Spec.Plan.Ports
+		for _, Plan := range af.Spec.Plan.Plans {
+			return Plan.Ports
+		}
 	}
 	return []Port{}
 }

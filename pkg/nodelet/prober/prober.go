@@ -66,11 +66,13 @@ func findAssemblyIPaddress(subsets v1.EndpointSubset) string {
 
 // probe probes the container.
 func (pb *prober) probe(probeType probeType, assembly *v1.Assembly, status *v1.AssemblyStatus, instanceID rioruntime.InstanceID) (results.Result, error) {
-	plan := assembly.GetPlanFactory()
+	plans := assembly.GetPlanFactory()
 	var probeSpec *v1.Probe
 	switch probeType {
 	case readiness:
-		probeSpec = plan.Lifecycle.ReadinessProbe
+		for _, plan := range plans.Plans {
+			probeSpec = plan.Lifecycle.ReadinessProbe
+		}
 	default:
 		return results.Failure, fmt.Errorf("Unknown probe type: %q", probeType)
 	}
