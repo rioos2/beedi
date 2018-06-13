@@ -38,7 +38,7 @@ func init() {
 	// Register functions that extract metadata used by predicates and priorities computations.
 	factory.RegisterPredicateMetadataProducerFactory(
 		func(args factory.PluginFactoryArgs) algorithm.MetadataProducer {
-			return predicates.NewPredicateMetadataFactory(args.AssemblyLister, args.AssemblyFactoryLister, args.BlockChainFactoryLister)
+			return predicates.NewPredicateMetadataFactory(args.AssemblyLister, args.AssemblyFactoryLister, args.StacksFactoryLister)
 		})
 	factory.RegisterPriorityMetadataProducerFactory(
 		func(args factory.PluginFactoryArgs) algorithm.MetadataProducer {
@@ -133,7 +133,7 @@ func defaultPredicates() sets.String {
 		factory.RegisterFitPredicateFactory(
 			"MatchInterAssemblyAffinity",
 			func(args factory.PluginFactoryArgs) algorithm.FitPredicate {
-				return predicates.NewAssemblyAffinityPredicate(args.NodeInfo, args.AssemblyLister, args.AssemblyFactoryLister, args.BlockChainFactoryLister)
+				return predicates.NewAssemblyAffinityPredicate(args.NodeInfo, args.AssemblyLister, args.AssemblyFactoryLister, args.StacksFactoryLister)
 			},
 		),
 

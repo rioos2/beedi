@@ -96,13 +96,13 @@ type BucketListerExpansion interface{}
 // BucketamespaceLister.
 type BucketNamespaceListerExpansion interface{}
 
-// BlockChainFactoryListerExpansion allows custom methods to be added to
-// BlockChainFactoryLister.
-type BlockChainFactoryListerExpansion interface{}
+// StacksFactoryListerExpansion allows custom methods to be added to
+// StacksFactoryLister.
+type StacksFactoryListerExpansion interface{}
 
-// BlockChainFactoryAccountListerExpansion allows custom methods to be added to
-// BlockChainFactoryAccountLister.
-type BlockChainFactoryAccountListerExpansion interface{}
+// StacksFactoryAccountListerExpansion allows custom methods to be added to
+// StacksFactoryAccountLister.
+type StacksFactoryAccountListerExpansion interface{}
 
 // ServiceAccountListerExpansion allows custom methods to be added to
 // ServiceAccountLister.

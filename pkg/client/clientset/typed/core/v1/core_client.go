@@ -31,7 +31,7 @@ type CoreV1Interface interface {
 	ResourceQuotasGetter
 	SecretsGetter
 	ServicesGetter
-	BlockChainFactorysGetter
+	StacksFactorysGetter
 	ServiceAccountsGetter
 	DownloadersGetter
 }
@@ -93,8 +93,8 @@ func (c *CoreV1Client) AssemblyFactorys() AssemblyFactoryInterface {
 	return newAssemblyFactorys(c)
 }
 
-func (c *CoreV1Client) BlockChainFactorys() BlockChainFactoryInterface {
-	return newBlockChainFactorys(c)
+func (c *CoreV1Client) StacksFactorys() StacksFactoryInterface {
+	return newStacksFactorys(c)
 }
 
 func (c *CoreV1Client) PersistentVolumes() PersistentVolumeInterface {

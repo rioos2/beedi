@@ -88,7 +88,7 @@ func (c *FakeHorizontalScalers) GetByAssemblyFactory(factoryId string) (result *
 	return obj.(*v2.HorizontalScaling), err
 }
 
-func (c *FakeHorizontalScalers) GetByBlockChainFactory(factoryId string) (result *v2.HorizontalScaling, err error) {
+func (c *FakeHorizontalScalers) GetByStacksFactory(factoryId string) (result *v2.HorizontalScaling, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewGetAction(horizontalscalersResource, c.ns, factoryId), &v2.HorizontalScaling{})
 
