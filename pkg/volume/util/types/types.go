@@ -5,5 +5,5 @@ package types
 
 //import "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
-// UniquePodName defines the type to key pods off of
-type UniquePodName string
+// UniqueAssemblyName defines the type to key pods off of
+type UniqueAssemblyName string

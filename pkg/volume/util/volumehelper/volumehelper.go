@@ -32,9 +32,9 @@ const (
 	VolumeDynamicallyCreatedByKey = "rioos.sh/createdby"
 )
 
-// GetUniquePodName returns a unique identifier to reference a pod by
-func GetUniquePodName(pod *v1.Pod) types.UniquePodName {
-	return types.UniquePodName(pod.UID)
+// GetUniqueAssemblyName returns a unique identifier to reference a pod by
+func GetUniqueAssemblyName(assembly *v1.Assembly) types.UniqueAssemblyName {
+	return types.UniqueAssemblyName(assembly.UID)
 }
 
 // GetUniqueVolumeName returns a unique name representing the volume/plugin.
@@ -50,7 +50,7 @@ func GetUniqueVolumeName(pluginName, volumeName string) v1.UniqueVolumeName {
 // GetUniqueVolumeNameForNonAttachableVolume returns the unique volume name
 // for a non-attachable volume.
 func GetUniqueVolumeNameForNonAttachableVolume(
-	podName types.UniquePodName, volumePlugin volume.VolumePlugin, volumeSpec *volume.Spec) v1.UniqueVolumeName {
+	podName types.UniqueAssemblyName, volumePlugin volume.VolumePlugin, volumeSpec *volume.Spec) v1.UniqueVolumeName {
 	return v1.UniqueVolumeName(
 		fmt.Sprintf("%s/%v-%s", volumePlugin.GetPluginName(), podName, volumeSpec.Name()))
 }

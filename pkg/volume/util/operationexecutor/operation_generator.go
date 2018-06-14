@@ -248,8 +248,8 @@ func (og *operationGenerator) GenerateAttachVolumeFunc(
 		if attachErr != nil {
 			// On failure, return error. Caller will log and retry.
 			eventErr, detailedErr := volumeToAttach.GenerateError("AttachVolume.Attach failed", attachErr)
-			for _, pod := range volumeToAttach.ScheduledPods {
-				og.recorder.Eventf(pod, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+			for _, assembly := range volumeToAttach.ScheduledAssemblys {
+				og.recorder.Eventf(assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
 			}
 			return detailedErr
 		}
@@ -297,7 +297,7 @@ func (og *operationGenerator) GenerateDetachVolumeFunc(
 		var pluginName string
 		// Get attacher plugin and the volumeName by splitting the volume unique name in case
 		// there's no VolumeSpec: this happens only on attach/detach controller crash recovery
-		// when a pod has been deleted during the controller downtime
+		// when a assembly has been deleted during the controller downtime
 		pluginName, volumeName, err = volumehelper.SplitUniqueName(volumeToDetach.VolumeName)
 		if err != nil {
 			return nil, volumeToDetach.GenerateErrorDetailed("DetachVolume.SplitUniqueName failed", err)
@@ -360,7 +360,7 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 		volume.VolumeOptions{})
 	if newMounterErr != nil {
 		eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.NewMounter initialization failed", newMounterErr)
-		og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+		og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
 		return nil, detailedErr
 	}
 
@@ -378,11 +378,11 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 		volumeAttacher, _ = attachableVolumePlugin.NewAttacher()
 	}
 
-	var fsGroup *int64
-	if volumeToMount.Pod.Spec.SecurityContext != nil &&
-		volumeToMount.Pod.Spec.SecurityContext.FSGroup != nil {
-		fsGroup = volumeToMount.Pod.Spec.SecurityContext.FSGroup
-	}
+	// var fsGroup *int64
+	// if volumeToMount.Assembly.Spec.SecurityContext != nil &&
+	// 	volumeToMount.Assembly.Spec.SecurityContext.FSGroup != nil {
+	// 	fsGroup = volumeToMount.Assembly.Spec.SecurityContext.FSGroup
+	// }
 
 	return func() error {
 		if volumeAttacher != nil {
@@ -413,7 +413,7 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 			if err != nil {
 				// On failure, return error. Caller will log and retry.
 				eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.MountDevice failed", err)
-				og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+				og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
 				return detailedErr
 			}
 
@@ -434,33 +434,33 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 					"Verify that your node machine has the required components before attempting to mount this volume type. %s",
 					canMountErr)
 				eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.CanMount failed", err)
-				og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+				og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
 				return detailedErr
 			}
 		}
 
 		// Execute mount
-		mountErr := volumeMounter.SetUp(fsGroup)
-		if mountErr != nil {
-			// On failure, return error. Caller will log and retry.
-			eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.SetUp failed", mountErr)
-			og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
-			return detailedErr
-		}
+		// mountErr := volumeMounter.SetUp(fsGroup)
+		// if mountErr != nil {
+		// 	// On failure, return error. Caller will log and retry.
+		// 	eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.SetUp failed", mountErr)
+		// 	og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+		// 	return detailedErr
+		// }
 
 		simpleMsg, detailedMsg := volumeToMount.GenerateMsg("MountVolume.SetUp succeeded", "")
 		verbosity := glog.Level(1)
 		if isRemount {
 			verbosity = glog.Level(7)
 		} else {
-			og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeNormal, kevents.SuccessfulMountVolume, simpleMsg)
+			og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeNormal, kevents.SuccessfulMountVolume, simpleMsg)
 		}
 		glog.V(verbosity).Infof(detailedMsg)
 
 		// Update actual state of world
 		markVolMountedErr := actualStateOfWorld.MarkVolumeAsMounted(
-			volumeToMount.PodName,
-			volumeToMount.Pod.UID,
+			volumeToMount.AssemblyName,
+			volumeToMount.Assembly.UID,
 			volumeToMount.VolumeName,
 			volumeMounter,
 			volumeToMount.OuterVolumeSpecName,
@@ -485,7 +485,7 @@ func (og *operationGenerator) GenerateUnmountVolumeFunc(
 	}
 
 	volumeUnmounter, newUnmounterErr := volumePlugin.NewUnmounter(
-		volumeToUnmount.InnerVolumeSpecName, volumeToUnmount.PodUID)
+		volumeToUnmount.InnerVolumeSpecName, volumeToUnmount.AssemblyUID)
 	if newUnmounterErr != nil {
 		return nil, volumeToUnmount.GenerateErrorDetailed("UnmountVolume.NewUnmounter failed", newUnmounterErr)
 	}
@@ -499,18 +499,18 @@ func (og *operationGenerator) GenerateUnmountVolumeFunc(
 		}
 
 		glog.Infof(
-			"UnmountVolume.TearDown succeeded for volume %q (OuterVolumeSpecName: %q) pod %q (UID: %q). InnerVolumeSpecName %q. PluginName %q, VolumeGidValue %q",
+			"UnmountVolume.TearDown succeeded for volume %q (OuterVolumeSpecName: %q) assembly %q (UID: %q). InnerVolumeSpecName %q. PluginName %q, VolumeGidValue %q",
 			volumeToUnmount.VolumeName,
 			volumeToUnmount.OuterVolumeSpecName,
-			volumeToUnmount.PodName,
-			volumeToUnmount.PodUID,
+			volumeToUnmount.AssemblyName,
+			volumeToUnmount.AssemblyUID,
 			volumeToUnmount.InnerVolumeSpecName,
 			volumeToUnmount.PluginName,
 			volumeToUnmount.VolumeGidValue)
 
 		// Update actual state of world
 		markVolMountedErr := actualStateOfWorld.MarkVolumeAsUnmounted(
-			volumeToUnmount.PodName, volumeToUnmount.VolumeName)
+			volumeToUnmount.AssemblyName, volumeToUnmount.VolumeName)
 		if markVolMountedErr != nil {
 			// On failure, just log and exit
 			glog.Errorf(volumeToUnmount.GenerateErrorDetailed("UnmountVolume.MarkVolumeAsUnmounted failed", markVolMountedErr).Error())
@@ -702,7 +702,7 @@ func checkMountOptionSupport(og *operationGenerator, volumeToMount VolumeToMount
 
 	if len(mountOptions) > 0 && !plugin.SupportsMountOption() {
 		eventErr, detailedErr := volumeToMount.GenerateError("Mount options are not supported for this volume type", nil)
-		og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeWarning, kevents.UnsupportedMountOption, eventErr.Error())
+		og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.UnsupportedMountOption, eventErr.Error())
 		return detailedErr
 	}
 	return nil
@@ -725,7 +725,7 @@ func checkNodeAffinity(og *operationGenerator, volumeToMount VolumeToMount, plug
 		err = util.CheckNodeAffinity(pv, nodeLabels)
 		if err != nil {
 			eventErr, detailedErr := volumeToMount.GenerateError("Storage node affinity check failed", err)
-			og.recorder.Eventf(volumeToMount.Pod, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+			og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
 			return detailedErr
 		}
 	}
