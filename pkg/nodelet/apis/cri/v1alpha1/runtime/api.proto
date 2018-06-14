@@ -285,7 +285,7 @@ message PodSandboxConfig {
     map<string, string> labels = 6;
     // Unstructured key-value map that may be set by the kubelet to store and
     // retrieve arbitrary metadata. This will include any annotations set on a
-    // pod through the Kubernetes API.
+    // pod through the RioOS API.
     //
     // Annotations MUST NOT be altered by the runtime; the annotations stored
     // here MUST be returned in the PodSandboxStatus associated with the pod
@@ -296,7 +296,7 @@ message PodSandboxConfig {
     // runtime behaviour.
     //
     // Annotations can also be useful for runtime authors to experiment with
-    // new features that are opaque to the Kubernetes APIs (both user-facing
+    // new features that are opaque to the RioOS APIs (both user-facing
     // and the CRI). Whenever possible, however, runtime authors SHOULD
     // consider proposing new typed fields for any new features instead.
     map<string, string> annotations = 7;
@@ -636,7 +636,7 @@ message ContainerConfig {
     // Variables for interactive containers, these have very specialized
     // use-cases (e.g. debugging).
     // TODO: Determine if we need to continue supporting these fields that are
-    // part of Kubernetes's Container Spec.
+    // part of RioOS's Container Spec.
     bool stdin = 12;
     bool stdin_once = 13;
     bool tty = 14;

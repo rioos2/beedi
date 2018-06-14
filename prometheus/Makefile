@@ -14,8 +14,8 @@
 include Makefile.common
 
 STATICCHECK_IGNORE = \
-  gitlab.com/rioos/beedi/prometheus/discovery/kubernetes/kubernetes.go:SA1019 \
-  gitlab.com/rioos/beedi/prometheus/discovery/kubernetes/node.go:SA1019 \
+  gitlab.com/rioos/beedi/prometheus/discovery/rioos/rioos.go:SA1019 \
+  gitlab.com/rioos/beedi/prometheus/discovery/rioos/node.go:SA1019 \
   gitlab.com/rioos/beedi/prometheus/documentation/examples/remote_storage/remote_storage_adapter/main.go:SA1019 \
   gitlab.com/rioos/beedi/prometheus/pkg/textparse/lex.l.go:SA4006 \
   gitlab.com/rioos/beedi/prometheus/pkg/pool/pool.go:SA6002 \

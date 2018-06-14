@@ -12,6 +12,7 @@ import (
 	"time"
 
 	pb "github.com/hyperledger/fabric-sdk-go/third_party/github.com/hyperledger/fabric/protos/peer"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/hyperledger/fabric-sdk-go/pkg/client/channel"
@@ -75,7 +76,10 @@ func TestChannelClient(t *testing.T) {
 	testQueryWithOpts("201", chaincodeID, chClient, t)
 
 	// transaction
-	testTransaction(chaincodeID, chClient, t)
+	nestedCCID := integration.GenerateRandomID()
+	_, err = integration.InstallAndInstantiateExampleCC(sdk, fabsdk.WithUser("Admin"), testSetup.OrgID, nestedCCID)
+	require.NoError(t, err)
+	testTransaction(chaincodeID, nestedCCID, chClient, t)
 
 	// Verify transaction
 	testQuery("202", chaincodeID, chClient, t)
@@ -128,15 +132,18 @@ func testQueryWithOpts(expected string, ccID string, chClient *channel.Client, t
 	}
 }
 
-func testTransaction(ccID string, chClient *channel.Client, t *testing.T) {
-	response, err := chClient.Execute(channel.Request{ChaincodeID: ccID, Fcn: "invoke", Args: integration.ExampleCCTxArgs()},
-		channel.WithRetry(retry.DefaultChannelOpts))
-	if err != nil {
-		t.Fatalf("Failed to move funds: %s", err)
-	}
-	if response.TxValidationCode != pb.TxValidationCode_VALID {
-		t.Fatalf("Expecting TxValidationCode to be TxValidationCode_VALID but received: %s", response.TxValidationCode)
-	}
+func testTransaction(ccID, nestedCCID string, chClient *channel.Client, t *testing.T) {
+	response, err := chClient.Execute(
+		channel.Request{
+			ChaincodeID:     ccID,
+			Fcn:             "invoke",
+			Args:            integration.ExampleCCTxArgs(),
+			InvocationChain: []*fab.ChaincodeCall{{ID: nestedCCID}},
+		},
+		channel.WithRetry(retry.DefaultChannelOpts),
+	)
+	require.NoError(t, err, "Failed to move funds")
+	assert.Equal(t, pb.TxValidationCode_VALID, response.TxValidationCode, "Expecting TxValidationCode to be TxValidationCode_VALID")
 }
 
 type testHandler struct {
@@ -353,14 +360,18 @@ func TestNoEndpoints(t *testing.T) {
 	// Test query chaincode: since peer has been disabled for chaincode query this query should fail
 	_, err = chClient.Query(channel.Request{ChaincodeID: mainChaincodeID, Fcn: "invoke", Args: integration.ExampleCCQueryArgs()},
 		channel.WithRetry(retry.DefaultChannelOpts))
-	if err == nil || !strings.Contains(err.Error(), "targets were not provided") {
+	require.Error(t, err)
+
+	expected1_1Err := "targets were not provided"                   // When running with 1.1 DynamicSelection
+	expected1_2Err := "no endorsement combination can be satisfied" // When running with 1.2 FabricSelection
+	if !strings.Contains(err.Error(), expected1_1Err) && !strings.Contains(err.Error(), expected1_2Err) {
 		t.Fatal("Should have failed due to no chaincode query peers")
 	}
 
 	// Test execute transaction: since peer has been disabled for endorsement this transaction should fail
 	_, err = chClient.Execute(channel.Request{ChaincodeID: mainChaincodeID, Fcn: "invoke", Args: integration.ExampleCCTxArgs()},
 		channel.WithRetry(retry.DefaultChannelOpts))
-	if err == nil || !strings.Contains(err.Error(), "targets were not provided") {
-		t.Fatal("Should have failed due to no endorsing peers")
+	if !strings.Contains(err.Error(), expected1_1Err) && !strings.Contains(err.Error(), expected1_2Err) {
+		t.Fatal("Should have failed due to no chaincode query peers")
 	}
 }

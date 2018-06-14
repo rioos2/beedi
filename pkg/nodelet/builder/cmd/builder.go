@@ -30,7 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	bld "gitlab.com/rioos/beedi/pkg/nodelet/builder"
-	blc "gitlab.com/rioos/beedi/pkg/nodelet/builder/blockchain"
+	// blc "gitlab.com/rioos/beedi/pkg/nodelet/builder/blockchain"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd/scmauth"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/timing"
 	builderutil "gitlab.com/rioos/beedi/pkg/nodelet/builder/util"
@@ -129,7 +129,6 @@ func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderC
 		}
 	}
 
-	// buildsClient (KUBERNETES_SERVICE_HOST, KUBERNETES_SERVICE_PORT)
 	clientConfig, err := restclient.InClusterConfig()
 	if err != nil {
 		return nil, fmt.Errorf("cannot connect to the server: %v", err)
@@ -355,8 +354,12 @@ type fabricBuilder struct{}
 
 // Build starts a Docker build.
 func (fabricBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
-	list := []bld.MulitiBuilderInterface{bld.NewSmartContract(dockerClient, sock, buildsClient, build, cgLimits, map[string]blc.ChainCoreBuilder{"": blc.NewChainCodeBuilder(build * buildapiv1.Build)}, aranClient), bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits)}
-	return bld.NewFabricBuilder(buildsClient, build, list).Build()
+
+	// list := []bld.MulitiBuilderInterface{ bld.NewSmartContract(dockerClient, sock, buildsClient, build,
+	// 	cgLimits, map[string]blc.ChainCoreBuilder{"": blc.NewChainCodeBuilder(build * buildapiv1.Build)},
+	// 	aranClient), bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits)}
+	// bld.NewFabricBuilder(buildsClient, build, list).Build()
+	return fmt.Errorf("Not implemented")
 }
 
 func runBuild(out io.Writer, builder builder) error {

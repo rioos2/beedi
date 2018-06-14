@@ -208,9 +208,9 @@ func (client *grpcClient) NewConnection(address string, serverNameOverride strin
 	} else {
 		dialOpts = append(dialOpts, grpc.WithInsecure())
 	}
-	dialOpts = append(dialOpts, grpc.WithDefaultCallOptions(
-		grpc.MaxCallRecvMsgSize(client.maxRecvMsgSize),
-		grpc.MaxCallSendMsgSize(client.maxSendMsgSize)))
+	// dialOpts = append(dialOpts, grpc.WithDefaultCallOptions(
+	// 	grpc.MaxCallRecvMsgSize(client.maxRecvMsgSize),
+	// 	grpc.MaxCallSendMsgSize(client.maxSendMsgSize)))
 
 	ctx, cancel := context.WithTimeout(context.Background(), client.timeout)
 	defer cancel()

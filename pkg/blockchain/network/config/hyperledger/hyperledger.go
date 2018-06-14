@@ -4,7 +4,6 @@ package hyperledger
 
 import (
 	"fmt"
-
 	"strings"
 
 	"github.com/golang/glog"
@@ -28,8 +27,9 @@ type GenTool interface {
 }
 
 var (
-	tools            map[string]GenTool
-	defaultUserCount int = 1
+	defaultCompressorExtension = "tar"
+	tools                      map[string]GenTool
+	defaultUserCount           int = 1
 )
 
 // HyperledgerGenerator is the API client used by the generator
@@ -194,22 +194,22 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) PreOperation(blockchain *v1.BlockChainFactory, output string) error {
-	glog.Errorf("Hyperledger PreOperation not yet implemented")
-	return nil
+func (h *HyperledgerGenerator) PreOperation(bf *v1.BlockChainFactory, output string) error {
+	return fmt.Errorf("HyperledgerGenerator PreOperation Not yet implemented")
 }
 
 func (h *HyperledgerGenerator) PostOperation(bf *v1.BlockChainFactory, output string) error {
 	glog.Errorf("Start PostOperation upload file (%s) to remote storage")
+
 	bucketName := bf.Metadata[v1.RioOSUserBucketName]
 	if len(bucketName) <= 0 {
-		bucketName = bucketv1.RioOSDefaultBucket
-		// TODO check whethere user has bucket / create new bucket for user
+		return fmt.Errorf("Upload bucket name is empty, check whether user bucket is created or not ?")
 	}
 
 	err := h.bucketManager.Upload(bucketv1.UploadOption{
 		Account:       bf.Account,
 		BucketName:    bucketName,
+		FileName:      fmt.Sprintf("%s.%s", bf.Name, defaultCompressorExtension),
 		LocalFilePath: output})
 	return err
 }

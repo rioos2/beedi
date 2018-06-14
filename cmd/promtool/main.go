@@ -171,12 +171,6 @@ func checkConfig(filename string) ([]string, error) {
 			return nil, err
 		}
 
-		// for _, kd := range scfg.ServiceDiscoveryConfig.KubernetesSDConfigs {
-		// 	if err := checkTLSConfig(kd.TLSConfig); err != nil {
-		// 		return nil, err
-		// 	}
-		// }
-
 		for _, filesd := range scfg.ServiceDiscoveryConfig.FileSDConfigs {
 			for _, file := range filesd.Files {
 				files, err := filepath.Glob(file)

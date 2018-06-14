@@ -25,6 +25,7 @@ type BucketInterface interface {
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*bucketv1.Bucket, error)
 	GetStorageUrl(id string, options meta_v1.GetOptions, subresources ...string) (*bucketv1.BucketAccessor, error)
+	ListByAccount(account string, opts meta_v1.ListOptions) (*bucketv1.BucketList, error)
 	List(opts meta_v1.ListOptions) (*bucketv1.BucketList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *bucketv1.Bucket, err error)
@@ -96,7 +97,6 @@ func (c *buckets) DeleteCollection(options *meta_v1.DeleteOptions, listOptions m
 func (c *buckets) Get(name string, options meta_v1.GetOptions) (result *bucketv1.Bucket, err error) {
 	result = &bucketv1.Bucket{}
 	err = c.client.Get().
-		Namespace(c.ns).
 		Resource("buckets").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
@@ -109,7 +109,6 @@ func (c *buckets) GetStorageUrl(id string, options meta_v1.GetOptions, subresour
 	//accounts/{id}/buckets/{name}/files/{name}/download
 	result = &bucketv1.BucketAccessor{}
 	err = c.client.Get().
-		Namespace(c.ns).
 		Resource("accounts").
 		Name(id).
 		SubResource(subresources...).
@@ -120,10 +119,22 @@ func (c *buckets) GetStorageUrl(id string, options meta_v1.GetOptions, subresour
 }
 
 // List takes label and field selectors, and returns the list of Buckets that match those selectors.
+func (c *buckets) ListByAccount(account string, opts meta_v1.ListOptions) (result *bucketv1.BucketList, err error) {
+	result = &bucketv1.BucketList{}
+	err = c.client.Get().
+		Resource("accounts").
+		Name(account).
+		SubResource("buckets").
+		VersionedParams(&opts, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+// List takes label and field selectors, and returns the list of Buckets that match those selectors.
 func (c *buckets) List(opts meta_v1.ListOptions) (result *bucketv1.BucketList, err error) {
 	result = &bucketv1.BucketList{}
 	err = c.client.Get().
-		Namespace(c.ns).
 		Resource("buckets").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().

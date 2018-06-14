@@ -172,7 +172,7 @@ func New(l log.Logger, conf *RioosSDConfig) (*Discovery, error) {
 	)
 	if conf.APIServer.URL == nil && conf.WatchServer.URL == nil {
 		// Use the Rioos provided assembly service account
-		// as described in https://kubernetes.io/docs/admin/service-accounts-admin/
+		// as described in http://rio.digital/docs
 		kcfg, err = rest.InClusterConfig()
 		if err != nil {
 			return nil, err

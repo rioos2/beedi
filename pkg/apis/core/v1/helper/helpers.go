@@ -24,8 +24,8 @@ func IsExtendedResourceName(name v1.ResourceName) bool {
 }
 
 // IsDefaultNamespaceResource returns true if the resource name is in the
-// *kubernetes.io/ namespace. Partially-qualified (unprefixed) names are
-// implicitly in the kubernetes.io/ namespace.
+// *rioos_sh/ namespace. Partially-qualified (unprefixed) names are
+// implicitly in the rioos_sh/ namespace.
 func IsDefaultNamespaceResource(name v1.ResourceName) bool {
 	return !strings.Contains(string(name), "/") ||
 		strings.Contains(string(name), v1.ResourceDefaultNamespacePrefix)

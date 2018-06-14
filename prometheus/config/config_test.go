@@ -317,52 +317,6 @@ var expectedConf = &Config{
 			},
 		},
 		{
-			JobName: "service-kubernetes",
-
-			ScrapeInterval: model.Duration(15 * time.Second),
-			ScrapeTimeout:  DefaultGlobalConfig.ScrapeTimeout,
-
-			MetricsPath: DefaultScrapeConfig.MetricsPath,
-			Scheme:      DefaultScrapeConfig.Scheme,
-
-			ServiceDiscoveryConfig: sd_config.ServiceDiscoveryConfig{
-				KubernetesSDConfigs: []*kubernetes.SDConfig{
-					{
-						APIServer: kubernetesSDHostURL(),
-						Role:      kubernetes.RoleEndpoint,
-						BasicAuth: &config_util.BasicAuth{
-							Username: "myusername",
-							Password: "mysecret",
-						},
-						NamespaceDiscovery: kubernetes.NamespaceDiscovery{},
-					},
-				},
-			},
-		},
-		{
-			JobName: "service-kubernetes-namespaces",
-
-			ScrapeInterval: model.Duration(15 * time.Second),
-			ScrapeTimeout:  DefaultGlobalConfig.ScrapeTimeout,
-
-			MetricsPath: DefaultScrapeConfig.MetricsPath,
-			Scheme:      DefaultScrapeConfig.Scheme,
-
-			ServiceDiscoveryConfig: sd_config.ServiceDiscoveryConfig{
-				KubernetesSDConfigs: []*kubernetes.SDConfig{
-					{
-						APIServer: kubernetesSDHostURL(),
-						Role:      kubernetes.RoleEndpoint,
-						NamespaceDiscovery: kubernetes.NamespaceDiscovery{
-							Names: []string{
-								"default",
-							},
-						},
-					},
-				},
-			},
-		},
-		{
 			JobName: "service-marathon",
 
 			ScrapeInterval: model.Duration(15 * time.Second),
@@ -660,16 +614,16 @@ var expectedErrors = []struct {
 		filename: "bearertoken_basicauth.bad.yml",
 		errMsg:   "at most one of basic_auth, bearer_token & bearer_token_file must be configured",
 	}, {
-		filename: "kubernetes_bearertoken.bad.yml",
+		filename: "rioos_bearertoken.bad.yml",
 		errMsg:   "at most one of bearer_token & bearer_token_file must be configured",
 	}, {
-		filename: "kubernetes_role.bad.yml",
+		filename: "rioos_role.bad.yml",
 		errMsg:   "role",
 	}, {
-		filename: "kubernetes_namespace_discovery.bad.yml",
-		errMsg:   "field foo not found in type kubernetes.plain",
+		filename: "rioos_namespace_discovery.bad.yml",
+		errMsg:   "field foo not found in type rioos.plain",
 	}, {
-		filename: "kubernetes_bearertoken_basicauth.bad.yml",
+		filename: "rioos_bearertoken_basicauth.bad.yml",
 		errMsg:   "at most one of basic_auth, bearer_token & bearer_token_file must be configured",
 	}, {
 		filename: "marathon_no_servers.bad.yml",
@@ -779,7 +733,7 @@ func TestTargetLabelValidity(t *testing.T) {
 	}
 }
 
-func kubernetesSDHostURL() config_util.URL {
+func rioosSDHostURL() config_util.URL {
 	tURL, _ := url.Parse("https://localhost:1234")
 	return config_util.URL{URL: tURL}
 }

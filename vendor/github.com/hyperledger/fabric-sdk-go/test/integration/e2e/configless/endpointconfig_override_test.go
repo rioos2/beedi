@@ -16,6 +16,10 @@ import (
 	"sync"
 	"time"
 
+	"encoding/pem"
+
+	"io/ioutil"
+
 	"github.com/hyperledger/fabric-sdk-go/pkg/common/errors/retry"
 	"github.com/hyperledger/fabric-sdk-go/pkg/common/providers/fab"
 	"github.com/hyperledger/fabric-sdk-go/pkg/common/providers/msp"
@@ -24,6 +28,7 @@ import (
 	"github.com/hyperledger/fabric-sdk-go/pkg/core/config/endpoint"
 	"github.com/hyperledger/fabric-sdk-go/pkg/core/cryptosuite"
 	"github.com/hyperledger/fabric-sdk-go/pkg/core/logging/api"
+	logApi "github.com/hyperledger/fabric-sdk-go/pkg/core/logging/api"
 	"github.com/hyperledger/fabric-sdk-go/pkg/util/pathvar"
 	"github.com/hyperledger/fabric-sdk-go/test/integration"
 	"github.com/pkg/errors"
@@ -44,10 +49,29 @@ import (
 //       or if you want to use an existing channel block but still want to change the orderer URL, then you can implement EntityMatchers logic for your orderers
 //       which is commented out in the code below for reference. Using EntityMatchers will allow the configs to be able to find mapped Orderers/Peers/CA URLs.
 
+// ClientConfig provides the definition of the client configuration
+type clientConfig struct {
+	Organization    string
+	Logging         logApi.LoggingType
+	CryptoConfig    msp.CCType
+	TLSCerts        endpoint.MutualTLSConfig
+	TLSKey          []byte
+	TLSCert         []byte
+	CredentialStore msp.CredentialStoreType
+}
+
+// caConfig defines a CA configuration in identity config
+type caConfig struct {
+	URL        string
+	TLSCACerts endpoint.MutualTLSConfig
+	Registrar  msp.EnrollCredentials
+	CAName     string
+}
+
 var (
 	localhostRep = "localhost:"
 	dnsMatchRegX = ".*:"
-	clientConfig = msp.ClientConfig{
+	client       = clientConfig{
 		Organization:    "org1",
 		Logging:         api.LoggingType{Level: "info"},
 		CryptoConfig:    msp.CCType{Path: pathvar.Subst("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}")},
@@ -57,7 +81,7 @@ var (
 			Cert: newTLSConfig("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/test/fixtures/config/mutual_tls/client_sdk_go.pem")}},
 	}
 
-	channelsConfig = map[string]fab.ChannelNetworkConfig{
+	channelsConfig = map[string]fab.ChannelEndpointConfig{
 		"mychannel": {
 			Orderers: []string{"orderer.example.com"},
 			Peers: map[string]fab.PeerChannelConfig{
@@ -141,7 +165,7 @@ var (
 				"fail-fast":                false,
 				"allow-insecure":           false,
 			},
-			TLSCACerts: newTLSConfig("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem"),
+			TLSCACert: tlsCertByBytes("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/ordererOrganizations/example.com/tlsca/tlsca.example.com-cert.pem"),
 		},
 	}
 
@@ -157,7 +181,7 @@ var (
 				"fail-fast":                false,
 				"allow-insecure":           false,
 			},
-			TLSCACerts: newTLSConfig("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/peerOrganizations/org1.example.com/tlsca/tlsca.org1.example.com-cert.pem"),
+			TLSCACert: tlsCertByBytes("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/peerOrganizations/org1.example.com/tlsca/tlsca.org1.example.com-cert.pem"),
 		},
 		"peer0.org2.example.com": {
 			URL:      "peer0.org2.example.com:8051",
@@ -170,11 +194,40 @@ var (
 				"fail-fast":                false,
 				"allow-insecure":           false,
 			},
-			TLSCACerts: newTLSConfig("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/peerOrganizations/org2.example.com/tlsca/tlsca.org2.example.com-cert.pem"),
+			TLSCACert: tlsCertByBytes("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/peerOrganizations/org2.example.com/tlsca/tlsca.org2.example.com-cert.pem"),
 		},
 	}
 
-	caConfig = map[string]msp.CAConfig{
+	peersByLocalURL = map[string]fab.PeerConfig{
+		"localhost:7051": {
+			URL:      "localhost:7051",
+			EventURL: "localhost:7053",
+			GRPCOptions: map[string]interface{}{
+				"ssl-target-name-override": "peer0.org1.example.com",
+				"keep-alive-time":          0 * time.Second,
+				"keep-alive-timeout":       20 * time.Second,
+				"keep-alive-permit":        false,
+				"fail-fast":                false,
+				"allow-insecure":           false,
+			},
+			TLSCACert: tlsCertByBytes("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/peerOrganizations/org1.example.com/tlsca/tlsca.org1.example.com-cert.pem"),
+		},
+		"localhost:8051": {
+			URL:      "localhost:8051",
+			EventURL: "localhost:8053",
+			GRPCOptions: map[string]interface{}{
+				"ssl-target-name-override": "peer0.org2.example.com",
+				"keep-alive-time":          0 * time.Second,
+				"keep-alive-timeout":       20 * time.Second,
+				"keep-alive-permit":        false,
+				"fail-fast":                false,
+				"allow-insecure":           false,
+			},
+			TLSCACert: tlsCertByBytes("${GOPATH}/src/github.com/hyperledger/fabric-sdk-go/${CRYPTOCONFIG_FIXTURES_PATH}/peerOrganizations/org2.example.com/tlsca/tlsca.org2.example.com-cert.pem"),
+		},
+	}
+
+	caConfigObj = map[string]caConfig{
 		"ca.org1.example.com": {
 			URL: "https://ca.org1.example.com:7054",
 			TLSCACerts: endpoint.MutualTLSConfig{
@@ -208,8 +261,6 @@ var (
 	}
 
 	networkConfig = fab.NetworkConfig{
-		Name:          "config-overridden network",
-		Description:   "This config structure is an example of overriding the sdk config by injecting interfaces instead of using a config file",
 		Channels:      channelsConfig,
 		Organizations: orgsConfig,
 		Orderers:      newOrderersConfig(),
@@ -308,9 +359,9 @@ func PeerMSPID(name string) (string, bool) {
 	return "", false
 }
 
-func verifyIsLocalCAsURLs(caConfigs map[string]msp.CAConfig) map[string]msp.CAConfig {
+func verifyIsLocalCAsURLs(caConfigs map[string]caConfig) map[string]caConfig {
 	re := regexp.MustCompile(dnsMatchRegX)
-	var newCfg = make(map[string]msp.CAConfig)
+	var newCfg = make(map[string]caConfig)
 	// for local integration tests, replace all urls DNS to localhost:
 	if integration.IsLocal() {
 		for k, caCfg := range caConfigs {
@@ -321,9 +372,9 @@ func verifyIsLocalCAsURLs(caConfigs map[string]msp.CAConfig) map[string]msp.CACo
 	return newCfg
 }
 
-func newCAsConfig() map[string]msp.CAConfig {
-	c := verifyIsLocalCAsURLs(caConfig)
-	caConfig = c
+func newCAsConfig() map[string]caConfig {
+	c := verifyIsLocalCAsURLs(caConfigObj)
+	caConfigObj = c
 	return c
 }
 
@@ -375,7 +426,7 @@ func (m *exampleOrderersConfig) OrderersConfig() []fab.OrdererConfig {
 
 	for _, orderer := range orderersConfig {
 
-		if orderer.TLSCACerts.Path == "" && len(orderer.TLSCACerts.Pem) == 0 && !m.isSystemCertPool {
+		if orderer.TLSCACert == nil && !m.isSystemCertPool {
 			return nil
 		}
 		orderers = append(orderers, orderer)
@@ -459,7 +510,7 @@ func (m *examplePeersConfig) verifyPeerConfig(p fab.PeerConfig, peerName string,
 	if p.URL == "" {
 		return errors.Errorf("URL does not exist or empty for peer %s", peerName)
 	}
-	if tlsEnabled && len(p.TLSCACerts.Pem) == 0 && p.TLSCACerts.Path == "" && !m.isSystemCertPool {
+	if tlsEnabled && p.TLSCACert == nil && !m.isSystemCertPool {
 		return errors.Errorf("tls.certificate does not exist or empty for peer %s", peerName)
 	}
 	return nil
@@ -472,6 +523,13 @@ func (m *examplePeerConfig) PeerConfig(nameOrURL string) (*fab.PeerConfig, bool)
 	pcfg, ok := peersConfig[nameOrURL]
 	if ok {
 		return &pcfg, true
+	}
+
+	if integration.IsLocal() {
+		pcfg, ok := peersByLocalURL[nameOrURL]
+		if ok {
+			return &pcfg, true
+		}
 	}
 
 	i := strings.Index(nameOrURL, ":")
@@ -504,15 +562,6 @@ func (m *exampleNetworkPeers) NetworkPeers() []fab.NetworkPeer {
 			return nil
 		}
 
-		if p.TLSCACerts.Path != "" {
-			p.TLSCACerts.Path = pathvar.Subst(p.TLSCACerts.Path)
-		}
-
-		err := p.TLSCACerts.LoadBytes()
-		if err != nil {
-			return nil
-		}
-
 		mspID, ok := PeerMSPID(name)
 		if !ok {
 			return nil
@@ -529,7 +578,7 @@ func (m *exampleNetworkPeers) verifyPeerConfig(p fab.PeerConfig, peerName string
 	if p.URL == "" {
 		return errors.Errorf("URL does not exist or empty for peer %s", peerName)
 	}
-	if tlsEnabled && len(p.TLSCACerts.Pem) == 0 && p.TLSCACerts.Path == "" && !m.isSystemCertPool {
+	if tlsEnabled && p.TLSCACert == nil && !m.isSystemCertPool {
 		return errors.Errorf("tls.certificate does not exist or empty for peer %s", peerName)
 	}
 	return nil
@@ -538,7 +587,7 @@ func (m *exampleNetworkPeers) verifyPeerConfig(p fab.PeerConfig, peerName string
 type exampleChannelConfig struct{}
 
 // ChannelConfig overrides EndpointConfig's ChannelConfig function which returns the channelConfig instance for the channel name arg
-func (m *exampleChannelConfig) ChannelConfig(channelName string) (*fab.ChannelNetworkConfig, bool) {
+func (m *exampleChannelConfig) ChannelConfig(channelName string) (*fab.ChannelEndpointConfig, bool) {
 	ch, ok := channelsConfig[strings.ToLower(channelName)]
 	if !ok {
 		// EntityMatchers are not used in this implementation, below is an example of how to use them if needed
@@ -612,7 +661,7 @@ func (m *exampleChannelPeers) verifyPeerConfig(p fab.PeerConfig, peerName string
 	if p.URL == "" {
 		return errors.Errorf("URL does not exist or empty for peer %s", peerName)
 	}
-	if tlsEnabled && len(p.TLSCACerts.Pem) == 0 && p.TLSCACerts.Path == "" && !m.isSystemCertPool {
+	if tlsEnabled && p.TLSCACert == nil && !m.isSystemCertPool {
 		return errors.Errorf("tls.certificate does not exist or empty for peer %s", peerName)
 	}
 	return nil
@@ -644,7 +693,7 @@ func (m *exampleChannelOrderers) ChannelOrderers(channelName string) ([]fab.Orde
 }
 
 type exampleTLSCACertPool struct {
-	tlsCertPool commtls.CertPool
+	tlsCertPool fab.CertPool
 }
 
 //newTLSCACertPool will create a new exampleTLSCACertPool instance with useSystemCertPool bool flag
@@ -655,8 +704,8 @@ func newTLSCACertPool(useSystemCertPool bool) *exampleTLSCACertPool {
 }
 
 // TLSCACertPool overrides EndpointConfig's TLSCACertPool function which will add the list of cert args to the cert pool and return it
-func (m *exampleTLSCACertPool) TLSCACertPool(certs ...*x509.Certificate) (*x509.CertPool, error) {
-	return m.tlsCertPool.Get(certs...)
+func (m *exampleTLSCACertPool) TLSCACertPool() fab.CertPool {
+	return m.tlsCertPool
 }
 
 type exampleEventServiceType struct{}
@@ -678,7 +727,7 @@ type exampleTLSClientCerts struct {
 // TLSClientCerts overrides EndpointConfig's TLSClientCerts function which will return the list of configured client certs
 func (m *exampleTLSClientCerts) TLSClientCerts() []tls.Certificate {
 	var clientCerts tls.Certificate
-	cb := clientConfig.TLSCerts.Client.Cert.Bytes()
+	cb := client.TLSCerts.Client.Cert.Bytes()
 
 	if len(cb) == 0 {
 		// if no cert found in the config, return empty cert chain
@@ -693,7 +742,7 @@ func (m *exampleTLSClientCerts) TLSClientCerts() []tls.Certificate {
 	if err != nil || pk == nil {
 		m.RWLock.Lock()
 		defer m.RWLock.Unlock()
-		ccs, err := m.loadPrivateKeyFromConfig(&clientConfig, clientCerts, cb)
+		ccs, err := m.loadPrivateKeyFromConfig(&client, clientCerts, cb)
 		if err != nil {
 			return nil
 		}
@@ -708,7 +757,7 @@ func (m *exampleTLSClientCerts) TLSClientCerts() []tls.Certificate {
 
 	return []tls.Certificate{clientCerts}
 }
-func (m *exampleTLSClientCerts) loadPrivateKeyFromConfig(clientConfig *msp.ClientConfig, clientCerts tls.Certificate, cb []byte) ([]tls.Certificate, error) {
+func (m *exampleTLSClientCerts) loadPrivateKeyFromConfig(clientConfig *clientConfig, clientCerts tls.Certificate, cb []byte) ([]tls.Certificate, error) {
 
 	kb := clientConfig.TLSCerts.Client.Key.Bytes()
 
@@ -724,7 +773,7 @@ func (m *exampleTLSClientCerts) loadPrivateKeyFromConfig(clientConfig *msp.Clien
 type exampleCryptoConfigPath struct{}
 
 func (m *exampleCryptoConfigPath) CryptoConfigPath() string {
-	return clientConfig.CryptoConfig.Path
+	return client.CryptoConfig.Path
 }
 
 func newTLSConfig(path string) endpoint.TLSConfig {
@@ -733,4 +782,26 @@ func newTLSConfig(path string) endpoint.TLSConfig {
 		panic(fmt.Sprintf("error loading bytes: %s", err))
 	}
 	return config
+}
+
+func tlsCertByBytes(path string) *x509.Certificate {
+
+	bytes, err := ioutil.ReadFile(pathvar.Subst(path))
+	if err != nil {
+		return nil
+	}
+
+	block, _ := pem.Decode(bytes)
+
+	if block != nil {
+		pub, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			panic(err)
+		}
+
+		return pub
+	}
+
+	//no cert found and there is no error
+	return nil
 }

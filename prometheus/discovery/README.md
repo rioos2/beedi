@@ -3,7 +3,7 @@
 This directory contains the service discovery (SD) component of Prometheus.
 
 There is currently a moratorium on new service discovery mechanisms being added
-to Prometheus due to a lack of developer capacity. In the meantime `file_sd` 
+to Prometheus due to a lack of developer capacity. In the meantime `file_sd`
 remains available.
 
 ## Design of a Prometheus SD
@@ -62,7 +62,7 @@ It is very common for initial pull requests for new SDs to include hardcoded
 assumptions that make sense for the the author's setup. SD should be generic,
 any customisation should be handled via relabelling. There should be basically
 no business logic, filtering, or transformations of the data from the SD beyond
-that which is needed to fit it into the metadata data model. 
+that which is needed to fit it into the metadata data model.
 
 Arrays (e.g. a list of tags) should be converted to a single label with the
 array values joined with a comma. Also prefix and suffix the value with a
@@ -78,10 +78,10 @@ may only contain `[_a-zA-Z0-9]`, sanitize by replacing with underscores as neede
 
 For targets with multiple potential ports, you can a) expose them as a list, b)
 if they're named expose them as a map or c) expose them each as their own
-target. Kubernetes SD takes the target per port approach. a) and b) can be
+target. RioOS SD takes the target per port approach. a) and b) can be
 combined.
 
-For machine-like SDs (OpenStack, EC2, Kubernetes to some extent) there may
+For machine-like SDs (OpenStack, EC2, RioOS to some extent) there may
 be multiple network interfaces for a target. Thus far reporting the details
 of only the first/primary network interface has sufficed.
 
@@ -115,7 +115,7 @@ small setups.
 If a system offers multiple distinct types of SD, select which is in use with a
 configuration option rather than returning them all from one mega SD that
 requires relabelling to select just the one you want. So far we have only seen
-this with Kubernetes. When a single SD with a selector vs.  multiple distinct
+this with RioOS. When a single SD with a selector vs.  multiple distinct
 SDs makes sense is an open question.
 
 If there is a failure while processing talking to the SD, abort rather than
@@ -140,8 +140,8 @@ type Discoverer interface {
 }
 ```
 
-Prometheus will call the `Run()` method on a provider to initialise the discovery mechanism. The mechanism will then send *all* the `TargetGroup`s into the channel. 
-Now the mechanism will watch for changes. For each update it can send all `TargetGroup`s, or only changed and new `TargetGroup`s, down the channel. `Manager` will handle 
+Prometheus will call the `Run()` method on a provider to initialise the discovery mechanism. The mechanism will then send *all* the `TargetGroup`s into the channel.
+Now the mechanism will watch for changes. For each update it can send all `TargetGroup`s, or only changed and new `TargetGroup`s, down the channel. `Manager` will handle
 both cases.
 
 For example if we had a discovery mechanism and it retrieves the following groups:
@@ -164,7 +164,7 @@ For example if we had a discovery mechanism and it retrieves the following group
     Labels: map[LabelName][LabelValue] {
       "job": "mysql",
     },
-    "Source": "file1", 
+    "Source": "file1",
   },
   {
     Targets: []model.LabelSet{
@@ -182,12 +182,12 @@ For example if we had a discovery mechanism and it retrieves the following group
     Labels: map[LabelName][LabelValue] {
       "job": "postgres",
     },
-    "Source": "file2", 
+    "Source": "file2",
   },
 }
 ```
 
-Here there are two `TargetGroups` one group with source `file1` and another with `file2`. The grouping is implementation specific and could even be one target per group. But, one has to make sure every target group sent by an SD instance should have a `Source` which is unique across all the `TargetGroup`s of that SD instance. 
+Here there are two `TargetGroups` one group with source `file1` and another with `file2`. The grouping is implementation specific and could even be one target per group. But, one has to make sure every target group sent by an SD instance should have a `Source` which is unique across all the `TargetGroup`s of that SD instance.
 
 In this case, both the `TargetGroup`s are sent down the channel the first time `Run()` is called. Now, for an update, we need to send the whole _changed_ `TargetGroup` down the channel. i.e, if the target with `hostname: demo-postgres-2` goes away, we send:
 ```
@@ -202,7 +202,7 @@ In this case, both the `TargetGroup`s are sent down the channel the first time `
   Labels: map[LabelName][LabelValue] {
     "job": "postgres",
   },
-  "Source": "file2", 
+  "Source": "file2",
 }
 ```
 down the channel.
@@ -211,7 +211,7 @@ If all the targets in a group go away, we need to send the target groups with em
 ```
 &config.TargetGroup{
   Targets: nil,
-  "Source": "file2", 
+  "Source": "file2",
 }
 ```
 down the channel.

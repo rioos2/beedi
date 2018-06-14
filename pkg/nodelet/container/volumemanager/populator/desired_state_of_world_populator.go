@@ -273,7 +273,7 @@ func (dswp *desiredStateOfWorldPopulator) processPodVolumes(pod *v1.Pod) {
 	// 			uniquePodName,
 	// 			err)
 	// 	}
-	//
+
 	// 	glog.V(10).Infof(
 	// 		"Added volume %q (volSpec=%q) for pod %q to desired state.",
 	// 		podVolume.Name,
