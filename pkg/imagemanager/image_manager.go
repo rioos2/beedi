@@ -173,7 +173,7 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 				return err
 			}
 			for _, pool := range pools.Items {
-				for _, plan := img.Plan.Plans {
+				for _, plan := range img.Plan.Plans {
 					destName := img.Plan.ImageNameWithExtension(plan.Name)
 					_, err = im.createImageStore(srcPath, destName, storage, &pool)
 					if err != nil {
@@ -195,7 +195,7 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 	return fmt.Errorf("Errors while creating plan factory image : %v", errs)
 }
 
-func (im *imageManager) downloadImage(name string,  img *ImageCreateRequest) (string, error) {
+func (im *imageManager) downloadImage(name string, img *ImageCreateRequest) (string, error) {
 	var url, image, extn, outpath string
 	url = img.Plan.DownloadUrl(name)
 	image = img.Plan.ImageName(name)
