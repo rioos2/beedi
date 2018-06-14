@@ -15,7 +15,7 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager/cache"
 	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -65,9 +65,9 @@ type Reconciler interface {
 // nodeName - the Name for this node, used by Attach and Detach methods
 // desiredStateOfWorld - cache containing the desired state of the world
 // actualStateOfWorld - cache containing the actual state of the world
-// populatorHasAddedPods - checker for whether the populator has finished
-//   adding pods to the desiredStateOfWorld cache at least once after sources
-//   are all ready (before sources are ready, pods are probably missing)
+// populatorHasAddedassemblys - checker for whether the populator has finished
+//   adding assemblys to the desiredStateOfWorld cache at least once after sources
+//   are all ready (before sources are ready, assemblys are probably missing)
 // operationExecutor - used to trigger attach/detach/mount/unmount operations
 //   safely (prevents more than one operation from being triggered on the same
 //   volume)
@@ -82,11 +82,11 @@ func NewReconciler(
 	nodeName types.NodeName,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
 	actualStateOfWorld cache.ActualStateOfWorld,
-	populatorHasAddedPods func() bool,
+	populatorHasAddedAssemblys func() bool,
 	operationExecutor operationexecutor.OperationExecutor,
 	mounter mount.Interface,
 	volumePluginMgr *volumepkg.VolumePluginMgr,
-	nodeletPodsDir string) Reconciler {
+	nodeletAssemblysDir string) Reconciler {
 	return &reconciler{
 		rioClient:                     rioClient,
 		controllerAttachDetachEnabled: controllerAttachDetachEnabled,
@@ -96,11 +96,11 @@ func NewReconciler(
 		nodeName:                      nodeName,
 		desiredStateOfWorld:           desiredStateOfWorld,
 		actualStateOfWorld:            actualStateOfWorld,
-		populatorHasAddedPods:         populatorHasAddedPods,
+		populatorHasAddedAssemblys:    populatorHasAddedAssemblys,
 		operationExecutor:             operationExecutor,
 		mounter:                       mounter,
 		volumePluginMgr:               volumePluginMgr,
-		nodeletPodsDir:                nodeletPodsDir,
+		nodeletAssemblysDir:           nodeletAssemblysDir,
 		timeOfLastSync:                time.Time{},
 	}
 }
@@ -114,11 +114,11 @@ type reconciler struct {
 	nodeName                      types.NodeName
 	desiredStateOfWorld           cache.DesiredStateOfWorld
 	actualStateOfWorld            cache.ActualStateOfWorld
-	populatorHasAddedPods         func() bool
+	populatorHasAddedAssemblys    func() bool
 	operationExecutor             operationexecutor.OperationExecutor
 	mounter                       mount.Interface
 	volumePluginMgr               *volumepkg.VolumePluginMgr
-	nodeletPodsDir                string
+	nodeletAssemblysDir           string
 	timeOfLastSync                time.Time
 }
 
@@ -126,23 +126,23 @@ func (rc *reconciler) Run(stopCh <-chan struct{}) {
 	// Wait for the populator to indicate that it has actually populated the desired state of world, meaning it has
 	// completed a populate loop that started after sources are all ready. After, there's no need to keep checking.
 	wait.PollUntil(rc.loopSleepDuration, func() (bool, error) {
-		rc.reconciliationLoopFunc(rc.populatorHasAddedPods())()
-		return rc.populatorHasAddedPods(), nil
+		rc.reconciliationLoopFunc(rc.populatorHasAddedAssemblys())()
+		return rc.populatorHasAddedAssemblys(), nil
 	}, stopCh)
 	wait.Until(rc.reconciliationLoopFunc(true), rc.loopSleepDuration, stopCh)
 }
 
-func (rc *reconciler) reconciliationLoopFunc(populatorHasAddedPods bool) func() {
+func (rc *reconciler) reconciliationLoopFunc(populatorHasAddedAssemblys bool) func() {
 	return func() {
 		rc.reconcile()
 
-		// Add a check that the populator has added pods so that reconciler's reconstruct process will start
-		// after desired state of world is populated with pod volume information. Otherwise, reconciler's
+		// Add a check that the populator has added Assemblys so that reconciler's reconstruct process will start
+		// after desired state of world is populated with Assembly volume information. Otherwise, reconciler's
 		// reconstruct process may add incomplete volume information and cause confusion. In addition, if the
-		// desired state of world has not been populated yet, the reconstruct process may clean up pods' volumes
-		// that are still in use because desired state of world does not contain a complete list of pods.
-		if populatorHasAddedPods && time.Since(rc.timeOfLastSync) > rc.syncDuration {
-			glog.V(5).Infof("Desired state of world has been populated with pods, starting reconstruct state function")
+		// desired state of world has not been populated yet, the reconstruct process may clean up Assemblys' volumes
+		// that are still in use because desired state of world does not contain a complete list of Assemblys.
+		if populatorHasAddedAssemblys && time.Since(rc.timeOfLastSync) > rc.syncDuration {
+			glog.V(5).Infof("Desired state of world has been populated with assemblys, starting reconstruct state function")
 			rc.sync()
 		}
 	}
@@ -150,13 +150,13 @@ func (rc *reconciler) reconciliationLoopFunc(populatorHasAddedPods bool) func() 
 
 func (rc *reconciler) reconcile() {
 	// Unmounts are triggered before mounts so that a volume that was
-	// referenced by a pod that was deleted and is now referenced by another
-	// pod is unmounted from the first pod before being mounted to the new
-	// pod.
+	// referenced by a assembly that was deleted and is now referenced by another
+	// assembly is unmounted from the first assembly before being mounted to the new
+	// assembly.
 
 	// Ensure volumes that should be unmounted are unmounted.
 	for _, mountedVolume := range rc.actualStateOfWorld.GetMountedVolumes() {
-		if !rc.desiredStateOfWorld.PodExistsInVolume(mountedVolume.PodName, mountedVolume.VolumeName) {
+		if !rc.desiredStateOfWorld.AssemblyExistsInVolume(mountedVolume.AssemblyName, mountedVolume.VolumeName) {
 			// Volume is mounted, unmount it
 			glog.V(12).Infof(mountedVolume.GenerateMsgDetailed("Starting operationExecutor.UnmountVolume", ""))
 			err := rc.operationExecutor.UnmountVolume(
@@ -176,7 +176,7 @@ func (rc *reconciler) reconcile() {
 
 	// Ensure volumes that should be attached/mounted are attached/mounted.
 	for _, volumeToMount := range rc.desiredStateOfWorld.GetVolumesToMount() {
-		volMounted, devicePath, err := rc.actualStateOfWorld.PodExistsInVolume(volumeToMount.PodName, volumeToMount.VolumeName)
+		volMounted, devicePath, err := rc.actualStateOfWorld.AssemblyExistsInVolume(volumeToMount.AssemblyName, volumeToMount.VolumeName)
 		volumeToMount.DevicePath = devicePath
 		if cache.IsVolumeNotAttachedError(err) {
 			if rc.controllerAttachDetachEnabled || !volumeToMount.PluginIsAttachable {
@@ -223,7 +223,7 @@ func (rc *reconciler) reconcile() {
 			remountingLogStr := ""
 			isRemount := cache.IsRemountRequiredError(err)
 			if isRemount {
-				remountingLogStr = "Volume is already mounted to pod, but remount was requested."
+				remountingLogStr = "Volume is already mounted to assembly, but remount was requested."
 			}
 			glog.V(12).Infof(volumeToMount.GenerateMsgDetailed("Starting operationExecutor.MountVolume", remountingLogStr))
 			err := rc.operationExecutor.MountVolume(
@@ -252,7 +252,7 @@ func (rc *reconciler) reconcile() {
 	for _, attachedVolume := range rc.actualStateOfWorld.GetUnmountedVolumes() {
 		// Check IsOperationPending to avoid marking a volume as detached if it's in the process of mounting.
 		if !rc.desiredStateOfWorld.VolumeExists(attachedVolume.VolumeName) &&
-			!rc.operationExecutor.IsOperationPending(attachedVolume.VolumeName, nestedpendingoperations.EmptyUniquePodName) {
+			!rc.operationExecutor.IsOperationPending(attachedVolume.VolumeName, nestedpendingoperations.EmptyUniqueAssemblyName) {
 			if attachedVolume.GloballyMounted {
 				// Volume is globally mounted to device, unmount it
 				glog.V(12).Infof(attachedVolume.GenerateMsgDetailed("Starting operationExecutor.UnmountDevice", ""))
@@ -295,14 +295,14 @@ func (rc *reconciler) reconcile() {
 	}
 }
 
-// sync process tries to observe the real world by scanning all pods' volume directories from the disk.
+// sync process tries to observe the real world by scanning all assemblys' volume directories from the disk.
 // If the actual and desired state of worlds are not consistent with the observed world, it means that some
 // mounted volumes are left out probably during nodelet restart. This process will reconstruct
 // the volumes and udpate the actual and desired states. In the following reconciler loop, those volumes will
 // be cleaned up.
 func (rc *reconciler) sync() {
 	defer rc.updateLastSyncTime()
-	rc.syncStates(rc.nodeletPodsDir)
+	rc.syncStates(rc.nodeletAssemblysDir)
 }
 
 func (rc *reconciler) updateLastSyncTime() {
@@ -313,8 +313,8 @@ func (rc *reconciler) StatesHasBeenSynced() bool {
 	return !rc.timeOfLastSync.IsZero()
 }
 
-type podVolume struct {
-	podName        volumetypes.UniquePodName
+type assemblyVolume struct {
+	assemblyName   volumetypes.UniqueAssemblyName
 	volumeSpecName string
 	mountPath      string
 	pluginName     string
@@ -322,10 +322,10 @@ type podVolume struct {
 
 type reconstructedVolume struct {
 	volumeName          v1.UniqueVolumeName
-	podName             volumetypes.UniquePodName
+	assemblyName        volumetypes.UniqueAssemblyName
 	volumeSpec          *volumepkg.Spec
 	outerVolumeSpecName string
-	pod                 *v1.Pod
+	assembly            *v1.Assembly
 	pluginIsAttachable  bool
 	volumeGidValue      string
 	devicePath          string
@@ -333,39 +333,39 @@ type reconstructedVolume struct {
 	mounter             volumepkg.Mounter
 }
 
-// reconstructFromDisk scans the volume directories under the given pod directory. If the volume is not
+// reconstructFromDisk scans the volume directories under the given Assembly directory. If the volume is not
 // in either actual or desired state of world, or pending operation, this function will reconstruct
 // the volume spec and put it in both the actual and desired state of worlds. If no running
 // container is mounting the volume, the volume will be removed by desired state of world's populator and
 // cleaned up by the reconciler.
-func (rc *reconciler) syncStates(podsDir string) {
-	// Get volumes information by reading the pod's directory
-	podVolumes, err := getVolumesFromPodDir(podsDir)
+func (rc *reconciler) syncStates(assemblysDir string) {
+	// Get volumes information by reading the assembly's directory
+	assemblyVolumes, err := getVolumesFromAssemblyDir(assemblysDir)
 	if err != nil {
 		glog.Errorf("Cannot get volumes from disk %v", err)
 		return
 	}
 
 	volumesNeedUpdate := make(map[v1.UniqueVolumeName]*reconstructedVolume)
-	for _, volume := range podVolumes {
+	for _, volume := range assemblyVolumes {
 		reconstructedVolume, err := rc.reconstructVolume(volume)
 		if err != nil {
 			glog.Errorf("Could not construct volume information: %v", err)
 			continue
 		}
-		// Check if there is an pending operation for the given pod and volume.
+		// Check if there is an pending operation for the given assembly and volume.
 		// Need to check pending operation before checking the actual and desired
 		// states to avoid race condition during checking. For example, the following
 		// might happen if pending operation is checked after checking actual and desired states.
-		// 1. Checking the pod and it does not exist in either actual or desired state.
-		// 2. An operation for the given pod finishes and the actual state is updated.
-		// 3. Checking and there is no pending operation for the given pod.
+		// 1. Checking the assembly and it does not exist in either actual or desired state.
+		// 2. An operation for the given assembly finishes and the actual state is updated.
+		// 3. Checking and there is no pending operation for the given assembly.
 		// During state reconstruction period, no new volume operations could be issued. If the
 		// mounted path is not in either pending operation, or actual or desired states, this
 		// volume needs to be reconstructed back to the states.
-		pending := rc.operationExecutor.IsOperationPending(reconstructedVolume.volumeName, reconstructedVolume.podName)
-		dswExist := rc.desiredStateOfWorld.PodExistsInVolume(reconstructedVolume.podName, reconstructedVolume.volumeName)
-		aswExist, _, _ := rc.actualStateOfWorld.PodExistsInVolume(reconstructedVolume.podName, reconstructedVolume.volumeName)
+		pending := rc.operationExecutor.IsOperationPending(reconstructedVolume.volumeName, reconstructedVolume.assemblyName)
+		dswExist := rc.desiredStateOfWorld.AssemblyExistsInVolume(reconstructedVolume.assemblyName, reconstructedVolume.volumeName)
+		aswExist, _, _ := rc.actualStateOfWorld.AssemblyExistsInVolume(reconstructedVolume.assemblyName, reconstructedVolume.volumeName)
 
 		if !rc.StatesHasBeenSynced() {
 			// In case this is the first time to reconstruct state after nodelet starts, for a persistant volume, it must have
@@ -389,7 +389,7 @@ func (rc *reconciler) syncStates(podsDir string) {
 		}
 
 		glog.V(2).Infof(
-			"Reconciler sync states: could not find pod information in desired or actual states or pending operation, update it in both states: %+v",
+			"Reconciler sync states: could not find assembly information in desired or actual states or pending operation, update it in both states: %+v",
 			reconstructedVolume)
 		volumesNeedUpdate[reconstructedVolume.volumeName] = reconstructedVolume
 
@@ -403,8 +403,8 @@ func (rc *reconciler) syncStates(podsDir string) {
 
 }
 
-// Reconstruct Volume object and reconstructedVolume data structure by reading the pod's volume directories
-func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume, error) {
+// Reconstruct Volume object and reconstructedVolume data structure by reading the assembly's volume directories
+func (rc *reconciler) reconstructVolume(volume assemblyVolume) (*reconstructedVolume, error) {
 	plugin, err := rc.volumePluginMgr.FindPluginByName(volume.pluginName)
 	if err != nil {
 		return nil, err
@@ -413,9 +413,9 @@ func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume,
 	if err != nil {
 		return nil, err
 	}
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID: string(volume.podName),
+			UID: string(volume.assemblyName),
 		},
 	}
 	attachablePlugin, err := rc.volumePluginMgr.FindAttachablePluginByName(volume.pluginName)
@@ -431,7 +431,7 @@ func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume,
 	if attachablePlugin != nil {
 		uniqueVolumeName = volumehelper.GetUniqueVolumeName(volume.pluginName, volumeName)
 	} else {
-		uniqueVolumeName = volumehelper.GetUniqueVolumeNameForNonAttachableVolume(volume.podName, plugin, volumeSpec)
+		uniqueVolumeName = volumehelper.GetUniqueVolumeNameForNonAttachableVolume(volume.assemblyName, plugin, volumeSpec)
 	}
 
 	volumeMounter, newMounterErr := plugin.NewMounter(
@@ -440,24 +440,24 @@ func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume,
 		volumepkg.VolumeOptions{})
 	if newMounterErr != nil {
 		return nil, fmt.Errorf(
-			"MountVolume.NewMounter failed for volume %q (spec.Name: %q) pod %q (UID: %q) with: %v",
+			"MountVolume.NewMounter failed for volume %q (spec.Name: %q) assembly %q (UID: %q) with: %v",
 			uniqueVolumeName,
 			volumeSpec.Name(),
-			volume.podName,
-			pod.UID,
+			volume.assemblyName,
+			assembly.UID,
 			newMounterErr)
 	}
 
 	reconstructedVolume := &reconstructedVolume{
-		volumeName: uniqueVolumeName,
-		podName:    volume.podName,
-		volumeSpec: volumeSpec,
+		volumeName:   uniqueVolumeName,
+		assemblyName: volume.assemblyName,
+		volumeSpec:   volumeSpec,
 		// volume.volumeSpecName is actually InnerVolumeSpecName. But this information will likely to be updated in updateStates()
 		// by checking the desired state volumeToMount list and getting the real OuterVolumeSpecName.
-		// In case the pod is deleted during this period and desired state does not have this information, it will not be used
+		// In case the assembly is deleted during this period and desired state does not have this information, it will not be used
 		// for volume cleanup.
 		outerVolumeSpecName: volume.volumeSpecName,
-		pod:                 pod,
+		assembly:            assembly,
 		pluginIsAttachable:  attachablePlugin != nil,
 		volumeGidValue:      "",
 		devicePath:          "",
@@ -500,15 +500,15 @@ func (rc *reconciler) updateStates(volumesNeedUpdate map[v1.UniqueVolumeName]*re
 			continue
 		}
 
-		err = rc.actualStateOfWorld.AddPodToVolume(
-			volume.podName,
-			string(volume.podName),
+		err = rc.actualStateOfWorld.AddAssemblyToVolume(
+			volume.assemblyName,
+			string(volume.assemblyName),
 			volume.volumeName,
 			volume.mounter,
 			volume.outerVolumeSpecName,
 			volume.volumeGidValue)
 		if err != nil {
-			glog.Errorf("Could not add pod to volume information to actual state of world: %v", err)
+			glog.Errorf("Could not add assembly to volume information to actual state of world: %v", err)
 			continue
 		}
 		if volume.pluginIsAttachable {
@@ -518,34 +518,34 @@ func (rc *reconciler) updateStates(volumesNeedUpdate map[v1.UniqueVolumeName]*re
 				continue
 			}
 		}
-		_, err = rc.desiredStateOfWorld.AddPodToVolume(volume.podName,
-			volume.pod,
+		_, err = rc.desiredStateOfWorld.AddAssemblyToVolume(volume.assemblyName,
+			volume.assembly,
 			volume.volumeSpec,
 			volume.outerVolumeSpecName,
 			volume.volumeGidValue)
 		if err != nil {
-			glog.Errorf("Could not add pod to volume information to desired state of world: %v", err)
+			glog.Errorf("Could not add assembly to volume information to desired state of world: %v", err)
 		}
 	}
 	return nil
 }
 
-// getVolumesFromPodDir scans through the volumes directories under the given pod directory.
-// It returns a list of pod volume information including pod's uid, volume's plugin name, mount path,
+// getVolumesFromassemblyDir scans through the volumes directories under the given assembly directory.
+// It returns a list of assembly volume information including assembly's uid, volume's plugin name, mount path,
 // and volume spec name.
-func getVolumesFromPodDir(podDir string) ([]podVolume, error) {
-	podsDirInfo, err := ioutil.ReadDir(podDir)
+func getVolumesFromAssemblyDir(assemblyDir string) ([]assemblyVolume, error) {
+	assemblysDirInfo, err := ioutil.ReadDir(assemblyDir)
 	if err != nil {
 		return nil, err
 	}
-	volumes := []podVolume{}
-	for i := range podsDirInfo {
-		if !podsDirInfo[i].IsDir() {
+	volumes := []assemblyVolume{}
+	for i := range assemblysDirInfo {
+		if !assemblysDirInfo[i].IsDir() {
 			continue
 		}
-		podName := podsDirInfo[i].Name()
-		podDir := path.Join(podDir, podName)
-		volumesDir := path.Join(podDir, options.DefaultNodeletVolumesDirName)
+		assemblyName := assemblysDirInfo[i].Name()
+		assemblyDir := path.Join(assemblyDir, assemblyName)
+		volumesDir := path.Join(assemblyDir, options.DefaultNodeletVolumesDirName)
 		volumesDirInfo, err := ioutil.ReadDir(volumesDir)
 		if err != nil {
 			glog.Errorf("Could not read volume directory %q: %v", volumesDir, err)
@@ -564,8 +564,8 @@ func getVolumesFromPodDir(podDir string) ([]podVolume, error) {
 			unescapePluginName := strings.UnescapeQualifiedNameForDisk(pluginName)
 			for _, volumeName := range volumePluginDirs {
 				mountPath := path.Join(volumePluginPath, volumeName)
-				volumes = append(volumes, podVolume{
-					podName:        volumetypes.UniquePodName(podName),
+				volumes = append(volumes, assemblyVolume{
+					assemblyName:   volumetypes.UniqueAssemblyName(assemblyName),
 					volumeSpecName: volumeName,
 					mountPath:      mountPath,
 					pluginName:     unescapePluginName,
@@ -574,6 +574,6 @@ func getVolumesFromPodDir(podDir string) ([]podVolume, error) {
 
 		}
 	}
-	glog.V(10).Infof("Get volumes from pod directory %q %+v", podDir, volumes)
+	glog.V(10).Infof("Get volumes from assembly directory %q %+v", assemblyDir, volumes)
 	return volumes, nil
 }

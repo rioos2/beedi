@@ -2,7 +2,7 @@
 
 /*
 Package cache implements data structures used by the nodelet volume manager to
-keep track of attached volumes and the pods that mounted them.
+keep track of attached volumes and the assemblys that mounted them.
 */
 package cache
 
@@ -22,8 +22,8 @@ import (
 
 // ActualStateOfWorld defines a set of thread-safe operations for the nodelet
 // volume manager's actual state of the world cache.
-// This cache contains volumes->pods i.e. a set of all volumes attached to this
-// node and the pods that the manager believes have successfully mounted the
+// This cache contains volumes->assemblys i.e. a set of all volumes attached to this
+// node and the assemblys that the manager believes have successfully mounted the
 // volume.
 // Note: This is distinct from the ActualStateOfWorld implemented by the
 // attach/detach controller. They both keep track of different objects. This
@@ -37,21 +37,21 @@ type ActualStateOfWorld interface {
 	// operationexecutor to interact with it.
 	operationexecutor.ActualStateOfWorldAttacherUpdater
 
-	// AddPodToVolume adds the given pod to the given volume in the cache
+	// AddAssemblyToVolume adds the given Assembly to the given volume in the cache
 	// indicating the specified volume has been successfully mounted to the
-	// specified pod.
-	// If a pod with the same unique name already exists under the specified
-	// volume, reset the pod's remountRequired value.
+	// specified Assembly.
+	// If a Assembly with the same unique name already exists under the specified
+	// volume, reset the Assembly's remountRequired value.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, an error is returned.
-	AddPodToVolume(podName volumetypes.UniquePodName, podUID string, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
+	AddAssemblyToVolume(assemblyName volumetypes.UniqueAssemblyName, assemblyUID string, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
 
 	// MarkRemountRequired marks each volume that is successfully attached and
-	// mounted for the specified pod as requiring remount (if the plugin for the
-	// volume indicates it requires remounting on pod updates). Atomically
+	// mounted for the specified assembly as requiring remount (if the plugin for the
+	// volume indicates it requires remounting on assembly updates). Atomically
 	// updating volumes depend on this to update the contents of the volume on
-	// pod update.
-	MarkRemountRequired(podName volumetypes.UniquePodName)
+	// assembly update.
+	MarkRemountRequired(assemblyName volumetypes.UniqueAssemblyName)
 
 	// SetVolumeGloballyMounted sets the GloballyMounted value for the given
 	// volume. When set to true this value indicates that the volume is mounted
@@ -61,75 +61,75 @@ type ActualStateOfWorld interface {
 	// attached volumes, an error is returned.
 	SetVolumeGloballyMounted(volumeName v1.UniqueVolumeName, globallyMounted bool) error
 
-	// DeletePodFromVolume removes the given pod from the given volume in the
-	// cache indicating the volume has been successfully unmounted from the pod.
-	// If a pod with the same unique name does not exist under the specified
+	// DeleteassemblyFromVolume removes the given assembly from the given volume in the
+	// cache indicating the volume has been successfully unmounted from the assembly.
+	// If a assembly with the same unique name does not exist under the specified
 	// volume, this is a no-op.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, an error is returned.
-	DeletePodFromVolume(podName volumetypes.UniquePodName, volumeName v1.UniqueVolumeName) error
+	DeleteAssemblyFromVolume(assemblyName volumetypes.UniqueAssemblyName, volumeName v1.UniqueVolumeName) error
 
 	// DeleteVolume removes the given volume from the list of attached volumes
 	// in the cache indicating the volume has been successfully detached from
 	// this node.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, this is a no-op.
-	// If a volume with the name volumeName exists and its list of mountedPods
+	// If a volume with the name volumeName exists and its list of mountedassemblys
 	// is not empty, an error is returned.
 	DeleteVolume(volumeName v1.UniqueVolumeName) error
 
-	// PodExistsInVolume returns true if the given pod exists in the list of
-	// mountedPods for the given volume in the cache, indicating that the volume
-	// is attached to this node and the pod has successfully mounted it.
-	// If a pod with the same unique name does not exist under the specified
+	// assemblyExistsInVolume returns true if the given assembly exists in the list of
+	// mountedassemblys for the given volume in the cache, indicating that the volume
+	// is attached to this node and the assembly has successfully mounted it.
+	// If a assembly with the same unique name does not exist under the specified
 	// volume, false is returned.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, a volumeNotAttachedError is returned indicating the
 	// given volume is not yet attached.
-	// If the given volumeName/podName combo exists but the value of
+	// If the given volumeName/assemblyName combo exists but the value of
 	// remountRequired is true, a remountRequiredError is returned indicating
-	// the given volume has been successfully mounted to this pod but should be
-	// remounted to reflect changes in the referencing pod. Atomically updating
+	// the given volume has been successfully mounted to this assembly but should be
+	// remounted to reflect changes in the referencing assembly. Atomically updating
 	// volumes, depend on this to update the contents of the volume.
 	// All volume mounting calls should be idempotent so a second mount call for
 	// volumes that do not need to update contents should not fail.
-	PodExistsInVolume(podName volumetypes.UniquePodName, volumeName v1.UniqueVolumeName) (bool, string, error)
+	AssemblyExistsInVolume(assemblyName volumetypes.UniqueAssemblyName, volumeName v1.UniqueVolumeName) (bool, string, error)
 
 	// VolumeExists returns true if the given volume exists in the list of
 	// attached volumes in the cache, indicating the volume is attached to this
 	// node.
 	VolumeExists(volumeName v1.UniqueVolumeName) bool
 
-	// GetMountedVolumes generates and returns a list of volumes and the pods
+	// GetMountedVolumes generates and returns a list of volumes and the assemblys
 	// they are successfully attached and mounted for based on the current
 	// actual state of the world.
 	GetMountedVolumes() []MountedVolume
 
-	// GetMountedVolumesForPod generates and returns a list of volumes that are
-	// successfully attached and mounted for the specified pod based on the
+	// GetMountedVolumesForassembly generates and returns a list of volumes that are
+	// successfully attached and mounted for the specified assembly based on the
 	// current actual state of the world.
-	GetMountedVolumesForPod(podName volumetypes.UniquePodName) []MountedVolume
+	GetMountedVolumesForAssembly(assemblyName volumetypes.UniqueAssemblyName) []MountedVolume
 
 	// GetGloballyMountedVolumes generates and returns a list of all attached
 	// volumes that are globally mounted. This list can be used to determine
 	// which volumes should be reported as "in use" in the node's VolumesInUse
 	// status field. Globally mounted here refers to the shared plugin mount
-	// point for the attachable volume from which the pod specific mount points
+	// point for the attachable volume from which the assembly specific mount points
 	// are created (via bind mount).
 	GetGloballyMountedVolumes() []AttachedVolume
 
 	// GetUnmountedVolumes generates and returns a list of attached volumes that
-	// have no mountedPods. This list can be used to determine which volumes are
+	// have no mountedassemblys. This list can be used to determine which volumes are
 	// no longer referenced and may be globally unmounted and detached.
 	GetUnmountedVolumes() []AttachedVolume
 
-	// GetPods generates and returns a map of pods in which map is indexed
-	// with pod's unique name. This map can be used to determine which pod is currently
+	// GetAssemblys generates and returns a map of Assemblys in which map is indexed
+	// with Assembly's unique name. This map can be used to determine which Assembly is currently
 	// in actual state of world.
-	GetPods() map[volumetypes.UniquePodName]bool
+	GetAssemblys() map[volumetypes.UniqueAssemblyName]bool
 }
 
-// MountedVolume represents a volume that has successfully been mounted to a pod.
+// MountedVolume represents a volume that has successfully been mounted to a Assembly.
 type MountedVolume struct {
 	operationexecutor.MountedVolume
 }
@@ -194,17 +194,17 @@ type attachedVolume struct {
 	// volumeName contains the unique identifier for this volume.
 	volumeName v1.UniqueVolumeName
 
-	// mountedPods is a map containing the set of pods that this volume has been
-	// successfully mounted to. The key in this map is the name of the pod and
-	// the value is a mountedPod object containing more information about the
-	// pod.
-	mountedPods map[volumetypes.UniquePodName]mountedPod
+	// mountedAssemblys is a map containing the set of Assemblys that this volume has been
+	// successfully mounted to. The key in this map is the name of the Assembly and
+	// the value is a mountedAssembly object containing more information about the
+	// Assembly.
+	mountedAssemblys map[volumetypes.UniqueAssemblyName]mountedAssembly
 
 	// spec is the volume spec containing the specification for this volume.
 	// Used to generate the volume plugin object, and passed to plugin methods.
 	// In particular, the Unmount method uses spec.Name() as the volumeSpecName
 	// in the mount path:
-	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{volumeSpecName}/
+	// /var/lib/nodelet/Assemblys/{AssemblyUID}/volumes/{escapeQualifiedPluginName}/{volumeSpecName}/
 	spec *volume.Spec
 
 	// pluginName is the Unescaped Qualified name of the volume plugin used to
@@ -228,27 +228,27 @@ type attachedVolume struct {
 	devicePath string
 }
 
-// The mountedPod object represents a pod for which the nodelet volume manager
+// The mountedAssembly object represents a Assembly for which the nodelet volume manager
 // believes the underlying volume has been successfully been mounted.
-type mountedPod struct {
-	// the name of the pod
-	podName volumetypes.UniquePodName
+type mountedAssembly struct {
+	// the name of the Assembly
+	assemblyName volumetypes.UniqueAssemblyName
 
-	// the UID of the pod
-	podUID string
+	// the UID of the assembly
+	assemblyUID string
 
 	// mounter used to mount
 	mounter volume.Mounter
 
 	// outerVolumeSpecName is the volume.Spec.Name() of the volume as referenced
-	// directly in the pod. If the volume was referenced through a persistent
+	// directly in the assembly. If the volume was referenced through a persistent
 	// volume claim, this contains the volume.Spec.Name() of the persistent
 	// volume claim
 	outerVolumeSpecName string
 
 	// remountRequired indicates the underlying volume has been successfully
-	// mounted to this pod but it should be remounted to reflect changes in the
-	// referencing pod.
+	// mounted to this assembly but it should be remounted to reflect changes in the
+	// referencing assembly.
 	// Atomically updating volumes depend on this to update the contents of the
 	// volume. All volume mounting calls should be idempotent so a second mount
 	// call for volumes that do not need to update contents should not fail.
@@ -269,15 +269,15 @@ func (asw *actualStateOfWorld) MarkVolumeAsDetached(
 }
 
 func (asw *actualStateOfWorld) MarkVolumeAsMounted(
-	podName volumetypes.UniquePodName,
-	podUID string,
+	assemblyName volumetypes.UniqueAssemblyName,
+	assemblyUID string,
 	volumeName v1.UniqueVolumeName,
 	mounter volume.Mounter,
 	outerVolumeSpecName string,
 	volumeGidValue string) error {
-	return asw.AddPodToVolume(
-		podName,
-		podUID,
+	return asw.AddAssemblyToVolume(
+		assemblyName,
+		assemblyUID,
 		volumeName,
 		mounter,
 		outerVolumeSpecName,
@@ -294,8 +294,8 @@ func (asw *actualStateOfWorld) RemoveVolumeFromReportAsAttached(volumeName v1.Un
 }
 
 func (asw *actualStateOfWorld) MarkVolumeAsUnmounted(
-	podName volumetypes.UniquePodName, volumeName v1.UniqueVolumeName) error {
-	return asw.DeletePodFromVolume(podName, volumeName)
+	assemblyName volumetypes.UniqueAssemblyName, volumeName v1.UniqueVolumeName) error {
+	return asw.DeleteAssemblyFromVolume(assemblyName, volumeName)
 }
 
 func (asw *actualStateOfWorld) MarkDeviceAsMounted(
@@ -348,7 +348,7 @@ func (asw *actualStateOfWorld) addVolume(
 		volumeObj = attachedVolume{
 			volumeName:         volumeName,
 			spec:               volumeSpec,
-			mountedPods:        make(map[volumetypes.UniquePodName]mountedPod),
+			mountedAssemblys:   make(map[volumetypes.UniqueAssemblyName]mountedAssembly),
 			pluginName:         volumePlugin.GetPluginName(),
 			pluginIsAttachable: pluginIsAttachable,
 			globallyMounted:    false,
@@ -366,9 +366,9 @@ func (asw *actualStateOfWorld) addVolume(
 	return nil
 }
 
-func (asw *actualStateOfWorld) AddPodToVolume(
-	podName volumetypes.UniquePodName,
-	podUID string,
+func (asw *actualStateOfWorld) AddAssemblyToVolume(
+	assemblyName volumetypes.UniqueAssemblyName,
+	assemblyUID string,
 	volumeName v1.UniqueVolumeName,
 	mounter volume.Mounter,
 	outerVolumeSpecName string,
@@ -383,31 +383,31 @@ func (asw *actualStateOfWorld) AddPodToVolume(
 			volumeName)
 	}
 
-	podObj, podExists := volumeObj.mountedPods[podName]
-	if !podExists {
-		podObj = mountedPod{
-			podName:             podName,
-			podUID:              podUID,
+	assemblyObj, assemblyExists := volumeObj.mountedAssemblys[assemblyName]
+	if !assemblyExists {
+		assemblyObj = mountedAssembly{
+			assemblyName:        assemblyName,
+			assemblyUID:         assemblyUID,
 			mounter:             mounter,
 			outerVolumeSpecName: outerVolumeSpecName,
 			volumeGidValue:      volumeGidValue,
 		}
 	}
 
-	// If pod exists, reset remountRequired value
-	podObj.remountRequired = false
-	asw.attachedVolumes[volumeName].mountedPods[podName] = podObj
+	// If assembly exists, reset remountRequired value
+	assemblyObj.remountRequired = false
+	asw.attachedVolumes[volumeName].mountedAssemblys[assemblyName] = assemblyObj
 
 	return nil
 }
 
 func (asw *actualStateOfWorld) MarkRemountRequired(
-	podName volumetypes.UniquePodName) {
+	assemblyName volumetypes.UniqueAssemblyName) {
 	asw.Lock()
 	defer asw.Unlock()
 	for volumeName, volumeObj := range asw.attachedVolumes {
-		for mountedPodName, podObj := range volumeObj.mountedPods {
-			if mountedPodName != podName {
+		for mountedAssemblyName, assemblyObj := range volumeObj.mountedAssemblys {
+			if mountedAssemblyName != assemblyName {
 				continue
 			}
 
@@ -416,17 +416,17 @@ func (asw *actualStateOfWorld) MarkRemountRequired(
 			if err != nil || volumePlugin == nil {
 				// Log and continue processing
 				glog.Errorf(
-					"MarkRemountRequired failed to FindPluginBySpec for pod %q (podUid %q) volume: %q (volSpecName: %q)",
-					podObj.podName,
-					podObj.podUID,
+					"MarkRemountRequired failed to FindPluginBySpec for assembly %q (assemblyUid %q) volume: %q (volSpecName: %q)",
+					assemblyObj.assemblyName,
+					assemblyObj.assemblyUID,
 					volumeObj.volumeName,
 					volumeObj.spec.Name())
 				continue
 			}
 
 			if volumePlugin.RequiresRemount() {
-				podObj.remountRequired = true
-				asw.attachedVolumes[volumeName].mountedPods[podName] = podObj
+				assemblyObj.remountRequired = true
+				asw.attachedVolumes[volumeName].mountedAssemblys[assemblyName] = assemblyObj
 			}
 		}
 	}
@@ -449,8 +449,8 @@ func (asw *actualStateOfWorld) SetVolumeGloballyMounted(
 	return nil
 }
 
-func (asw *actualStateOfWorld) DeletePodFromVolume(
-	podName volumetypes.UniquePodName, volumeName v1.UniqueVolumeName) error {
+func (asw *actualStateOfWorld) DeleteAssemblyFromVolume(
+	assemblyName volumetypes.UniqueAssemblyName, volumeName v1.UniqueVolumeName) error {
 	asw.Lock()
 	defer asw.Unlock()
 
@@ -461,9 +461,9 @@ func (asw *actualStateOfWorld) DeletePodFromVolume(
 			volumeName)
 	}
 
-	_, podExists := volumeObj.mountedPods[podName]
-	if podExists {
-		delete(asw.attachedVolumes[volumeName].mountedPods, podName)
+	_, assemblyExists := volumeObj.mountedAssemblys[assemblyName]
+	if assemblyExists {
+		delete(asw.attachedVolumes[volumeName].mountedAssemblys, assemblyName)
 	}
 
 	return nil
@@ -478,19 +478,19 @@ func (asw *actualStateOfWorld) DeleteVolume(volumeName v1.UniqueVolumeName) erro
 		return nil
 	}
 
-	if len(volumeObj.mountedPods) != 0 {
+	if len(volumeObj.mountedAssemblys) != 0 {
 		return fmt.Errorf(
-			"failed to DeleteVolume %q, it still has %v mountedPods",
+			"failed to DeleteVolume %q, it still has %v mountedAssemblys",
 			volumeName,
-			len(volumeObj.mountedPods))
+			len(volumeObj.mountedAssemblys))
 	}
 
 	delete(asw.attachedVolumes, volumeName)
 	return nil
 }
 
-func (asw *actualStateOfWorld) PodExistsInVolume(
-	podName volumetypes.UniquePodName,
+func (asw *actualStateOfWorld) AssemblyExistsInVolume(
+	assemblyName volumetypes.UniqueAssemblyName,
 	volumeName v1.UniqueVolumeName) (bool, string, error) {
 	asw.RLock()
 	defer asw.RUnlock()
@@ -500,12 +500,12 @@ func (asw *actualStateOfWorld) PodExistsInVolume(
 		return false, "", newVolumeNotAttachedError(volumeName)
 	}
 
-	podObj, podExists := volumeObj.mountedPods[podName]
-	if podExists && podObj.remountRequired {
-		return true, volumeObj.devicePath, newRemountRequiredError(volumeObj.volumeName, podObj.podName)
+	assemblyObj, assemblyExists := volumeObj.mountedAssemblys[assemblyName]
+	if assemblyExists && assemblyObj.remountRequired {
+		return true, volumeObj.devicePath, newRemountRequiredError(volumeObj.volumeName, assemblyObj.assemblyName)
 	}
 
-	return podExists, volumeObj.devicePath, nil
+	return assemblyExists, volumeObj.devicePath, nil
 }
 
 func (asw *actualStateOfWorld) VolumeExists(
@@ -522,27 +522,27 @@ func (asw *actualStateOfWorld) GetMountedVolumes() []MountedVolume {
 	defer asw.RUnlock()
 	mountedVolume := make([]MountedVolume, 0 /* len */, len(asw.attachedVolumes) /* cap */)
 	for _, volumeObj := range asw.attachedVolumes {
-		for _, podObj := range volumeObj.mountedPods {
+		for _, assemblyObj := range volumeObj.mountedAssemblys {
 			mountedVolume = append(
 				mountedVolume,
-				getMountedVolume(&podObj, &volumeObj))
+				getMountedVolume(&assemblyObj, &volumeObj))
 		}
 	}
 
 	return mountedVolume
 }
 
-func (asw *actualStateOfWorld) GetMountedVolumesForPod(
-	podName volumetypes.UniquePodName) []MountedVolume {
+func (asw *actualStateOfWorld) GetMountedVolumesForAssembly(
+	assemblyName volumetypes.UniqueAssemblyName) []MountedVolume {
 	asw.RLock()
 	defer asw.RUnlock()
 	mountedVolume := make([]MountedVolume, 0 /* len */, len(asw.attachedVolumes) /* cap */)
 	for _, volumeObj := range asw.attachedVolumes {
-		for mountedPodName, podObj := range volumeObj.mountedPods {
-			if mountedPodName == podName {
+		for mountedAssemblyName, assemblyObj := range volumeObj.mountedAssemblys {
+			if mountedAssemblyName == assemblyName {
 				mountedVolume = append(
 					mountedVolume,
-					getMountedVolume(&podObj, &volumeObj))
+					getMountedVolume(&assemblyObj, &volumeObj))
 			}
 		}
 	}
@@ -571,7 +571,7 @@ func (asw *actualStateOfWorld) GetUnmountedVolumes() []AttachedVolume {
 	defer asw.RUnlock()
 	unmountedVolumes := make([]AttachedVolume, 0 /* len */, len(asw.attachedVolumes) /* cap */)
 	for _, volumeObj := range asw.attachedVolumes {
-		if len(volumeObj.mountedPods) == 0 {
+		if len(volumeObj.mountedAssemblys) == 0 {
 			unmountedVolumes = append(
 				unmountedVolumes,
 				asw.newAttachedVolume(&volumeObj))
@@ -581,19 +581,19 @@ func (asw *actualStateOfWorld) GetUnmountedVolumes() []AttachedVolume {
 	return unmountedVolumes
 }
 
-func (asw *actualStateOfWorld) GetPods() map[volumetypes.UniquePodName]bool {
+func (asw *actualStateOfWorld) GetAssemblys() map[volumetypes.UniqueAssemblyName]bool {
 	asw.RLock()
 	defer asw.RUnlock()
 
-	podList := make(map[volumetypes.UniquePodName]bool)
+	assemblyList := make(map[volumetypes.UniqueAssemblyName]bool)
 	for _, volumeObj := range asw.attachedVolumes {
-		for podName := range volumeObj.mountedPods {
-			if !podList[podName] {
-				podList[podName] = true
+		for assemblyName := range volumeObj.mountedAssemblys {
+			if !assemblyList[assemblyName] {
+				assemblyList[assemblyName] = true
 			}
 		}
 	}
-	return podList
+	return assemblyList
 }
 
 func (asw *actualStateOfWorld) newAttachedVolume(
@@ -611,7 +611,7 @@ func (asw *actualStateOfWorld) newAttachedVolume(
 // Compile-time check to ensure volumeNotAttachedError implements the error interface
 var _ error = volumeNotAttachedError{}
 
-// volumeNotAttachedError is an error returned when PodExistsInVolume() fails to
+// volumeNotAttachedError is an error returned when assemblyExistsInVolume() fails to
 // find specified volume in the list of attached volumes.
 type volumeNotAttachedError struct {
 	volumeName v1.UniqueVolumeName
@@ -632,41 +632,41 @@ func newVolumeNotAttachedError(volumeName v1.UniqueVolumeName) error {
 // Compile-time check to ensure remountRequiredError implements the error interface
 var _ error = remountRequiredError{}
 
-// remountRequiredError is an error returned when PodExistsInVolume() found
-// volume/pod attached/mounted but remountRequired was true, indicating the
-// given volume should be remounted to the pod to reflect changes in the
-// referencing pod.
+// remountRequiredError is an error returned when assemblyExistsInVolume() found
+// volume/assembly attached/mounted but remountRequired was true, indicating the
+// given volume should be remounted to the assembly to reflect changes in the
+// referencing assembly.
 type remountRequiredError struct {
-	volumeName v1.UniqueVolumeName
-	podName    volumetypes.UniquePodName
+	volumeName   v1.UniqueVolumeName
+	assemblyName volumetypes.UniqueAssemblyName
 }
 
 func (err remountRequiredError) Error() string {
 	return fmt.Sprintf(
 		"volumeName %q is mounted to %q but should be remounted",
-		err.volumeName, err.podName)
+		err.volumeName, err.assemblyName)
 }
 
 func newRemountRequiredError(
-	volumeName v1.UniqueVolumeName, podName volumetypes.UniquePodName) error {
+	volumeName v1.UniqueVolumeName, assemblyName volumetypes.UniqueAssemblyName) error {
 	return remountRequiredError{
-		volumeName: volumeName,
-		podName:    podName,
+		volumeName:   volumeName,
+		assemblyName: assemblyName,
 	}
 }
 
 // getMountedVolume constructs and returns a MountedVolume object from the given
-// mountedPod and attachedVolume objects.
+// mountedAssembly and attachedVolume objects.
 func getMountedVolume(
-	mountedPod *mountedPod, attachedVolume *attachedVolume) MountedVolume {
+	mountedAssembly *mountedAssembly, attachedVolume *attachedVolume) MountedVolume {
 	return MountedVolume{
 		MountedVolume: operationexecutor.MountedVolume{
-			PodName:             mountedPod.podName,
+			AssemblyName:        mountedAssembly.assemblyName,
 			VolumeName:          attachedVolume.volumeName,
 			InnerVolumeSpecName: attachedVolume.spec.Name(),
-			OuterVolumeSpecName: mountedPod.outerVolumeSpecName,
+			OuterVolumeSpecName: mountedAssembly.outerVolumeSpecName,
 			PluginName:          attachedVolume.pluginName,
-			PodUID:              mountedPod.podUID,
-			Mounter:             mountedPod.mounter,
-			VolumeGidValue:      mountedPod.volumeGidValue}}
+			AssemblyUID:         mountedAssembly.assemblyUID,
+			Mounter:             mountedAssembly.mounter,
+			VolumeGidValue:      mountedAssembly.volumeGidValue}}
 }

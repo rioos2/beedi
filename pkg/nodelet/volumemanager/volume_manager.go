@@ -22,22 +22,23 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/populator"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/reconciler"
+	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+
+	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager/populator"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager/reconciler"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	k8stypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	corev1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -57,26 +58,26 @@ const (
 	// DesiredStateOfWorldPopulator loop waits between successive executions
 	desiredStateOfWorldPopulatorLoopSleepPeriod time.Duration = 100 * time.Millisecond
 
-	// desiredStateOfWorldPopulatorGetPodStatusRetryDuration is the amount of
-	// time the DesiredStateOfWorldPopulator loop waits between successive pod
-	// cleanup calls (to prevent calling containerruntime.GetPodStatus too
+	// desiredStateOfWorldPopulatorGetAssemblyStatusRetryDuration is the amount of
+	// time the DesiredStateOfWorldPopulator loop waits between successive assembly
+	// cleanup calls (to prevent calling containerruntime.GetAssemblyStatus too
 	// frequently).
-	desiredStateOfWorldPopulatorGetPodStatusRetryDuration time.Duration = 2 * time.Second
+	desiredStateOfWorldPopulatorGetAssemblyStatusRetryDuration time.Duration = 2 * time.Second
 
-	// podAttachAndMountTimeout is the maximum amount of time the
-	// WaitForAttachAndMount call will wait for all volumes in the specified pod
+	// AssemblyAttachAndMountTimeout is the maximum amount of time the
+	// WaitForAttachAndMount call will wait for all volumes in the specified assembly
 	// to be attached and mounted. Even though cloud operations can take several
 	// minutes to complete, we set the timeout to 2 minutes because nodelet
 	// will retry in the next sync iteration. This frees the associated
-	// goroutine of the pod to process newer updates if needed (e.g., a delete
-	// request to the pod).
+	// goroutine of the assembly to process newer updates if needed (e.g., a delete
+	// request to the assembly).
 	// Value is slightly offset from 2 minutes to make timeouts due to this
 	// constant recognizable.
-	podAttachAndMountTimeout time.Duration = 2*time.Minute + 3*time.Second
+	assemblyAttachAndMountTimeout time.Duration = 2*time.Minute + 3*time.Second
 
-	// podAttachAndMountRetryInterval is the amount of time the GetVolumesForPod
+	// assemblyAttachAndMountRetryInterval is the amount of time the GetVolumesForassembly
 	// call waits before retrying
-	podAttachAndMountRetryInterval time.Duration = 300 * time.Millisecond
+	assemblyAttachAndMountRetryInterval time.Duration = 300 * time.Millisecond
 
 	// waitForAttachTimeout is the maximum amount of time a
 	// operationexecutor.Mount call will wait for a volume to be attached.
@@ -88,30 +89,30 @@ const (
 )
 
 // VolumeManager runs a set of asynchronous loops that figure out which volumes
-// need to be attached/mounted/unmounted/detached based on the pods scheduled on
+// need to be attached/mounted/unmounted/detached based on the assemblys scheduled on
 // this node and makes it so.
 type VolumeManager interface {
 	// Starts the volume manager and all the asynchronous loops that it controls
 	Run(sourcesReady config.SourcesReady, stopCh <-chan struct{})
 
 	// WaitForAttachAndMount processes the volumes referenced in the specified
-	// pod and blocks until they are all attached and mounted (reflected in
+	// assembly and blocks until they are all attached and mounted (reflected in
 	// actual state of the world).
 	// An error is returned if all volumes are not attached and mounted within
-	// the duration defined in podAttachAndMountTimeout.
-	WaitForAttachAndMount(pod *v1.Pod) error
+	// the duration defined in assemblyAttachAndMountTimeout.
+	WaitForAttachAndMount(assembly *v1.Assembly) error
 
-	// GetMountedVolumesForPod returns a VolumeMap containing the volumes
-	// referenced by the specified pod that are successfully attached and
+	// GetMountedVolumesForassembly returns a VolumeMap containing the volumes
+	// referenced by the specified assembly that are successfully attached and
 	// mounted. The key in the map is the OuterVolumeSpecName (i.e.
-	// pod.Spec.Volumes[x].Name). It returns an empty VolumeMap if pod has no
+	// assembly.Spec.Volumes[x].Name). It returns an empty VolumeMap if assembly has no
 	// volumes.
-	GetMountedVolumesForPod(podName types.UniquePodName) riocontainer.VolumeMap
+	GetMountedVolumesForAssembly(assemblyName types.UniqueAssemblyName) riocontainer.VolumeMap
 
-	// GetExtraSupplementalGroupsForPod returns a list of the extra
-	// supplemental groups for the Pod. These extra supplemental groups come
-	// from annotations on persistent volumes that the pod depends on.
-	GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64
+	// GetExtraSupplementalGroupsForAssembly returns a list of the extra
+	// supplemental groups for the Assembly. These extra supplemental groups come
+	// from annotations on persistent volumes that the assembly depends on.
+	GetExtraSupplementalGroupsForAssembly(assembly *v1.Assembly) []int64
 
 	// GetVolumesInUse returns a list of all volumes that implement the volume.Attacher
 	// interface and are currently in use according to the actual and desired
@@ -145,17 +146,17 @@ type VolumeManager interface {
 //   Must be pre-initialized.
 func NewVolumeManager(
 	controllerAttachDetachEnabled bool,
-	nodeName k8stypes.NodeName,
-	podManager rioassembly.Manager,
-	// podStatusProvider status.PodStatusProvider,
+	nodeName corev1.NodeName,
+	assemblyManager rioassembly.Manager,
+	statusManager status.Manager,
 	rioClient clientset.Interface,
 	volumePluginMgr *volume.VolumePluginMgr,
-	rioContainerRuntime riocontainer.Containers,
 	mounter mount.Interface,
-	nodeletPodsDir string,
 	recorder record.EventRecorder,
+	keepTerminatedAssemblyVolumes bool,
 	checkNodeCapabilitiesBeforeMount bool,
-	keepTerminatedPodVolumes bool) VolumeManager {
+	rioContainerRuntime riocontainer.Containers,
+	nodeletAssemblysDir string) VolumeManager {
 
 	vm := &volumeManager{
 		rioClient:           rioClient,
@@ -173,12 +174,12 @@ func NewVolumeManager(
 	vm.desiredStateOfWorldPopulator = populator.NewDesiredStateOfWorldPopulator(
 		rioClient,
 		desiredStateOfWorldPopulatorLoopSleepPeriod,
-		desiredStateOfWorldPopulatorGetPodStatusRetryDuration,
-		podManager,
-		// podStatusProvider,
+		desiredStateOfWorldPopulatorGetAssemblyStatusRetryDuration,
+		assemblyManager,
+		statusManager,
 		vm.desiredStateOfWorld,
 		rioContainerRuntime,
-		keepTerminatedPodVolumes)
+		keepTerminatedAssemblyVolumes)
 	vm.reconciler = reconciler.NewReconciler(
 		rioClient,
 		controllerAttachDetachEnabled,
@@ -188,11 +189,11 @@ func NewVolumeManager(
 		nodeName,
 		vm.desiredStateOfWorld,
 		vm.actualStateOfWorld,
-		vm.desiredStateOfWorldPopulator.HasAddedPods,
+		vm.desiredStateOfWorldPopulator.HasAddedAssemblys,
 		vm.operationExecutor,
 		mounter,
 		volumePluginMgr,
-		nodeletPodsDir)
+		nodeletAssemblysDir)
 
 	return vm
 }
@@ -209,14 +210,14 @@ type volumeManager struct {
 
 	// desiredStateOfWorld is a data structure containing the desired state of
 	// the world according to the volume manager: i.e. what volumes should be
-	// attached and which pods are referencing the volumes).
+	// attached and which Assemblys are referencing the volumes).
 	// The data structure is populated by the desired state of the world
-	// populator using the nodelet pod manager.
+	// populator using the nodelet assembly manager.
 	desiredStateOfWorld cache.DesiredStateOfWorld
 
 	// actualStateOfWorld is a data structure containing the actual state of
 	// the world according to the manager: i.e. which volumes are attached to
-	// this node and what pods the volumes are mounted to.
+	// this node and what Assemblys the volumes are mounted to.
 	// The data structure is populated upon successful completion of attach,
 	// detach, mount, and unmount actions triggered by the reconciler.
 	actualStateOfWorld cache.ActualStateOfWorld
@@ -231,7 +232,7 @@ type volumeManager struct {
 	reconciler reconciler.Reconciler
 
 	// desiredStateOfWorldPopulator runs an asynchronous periodic loop to
-	// populate the desiredStateOfWorld using the nodelet PodManager.
+	// populate the desiredStateOfWorld using the nodelet AssemblyManager.
 	desiredStateOfWorldPopulator populator.DesiredStateOfWorldPopulator
 }
 
@@ -248,19 +249,19 @@ func (vm *volumeManager) Run(sourcesReady config.SourcesReady, stopCh <-chan str
 	glog.Infof("Shutting down Nodelet Volume Manager")
 }
 
-func (vm *volumeManager) GetMountedVolumesForPod(podName types.UniquePodName) riocontainer.VolumeMap {
-	podVolumes := make(riocontainer.VolumeMap)
-	for _, mountedVolume := range vm.actualStateOfWorld.GetMountedVolumesForPod(podName) {
-		podVolumes[mountedVolume.OuterVolumeSpecName] = riocontainer.VolumeInfo{Mounter: mountedVolume.Mounter}
+func (vm *volumeManager) GetMountedVolumesForAssembly(assemblyName types.UniqueAssemblyName) riocontainer.VolumeMap {
+	assemblyVolumes := make(riocontainer.VolumeMap)
+	for _, mountedVolume := range vm.actualStateOfWorld.GetMountedVolumesForAssembly(assemblyName) {
+		assemblyVolumes[mountedVolume.OuterVolumeSpecName] = riocontainer.VolumeInfo{Mounter: mountedVolume.Mounter}
 	}
-	return podVolumes
+	return assemblyVolumes
 }
 
-func (vm *volumeManager) GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64 {
-	podName := volumehelper.GetUniquePodName(pod)
+func (vm *volumeManager) GetExtraSupplementalGroupsForAssembly(assembly *v1.Assembly) []int64 {
+	assemblyName := volumehelper.GetUniqueAssemblyName(assembly)
 	supplementalGroups := sets.NewString()
 
-	for _, mountedVolume := range vm.actualStateOfWorld.GetMountedVolumesForPod(podName) {
+	for _, mountedVolume := range vm.actualStateOfWorld.GetMountedVolumesForAssembly(assemblyName) {
 		if mountedVolume.VolumeGidValue != "" {
 			supplementalGroups.Insert(mountedVolume.VolumeGidValue)
 		}
@@ -268,7 +269,7 @@ func (vm *volumeManager) GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64 {
 
 	result := make([]int64, 0, supplementalGroups.Len())
 	for _, group := range supplementalGroups.List() {
-		iGroup, extra := getExtraSupplementalGid(group, pod)
+		iGroup, extra := getExtraSupplementalGid(group, assembly)
 		if !extra {
 			continue
 		}
@@ -329,60 +330,60 @@ func (vm *volumeManager) MarkVolumesAsReportedInUse(
 	vm.desiredStateOfWorld.MarkVolumesReportedInUse(volumesReportedAsInUse)
 }
 
-func (vm *volumeManager) WaitForAttachAndMount(pod *v1.Pod) error {
-	expectedVolumes := getExpectedVolumes(pod)
+func (vm *volumeManager) WaitForAttachAndMount(assembly *v1.Assembly) error {
+	expectedVolumes := getExpectedVolumes(assembly)
 	if len(expectedVolumes) == 0 {
 		// No volumes to verify
 		return nil
 	}
 
-	glog.V(3).Infof("Waiting for volumes to attach and mount for pod %q", format.Pod(pod))
-	uniquePodName := volumehelper.GetUniquePodName(pod)
+	glog.V(3).Infof("Waiting for volumes to attach and mount for assembly %q", format.Assembly(assembly))
+	UniqueAssemblyName := volumehelper.GetUniqueAssemblyName(assembly)
 
-	// Some pods expect to have Setup called over and over again to update.
+	// Some assemblys expect to have Setup called over and over again to update.
 	// Remount plugins for which this is true. (Atomically updating volumes,
 	// like Downward API, depend on this to update the contents of the volume).
-	vm.desiredStateOfWorldPopulator.ReprocessPod(uniquePodName)
-	vm.actualStateOfWorld.MarkRemountRequired(uniquePodName)
+	vm.desiredStateOfWorldPopulator.ReprocessAssembly(UniqueAssemblyName)
+	vm.actualStateOfWorld.MarkRemountRequired(UniqueAssemblyName)
 
 	err := wait.Poll(
-		podAttachAndMountRetryInterval,
-		podAttachAndMountTimeout,
-		vm.verifyVolumesMountedFunc(uniquePodName, expectedVolumes))
+		assemblyAttachAndMountRetryInterval,
+		assemblyAttachAndMountTimeout,
+		vm.verifyVolumesMountedFunc(UniqueAssemblyName, expectedVolumes))
 
 	if err != nil {
 		// Timeout expired
 		unmountedVolumes :=
-			vm.getUnmountedVolumes(uniquePodName, expectedVolumes)
+			vm.getUnmountedVolumes(UniqueAssemblyName, expectedVolumes)
 		if len(unmountedVolumes) == 0 {
 			return nil
 		}
 
 		return fmt.Errorf(
-			"timeout expired waiting for volumes to attach/mount for pod %q/%q. list of unattached/unmounted volumes=%v",
-			pod.Namespace,
-			pod.Name,
+			"timeout expired waiting for volumes to attach/mount for assembly %q/%q. list of unattached/unmounted volumes=%v",
+			assembly.Namespace,
+			assembly.Name,
 			unmountedVolumes)
 	}
 
-	glog.V(3).Infof("All volumes are attached and mounted for pod %q", format.Pod(pod))
+	glog.V(3).Infof("All volumes are attached and mounted for assembly %q", format.Assembly(assembly))
 	return nil
 }
 
 // verifyVolumesMountedFunc returns a method that returns true when all expected
 // volumes are mounted.
-func (vm *volumeManager) verifyVolumesMountedFunc(podName types.UniquePodName, expectedVolumes []string) wait.ConditionFunc {
+func (vm *volumeManager) verifyVolumesMountedFunc(assemblyName types.UniqueAssemblyName, expectedVolumes []string) wait.ConditionFunc {
 	return func() (done bool, err error) {
-		return len(vm.getUnmountedVolumes(podName, expectedVolumes)) == 0, nil
+		return len(vm.getUnmountedVolumes(assemblyName, expectedVolumes)) == 0, nil
 	}
 }
 
 // getUnmountedVolumes fetches the current list of mounted volumes from
 // the actual state of the world, and uses it to process the list of
 // expectedVolumes. It returns a list of unmounted volumes.
-func (vm *volumeManager) getUnmountedVolumes(podName types.UniquePodName, expectedVolumes []string) []string {
+func (vm *volumeManager) getUnmountedVolumes(assemblyName types.UniqueAssemblyName, expectedVolumes []string) []string {
 	mountedVolumes := sets.NewString()
-	for _, mountedVolume := range vm.actualStateOfWorld.GetMountedVolumesForPod(podName) {
+	for _, mountedVolume := range vm.actualStateOfWorld.GetMountedVolumesForAssembly(assemblyName) {
 		mountedVolumes.Insert(mountedVolume.OuterVolumeSpecName)
 	}
 	return filterUnmountedVolumes(mountedVolumes, expectedVolumes)
@@ -401,15 +402,15 @@ func filterUnmountedVolumes(mountedVolumes sets.String, expectedVolumes []string
 }
 
 // getExpectedVolumes returns a list of volumes that must be mounted in order to
-// consider the volume setup step for this pod satisfied.
-func getExpectedVolumes(pod *v1.Pod) []string {
+// consider the volume setup step for this assembly satisfied.
+func getExpectedVolumes(assembly *v1.Assembly) []string {
 	expectedVolumes := []string{}
-	if pod == nil {
+	if assembly == nil {
 		return expectedVolumes
 	}
 
-	for _, podVolume := range pod.Spec.Volumes {
-		expectedVolumes = append(expectedVolumes, podVolume.Name)
+	for _, assemblyVolume := range assembly.Spec.Volumes {
+		expectedVolumes = append(expectedVolumes, assemblyVolume.Name)
 	}
 
 	return expectedVolumes
@@ -417,8 +418,8 @@ func getExpectedVolumes(pod *v1.Pod) []string {
 
 // getExtraSupplementalGid returns the value of an extra supplemental GID as
 // defined by an annotation on a volume and a boolean indicating whether the
-// volume defined a GID that the pod doesn't already request.
-func getExtraSupplementalGid(volumeGidValue string, pod *v1.Pod) (int64, bool) {
+// volume defined a GID that the assembly doesn't already request.
+func getExtraSupplementalGid(volumeGidValue string, assembly *v1.Assembly) (int64, bool) {
 	if volumeGidValue == "" {
 		return 0, false
 	}
@@ -428,13 +429,13 @@ func getExtraSupplementalGid(volumeGidValue string, pod *v1.Pod) (int64, bool) {
 		return 0, false
 	}
 
-	if pod.Spec.SecurityContext != nil {
-		for _, existingGid := range pod.Spec.SecurityContext.SupplementalGroups {
-			if gid == int64(existingGid) {
-				return 0, false
-			}
-		}
-	}
+	// if assembly.Spec.SecurityContext != nil {
+	// 	for _, existingGid := range assembly.Spec.SecurityContext.SupplementalGroups {
+	// 		if gid == int64(existingGid) {
+	// 			return 0, false
+	// 		}
+	// 	}
+	// }
 
 	return gid, true
 }

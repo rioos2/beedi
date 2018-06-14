@@ -509,6 +509,15 @@ type NodeletConfiguration struct {
 	// rootCAFile is the root certificate authority will be included in service
 	// account's token secret. This must be a valid PEM-encoded CA bundle.
 	RootCAFile string
+
+	// This flag, if set, instructs the nodelet to keep volumes from terminated assemblys mounted to the node.
+	// This can be useful for debugging volume related issues.
+	KeepTerminatedAssemblyVolumes bool
+
+	// This flag, if set, enables a check prior to mount operations to verify that the required components
+	// (binaries, etc.) to mount the volume are available on the underlying node. If the check is enabled
+	// and fails the mount operation fails.
+	CheckNodeCapabilitiesBeforeMount bool
 }
 
 type StorletConfiguration struct {
