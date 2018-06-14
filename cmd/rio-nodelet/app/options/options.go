@@ -69,6 +69,15 @@ type NodeletFlags struct {
 
 	// Machine-runtime-specific options.
 	MachineRuntimeOptions
+
+	// This flag, if set, instructs the nodelet to keep volumes from terminated assemblys mounted to the node.
+	// This can be useful for debugging volume related issues.
+	KeepTerminatedAssemblyVolumes bool
+
+	// This flag, if set, enables a check prior to mount operations to verify that the required components
+	// (binaries, etc.) to mount the volume are available on the underlying node. If the check is enabled
+	// and fails the mount operation fails.
+	CheckNodeCapabilitiesBeforeMount bool
 }
 
 // NodeletServer encapsulates all of the parameters necessary for starting up
@@ -140,6 +149,8 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 // addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
 func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 
+	fs.BoolVar(&c.CheckNodeCapabilitiesBeforeMount, "check-node-capabilities-before-mount", c.CheckNodeCapabilitiesBeforeMount, "if set true, the nodelet will check the underlying node for required components (binaries, etc.) before performing the mount")
+	fs.BoolVar(&c.KeepTerminatedAssemblyVolumes, "keep-terminated-assblys-volumes", c.KeepTerminatedAssemblyVolumes, "Keep terminated aessembly volumes mounted to the node after the assembly terminates.  Can be useful for debugging volume related issues.")
 	fs.BoolVar(&c.ExperimentalFailSwapOn, "experimental-fail-swap-on", c.ExperimentalFailSwapOn, "Makes the Nodelet fail to start if swap is enabled on the node. This is a temporary opton to maintain legacy behavior, failing due to swap enabled will happen by default in v1.6.")
 	//fs.StringVar(&c.AssemblyManifestPath, "assembly-manifest-path", c.AssemblyManifestPath, "Path to to the directory containing assembly manifest files to run, or the path to a single assembly manifest file. Files starting with dots will be ignored.")
 	fs.DurationVar(&c.SyncFrequency.Duration, "sync-frequency", c.SyncFrequency.Duration, "Max period between synchronizing running containers and config")

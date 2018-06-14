@@ -32,9 +32,9 @@ type DesiredStateOfWorld interface {
 	// 	// AddNode adds the given node to the list of nodes managed by the attach/
 	// 	// detach controller.
 	// 	// If the node already exists this is a no-op.
-	// 	// keepTerminatedPodVolumes is a property of the node that determines
+	// 	// keepTerminatedAssemblyVolumes is a property of the node that determines
 	// 	// if for terminated pods volumes should be mounted and attached.
-	// 	AddNode(nodeName k8stypes.NodeName, keepTerminatedPodVolumes bool)
+	// 	AddNode(nodeName k8stypes.NodeName, keepTerminatedAssemblyVolumes bool)
 	//
 	// // DeleteNode removes the given node from the list of nodes managed by the
 	// // attach/detach controller.

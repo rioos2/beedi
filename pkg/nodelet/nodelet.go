@@ -52,7 +52,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
 	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
@@ -66,6 +65,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
@@ -182,7 +182,7 @@ type NodeletBootstrap interface {
 }
 
 // create and initialize a Nodelet instance
-type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
+type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string, KeepTerminatedAssemblyVolumes bool, CheckNodeCapabilitiesBeforeMount bool) (NodeletBootstrap, error)
 
 // NodeletDeps is a bin for things we might consider "injected dependencies" -- objects constructed
 // at runtime that are necessary for running the Nodelet. This is a temporary solution for grouping
@@ -239,6 +239,8 @@ func NewMainNodelet(
 	mcOptions *options.MachineRuntimeOptions,
 	standaloneMode bool,
 	hostnameOverride, nodeIP, providerID string,
+	keepTerminatedAssemblyVolumes bool,
+	checkNodeCapabilitiesBeforeMount bool,
 ) (*Nodelet, error) {
 
 	if nodeCfg.RootDirectory == "" {
@@ -553,20 +555,28 @@ func NewMainNodelet(
 	if len(nodeCfg.ExperimentalMounterPath) != 0 {
 		nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount = false
 	}
+
+	cruntime, err := nlet.GetContainerRuntime()
+	if err != nil {
+		return nil, err
+	}
+
 	// setup volumeManager
-	// nlet.volumeManager = volumemanager.NewVolumeManager(
-	// 	nodeCfg.EnableControllerAttachDetach,
-	// 	nodeName,
-	// 	nlet.assemblyManager,
-	// 	// nlet.statusManager,
-	// 	nlet.aranClient,
-	// 	nlet.volumePluginMgr,
-	// 	nlet.runtime[rioruntime.CONTAINER],
-	// 	nodeDeps.Mounter,
-	// 	nlet.getPodsDir(),
-	// 	nodeDeps.Recorder,
-	// 	nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
-	// 	nodeCfg.KeepTerminatedPodVolumes)
+	nlet.volumeManager = volumemanager.NewVolumeManager(
+		nodeCfg.EnableControllerAttachDetach,
+		nodeName,
+		nlet.assemblyManager,
+		nlet.statusManager,
+		nlet.aranClient,
+		nlet.volumePluginMgr,
+		nodeDeps.Mounter,
+		nodeDeps.Recorder,
+		nodeCfg.KeepTerminatedAssemblyVolumes,
+		nodeCfg.CheckNodeCapabilitiesBeforeMount,
+		cruntime,
+		nlet.getAssemblysDir(),
+	)
+
 	runtimeCache, err := rioruntime.NewRuntimeCache(nlet.runtimes)
 	if err != nil {
 		return nil, err
@@ -1077,6 +1087,10 @@ type Nodelet struct {
 	// dockerLegacyService contains some legacy methods for backward compatibility.
 	// It should be set only when docker is using non json-file logging driver.
 	dockerLegacyService dockershim.DockerLegacyService
+
+	keepTerminatedAssemblyVolumes bool
+
+	checkNodeCapabilitiesBeforeMount bool
 }
 
 func initializeServerCertificateManager(aranClient clientset.Interface, nodeCfg *componentconfig.NodeletConfiguration, nodeName types.NodeName, ips []net.IP, hostnames []string) (certificate.Manager, error) {

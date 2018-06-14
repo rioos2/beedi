@@ -94,14 +94,14 @@ func TestOperationExecutor_UnmountVolume_ConcurrentUnmountForAllPlugins(t *testi
 		if i < numNonAttachableVolumesToUnmount {
 			pod := getTestPodWithSecret(podName, secretName)
 			volumesToUnmount[i] = MountedVolume{
-				PodName:    volumetypes.UniquePodName(podName),
+				PodName:    volumetypes.UniqueAssemblyName(podName),
 				VolumeName: v1.UniqueVolumeName(secretName),
 				PodUID:     pod.UID,
 			}
 		} else {
 			pod := getTestPodWithGCEPD(podName, pdName)
 			volumesToUnmount[i] = MountedVolume{
-				PodName:    volumetypes.UniquePodName(podName),
+				PodName:    volumetypes.UniqueAssemblyName(podName),
 				VolumeName: v1.UniqueVolumeName(pdName),
 				PodUID:     pod.UID,
 			}
