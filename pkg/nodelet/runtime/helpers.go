@@ -34,7 +34,7 @@ type HandlerRunner interface {
 // RuntimeHelper wraps nodelet to make container runtime
 // able to get necessary informations like the RunContainerOptions, DNS settings, Host IP.
 type RuntimeHelper interface {
-	GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
+	GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, assemblyUID string, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
 
 	GetClusterDNS(assemblyfactory *v1.AssemblyFactory) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
 	// // GetAssemblyCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
@@ -132,6 +132,11 @@ func ExpandContainerCommandOnlyStatic(containerCommand []string, envs map[string
 		}
 	}
 	return command
+}
+
+func ExpandContainerVolumeMounts(mount v1.VolumeMount, envs []EnvVar) (expandedSubpath string) {
+	mapping := expansion.MappingFuncFor(EnvVarsToMap(envs))
+	return expansion.Expand(mount.SubPath, mapping)
 }
 
 func ExpandContainerCommandAndArgs(container *v1.Container, envs []EnvVar) (command []string, args []string) {

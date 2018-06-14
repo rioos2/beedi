@@ -29,6 +29,7 @@ import (
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riostatus "gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -115,6 +116,8 @@ type AssemblyJob struct {
 	assemblyListerSynced cache.InformerSyncedMap
 
 	assemblyQueue workqueue.RateLimitingInterface
+
+	volumeManager volumemanager.VolumeManager
 }
 
 func NewAssemblyJob(
@@ -127,6 +130,7 @@ func NewAssemblyJob(
 	statusManager riostatus.Manager,
 	probeManager probe.Manager,
 	assemblyInformer coreinformers.AssemblyInformer,
+	volumeManager volumemanager.VolumeManager,
 ) jobs.JobInterface {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -153,6 +157,7 @@ func NewAssemblyJob(
 		statusManager:    statusManager,
 		probeManager:     probeManager,
 		assemblyQueue:    workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "assemblyjob-manager"),
+		volumeManager:    volumeManager,
 	}
 
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{

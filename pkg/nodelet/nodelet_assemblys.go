@@ -3,13 +3,32 @@
 package nodelet
 
 import (
+	"bytes"
 	"fmt"
+	"io/ioutil"
+	"path"
+	"path/filepath"
+	"runtime"
+	"strings"
+
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/features"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	mountutil "gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
 	utilvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
-	"strings"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+)
+
+const (
+	managedHostsHeader                = "# Rioos-managed hosts file.\n"
+	managedHostsHeaderWithHostNetwork = "# Rioos-managed hosts file (host network).\n"
 )
 
 // // One of the following arguments must be non-nil: runningAssembly, status.
@@ -176,23 +195,23 @@ func (kl *Nodelet) assemblyResourcesAreReclaimed(assembly *v1.Assembly) bool {
 	return kl.AssemblyResourcesAreReclaimed(assembly, status)
 }
 
-// AssemblyResourcesAreReclaimed returns true if all required node-level resources that a pod was consuming have
-// been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a pod from the API server.
-func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status *v1.AssemblyStatus) bool {
+// AssemblyResourcesAreReclaimed returns true if all required node-level resources that a assembly was consuming have
+// been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a assembly from the API server.
+func (kl *Nodelet) AssemblyResourcesAreReclaimed(assembly *v1.Assembly, status *v1.AssemblyStatus) bool {
 	// if !notRunning(status.ContainerStatuses) {
 	// 	// We shouldnt delete pods that still have running containers
-	// 	glog.V(3).Infof("Pod %q is terminated, but some containers are still running", format.Assembly(pod))
+	// 	glog.V(3).Infof("Pod %q is terminated, but some containers are still running", format.Assembly(assembly))
 	// 	return false
 	// }
-	// if kl.assemblyVolumesExist(pod.UID) && !kl.nodeletConfiguration.KeepTerminatedPodVolumes {
-	// 	// We shouldnt delete pods whose volumes have not been cleaned up if we are not keeping terminated pod volumes
-	// 	glog.V(3).Infof("Pod %q is terminated, but some volumes have not been cleaned up", format.Pod(pod))
+	// if kl.assemblyVolumesExist(assembly.UID) && !kl.nodeletConfiguration.KeepTerminatedPodVolumes {
+	// 	// We shouldnt delete pods whose volumes have not been cleaned up if we are not keeping terminated assembly volumes
+	// 	glog.V(3).Infof("Pod %q is terminated, but some volumes have not been cleaned up", format.Pod(assembly))
 	// 	return false
 	// }
 	// if kl.nodeletConfiguration.CgroupsPerQOS {
 	// 	pcm := kl.containerManager.NewPodContainerManager()
-	// 	if pcm.Exists(pod) {
-	// 		glog.V(3).Infof("Pod %q is terminated, but pod cgroup sandbox has not been cleaned up", format.Pod(pod))
+	// 	if pcm.Exists(assembly) {
+	// 		glog.V(3).Infof("Pod %q is terminated, but assembly cgroup sandbox has not been cleaned up", format.Pod(assembly))
 	// 		return false
 	// 	}
 	// }
@@ -228,19 +247,26 @@ func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assem
 
 // GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
 // the container runtime to set parameters for launching a container.
-func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
+func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, assemblyUID string, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
+
 	var err error
+	assembly, ok := kl.GetAssemblyByUID(assemblyUID)
+	if !ok {
+		glog.V(4).Infof("Assembly %q has been deleted, no need to update readiness", string(assemblyUID))
+		return nil, ok, err
+	}
 	useClusterFirstPolicy := false
 	// cgroupParent := kl.GetAssemblyCgroupParent(assemblyfactory)
 	opts := &rioruntime.RunContainerOptions{} //CgroupParent: cgroupParent
+
 	/*hostDomainName*/
-	// hostname,_, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Domain())
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	// opts.Hostname = hostname
-	// assemblyName := volumehelper.GetUniqueAssemblyName(assembly)
-	// volumes := kl.volumeManager.GetMountedVolumesForAssembly(assemblyName)
+	hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Name)
+	if err != nil {
+		return nil, false, err
+	}
+	opts.Hostname = hostname
+	assemblyName := volumehelper.GetUniqueAssemblyName(assembly)
+	volumes := kl.volumeManager.GetMountedVolumesForAssembly(assemblyName)
 	//
 	// opts.PortMappings = rioruntime.MakePortMappings(container)
 	// // TODO(random-liu): Move following convert functions into pkg/nodelet/container
@@ -248,11 +274,11 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	// if err != nil {
 	// 	return nil, false, err
 	// }
-	//
-	// opts.Mounts, err = makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
+
+	opts.Mounts, err = makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes)
+	if err != nil {
+		return nil, false, err
+	}
 	// opts.Envs, err = kl.makeEnvironmentVariables(assembly, container, assemblyIP)
 	// if err != nil {
 	// 	return nil, false, err
@@ -292,3 +318,469 @@ func notRunning( /*statuses []v1.ContainerStatus*/ ) bool {
 	// }
 	return false
 }
+
+// makeMounts determines the mount points for the given container.
+func makeMounts(assembly *v1.Assembly, podDir string, container *v1.Container, hostName, hostDomain, podIP string, assemblyVolumes rioruntime.VolumeMap, mounter mountutil.Interface, expandEnvs []rioruntime.EnvVar) ([]rioruntime.Mount, func(), error) {
+
+	// Kubernetes only mounts on /etc/hosts if:
+	// - container is not an infrastructure (pause) container
+	// - container is not already mounting on /etc/hosts
+	// - OS is not Windows
+	// Kubernetes will not mount /etc/hosts if:
+	// - when the Pod sandbox is being created, its IP is still unknown. Hence, PodIP will not have been set.
+	mountEtcHostsFile := len(podIP) > 0 && runtime.GOOS != "windows"
+	glog.V(3).Infof("container: %v/%v/%v podIP: %q creating hosts mount: %v", assembly.Namespace, assembly.Name, container.Name, podIP, mountEtcHostsFile)
+	mounts := []rioruntime.Mount{}
+	var cleanupAction func() = nil
+	for i, mount := range container.VolumeMounts {
+		// do not mount /etc/hosts if container is already mounting on the path
+		mountEtcHostsFile = mountEtcHostsFile && (mount.MountPath != etcHostsPath)
+		vol, ok := assemblyVolumes[mount.Name]
+		if !ok || vol.Mounter == nil {
+			glog.Errorf("Mount cannot be satisfied for container %q, because the volume is missing or the volume mounter is nil: %+v", container.Name, mount)
+			return nil, cleanupAction, fmt.Errorf("cannot find volume %q to mount into container %q", mount.Name, container.Name)
+		}
+
+		relabelVolume := false
+		// If the volume supports SELinux and it has not been
+		// relabeled already and it is not a read-only volume,
+		// relabel it and mark it as labeled
+		if vol.Mounter.GetAttributes().Managed && vol.Mounter.GetAttributes().SupportsSELinux && !vol.SELinuxLabeled {
+			vol.SELinuxLabeled = true
+			relabelVolume = true
+		}
+		hostPath, err := volume.GetVolumePath(vol.Mounter)
+		if err != nil {
+			return nil, cleanupAction, err
+		}
+		if mount.SubPath != "" {
+			if !utilfeature.DefaultFeatureGate.Enabled(features.VolumeSubpath) {
+				return nil, cleanupAction, fmt.Errorf("volume subpaths are disabled")
+			}
+
+			// Expand subpath variables
+			if utilfeature.DefaultFeatureGate.Enabled(features.VolumeSubpathEnvExpansion) {
+				mount.SubPath = rioruntime.ExpandContainerVolumeMounts(mount, expandEnvs)
+			}
+
+			if filepath.IsAbs(mount.SubPath) {
+				return nil, cleanupAction, fmt.Errorf("error SubPath `%s` must not be an absolute path", mount.SubPath)
+			}
+
+			err = volumevalidation.ValidatePathNoBacksteps(mount.SubPath)
+			if err != nil {
+				return nil, cleanupAction, fmt.Errorf("unable to provision SubPath `%s`: %v", mount.SubPath, err)
+			}
+
+			volumePath := hostPath
+			hostPath = filepath.Join(volumePath, mount.SubPath)
+
+			if subPathExists, err := mounter.ExistsPath(hostPath); err != nil {
+				glog.Errorf("Could not determine if subPath %s exists; will not attempt to change its permissions", hostPath)
+			} else if !subPathExists {
+				// Create the sub path now because if it's auto-created later when referenced, it may have an
+				// incorrect ownership and mode. For example, the sub path directory must have at least g+rwx
+				// when the assembly specifies an fsGroup, and if the directory is not created here, Docker will
+				// later auto-create it with the incorrect mode 0750
+				// Make extra care not to escape the volume!
+				perm, err := mounter.GetMode(volumePath)
+				if err != nil {
+					return nil, cleanupAction, err
+				}
+				if err := mounter.SafeMakeDir(mount.SubPath, volumePath, perm); err != nil {
+					// Don't pass detailed error back to the user because it could give information about host filesystem
+					glog.Errorf("failed to create subPath directory for volumeMount %q of container %q: %v", mount.Name, container.Name, err)
+					return nil, cleanupAction, fmt.Errorf("failed to create subPath directory for volumeMount %q of container %q", mount.Name, container.Name)
+				}
+			}
+			hostPath, cleanupAction, err = mounter.PrepareSafeSubpath(mountutil.Subpath{
+				VolumeMountIndex: i,
+				Path:             hostPath,
+				VolumeName:       vol.InnerVolumeSpecName,
+				VolumePath:       volumePath,
+				PodDir:           podDir,
+				ContainerName:    container.Name,
+			})
+			if err != nil {
+				// Don't pass detailed error back to the user because it could give information about host filesystem
+				glog.Errorf("failed to prepare subPath for volumeMount %q of container %q: %v", mount.Name, container.Name, err)
+				return nil, cleanupAction, fmt.Errorf("failed to prepare subPath for volumeMount %q of container %q", mount.Name, container.Name)
+			}
+		}
+
+		// Docker Volume Mounts fail on Windows if it is not of the form C:/
+		containerPath := mount.MountPath
+		if runtime.GOOS == "windows" {
+			if (strings.HasPrefix(hostPath, "/") || strings.HasPrefix(hostPath, "\\")) && !strings.Contains(hostPath, ":") {
+				hostPath = "c:" + hostPath
+			}
+		}
+		if !filepath.IsAbs(containerPath) {
+			containerPath = volumeutil.MakeAbsolutePath(runtime.GOOS, containerPath)
+		}
+
+		propagation, err := translateMountPropagation(mount.MountPropagation)
+		if err != nil {
+			return nil, cleanupAction, err
+		}
+		glog.V(5).Infof("Pod %q container %q mount %q has propagation %q", format.Assembly(assembly), container.Name, mount.Name, propagation)
+
+		mustMountRO := vol.Mounter.GetAttributes().ReadOnly && utilfeature.DefaultFeatureGate.Enabled(features.ReadOnlyAPIDataVolumes)
+
+		mounts = append(mounts, rioruntime.Mount{
+			Name:           mount.Name,
+			ContainerPath:  containerPath,
+			HostPath:       hostPath,
+			ReadOnly:       mount.ReadOnly || mustMountRO,
+			SELinuxRelabel: relabelVolume,
+			//To-Do check this field
+			// Propagation:    propagation,
+		})
+	}
+	if mountEtcHostsFile {
+		// hostAliases := assembly.Spec.HostAliases
+		hostAliases := []v1.HostAlias{}
+		hostsMount, err := makeHostsMount(podDir, podIP, hostName, hostDomain, hostAliases, assembly.Spec.HostNetwork)
+		if err != nil {
+			return nil, cleanupAction, err
+		}
+		mounts = append(mounts, *hostsMount)
+	}
+	return mounts, cleanupAction, nil
+}
+
+// makeHostsMount makes the mountpoint for the hosts file that the containers
+// in a pod are injected with.
+func makeHostsMount(podDir, podIP, hostName, hostDomainName string, hostAliases []v1.HostAlias, useHostNetwork bool) (*rioruntime.Mount, error) {
+	hostsFilePath := path.Join(podDir, "etc-hosts")
+	if err := ensureHostsFile(hostsFilePath, podIP, hostName, hostDomainName, hostAliases, useHostNetwork); err != nil {
+		return nil, err
+	}
+	return &rioruntime.Mount{
+		Name:           "k8s-managed-etc-hosts",
+		ContainerPath:  etcHostsPath,
+		HostPath:       hostsFilePath,
+		ReadOnly:       false,
+		SELinuxRelabel: true,
+	}, nil
+}
+
+// ensureHostsFile ensures that the given host file has an up-to-date ip, host
+// name, and domain name.
+func ensureHostsFile(fileName, hostIP, hostName, hostDomainName string, hostAliases []v1.HostAlias, useHostNetwork bool) error {
+	var hostsFileContent []byte
+	var err error
+
+	if useHostNetwork {
+		// if Pod is using host network, read hosts file from the node's filesystem.
+		// `etcHostsPath` references the location of the hosts file on the node.
+		// `/etc/hosts` for *nix systems.
+		hostsFileContent, err = nodeHostsFileContent(etcHostsPath, hostAliases)
+		if err != nil {
+			return err
+		}
+	} else {
+		// if Pod is not using host network, create a managed hosts file with Pod IP and other information.
+		hostsFileContent = managedHostsFileContent(hostIP, hostName, hostDomainName, hostAliases)
+	}
+
+	return ioutil.WriteFile(fileName, hostsFileContent, 0644)
+}
+
+// nodeHostsFileContent reads the content of node's hosts file.
+func nodeHostsFileContent(hostsFilePath string, hostAliases []v1.HostAlias) ([]byte, error) {
+	hostsFileContent, err := ioutil.ReadFile(hostsFilePath)
+	if err != nil {
+		return nil, err
+	}
+	var buffer bytes.Buffer
+	buffer.WriteString(managedHostsHeaderWithHostNetwork)
+	buffer.Write(hostsFileContent)
+	buffer.Write(hostsEntriesFromHostAliases(hostAliases))
+	return buffer.Bytes(), nil
+}
+
+func hostsEntriesFromHostAliases(hostAliases []v1.HostAlias) []byte {
+	if len(hostAliases) == 0 {
+		return []byte{}
+	}
+
+	var buffer bytes.Buffer
+	buffer.WriteString("\n")
+	buffer.WriteString("# Entries added by HostAliases.\n")
+	// write each IP/hostname pair as an entry into hosts file
+	for _, hostAlias := range hostAliases {
+		for _, hostname := range hostAlias.Hostnames {
+			buffer.WriteString(fmt.Sprintf("%s\t%s\n", hostAlias.IP, hostname))
+		}
+	}
+	return buffer.Bytes()
+}
+
+// managedHostsFileContent generates the content of the managed etc hosts based on Pod IP and other
+// information.
+func managedHostsFileContent(hostIP, hostName, hostDomainName string, hostAliases []v1.HostAlias) []byte {
+	var buffer bytes.Buffer
+	buffer.WriteString(managedHostsHeader)
+	buffer.WriteString("127.0.0.1\tlocalhost\n")                      // ipv4 localhost
+	buffer.WriteString("::1\tlocalhost ip6-localhost ip6-loopback\n") // ipv6 localhost
+	buffer.WriteString("fe00::0\tip6-localnet\n")
+	buffer.WriteString("fe00::0\tip6-mcastprefix\n")
+	buffer.WriteString("fe00::1\tip6-allnodes\n")
+	buffer.WriteString("fe00::2\tip6-allrouters\n")
+	if len(hostDomainName) > 0 {
+		buffer.WriteString(fmt.Sprintf("%s\t%s.%s\t%s\n", hostIP, hostName, hostDomainName, hostName))
+	} else {
+		buffer.WriteString(fmt.Sprintf("%s\t%s\n", hostIP, hostName))
+	}
+	buffer.Write(hostsEntriesFromHostAliases(hostAliases))
+	return buffer.Bytes()
+}
+
+// translateMountPropagation transforms v1.MountPropagationMode to
+// runtimeapi.MountPropagation.
+func translateMountPropagation(mountMode *v1.MountPropagationMode) (runtimeapi.MountPropagation, error) {
+	if runtime.GOOS == "windows" {
+		// Windows containers doesn't support mount propagation, use private for it.
+		// Refer https://docs.docker.com/storage/bind-mounts/#configure-bind-propagation.
+		return runtimeapi.MountPropagation_PROPAGATION_PRIVATE, nil
+	}
+
+	if !utilfeature.DefaultFeatureGate.Enabled(features.MountPropagation) {
+		// mount propagation is disabled, use private as in the old versions
+		return runtimeapi.MountPropagation_PROPAGATION_PRIVATE, nil
+	}
+	switch {
+	case mountMode == nil:
+		// PRIVATE is the default
+		return runtimeapi.MountPropagation_PROPAGATION_PRIVATE, nil
+	case *mountMode == v1.MountPropagationHostToContainer:
+		return runtimeapi.MountPropagation_PROPAGATION_HOST_TO_CONTAINER, nil
+	case *mountMode == v1.MountPropagationBidirectional:
+		return runtimeapi.MountPropagation_PROPAGATION_BIDIRECTIONAL, nil
+	case *mountMode == v1.MountPropagationNone:
+		return runtimeapi.MountPropagation_PROPAGATION_PRIVATE, nil
+	default:
+		return 0, fmt.Errorf("invalid MountPropagation mode: %q", mountMode)
+	}
+}
+
+// Make the environment variables for a assembly in the given namespace.
+/*func (kl *Nodelet) makeEnvironmentVariables(assembly *v1.Pod, container *v1.Container, podIP string) ([]rioruntime.EnvVar, error) {
+	var result []rioruntime.EnvVar
+	// Note:  These are added to the docker Config, but are not included in the checksum computed
+	// by rioruntime.HashContainer(...).  That way, we can still determine whether an
+	// v1.Container is already running by its hash. (We don't want to restart a container just
+	// because some service changed.)
+	//
+	// Note that there is a race between Kubelet seeing the assembly and kubelet seeing the service.
+	// To avoid this users can: (1) wait between starting a service and starting; or (2) detect
+	// missing service env var and exit and be restarted; or (3) use DNS instead of env vars
+	// and keep trying to resolve the DNS name of the service (recommended).
+	serviceEnv, err := kl.getServiceEnvVarMap(assembly.Namespace)
+	if err != nil {
+		return result, err
+	}
+
+	var (
+		configMaps = make(map[string]*v1.ConfigMap)
+		secrets    = make(map[string]*v1.Secret)
+		tmpEnv     = make(map[string]string)
+	)
+
+	// Env will override EnvFrom variables.
+	// Process EnvFrom first then allow Env to replace existing values.
+	for _, envFrom := range container.EnvFrom {
+		switch {
+		case envFrom.ConfigMapRef != nil:
+			cm := envFrom.ConfigMapRef
+			name := cm.Name
+			configMap, ok := configMaps[name]
+			if !ok {
+				if kl.kubeClient == nil {
+					return result, fmt.Errorf("Couldn't get configMap %v/%v, no kubeClient defined", assembly.Namespace, name)
+				}
+				optional := cm.Optional != nil && *cm.Optional
+				configMap, err = kl.configMapManager.GetConfigMap(assembly.Namespace, name)
+				if err != nil {
+					if errors.IsNotFound(err) && optional {
+						// ignore error when marked optional
+						continue
+					}
+					return result, err
+				}
+				configMaps[name] = configMap
+			}
+
+			invalidKeys := []string{}
+			for k, v := range configMap.Data {
+				if len(envFrom.Prefix) > 0 {
+					k = envFrom.Prefix + k
+				}
+				if errMsgs := utilvalidation.IsEnvVarName(k); len(errMsgs) != 0 {
+					invalidKeys = append(invalidKeys, k)
+					continue
+				}
+				tmpEnv[k] = v
+			}
+			if len(invalidKeys) > 0 {
+				sort.Strings(invalidKeys)
+				kl.recorder.Eventf(assembly, v1.EventTypeWarning, "InvalidEnvironmentVariableNames", "Keys [%s] from the EnvFrom configMap %s/%s were skipped since they are considered invalid environment variable names.", strings.Join(invalidKeys, ", "), assembly.Namespace, name)
+			}
+		case envFrom.SecretRef != nil:
+			s := envFrom.SecretRef
+			name := s.Name
+			secret, ok := secrets[name]
+			if !ok {
+				if kl.kubeClient == nil {
+					return result, fmt.Errorf("Couldn't get secret %v/%v, no kubeClient defined", assembly.Namespace, name)
+				}
+				optional := s.Optional != nil && *s.Optional
+				secret, err = kl.secretManager.GetSecret(assembly.Namespace, name)
+				if err != nil {
+					if errors.IsNotFound(err) && optional {
+						// ignore error when marked optional
+						continue
+					}
+					return result, err
+				}
+				secrets[name] = secret
+			}
+
+			invalidKeys := []string{}
+			for k, v := range secret.Data {
+				if len(envFrom.Prefix) > 0 {
+					k = envFrom.Prefix + k
+				}
+				if errMsgs := utilvalidation.IsEnvVarName(k); len(errMsgs) != 0 {
+					invalidKeys = append(invalidKeys, k)
+					continue
+				}
+				tmpEnv[k] = string(v)
+			}
+			if len(invalidKeys) > 0 {
+				sort.Strings(invalidKeys)
+				kl.recorder.Eventf(assembly, v1.EventTypeWarning, "InvalidEnvironmentVariableNames", "Keys [%s] from the EnvFrom secret %s/%s were skipped since they are considered invalid environment variable names.", strings.Join(invalidKeys, ", "), assembly.Namespace, name)
+			}
+		}
+	}
+
+	// Determine the final values of variables:
+	//
+	// 1.  Determine the final value of each variable:
+	//     a.  If the variable's Value is set, expand the `$(var)` references to other
+	//         variables in the .Value field; the sources of variables are the declared
+	//         variables of the container and the service environment variables
+	//     b.  If a source is defined for an environment variable, resolve the source
+	// 2.  Create the container's environment in the order variables are declared
+	// 3.  Add remaining service environment vars
+	var (
+		mappingFunc = expansion.MappingFuncFor(tmpEnv, serviceEnv)
+	)
+	for _, envVar := range container.Env {
+		runtimeVal := envVar.Value
+		if runtimeVal != "" {
+			// Step 1a: expand variable references
+			runtimeVal = expansion.Expand(runtimeVal, mappingFunc)
+		} else if envVar.ValueFrom != nil {
+			// Step 1b: resolve alternate env var sources
+			switch {
+			case envVar.ValueFrom.FieldRef != nil:
+				runtimeVal, err = kl.podFieldSelectorRuntimeValue(envVar.ValueFrom.FieldRef, assembly, podIP)
+				if err != nil {
+					return result, err
+				}
+			case envVar.ValueFrom.ResourceFieldRef != nil:
+				defaultedPod, defaultedContainer, err := kl.defaultPodLimitsForDownwardAPI(assembly, container)
+				if err != nil {
+					return result, err
+				}
+				runtimeVal, err = containerResourceRuntimeValue(envVar.ValueFrom.ResourceFieldRef, defaultedPod, defaultedContainer)
+				if err != nil {
+					return result, err
+				}
+			case envVar.ValueFrom.ConfigMapKeyRef != nil:
+				cm := envVar.ValueFrom.ConfigMapKeyRef
+				name := cm.Name
+				key := cm.Key
+				optional := cm.Optional != nil && *cm.Optional
+				configMap, ok := configMaps[name]
+				if !ok {
+					if kl.kubeClient == nil {
+						return result, fmt.Errorf("Couldn't get configMap %v/%v, no kubeClient defined", assembly.Namespace, name)
+					}
+					configMap, err = kl.configMapManager.GetConfigMap(assembly.Namespace, name)
+					if err != nil {
+						if errors.IsNotFound(err) && optional {
+							// ignore error when marked optional
+							continue
+						}
+						return result, err
+					}
+					configMaps[name] = configMap
+				}
+				runtimeVal, ok = configMap.Data[key]
+				if !ok {
+					if optional {
+						continue
+					}
+					return result, fmt.Errorf("Couldn't find key %v in ConfigMap %v/%v", key, assembly.Namespace, name)
+				}
+			case envVar.ValueFrom.SecretKeyRef != nil:
+				s := envVar.ValueFrom.SecretKeyRef
+				name := s.Name
+				key := s.Key
+				optional := s.Optional != nil && *s.Optional
+				secret, ok := secrets[name]
+				if !ok {
+					if kl.kubeClient == nil {
+						return result, fmt.Errorf("Couldn't get secret %v/%v, no kubeClient defined", assembly.Namespace, name)
+					}
+					secret, err = kl.secretManager.GetSecret(assembly.Namespace, name)
+					if err != nil {
+						if errors.IsNotFound(err) && optional {
+							// ignore error when marked optional
+							continue
+						}
+						return result, err
+					}
+					secrets[name] = secret
+				}
+				runtimeValBytes, ok := secret.Data[key]
+				if !ok {
+					if optional {
+						continue
+					}
+					return result, fmt.Errorf("Couldn't find key %v in Secret %v/%v", key, assembly.Namespace, name)
+				}
+				runtimeVal = string(runtimeValBytes)
+			}
+		}
+		// Accesses apiserver+Pods.
+		// So, the master may set service env vars, or kubelet may.  In case both are doing
+		// it, we delete the key from the kubelet-generated ones so we don't have duplicate
+		// env vars.
+		// TODO: remove this next line once all platforms use apiserver+Pods.
+		delete(serviceEnv, envVar.Name)
+
+		tmpEnv[envVar.Name] = runtimeVal
+	}
+
+	// Append the env vars
+	for k, v := range tmpEnv {
+		result = append(result, rioruntime.EnvVar{Name: k, Value: v})
+	}
+
+	// Append remaining service env vars.
+	for k, v := range serviceEnv {
+		// Accesses apiserver+Pods.
+		// So, the master may set service env vars, or kubelet may.  In case both are doing
+		// it, we skip the key from the kubelet-generated ones so we don't have duplicate
+		// env vars.
+		// TODO: remove this next line once all platforms use apiserver+Pods.
+		if _, present := tmpEnv[k]; !present {
+			result = append(result, rioruntime.EnvVar{Name: k, Value: v})
+		}
+	}
+	return result, nil
+}*/

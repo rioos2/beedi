@@ -14,8 +14,10 @@ import (
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	events "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+
 	"strconv"
 	"strings"
 )
@@ -115,6 +117,15 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 
+	if !aj.assemblyIsTerminated(assembly) {
+		// Wait for volumes to attach/mount
+		if err := aj.volumeManager.WaitForAttachAndMount(assembly); err != nil {
+			aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.FailedMountVolume, "Unable to mount volumes for pod %q: %v", format.Assembly(assembly), err)
+			glog.Errorf("Unable to mount volumes for assembly %q: %v; skipping assembly", format.Assembly(assembly), err)
+			return err
+		}
+	}
+
 	instanceId, err := provisioner.CreateContainer(config)
 	if err != nil {
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
@@ -163,6 +174,15 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	netLabels, err := aj.updateNetwork(assembly)
 	if err != nil {
 		return err
+	}
+
+	if !aj.assemblyIsTerminated(assembly) {
+		// Wait for volumes to attach/mount
+		if err := aj.volumeManager.WaitForAttachAndMount(assembly); err != nil {
+			aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.FailedMountVolume, "Unable to mount volumes for pod %q: %v", format.Assembly(assembly), err)
+			glog.Errorf("Unable to mount volumes for assembly %q: %v; skipping assembly", format.Assembly(assembly), err)
+			return err
+		}
 	}
 
 	imageName := assembly.ContainerImageName()
@@ -232,6 +252,15 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	aj.updateAssemblyStatus(assembly, finalCond)
 
 	return err
+}
+
+// Returns true if assembly is in the terminated state ("Failed" or "Succeeded").
+func (aj *AssemblyJob) assemblyIsTerminated(assembly *corev1.Assembly) bool {
+	// If there is no cached status, use the status from the
+	// apiserver. This is useful if nodelet has recently been
+	// restarted.
+	status := assembly.Status
+	return status.Phase == corev1.AssemblyFailed || status.Phase == corev1.AssemblyTerminating || assembly.DeletionTimestamp != nil
 }
 
 func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
