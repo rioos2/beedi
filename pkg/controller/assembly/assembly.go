@@ -187,16 +187,20 @@ func (as *AssemblyController) syncAssembly(key string) error {
 }
 
 func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
-	planFactory := assembly.Spec.AssemblyFactory.Spec.Plan
-	for _, plan := range planFactory.Plans {
-		for _, volume := range plan.Volumes {
-			if volume.Volume.HostPath != "" {
-				volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)
-				vol, err := as.aranClient.CoreV1().Volumes().Create(volumeData)
-				if err != nil {
-					return err
+	if assembly.Spec != nil && assembly.Spec.AssemblyFactory != nil &&
+		assembly.Spec.AssemblyFactory.Spec != nil &&
+		assembly.Spec.AssemblyFactory.Spec.Plan != nil {
+		planFactory := assembly.Spec.AssemblyFactory.Spec.Plan
+		for _, plan := range planFactory.Plans {
+			for _, volume := range plan.Volumes {
+				if volume.Volume.HostPath != "" {
+					volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)
+					vol, err := as.aranClient.CoreV1().Volumes().Create(volumeData)
+					if err != nil {
+						return err
+					}
+					glog.V(4).Info("%s volume successfully created", vol.Name)
 				}
-				glog.V(4).Info("%s volume successfully created", vol.Name)
 			}
 		}
 	}

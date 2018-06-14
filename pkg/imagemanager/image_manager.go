@@ -114,7 +114,7 @@ func NewImageServer(
 }
 
 func (im *imageManager) CreateImage(img *ImageCreateRequest) error {
-	outpath, err := im.downloadImage(img.Plan, img.Secrets)
+	outpath, err := im.downloadImage(img.Plan.Plans, img.Secrets)
 	if err != nil {
 		return err
 	}
@@ -164,11 +164,13 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 				glog.V(4).Infof("Storage (%s) doesn't have any pools :", img.StorageConnectorId)
 				return err
 			}
-			destName := img.Plan.ImageNameWithExtension()
-			for _, pool := range pools.Items {
-				_, err = im.createImageStore(srcPath, destName, storage, &pool)
-				if err != nil {
-					errs = append(errs, err)
+			for _, plan := range img.Plan.Plans {
+				for _, pool := range pools.Items {
+					destName := plan.ImageNameWithExtension()
+					_, err = im.createImageStore(srcPath, destName, storage, &pool)
+					if err != nil {
+						errs = append(errs, err)
+					}
 				}
 			}
 		} else {
@@ -185,33 +187,34 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 	return fmt.Errorf("Errors while creating plan factory image : %v", errs)
 }
 
-func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error) {
-	var url, image, extn string
-	url = plan.DownloadUrl()
-	image = plan.ImageName()
-	if len(url) <= 0 {
-		return "", fmt.Errorf("Download url is empty for plan (%s)", image)
-	}
-	extn = plan.MarketImageExtension()
-	outpath := filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn))
-
-	run := func() (bool, error) {
-		downloadErr := im.aranClient.CoreV1().Downloaders().WGet(url, outpath)
-		downloaded, _ := pkgutil.FileExists(outpath)
-		if downloadErr == nil && downloaded {
-			// Download succeeded
-			glog.V(4).Infof("Download image [%s]: %s succeeded", image, outpath)
-			return downloaded, nil
+func (im *imageManager) downloadImage(plans []corev1.Plan, pullSecrets []corev1.Secret) (string, error) {
+	var url, image, extn, outpath string
+	for _, plan := range plans {
+		url = plan.DownloadUrl()
+		image = plan.ImageName()
+		if len(url) <= 0 {
+			return "", fmt.Errorf("Download url is empty for plan (%s)", image)
 		}
-		glog.Errorf("Error downloading image %s from %s : %v", image, url, downloadErr)
-		return false, downloadErr
-	}
+		extn = plan.MarketImageExtension()
+		outpath = filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn))
 
-	err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
-	if err != nil {
-		return outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
-	}
+		run := func() (bool, error) {
+			downloadErr := im.aranClient.CoreV1().Downloaders().WGet(url, outpath)
+			downloaded, _ := pkgutil.FileExists(outpath)
+			if downloadErr == nil && downloaded {
+				// Download succeeded
+				glog.V(4).Infof("Download image [%s]: %s succeeded", image, outpath)
+				return downloaded, nil
+			}
+			glog.Errorf("Error downloading image %s from %s : %v", image, url, downloadErr)
+			return false, downloadErr
+		}
 
+		err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
+		if err != nil {
+			return outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
+		}
+	}
 	return outpath, nil
 
 }

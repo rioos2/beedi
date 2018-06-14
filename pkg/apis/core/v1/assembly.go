@@ -301,8 +301,11 @@ func (a *Assembly) SecretId() string {
 
 func (a *Assembly) GetPlanEnvironments() (envs map[string]Environment) {
 	if pf := a.GetPlanFactory(); pf != nil {
+		name := a.Metadata["rioos_sh_blueprint_applied"]
 		for _, plan := range pf.Plans {
-			envs = plan.Environments
+			if plan.Name == name {
+				envs = plan.Environments
+			}
 		}
 		return
 	}
@@ -558,66 +561,82 @@ func (af *AssemblyFactory) diskDriver() string {
 }
 
 func (af *AssemblyFactory) IsContainer() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isContainer()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.isContainer()
+		}
 	}
 	return false
 }
 
 func (af *AssemblyFactory) IsMachine() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isMachine()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.isMachine()
+		}
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isBlockChain()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.isBlockChain()
+		}
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isTemplate() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isTemplate()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.isTemplate()
+		}
 	}
 	return false
 }
 
 func (af *AssemblyFactory) ImageName() (result string) {
-	if af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageName()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.ImageName()
+		}
 	}
 	return
 }
 
 func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
-	if af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageNameWithExtension()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.ImageNameWithExtension()
+		}
 	}
 	return
 }
 
 func (af *AssemblyFactory) containerImageName() (result string) {
-	if af.Spec != nil && af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageName()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.ImageName()
+		}
 	}
 	return
 }
 
 func (af *AssemblyFactory) Version() string {
 	var vers string
-	if af.Spec.Plan != nil {
-		vers = af.Spec.Plan.version()
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			vers = plan.version()
+		}
 	}
 	return vers
 }
 
 func (af *AssemblyFactory) Ports() []Port {
-	if af.Spec.Plan != nil {
-		for _, Plan := range af.Spec.Plan.Plans {
-			return Plan.Ports
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			return plan.Ports
 		}
 	}
 	return []Port{}
@@ -631,8 +650,12 @@ func (af *AssemblyFactory) PlanFactory() *PlanFactory {
 }
 
 func (af *AssemblyFactory) ImageExtension() string {
-	if af.Spec.Plan != nil && len(af.Spec.Plan.Match(RioOSImageExtension)) > 0 {
-		return af.Spec.Plan.Match(RioOSImageExtension)
+	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+		for _, plan := range af.Spec.Plan.Plans {
+			if len(plan.Match(RioOSImageExtension)) > 0 {
+				return plan.Match(RioOSImageExtension)
+			}
+		}
 	}
 	return "img"
 }

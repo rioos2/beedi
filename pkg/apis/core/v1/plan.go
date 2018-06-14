@@ -54,9 +54,19 @@ type PlanFactory struct {
 
 	Id string `json:"id"`
 
+	Category PlanCategory `json:"category"`
+
+	Version string `json:"version"`
+
+	Description string `json:"description"`
+
+	Icon string `json:"icon"`
+
 	Plans []Plan `json:"plans"`
 
 	Metadata map[string]string `json:"metadata"`
+
+	Status *PlanStatus
 }
 
 type StatefulVolumes struct {
@@ -144,19 +154,33 @@ type Port struct {
 	HostIP string `json:"host_ip,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
 }
 
-func (p *PlanFactory) Match(key string) string {
-	for _, plan := range p.Plans {
-		if len(plan.Characteristics[key]) > 0 {
-			return plan.Characteristics[key]
-		}
+func (p *Plan) Match(key string) string {
+	if len(p.Characteristics[key]) > 0 {
+		return p.Characteristics[key]
 	}
 	return ""
 }
 
-func (pf *PlanFactory) ImageNameWithExtension() (result string) {
+func (pf *Plan) ImageNameWithExtension() (result string) {
 	result = pf.ImageName()
 	if extension := pf.ImageExtension(); extension != "" {
 		result = result + "." + extension
+	}
+	return
+}
+
+func (pf *Plan) ImageName() (result string) {
+	var image, version string
+	if pf.Name != "" {
+		image = pf.Name
+	}
+
+	if image == "" {
+		return
+	}
+	result = image
+	if version = pf.version(); version != "" {
+		result = image + pf.imageTagConjunction() + version
 	}
 	return
 }
@@ -171,23 +195,22 @@ func (pf *PlanFactory) ImageName() (result string) {
 		return
 	}
 	result = image
-	if version = pf.version(); version != "" {
-		result = image + pf.imageTagConjunction() + version
+	if pf.Plans != nil {
+		for _, plan := range pf.Plans {
+			if version = plan.version(); version != "" {
+				result = image + plan.imageTagConjunction() + version
+			}
+		}
 	}
-
 	return
 }
 
-func (pf *PlanFactory) DownloadUrl() string {
+func (pf *Plan) DownloadUrl() string {
 	return pf.Match(RioOSImageURL)
 }
 
-func (pf *PlanFactory) version() string {
-	var version string
-	for _, plan := range pf.Plans {
-		version = plan.Version
-	}
-	return version
+func (p *Plan) version() string {
+	return p.Version
 }
 
 func (pf *PlanFactory) GetCategory() PlanCategory {
@@ -198,7 +221,7 @@ func (pf *PlanFactory) GetCategory() PlanCategory {
 	return category
 }
 
-func (pf *PlanFactory) ImageExtension() string {
+func (pf *Plan) ImageExtension() string {
 	extn := pf.Match(RioOSImageExtension)
 	if len(extn) > 0 {
 		return extn
@@ -206,7 +229,7 @@ func (pf *PlanFactory) ImageExtension() string {
 	return "img"
 }
 
-func (pf *PlanFactory) MarketImageExtension() string {
+func (pf *Plan) MarketImageExtension() string {
 	extn := pf.Match(RioOSMarketImageExtension)
 	if len(extn) > 0 {
 		return extn
@@ -215,7 +238,7 @@ func (pf *PlanFactory) MarketImageExtension() string {
 
 }
 
-func (pf *PlanFactory) imageTagConjunction() string {
+func (pf *Plan) imageTagConjunction() string {
 	switch {
 	case pf.isContainer():
 		return ":"
@@ -227,40 +250,20 @@ func (pf *PlanFactory) imageTagConjunction() string {
 	return "_"
 }
 
-func (pf *PlanFactory) isContainer() bool {
-	for _, plan := range pf.Plans {
-		if strings.Contains(string(plan.Category), "container") {
-			return true
-		}
-	}
-	return false
+func (p *Plan) isContainer() bool {
+	return strings.Contains(string(p.Category), "container")
 }
 
-func (pf *PlanFactory) isMachine() bool {
-	for _, plan := range pf.Plans {
-		if strings.Contains(string(plan.Category), "machine") {
-			return true
-		}
-	}
-	return false
+func (p *Plan) isMachine() bool {
+	return strings.Contains(string(p.Category), "machine")
 }
 
-func (pf *PlanFactory) isBlockChain() bool {
-	for _, plan := range pf.Plans {
-		if strings.Contains(string(plan.Category), "blockchain") {
-			return true
-		}
-	}
-	return false
+func (p *Plan) isBlockChain() bool {
+	return strings.Contains(string(p.Category), "blockchain")
 }
 
-func (pf *PlanFactory) isTemplate() bool {
-	for _, plan := range pf.Plans {
-		if strings.Contains(string(plan.Category), "template") {
-			return true
-		}
-	}
-	return false
+func (p *Plan) isTemplate() bool {
+	return strings.Contains(string(p.Category), "template")
 }
 
 func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {

@@ -17,25 +17,25 @@ import (
 	"time"
 )
 
-func (s *StacksFactoryStatus) GetCondition(afType StacksFactoryConditionType) *StacksFactoryCondition {
+func (s *StacksFactoryStatus) GetCondition(sfType StacksFactoryConditionType) *StacksFactoryCondition {
 	if s.Conditions == nil {
 		s.Conditions = []StacksFactoryCondition{}
 	}
 	for _, cond := range s.Conditions {
-		if cond.Type == afType {
+		if cond.Type == sfType {
 			return &cond
 		}
 	}
 	return nil
 }
 
-func (s *StacksFactoryStatus) SetCondition(afType StacksFactoryConditionType, status ConditionStatus, reason, message string) {
+func (s *StacksFactoryStatus) SetCondition(sfType StacksFactoryConditionType, status ConditionStatus, reason, message string) {
 	if s.Conditions == nil {
 		s.Conditions = make([]StacksFactoryCondition, 0)
 	}
-	s.RemoveCondition(afType)
+	s.RemoveCondition(sfType)
 	s.Conditions = append(s.Conditions, StacksFactoryCondition{
-		Type:               afType,
+		Type:               sfType,
 		Status:             status,
 		Reason:             reason,
 		Message:            message,
@@ -58,38 +58,43 @@ func (s *StacksFactoryStatus) RemoveCondition(bcfType StacksFactoryConditionType
 	s.Conditions = newConds
 }
 
-func (af *StacksFactory) IsMachine() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isMachine()
+func (sf *StacksFactory) IsMachine() bool {
+
+	if sf.Spec.Plan != nil && sf.Spec.Plan.Plans != nil {
+		for _, plan := range sf.Spec.Plan.Plans {
+			return plan.isMachine()
+		}
 	}
 	return false
 }
 
-func (af *StacksFactory) IsContainer() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isContainer()
+func (sf *StacksFactory) IsContainer() bool {
+	if sf.Spec.Plan != nil && sf.Spec.Plan.Plans != nil {
+		for _, plan := range sf.Spec.Plan.Plans {
+			return plan.isContainer()
+		}
 	}
 	return false
 }
 
-func (af *StacksFactory) CpuShares() int {
-	cpuu := af.CPU()
+func (sf *StacksFactory) CpuShares() int {
+	cpuu := sf.CPU()
 	if cpu, err := strconv.Atoi(cpuu); err == nil {
 		return cpu
 	}
 	return 0
 }
 
-func (af *StacksFactory) Storage() string {
-	return af.Resources["storage"]
+func (sf *StacksFactory) Storage() string {
+	return sf.Resources["storage"]
 }
 
-func (af *StacksFactory) Memory() string {
-	return af.Resources["memory"]
+func (sf *StacksFactory) Memory() string {
+	return sf.Resources["memory"]
 }
 
-func (af *StacksFactory) CPU() string {
-	return af.Resources["cpu"]
+func (sf *StacksFactory) CPU() string {
+	return sf.Resources["cpu"]
 }
 
 func (asm *StacksFactoryStatus) IsConditionTrue(ctype StacksFactoryConditionType) bool {
@@ -104,42 +109,42 @@ func (asm *StacksFactoryStatus) IsConditionTrue(ctype StacksFactoryConditionType
 /*
 // Returns the CPU limit if specified.
 func (asm *Assembly) Cpu() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.CPU()
+	sf := asm.getFactory()
+	if sf != nil {
+		return sf.CPU()
 	}
 	return "0"
 }
 
 // Returns the Memory limit if specified.
 func (asm *Assembly) Memory() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.Memory()
+	sf := asm.getFactory()
+	if sf != nil {
+		return sf.Memory()
 	}
 	return emptySize
 }
 
 func (asm *Assembly) CpuShares() int {
-	af := asm.getFactory()
-	if af != nil {
-		return af.CpuShares()
+	sf := asm.getFactory()
+	if sf != nil {
+		return sf.CpuShares()
 	}
 	return 0
 }
 
 func (asm *Assembly) CpuMilliValue() int64 {
-	af := asm.getFactory()
-	if af != nil {
-		return af.CpuMilliValue()
+	sf := asm.getFactory()
+	if sf != nil {
+		return sf.CpuMilliValue()
 	}
 	return 0
 }
 
-func (af *StacksFactory) CpuMilliValue() int64 {
+func (sf *StacksFactory) CpuMilliValue() int64 {
 	// TODO: get from assemblyfactory
 	throttle := defaultThrottle
-	return int64(af.CpuShares()*(throttle/100)) * int64(1000)
+	return int64(sf.CpuShares()*(throttle/100)) * int64(1000)
 }
 
 // Build the assembly full name from assembly name and domain.
@@ -147,84 +152,84 @@ func BuildAssemblyFullName(name, domain string) string {
 	return name + "-" + domain
 }
 
-func (af *StacksFactory) Region() string {
-	return af.ClusterName
+func (sf *StacksFactory) Region() string {
+	return sf.ClusterName
 }
-func (af *StacksFactory) ContainerImageName() string {
-	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
+func (sf *StacksFactory) ContainerImageName() string {
+	if result := sf.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
 	}
 
-	return af.containerImageName()
+	return sf.containerImageName()
 }
 
-func (af *StacksFactory) diskDriver() string {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.diskDriver()
+func (sf *StacksFactory) diskDriver() string {
+	if sf.Spec.Plan != nil {
+		return sf.Spec.Plan.diskDriver()
 	}
 	return ""
 }
 
-func (af *StacksFactory) isStacks() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isStacks()
+func (sf *StacksFactory) isStacks() bool {
+	if sf.Spec.Plan != nil {
+		return sf.Spec.Plan.isStacks()
 	}
 	return false
 }
 
-func (af *StacksFactory) isTemplate() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isTemplate()
+func (sf *StacksFactory) isTemplate() bool {
+	if sf.Spec.Plan != nil {
+		return sf.Spec.Plan.isTemplate()
 	}
 	return false
 }
 
-func (af *StacksFactory) ImageName() (result string) {
-	if af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageName()
+func (sf *StacksFactory) ImageName() (result string) {
+	if sf.Spec.Plan != nil {
+		result = sf.Spec.Plan.ImageName()
 	}
 	return
 }
 
-func (af *StacksFactory) ImageNameWithExtension() (result string) {
-	if af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageNameWithExtension()
+func (sf *StacksFactory) ImageNameWithExtension() (result string) {
+	if sf.Spec.Plan != nil {
+		result = sf.Spec.Plan.ImageNameWithExtension()
 	}
 	return
 }
 
-func (af *StacksFactory) containerImageName() (result string) {
-	if af.Spec != nil && af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageName()
+func (sf *StacksFactory) containerImageName() (result string) {
+	if sf.Spec != nil && sf.Spec.Plan != nil {
+		result = sf.Spec.Plan.ImageName()
 	}
 	return
 }
 
-func (af *StacksFactory) Version() string {
+func (sf *StacksFactory) Version() string {
 	var vers string
-	if af.Spec.Plan != nil {
-		vers = af.Spec.Plan.version()
+	if sf.Spec.Plan != nil {
+		vers = sf.Spec.Plan.version()
 	}
 	return vers
 }
 
-func (af *StacksFactory) Ports() []Port {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.Ports
+func (sf *StacksFactory) Ports() []Port {
+	if sf.Spec.Plan != nil {
+		return sf.Spec.Plan.Ports
 	}
 	return []Port{}
 }
 
-func (af *StacksFactory) PlanFactory() *PlanFactory {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan
+func (sf *StacksFactory) PlanFactory() *PlanFactory {
+	if sf.Spec.Plan != nil {
+		return sf.Spec.Plan
 	}
 	return nil
 }
 
-func (af *StacksFactory) ImageExtension() string {
-	if af.Spec.Plan != nil && len(af.Spec.Plan.Match(RioOSImageExtension)) > 0 {
-		return af.Spec.Plan.Match(RioOSImageExtension)
+func (sf *StacksFactory) ImageExtension() string {
+	if sf.Spec.Plan != nil && len(sf.Spec.Plan.Match(RioOSImageExtension)) > 0 {
+		return sf.Spec.Plan.Match(RioOSImageExtension)
 	}
 	return "img"
 }
