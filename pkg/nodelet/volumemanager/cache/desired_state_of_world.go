@@ -16,7 +16,7 @@ limitations under the License.
 
 /*
 Package cache implements data structures used by the nodelet volume manager to
-keep track of attached volumes and the pods that mounted them.
+keep track of attached volumes and the assemblys that mounted them.
 */
 package cache
 
@@ -33,15 +33,15 @@ import (
 
 // DesiredStateOfWorld defines a set of thread-safe operations for the nodelet
 // volume manager's desired state of the world cache.
-// This cache contains volumes->pods i.e. a set of all volumes that should be
-// attached to this node and the pods that reference them and should mount the
+// This cache contains volumes->assemblys i.e. a set of all volumes that should be
+// attached to this node and the assemblys that reference them and should mount the
 // volume.
 // Note: This is distinct from the DesiredStateOfWorld implemented by the
 // attach/detach controller. They both keep track of different objects. This
 // contains nodelet volume manager specific state.
 type DesiredStateOfWorld interface {
-	// AddPodToVolume adds the given pod to the given volume in the cache
-	// indicating the specified pod should mount the specified volume.
+	// AddassemblyToVolume adds the given assembly to the given volume in the cache
+	// indicating the specified assembly should mount the specified volume.
 	// A unique volumeName is generated from the volumeSpec and returned on
 	// success.
 	// If no volume plugin can support the given volumeSpec or more than one
@@ -49,9 +49,9 @@ type DesiredStateOfWorld interface {
 	// If a volume with the name volumeName does not exist in the list of
 	// volumes that should be attached to this node, the volume is implicitly
 	// added.
-	// If a pod with the same unique name already exists under the specified
+	// If a assembly with the same unique name already exists under the specified
 	// volume, this is a no-op.
-	AddPodToVolume(podName types.UniquePodName, pod *v1.Pod, volumeSpec *volume.Spec, outerVolumeSpecName string, volumeGidValue string) (v1.UniqueVolumeName, error)
+	AddAssemblyToVolume(assemblyName types.UniqueAssemblyName, assembly *v1.Assembly, volumeSpec *volume.Spec, outerVolumeSpecName string, volumeGidValue string) (v1.UniqueVolumeName, error)
 
 	// MarkVolumesReportedInUse sets the ReportedInUse value to true for the
 	// reportedVolumes. For volumes not in the reportedVolumes list, the
@@ -64,44 +64,44 @@ type DesiredStateOfWorld interface {
 	// volumes that should be attached to this node, it is skipped without error.
 	MarkVolumesReportedInUse(reportedVolumes []v1.UniqueVolumeName)
 
-	// DeletePodFromVolume removes the given pod from the given volume in the
-	// cache indicating the specified pod no longer requires the specified
+	// DeleteAssemblyFromVolume removes the given assembly from the given volume in the
+	// cache indicating the specified assembly no longer requires the specified
 	// volume.
-	// If a pod with the same unique name does not exist under the specified
+	// If a assembly with the same unique name does not exist under the specified
 	// volume, this is a no-op.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, this is a no-op.
-	// If after deleting the pod, the specified volume contains no other child
-	// pods, the volume is also deleted.
-	DeletePodFromVolume(podName types.UniquePodName, volumeName v1.UniqueVolumeName)
+	// If after deleting the assembly, the specified volume contains no other child
+	// Assemblys, the volume is also deleted.
+	DeleteAssemblyFromVolume(assemblyName types.UniqueAssemblyName, volumeName v1.UniqueVolumeName)
 
 	// VolumeExists returns true if the given volume exists in the list of
 	// volumes that should be attached to this node.
-	// If a pod with the same unique name does not exist under the specified
+	// If a assembly with the same unique name does not exist under the specified
 	// volume, false is returned.
 	VolumeExists(volumeName v1.UniqueVolumeName) bool
 
-	// PodExistsInVolume returns true if the given pod exists in the list of
-	// podsToMount for the given volume in the cache.
-	// If a pod with the same unique name does not exist under the specified
+	// AssemblyExistsInVolume returns true if the given assembly exists in the list of
+	// AssemblysToMount for the given volume in the cache.
+	// If a assembly with the same unique name does not exist under the specified
 	// volume, false is returned.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, false is returned.
-	PodExistsInVolume(podName types.UniquePodName, volumeName v1.UniqueVolumeName) bool
+	AssemblyExistsInVolume(assemblyName types.UniqueAssemblyName, volumeName v1.UniqueVolumeName) bool
 
 	// GetVolumesToMount generates and returns a list of volumes that should be
-	// attached to this node and the pods they should be mounted to based on the
+	// attached to this node and the Assemblys they should be mounted to based on the
 	// current desired state of the world.
 	GetVolumesToMount() []VolumeToMount
 
-	// GetPods generates and returns a map of pods in which map is indexed
-	// with pod's unique name. This map can be used to determine which pod is currently
+	// GetAssemblys generates and returns a map of Assemblys in which map is indexed
+	// with assembly's unique name. This map can be used to determine which assembly is currently
 	// in desired state of world.
-	GetPods() map[types.UniquePodName]bool
+	GetAssemblys() map[types.UniqueAssemblyName]bool
 }
 
 // VolumeToMount represents a volume that is attached to this node and needs to
-// be mounted to PodName.
+// be mounted to AssemblyName.
 type VolumeToMount struct {
 	operationexecutor.VolumeToMount
 }
@@ -116,7 +116,7 @@ func NewDesiredStateOfWorld(volumePluginMgr *volume.VolumePluginMgr) DesiredStat
 
 type desiredStateOfWorld struct {
 	// volumesToMount is a map containing the set of volumes that should be
-	// attached to this node and mounted to the pods referencing it. The key in
+	// attached to this node and mounted to the Assemblys referencing it. The key in
 	// the map is the name of the volume and the value is a volume object
 	// containing more information about the volume.
 	volumesToMount map[v1.UniqueVolumeName]volumeToMount
@@ -128,16 +128,16 @@ type desiredStateOfWorld struct {
 }
 
 // The volume object represents a volume that should be attached to this node,
-// and mounted to podsToMount.
+// and mounted to assemblysToMount.
 type volumeToMount struct {
 	// volumeName contains the unique identifier for this volume.
 	volumeName v1.UniqueVolumeName
 
-	// podsToMount is a map containing the set of pods that reference this
+	// assemblysToMount is a map containing the set of assemblys that reference this
 	// volume and should mount it once it is attached. The key in the map is
-	// the name of the pod and the value is a pod object containing more
-	// information about the pod.
-	podsToMount map[types.UniquePodName]podToMount
+	// the name of the assembly and the value is a assembly object containing more
+	// information about the assembly.
+	assemblysToMount map[types.UniqueAssemblyName]assemblyToMount
 
 	// pluginIsAttachable indicates that the plugin for this volume implements
 	// the volume.Attacher interface
@@ -151,31 +151,31 @@ type volumeToMount struct {
 	reportedInUse bool
 }
 
-// The pod object represents a pod that references the underlying volume and
+// The assembly object represents a assembly that references the underlying volume and
 // should mount it once it is attached.
-type podToMount struct {
-	// podName contains the name of this pod.
-	podName types.UniquePodName
+type assemblyToMount struct {
+	// assemblyName contains the name of this assembly.
+	assemblyName types.UniqueAssemblyName
 
-	// Pod to mount the volume to. Used to create NewMounter.
-	pod *v1.Pod
+	// Assembly to mount the volume to. Used to create NewMounter.
+	assembly *v1.Assembly
 
 	// volume spec containing the specification for this volume. Used to
 	// generate the volume plugin object, and passed to plugin methods.
-	// For non-PVC volumes this is the same as defined in the pod object. For
+	// For non-PVC volumes this is the same as defined in the assembly object. For
 	// PVC volumes it is from the dereferenced PV object.
 	spec *volume.Spec
 
 	// outerVolumeSpecName is the volume.Spec.Name() of the volume as referenced
-	// directly in the pod. If the volume was referenced through a persistent
+	// directly in the assembly. If the volume was referenced through a persistent
 	// volume claim, this contains the volume.Spec.Name() of the persistent
 	// volume claim
 	outerVolumeSpecName string
 }
 
-func (dsw *desiredStateOfWorld) AddPodToVolume(
-	podName types.UniquePodName,
-	pod *v1.Pod,
+func (dsw *desiredStateOfWorld) AddAssemblyToVolume(
+	assemblyName types.UniqueAssemblyName,
+	assembly *v1.Assembly,
 	volumeSpec *volume.Spec,
 	outerVolumeSpecName string,
 	volumeGidValue string) (v1.UniqueVolumeName, error) {
@@ -208,16 +208,16 @@ func (dsw *desiredStateOfWorld) AddPodToVolume(
 				err)
 		}
 	} else {
-		// For non-attachable volumes, generate a unique name based on the pod
-		// namespace and name and the name of the volume within the pod.
-		volumeName = volumehelper.GetUniqueVolumeNameForNonAttachableVolume(podName, volumePlugin, volumeSpec)
+		// For non-attachable volumes, generate a unique name based on the assembly
+		// namespace and name and the name of the volume within the assembly.
+		volumeName = volumehelper.GetUniqueVolumeNameForNonAttachableVolume(assemblyName, volumePlugin, volumeSpec)
 	}
 
 	volumeObj, volumeExists := dsw.volumesToMount[volumeName]
 	if !volumeExists {
 		volumeObj = volumeToMount{
 			volumeName:         volumeName,
-			podsToMount:        make(map[types.UniquePodName]podToMount),
+			assemblysToMount:   make(map[types.UniqueAssemblyName]assemblyToMount),
 			pluginIsAttachable: attachable,
 			volumeGidValue:     volumeGidValue,
 			reportedInUse:      false,
@@ -225,12 +225,12 @@ func (dsw *desiredStateOfWorld) AddPodToVolume(
 		dsw.volumesToMount[volumeName] = volumeObj
 	}
 
-	// Create new podToMount object. If it already exists, it is refreshed with
+	// Create new assemblyToMount object. If it already exists, it is refreshed with
 	// updated values (this is required for volumes that require remounting on
-	// pod update, like Downward API volumes).
-	dsw.volumesToMount[volumeName].podsToMount[podName] = podToMount{
-		podName:             podName,
-		pod:                 pod,
+	// assembly update, like Downward API volumes).
+	dsw.volumesToMount[volumeName].assemblysToMount[assemblyName] = assemblyToMount{
+		assemblyName:        assemblyName,
+		assembly:            assembly,
 		spec:                volumeSpec,
 		outerVolumeSpecName: outerVolumeSpecName,
 	}
@@ -257,8 +257,8 @@ func (dsw *desiredStateOfWorld) MarkVolumesReportedInUse(
 	}
 }
 
-func (dsw *desiredStateOfWorld) DeletePodFromVolume(
-	podName types.UniquePodName, volumeName v1.UniqueVolumeName) {
+func (dsw *desiredStateOfWorld) DeleteAssemblyFromVolume(
+	assemblyName types.UniqueAssemblyName, volumeName v1.UniqueVolumeName) {
 	dsw.Lock()
 	defer dsw.Unlock()
 
@@ -267,15 +267,15 @@ func (dsw *desiredStateOfWorld) DeletePodFromVolume(
 		return
 	}
 
-	if _, podExists := volumeObj.podsToMount[podName]; !podExists {
+	if _, assemblyExists := volumeObj.assemblysToMount[assemblyName]; !assemblyExists {
 		return
 	}
 
-	// Delete pod if it exists
-	delete(dsw.volumesToMount[volumeName].podsToMount, podName)
+	// Delete assembly if it exists
+	delete(dsw.volumesToMount[volumeName].assemblysToMount, assemblyName)
 
-	if len(dsw.volumesToMount[volumeName].podsToMount) == 0 {
-		// Delete volume if no child pods left
+	if len(dsw.volumesToMount[volumeName].assemblysToMount) == 0 {
+		// Delete volume if no child assemblys left
 		delete(dsw.volumesToMount, volumeName)
 	}
 }
@@ -289,8 +289,8 @@ func (dsw *desiredStateOfWorld) VolumeExists(
 	return volumeExists
 }
 
-func (dsw *desiredStateOfWorld) PodExistsInVolume(
-	podName types.UniquePodName, volumeName v1.UniqueVolumeName) bool {
+func (dsw *desiredStateOfWorld) AssemblyExistsInVolume(
+	assemblyName types.UniqueAssemblyName, volumeName v1.UniqueVolumeName) bool {
 	dsw.RLock()
 	defer dsw.RUnlock()
 
@@ -299,23 +299,23 @@ func (dsw *desiredStateOfWorld) PodExistsInVolume(
 		return false
 	}
 
-	_, podExists := volumeObj.podsToMount[podName]
-	return podExists
+	_, assemblyExists := volumeObj.assemblysToMount[assemblyName]
+	return assemblyExists
 }
 
-func (dsw *desiredStateOfWorld) GetPods() map[types.UniquePodName]bool {
+func (dsw *desiredStateOfWorld) GetAssemblys() map[types.UniqueAssemblyName]bool {
 	dsw.RLock()
 	defer dsw.RUnlock()
 
-	podList := make(map[types.UniquePodName]bool)
+	assemblyList := make(map[types.UniqueAssemblyName]bool)
 	for _, volumeObj := range dsw.volumesToMount {
-		for podName := range volumeObj.podsToMount {
-			if !podList[podName] {
-				podList[podName] = true
+		for assemblyName := range volumeObj.assemblysToMount {
+			if !assemblyList[assemblyName] {
+				assemblyList[assemblyName] = true
 			}
 		}
 	}
-	return podList
+	return assemblyList
 }
 
 func (dsw *desiredStateOfWorld) GetVolumesToMount() []VolumeToMount {
@@ -324,17 +324,17 @@ func (dsw *desiredStateOfWorld) GetVolumesToMount() []VolumeToMount {
 
 	volumesToMount := make([]VolumeToMount, 0 /* len */, len(dsw.volumesToMount) /* cap */)
 	for volumeName, volumeObj := range dsw.volumesToMount {
-		for podName, podObj := range volumeObj.podsToMount {
+		for assemblyName, assemblyObj := range volumeObj.assemblysToMount {
 			volumesToMount = append(
 				volumesToMount,
 				VolumeToMount{
 					VolumeToMount: operationexecutor.VolumeToMount{
 						VolumeName:          volumeName,
-						PodName:             podName,
-						Pod:                 podObj.pod,
-						VolumeSpec:          podObj.spec,
+						AssemblyName:        assemblyName,
+						Assembly:            assemblyObj.assembly,
+						VolumeSpec:          assemblyObj.spec,
 						PluginIsAttachable:  volumeObj.pluginIsAttachable,
-						OuterVolumeSpecName: podObj.outerVolumeSpecName,
+						OuterVolumeSpecName: assemblyObj.outerVolumeSpecName,
 						VolumeGidValue:      volumeObj.volumeGidValue,
 						ReportedInUse:       volumeObj.reportedInUse}})
 		}

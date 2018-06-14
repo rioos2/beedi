@@ -99,7 +99,7 @@ func (cb *FabricChaincodeBuilder) Build() error {
 
 	bf_id := af.Metadata[v1.RioOSBlockChainNetworkId]
 
-	bf, err := cb.aranClient.CoreV1().BlockChainFactorys().Get(bf_id, metav1.GetOptions{})
+	bf, err := cb.aranClient.CoreV1().StacksFactorys().Get(bf_id, metav1.GetOptions{})
 	if err != nil {
 		return err
 	}
@@ -108,8 +108,8 @@ func (cb *FabricChaincodeBuilder) Build() error {
 	return err
 }
 
-func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(bf *v1.BlockChainFactory) error {
-	asmList, err := cb.aranClient.CoreV1().BlockChainFactorys().Describe(bf.Id)
+func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(bf *v1.StacksFactory) error {
+	asmList, err := cb.aranClient.CoreV1().StacksFactorys().Describe(bf.Id)
 	if err != nil {
 		return err
 	}

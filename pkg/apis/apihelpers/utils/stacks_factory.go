@@ -5,11 +5,10 @@ package assembly
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// BlockchainFactoryToCommonFactory converts BlockchainFactory to CommonFactory struct.
-func BlockchainFactoryToCommonFactory(af *v1.BlockChainFactory) *v1.CommonFactory {
+// StacksFactoryToCommonFactory converts StacksFactory to CommonFactory struct.
+func StacksFactoryToCommonFactory(af *v1.StacksFactory) *v1.CommonFactory {
 	common := &v1.CommonFactory{
 		TypeMeta:   apihelpers.TypeMeta(af),
 		ObjectMeta: af.ObjectMeta,

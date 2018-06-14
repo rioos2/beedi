@@ -11,18 +11,18 @@ import (
 )
 
 type PredicateMetadataFactory struct {
-	assemblyFactoryLister   algorithm.AssemblyFactoryLister
-	blockchainFactoryLister algorithm.BlockChainFactoryLister
-	assemblyLister          algorithm.AssemblyLister
+	assemblyFactoryLister algorithm.AssemblyFactoryLister
+	stacksFactoryLister   algorithm.StacksFactoryLister
+	assemblyLister        algorithm.AssemblyLister
 }
 
 func NewPredicateMetadataFactory(
 	assemblyLister algorithm.AssemblyLister,
 	assemblyFactoryLister algorithm.AssemblyFactoryLister,
-	blockchainLister algorithm.BlockChainFactoryLister) algorithm.MetadataProducer {
+	stacksLister algorithm.StacksFactoryLister) algorithm.MetadataProducer {
 	factory := &PredicateMetadataFactory{
 		assemblyFactoryLister,
-		blockchainLister,
+		stacksLister,
 		assemblyLister,
 	}
 	return factory.GetMetadata

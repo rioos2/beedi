@@ -2,7 +2,7 @@
  Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package blockchainfactory
+package stacksfactory
 
 import (
 	"strconv"
@@ -36,7 +36,7 @@ func rs(name string, replicas int, selector map[string]string, timestamp metav1.
 			Namespace:         metav1.NamespaceDefault,
 		},
 		Spec: &v1.AssemblySpec{
-			BlockChainFactory: &v1.BlockChainFactory{
+			StacksFactory: &v1.StacksFactory{
 				Replicas: func() int { i := int(replicas); return i }(),
 			},
 			Selector: &metav1.LabelSelector{MatchLabels: selector},
@@ -48,15 +48,15 @@ func rs(name string, replicas int, selector map[string]string, timestamp metav1.
 func newRSWithStatus(name string, specReplicas int, selector map[string]string) *v1.Assembly {
 	rs := rs(name, specReplicas, selector, noTimestamp)
 	rs.Spec = &v1.AssemblySpec{
-		BlockChainFactory: &v1.BlockChainFactory{
+		StacksFactory: &v1.StacksFactory{
 			Replicas: int(specReplicas),
 		},
 	}
 	return rs
 }
 
-func newBlockChainFactory(name string, replicas int, revisionHistoryLimit *int32, maxSurge, maxUnavailable *intstr.IntOrString, selector map[string]string) *v1.BlockChainFactory {
-	d := v1.BlockChainFactory{
+func newStacksFactory(name string, replicas int, revisionHistoryLimit *int32, maxSurge, maxUnavailable *intstr.IntOrString, selector map[string]string) *v1.StacksFactory {
+	d := v1.StacksFactory{
 		TypeMeta: metav1.TypeMeta{APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String()},
 		ObjectMeta: metav1.ObjectMeta{
 			UID:         uuid.NewUUID(),
@@ -65,16 +65,16 @@ func newBlockChainFactory(name string, replicas int, revisionHistoryLimit *int32
 			Annotations: make(map[string]string),
 		},
 		Replicas: func() int { i := int(replicas); return i }(),
-		Spec: &v1.BlockChainFactorySpec{
-			Strategy: &v1.BlockChainFactoryStrategy{
-				Type: v1.RollingUpdateBlockChainFactoryStrategyType,
-				RollingUpdate: &v1.RollingUpdateBlockChainFactory{
+		Spec: &v1.StacksFactorySpec{
+			Strategy: &v1.StacksFactoryStrategy{
+				Type: v1.RollingUpdateStacksFactoryStrategyType,
+				RollingUpdate: &v1.RollingUpdateStacksFactory{
 					MaxUnavailable: func() *intstr.IntOrString { i := intstr.FromInt(0); return &i }(),
 					MaxSurge:       func() *intstr.IntOrString { i := intstr.FromInt(0); return &i }(),
 				},
 			},
 			Selector: &metav1.LabelSelector{MatchLabels: selector},
-			Template: v1.BlockChainTemplateSpec{
+			Template: v1.StacksTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
 					Labels: selector,
 				},
@@ -98,7 +98,7 @@ func newBlockChainFactory(name string, replicas int, revisionHistoryLimit *int32
 	return &d
 }
 
-func newAssembly(d *v1.BlockChainFactory, name string, replicas int) *v1.Assembly {
+func newAssembly(d *v1.StacksFactory, name string, replicas int) *v1.Assembly {
 	return &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:            name,
@@ -108,7 +108,7 @@ func newAssembly(d *v1.BlockChainFactory, name string, replicas int) *v1.Assembl
 			OwnerReferences: []metav1.OwnerReference{*newControllerRef(d)},
 		},
 		Spec: &v1.AssemblySpec{
-			BlockChainFactory: &v1.BlockChainFactory{
+			StacksFactory: &v1.StacksFactory{
 				Replicas: func() int { i := int(replicas); return i }(),
 			},
 			Selector: d.Spec.Selector,
@@ -117,7 +117,7 @@ func newAssembly(d *v1.BlockChainFactory, name string, replicas int) *v1.Assembl
 	}
 }
 
-func getKey(d *v1.BlockChainFactory, t *testing.T) string {
+func getKey(d *v1.StacksFactory, t *testing.T) string {
 	if key, err := controller.AccountKeyFunc(d); err != nil {
 		t.Errorf("Unexpected error getting key for deployment %v: %v", d.Name, err)
 		return ""
@@ -131,7 +131,7 @@ type fixture struct {
 
 	client *fake.Clientset
 	// Objects to put in the store.
-	dLister   []*v1.BlockChainFactory
+	dLister   []*v1.StacksFactory
 	rsLister  []*v1.Assembly
 	podLister []*v1.Pod
 
@@ -141,18 +141,18 @@ type fixture struct {
 	objects []runtime.Object
 }
 
-func (f *fixture) expectGetBlockChainFactoryAction(d *v1.BlockChainFactory) {
+func (f *fixture) expectGetStacksFactoryAction(d *v1.StacksFactory) {
 	action := core.NewGetAction(schema.GroupVersionResource{Resource: "deployments"}, d.Namespace, d.Name)
 	f.actions = append(f.actions, action)
 }
 
-func (f *fixture) expectUpdateBlockChainFactoryStatusAction(d *v1.BlockChainFactory) {
+func (f *fixture) expectUpdateStacksFactoryStatusAction(d *v1.StacksFactory) {
 	action := core.NewUpdateAction(schema.GroupVersionResource{Resource: "deployments"}, d.Namespace, d)
 	action.Subresource = "status"
 	f.actions = append(f.actions, action)
 }
 
-func (f *fixture) expectUpdateBlockChainFactoryAction(d *v1.BlockChainFactory) {
+func (f *fixture) expectUpdateStacksFactoryAction(d *v1.StacksFactory) {
 	action := core.NewUpdateAction(schema.GroupVersionResource{Resource: "deployments"}, d.Namespace, d)
 	f.actions = append(f.actions, action)
 }
@@ -168,19 +168,19 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func (f *fixture) newController() (*BlockChainFactoryController, informers.SharedInformerFactory) {
+func (f *fixture) newController() (*StacksFactoryController, informers.SharedInformerFactory) {
 	f.client = fake.NewSimpleClientset(f.objects...)
 	informers := informers.NewSharedInformerFactory(f.client, controller.NoResyncPeriodFunc())
-	c := NewBlockChainFactoryController(informers.Core().V1().BlockChainFactorys(), informers.Core().V1().BlockChains(), informers.Core().V1().Pods(), f.client)
+	c := NewStacksFactoryController(informers.Core().V1().StacksFactorys(), informers.Core().V1().Stackss(), informers.Core().V1().Pods(), f.client)
 	c.eventRecorder = &record.FakeRecorder{}
 	c.dListerSynced = alwaysReady
 	c.rsListerSynced = alwaysReady
 	c.podListerSynced = alwaysReady
 	for _, d := range f.dLister {
-		informers.Core().V1().BlockChainFactorys().Informer().GetIndexer().Add(d)
+		informers.Core().V1().StacksFactorys().Informer().GetIndexer().Add(d)
 	}
 	for _, rs := range f.rsLister {
-		informers.Core().V1().BlockChains().Informer().GetIndexer().Add(rs)
+		informers.Core().V1().Stackss().Informer().GetIndexer().Add(rs)
 	}
 	for _, pod := range f.podLister {
 		informers.Core().V1().Pods().Informer().GetIndexer().Add(pod)
@@ -204,7 +204,7 @@ func (f *fixture) run_(deploymentName string, startInformers bool, expectError b
 		informers.Start(stopCh)
 	}
 
-	err := c.syncBlockChainFactory(deploymentName)
+	err := c.syncStacksFactory(deploymentName)
 	if !expectError && err != nil {
 		f.t.Errorf("error syncing deployment: %v", err)
 	} else if expectError && err == nil {
@@ -248,39 +248,39 @@ func filterInformerActions(actions []core.Action) []core.Action {
 	return ret
 }
 
-func TestSyncBlockChainFactoryCreatesBlockChain(t *testing.T) {
+func TestSyncStacksFactoryCreatesStacks(t *testing.T) {
 	f := newFixture(t)
 
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 	f.dLister = append(f.dLister, d)
 	f.objects = append(f.objects, d)
 
 	rs := newAssembly(d, "deploymentrs-4186632231", 1)
 
 	f.expectCreateRSAction(rs)
-	f.expectUpdateBlockChainFactoryStatusAction(d)
-	f.expectUpdateBlockChainFactoryStatusAction(d)
+	f.expectUpdateStacksFactoryStatusAction(d)
+	f.expectUpdateStacksFactoryStatusAction(d)
 
 	f.run(getKey(d, t))
 }
 
-func TestSyncBlockChainFactoryDontDoAnythingDuringDeletion(t *testing.T) {
+func TestSyncStacksFactoryDontDoAnythingDuringDeletion(t *testing.T) {
 	f := newFixture(t)
 
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 	now := metav1.Now()
 	d.DeletionTimestamp = &now
 	f.dLister = append(f.dLister, d)
 	f.objects = append(f.objects, d)
 
-	f.expectUpdateBlockChainFactoryStatusAction(d)
+	f.expectUpdateStacksFactoryStatusAction(d)
 	f.run(getKey(d, t))
 }
 
-func TestSyncBlockChainFactoryDeletionRace(t *testing.T) {
+func TestSyncStacksFactoryDeletionRace(t *testing.T) {
 	f := newFixture(t)
 
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 	d2 := *d
 	// Lister (cache) says NOT deleted.
 	f.dLister = append(f.dLister, d)
@@ -290,13 +290,13 @@ func TestSyncBlockChainFactoryDeletionRace(t *testing.T) {
 	f.objects = append(f.objects, &d2)
 
 	// The recheck is only triggered if a matching orphan exists.
-	rs := newBlockChain(d, "rs1", 1)
+	rs := newStacks(d, "rs1", 1)
 	rs.OwnerReferences = nil
 	f.objects = append(f.objects, rs)
 	f.rsLister = append(f.rsLister, rs)
 
 	// Expect to only recheck DeletionTimestamp.
-	f.expectGetBlockChainFactoryAction(d)
+	f.expectGetStacksFactoryAction(d)
 	// Sync should fail and requeue to let cache catch up.
 	// Don't start informers, since we don't want cache to catch up for this test.
 	f.runExpectError(getKey(d, t), false)
@@ -305,40 +305,40 @@ func TestSyncBlockChainFactoryDeletionRace(t *testing.T) {
 func TestReentrantRollback(t *testing.T) {
 	f := newFixture(t)
 
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
 	d.Spec.RollbackTo = &v1.RollbackConfig{Revision: 0}
 	d.Annotations = map[string]string{util.RevisionAnnotation: "2"}
 	f.dLister = append(f.dLister, d)
 
-	rs1 := newBlockChain(d, "deploymentrs-old", 0)
+	rs1 := newStacks(d, "deploymentrs-old", 0)
 	rs1.Annotations = map[string]string{util.RevisionAnnotation: "1"}
 	one := int64(1)
 	rs1.Spec.Template.Spec.TerminationGracePeriodSeconds = &one
-	rs1.Spec.Selector.MatchLabels[v1.DefaultBlockChainFactoryUniqueLabelKey] = "hash"
+	rs1.Spec.Selector.MatchLabels[v1.DefaultStacksFactoryUniqueLabelKey] = "hash"
 
-	rs2 := newBlockChain(d, "deploymentrs-new", 1)
+	rs2 := newStacks(d, "deploymentrs-new", 1)
 	rs2.Annotations = map[string]string{util.RevisionAnnotation: "2"}
-	rs2.Spec.Selector.MatchLabels[v1.DefaultBlockChainFactoryUniqueLabelKey] = "hash"
+	rs2.Spec.Selector.MatchLabels[v1.DefaultStacksFactoryUniqueLabelKey] = "hash"
 
 	f.rsLister = append(f.rsLister, rs1, rs2)
 	f.objects = append(f.objects, d, rs1, rs2)
 
 	// Rollback is done here
-	f.expectUpdateBlockChainFactoryAction(d)
+	f.expectUpdateStacksFactoryAction(d)
 	// Expect no update on replica sets though
 	f.run(getKey(d, t))
 }
 
-// TestPodDeletionEnqueuesRecreateBlockChainFactory ensures that the deletion of a blockChain
-// will requeue a Recreate deployment iff there is no other blockChain returned from the
+// TestPodDeletionEnqueuesRecreateStacksFactory ensures that the deletion of a stacks
+// will requeue a Recreate deployment iff there is no other stacks returned from the
 // client.
-func TestBlockChainDeletionEnqueuesRecreateBlockChainFactory(t *testing.T) {
+func TestStacksDeletionEnqueuesRecreateStacksFactory(t *testing.T) {
 	f := newFixture(t)
 
-	foo := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	foo.Spec.Strategy.Type = v1.RecreateBlockChainFactoryStrategyType
-	rs := newBlockChain(foo, "foo-1", 1)
+	foo := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	foo.Spec.Strategy.Type = v1.RecreateStacksFactoryStrategyType
+	rs := newStacks(foo, "foo-1", 1)
 	pod := generatePodFromRS(rs)
 
 	f.dLister = append(f.dLister, foo)
@@ -347,7 +347,7 @@ func TestBlockChainDeletionEnqueuesRecreateBlockChainFactory(t *testing.T) {
 
 	c, _ := f.newController()
 	enqueued := false
-	c.enqueueBlockChainFactory = func(d *v1.BlockChainFactory) {
+	c.enqueueStacksFactory = func(d *v1.StacksFactory) {
 		if d.Name == "foo" {
 			enqueued = true
 		}
@@ -360,16 +360,16 @@ func TestBlockChainDeletionEnqueuesRecreateBlockChainFactory(t *testing.T) {
 	}
 }
 
-// TestBlockChainDeletionDoesntEnqueueRecreateBlockChainFactory ensures that the deletion of a blockChain
-// will not requeue a Recreate deployment iff there are other blockChains returned from the
+// TestStacksDeletionDoesntEnqueueRecreateStacksFactory ensures that the deletion of a stacks
+// will not requeue a Recreate deployment iff there are other stacks returned from the
 // client.
-func TestPodDeletionDoesntEnqueueRecreateBlockChainFactory(t *testing.T) {
+func TestPodDeletionDoesntEnqueueRecreateStacksFactory(t *testing.T) {
 	f := newFixture(t)
 
-	foo := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	foo.Spec.Strategy.Type = v1.RecreateBlockChainFactoryStrategyType
-	rs1 := newBlockChain(foo, "foo-1", 1)
-	rs2 := newBlockChain(foo, "foo-1", 1)
+	foo := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	foo.Spec.Strategy.Type = v1.RecreateStacksFactoryStrategyType
+	rs1 := newStacks(foo, "foo-1", 1)
+	rs2 := newStacks(foo, "foo-1", 1)
 	pod1 := generatePodFromRS(rs1)
 	pod2 := generatePodFromRS(rs2)
 
@@ -380,7 +380,7 @@ func TestPodDeletionDoesntEnqueueRecreateBlockChainFactory(t *testing.T) {
 
 	c, _ := f.newController()
 	enqueued := false
-	c.enqueueBlockChainFactory = func(d *v1.BlockChainFactory) {
+	c.enqueueStacksFactory = func(d *v1.StacksFactory) {
 		if d.Name == "foo" {
 			enqueued = true
 		}
@@ -393,17 +393,17 @@ func TestPodDeletionDoesntEnqueueRecreateBlockChainFactory(t *testing.T) {
 	}
 }
 
-// TestPodDeletionPartialBlockChainOwnershipEnqueueRecreateBlockChainFactory ensures that
+// TestPodDeletionPartialStacksOwnershipEnqueueRecreateStacksFactory ensures that
 // the deletion of a pod will requeue a Recreate deployment iff there is no other
 // pod returned from the client in the case where a deployment has multiple replica
 // sets, some of which have empty owner references.
-func TestPodDeletionPartialBlockChainOwnershipEnqueueRecreateBlockChainFactory(t *testing.T) {
+func TestPodDeletionPartialStacksOwnershipEnqueueRecreateStacksFactory(t *testing.T) {
 	f := newFixture(t)
 
-	foo := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	foo.Spec.Strategy.Type = v1.RecreateBlockChainFactoryStrategyType
-	rs1 := newBlockChain(foo, "foo-1", 1)
-	rs2 := newBlockChain(foo, "foo-2", 2)
+	foo := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	foo.Spec.Strategy.Type = v1.RecreateStacksFactoryStrategyType
+	rs1 := newStacks(foo, "foo-1", 1)
+	rs2 := newStacks(foo, "foo-2", 2)
 	rs2.OwnerReferences = nil
 	pod := generatePodFromRS(rs1)
 
@@ -413,7 +413,7 @@ func TestPodDeletionPartialBlockChainOwnershipEnqueueRecreateBlockChainFactory(t
 
 	c, _ := f.newController()
 	enqueued := false
-	c.enqueueBlockChainFactory = func(d *v1.BlockChainFactory) {
+	c.enqueueStacksFactory = func(d *v1.StacksFactory) {
 		if d.Name == "foo" {
 			enqueued = true
 		}
@@ -426,17 +426,17 @@ func TestPodDeletionPartialBlockChainOwnershipEnqueueRecreateBlockChainFactory(t
 	}
 }
 
-// TestPodDeletionPartialBlockChainOwnershipDoesntEnqueueRecreateBlockChainFactory that the
+// TestPodDeletionPartialStacksOwnershipDoesntEnqueueRecreateStacksFactory that the
 // deletion of a pod will not requeue a Recreate deployment iff there are other pods
 // returned from the client in the case where a deployment has multiple replica sets,
 // some of which have empty owner references.
-func TestPodDeletionPartialBlockChainOwnershipDoesntEnqueueRecreateBlockChainFactory(t *testing.T) {
+func TestPodDeletionPartialStacksOwnershipDoesntEnqueueRecreateStacksFactory(t *testing.T) {
 	f := newFixture(t)
 
-	foo := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	foo.Spec.Strategy.Type = v1.RecreateBlockChainFactoryStrategyType
-	rs1 := newBlockChain(foo, "foo-1", 1)
-	rs2 := newBlockChain(foo, "foo-2", 2)
+	foo := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	foo.Spec.Strategy.Type = v1.RecreateStacksFactoryStrategyType
+	rs1 := newStacks(foo, "foo-1", 1)
+	rs2 := newStacks(foo, "foo-2", 2)
 	rs2.OwnerReferences = nil
 	pod := generatePodFromRS(rs1)
 
@@ -449,7 +449,7 @@ func TestPodDeletionPartialBlockChainOwnershipDoesntEnqueueRecreateBlockChainFac
 
 	c, _ := f.newController()
 	enqueued := false
-	c.enqueueBlockChainFactory = func(d *v1.BlockChainFactory) {
+	c.enqueueStacksFactory = func(d *v1.StacksFactory) {
 		if d.Name == "foo" {
 			enqueued = true
 		}
@@ -462,17 +462,17 @@ func TestPodDeletionPartialBlockChainOwnershipDoesntEnqueueRecreateBlockChainFac
 	}
 }
 
-func TestGetBlockChainsForBlockChainFactory(t *testing.T) {
+func TestGetStackssForStacksFactory(t *testing.T) {
 	f := newFixture(t)
 
-	// Two BlockChainFactorys with same labels.
-	d1 := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("bar", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	// Two StacksFactorys with same labels.
+	d1 := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("bar", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	// Two BlockChains that match labels for both BlockChainFactorys,
+	// Two Stackss that match labels for both StacksFactorys,
 	// but have ControllerRefs to make ownership explicit.
-	rs1 := newBlockChain(d1, "rs1", 1)
-	rs2 := newBlockChain(d2, "rs2", 1)
+	rs1 := newStacks(d1, "rs1", 1)
+	rs2 := newStacks(d2, "rs2", 1)
 
 	f.dLister = append(f.dLister, d1, d2)
 	f.rsLister = append(f.rsLister, rs1, rs2)
@@ -484,41 +484,41 @@ func TestGetBlockChainsForBlockChainFactory(t *testing.T) {
 	defer close(stopCh)
 	informers.Start(stopCh)
 
-	rsList, err := c.getBlockChainsForBlockChainFactory(d1)
+	rsList, err := c.getStackssForStacksFactory(d1)
 	if err != nil {
-		t.Fatalf("getBlockChainsForBlockChainFactory() error: %v", err)
+		t.Fatalf("getStackssForStacksFactory() error: %v", err)
 	}
 	rsNames := []string{}
 	for _, rs := range rsList {
 		rsNames = append(rsNames, rs.Name)
 	}
 	if len(rsNames) != 1 || rsNames[0] != rs1.Name {
-		t.Errorf("getBlockChainsForBlockChainFactory() = %v, want [%v]", rsNames, rs1.Name)
+		t.Errorf("getStackssForStacksFactory() = %v, want [%v]", rsNames, rs1.Name)
 	}
 
-	rsList, err = c.getBlockChainsForBlockChainFactory(d2)
+	rsList, err = c.getStackssForStacksFactory(d2)
 	if err != nil {
-		t.Fatalf("getBlockChainsForBlockChainFactory() error: %v", err)
+		t.Fatalf("getStackssForStacksFactory() error: %v", err)
 	}
 	rsNames = []string{}
 	for _, rs := range rsList {
 		rsNames = append(rsNames, rs.Name)
 	}
 	if len(rsNames) != 1 || rsNames[0] != rs2.Name {
-		t.Errorf("getBlockChainsForBlockChainFactory() = %v, want [%v]", rsNames, rs2.Name)
+		t.Errorf("getStackssForStacksFactory() = %v, want [%v]", rsNames, rs2.Name)
 	}
 }
 
-func TestGetBlockChainsForBlockChainFactoryAdoptRelease(t *testing.T) {
+func TestGetStackssForStacksFactoryAdoptRelease(t *testing.T) {
 	f := newFixture(t)
 
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
 	// RS with matching labels, but orphaned. Should be adopted and returned.
-	rsAdopt := newBlockChain(d, "rsAdopt", 1)
+	rsAdopt := newStacks(d, "rsAdopt", 1)
 	rsAdopt.OwnerReferences = nil
 	// RS with matching ControllerRef, but wrong labels. Should be released.
-	rsRelease := newBlockChain(d, "rsRelease", 1)
+	rsRelease := newStacks(d, "rsRelease", 1)
 	rsRelease.Labels = map[string]string{"foo": "notbar"}
 
 	f.dLister = append(f.dLister, d)
@@ -531,28 +531,28 @@ func TestGetBlockChainsForBlockChainFactoryAdoptRelease(t *testing.T) {
 	defer close(stopCh)
 	informers.Start(stopCh)
 
-	rsList, err := c.getBlockChainsForBlockChainFactory(d)
+	rsList, err := c.getStackssForStacksFactory(d)
 	if err != nil {
-		t.Fatalf("getBlockChainsForBlockChainFactory() error: %v", err)
+		t.Fatalf("getStackssForStacksFactory() error: %v", err)
 	}
 	rsNames := []string{}
 	for _, rs := range rsList {
 		rsNames = append(rsNames, rs.Name)
 	}
 	if len(rsNames) != 1 || rsNames[0] != rsAdopt.Name {
-		t.Errorf("getBlockChainsForBlockChainFactory() = %v, want [%v]", rsNames, rsAdopt.Name)
+		t.Errorf("getStackssForStacksFactory() = %v, want [%v]", rsNames, rsAdopt.Name)
 	}
 }
 
-func TestGetPodMapForBlockChains(t *testing.T) {
+func TestGetPodMapForStackss(t *testing.T) {
 	f := newFixture(t)
 
-	d := newBlockChainFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d := newStacksFactory("foo", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	rs1 := newBlockChain(d, "rs1", 1)
-	rs2 := newBlockChain(d, "rs2", 1)
+	rs1 := newStacks(d, "rs1", 1)
+	rs2 := newStacks(d, "rs2", 1)
 
-	// Add a Pod for each BlockChain.
+	// Add a Pod for each Stacks.
 	pod1 := generatePodFromRS(rs1)
 	pod2 := generatePodFromRS(rs2)
 	// Add a Pod that has matching labels, but no ControllerRef.
@@ -575,9 +575,9 @@ func TestGetPodMapForBlockChains(t *testing.T) {
 	defer close(stopCh)
 	informers.Start(stopCh)
 
-	podMap, err := c.getPodMapForBlockChainFactory(d, f.rsLister)
+	podMap, err := c.getPodMapForStacksFactory(d, f.rsLister)
 	if err != nil {
-		t.Fatalf("getPodMapForBlockChainFactory() error: %v", err)
+		t.Fatalf("getPodMapForStacksFactory() error: %v", err)
 	}
 	podCount := 0
 	for _, podList := range podMap {
@@ -607,16 +607,16 @@ func TestGetPodMapForBlockChains(t *testing.T) {
 	}
 }
 
-func TestAddBlockChain(t *testing.T) {
+func TestAddStacks(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	// Two BlockChains that match labels for both BlockChainFactorys,
+	// Two Stackss that match labels for both StacksFactorys,
 	// but have ControllerRefs to make ownership explicit.
-	rs1 := newBlockChain(d1, "rs1", 1)
-	rs2 := newBlockChain(d2, "rs2", 1)
+	rs1 := newStacks(d1, "rs1", 1)
+	rs2 := newStacks(d2, "rs2", 1)
 
 	f.dLister = append(f.dLister, d1, d2)
 	f.objects = append(f.objects, d1, d2, rs1, rs2)
@@ -625,7 +625,7 @@ func TestAddBlockChain(t *testing.T) {
 	// so nothing happens in the background.
 	dc, _ := f.newController()
 
-	dc.addBlockChain(rs1)
+	dc.addStacks(rs1)
 	if got, want := dc.queue.Len(), 1; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -638,7 +638,7 @@ func TestAddBlockChain(t *testing.T) {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
 
-	dc.addBlockChain(rs2)
+	dc.addStacks(rs2)
 	if got, want := dc.queue.Len(), 1; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -652,17 +652,17 @@ func TestAddBlockChain(t *testing.T) {
 	}
 }
 
-func TestAddBlockChainOrphan(t *testing.T) {
+func TestAddStacksOrphan(t *testing.T) {
 	f := newFixture(t)
 
 	// 2 will match the RS, 1 won't.
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d3 := newBlockChainFactory("d3", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d3 := newStacksFactory("d3", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 	d3.Spec.Selector.MatchLabels = map[string]string{"foo": "notbar"}
 
-	// Make the RS an orphan. Expect matching BlockChainFactorys to be queued.
-	rs := newBlockChain(d1, "rs1", 1)
+	// Make the RS an orphan. Expect matching StacksFactorys to be queued.
+	rs := newStacks(d1, "rs1", 1)
 	rs.OwnerReferences = nil
 
 	f.dLister = append(f.dLister, d1, d2, d3)
@@ -672,22 +672,22 @@ func TestAddBlockChainOrphan(t *testing.T) {
 	// so nothing happens in the background.
 	dc, _ := f.newController()
 
-	dc.addBlockChain(rs)
+	dc.addStacks(rs)
 	if got, want := dc.queue.Len(), 2; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
 }
 
-func TestUpdateBlockChain(t *testing.T) {
+func TestUpdateStacks(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	// Two BlockChains that match labels for both BlockChainFactorys,
+	// Two Stackss that match labels for both StacksFactorys,
 	// but have ControllerRefs to make ownership explicit.
-	rs1 := newBlockChain(d1, "rs1", 1)
-	rs2 := newBlockChain(d2, "rs2", 1)
+	rs1 := newStacks(d1, "rs1", 1)
+	rs2 := newStacks(d2, "rs2", 1)
 
 	f.dLister = append(f.dLister, d1, d2)
 	f.rsLister = append(f.rsLister, rs1, rs2)
@@ -700,7 +700,7 @@ func TestUpdateBlockChain(t *testing.T) {
 	prev := *rs1
 	next := *rs1
 	bumpResourceVersion(&next)
-	dc.updateBlockChain(&prev, &next)
+	dc.updateStacks(&prev, &next)
 	if got, want := dc.queue.Len(), 1; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -716,7 +716,7 @@ func TestUpdateBlockChain(t *testing.T) {
 	prev = *rs2
 	next = *rs2
 	bumpResourceVersion(&next)
-	dc.updateBlockChain(&prev, &next)
+	dc.updateStacks(&prev, &next)
 	if got, want := dc.queue.Len(), 1; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -730,14 +730,14 @@ func TestUpdateBlockChain(t *testing.T) {
 	}
 }
 
-func TestUpdateBlockChainOrphanWithNewLabels(t *testing.T) {
+func TestUpdateStacksOrphanWithNewLabels(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
 	// RS matches both, but is an orphan.
-	rs := newBlockChain(d1, "rs1", 1)
+	rs := newStacks(d1, "rs1", 1)
 	rs.OwnerReferences = nil
 
 	f.dLister = append(f.dLister, d1, d2)
@@ -753,19 +753,19 @@ func TestUpdateBlockChainOrphanWithNewLabels(t *testing.T) {
 	prev.Labels = map[string]string{"foo": "notbar"}
 	next := *rs
 	bumpResourceVersion(&next)
-	dc.updateBlockChain(&prev, &next)
+	dc.updateStacks(&prev, &next)
 	if got, want := dc.queue.Len(), 2; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
 }
 
-func TestUpdateBlockChainChangeControllerRef(t *testing.T) {
+func TestUpdateStacksChangeControllerRef(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	rs := newBlockChain(d1, "rs1", 1)
+	rs := newStacks(d1, "rs1", 1)
 
 	f.dLister = append(f.dLister, d1, d2)
 	f.rsLister = append(f.rsLister, rs)
@@ -780,19 +780,19 @@ func TestUpdateBlockChainChangeControllerRef(t *testing.T) {
 	prev.OwnerReferences = []metav1.OwnerReference{*newControllerRef(d2)}
 	next := *rs
 	bumpResourceVersion(&next)
-	dc.updateBlockChain(&prev, &next)
+	dc.updateStacks(&prev, &next)
 	if got, want := dc.queue.Len(), 2; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
 }
 
-func TestUpdateBlockChainRelease(t *testing.T) {
+func TestUpdateStacksRelease(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	rs := newBlockChain(d1, "rs1", 1)
+	rs := newStacks(d1, "rs1", 1)
 
 	f.dLister = append(f.dLister, d1, d2)
 	f.rsLister = append(f.rsLister, rs)
@@ -807,22 +807,22 @@ func TestUpdateBlockChainRelease(t *testing.T) {
 	next := *rs
 	next.OwnerReferences = nil
 	bumpResourceVersion(&next)
-	dc.updateBlockChain(&prev, &next)
+	dc.updateStacks(&prev, &next)
 	if got, want := dc.queue.Len(), 2; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
 }
 
-func TestDeleteBlockChain(t *testing.T) {
+func TestDeleteStacks(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	// Two BlockChains that match labels for both BlockChainFactorys,
+	// Two Stackss that match labels for both StacksFactorys,
 	// but have ControllerRefs to make ownership explicit.
-	rs1 := newBlockChain(d1, "rs1", 1)
-	rs2 := newBlockChain(d2, "rs2", 1)
+	rs1 := newStacks(d1, "rs1", 1)
+	rs2 := newStacks(d2, "rs2", 1)
 
 	f.dLister = append(f.dLister, d1, d2)
 	f.rsLister = append(f.rsLister, rs1, rs2)
@@ -832,7 +832,7 @@ func TestDeleteBlockChain(t *testing.T) {
 	// so nothing happens in the background.
 	dc, _ := f.newController()
 
-	dc.deleteBlockChain(rs1)
+	dc.deleteStacks(rs1)
 	if got, want := dc.queue.Len(), 1; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -845,7 +845,7 @@ func TestDeleteBlockChain(t *testing.T) {
 		t.Errorf("queue.Get() = %v, want %v", got, want)
 	}
 
-	dc.deleteBlockChain(rs2)
+	dc.deleteStacks(rs2)
 	if got, want := dc.queue.Len(), 1; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -859,14 +859,14 @@ func TestDeleteBlockChain(t *testing.T) {
 	}
 }
 
-func TestDeleteBlockChainOrphan(t *testing.T) {
+func TestDeleteStacksOrphan(t *testing.T) {
 	f := newFixture(t)
 
-	d1 := newBlockChainFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
-	d2 := newBlockChainFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d1 := newStacksFactory("d1", 1, nil, nil, nil, map[string]string{"foo": "bar"})
+	d2 := newStacksFactory("d2", 1, nil, nil, nil, map[string]string{"foo": "bar"})
 
-	// Make the RS an orphan. Expect matching BlockChainFactorys to be queued.
-	rs := newBlockChain(d1, "rs1", 1)
+	// Make the RS an orphan. Expect matching StacksFactorys to be queued.
+	rs := newStacks(d1, "rs1", 1)
 	rs.OwnerReferences = nil
 
 	f.dLister = append(f.dLister, d1, d2)
@@ -877,7 +877,7 @@ func TestDeleteBlockChainOrphan(t *testing.T) {
 	// so nothing happens in the background.
 	dc, _ := f.newController()
 
-	dc.deleteBlockChain(rs)
+	dc.deleteStacks(rs)
 	if got, want := dc.queue.Len(), 0; got != want {
 		t.Fatalf("queue.Len() = %v, want %v", got, want)
 	}
@@ -888,7 +888,7 @@ func bumpResourceVersion(obj metav1.Object) {
 	obj.SetResourceVersion(strconv.FormatInt(ver+1, 10))
 }
 
-// generatePodFromRS creates a pod, with the input BlockChain's selector and its template
+// generatePodFromRS creates a pod, with the input Stacks's selector and its template
 func generatePodFromRS(rs *v1.Assembly) *v1.Pod {
 	trueVar := true
 	return &v1.Pod{
@@ -897,7 +897,7 @@ func generatePodFromRS(rs *v1.Assembly) *v1.Pod {
 			Namespace: rs.Namespace,
 			Labels:    rs.Spec.Selector.MatchLabels,
 			OwnerReferences: []metav1.OwnerReference{
-				{UID: rs.UID, APIVersion: "v1beta1", Kind: "BlockChain", Name: rs.Name, Controller: &trueVar},
+				{UID: rs.UID, APIVersion: "v1beta1", Kind: "Stacks", Name: rs.Name, Controller: &trueVar},
 			},
 		},
 		Spec: rs.Spec.Template.Spec,

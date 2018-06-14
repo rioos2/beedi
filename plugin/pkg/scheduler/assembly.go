@@ -115,9 +115,6 @@ func (sched *AssemblyScheduler) schedule() {
 	if assembly.Spec.AssemblyFactory != nil {
 		af = helperv2.AssemblyFactoryToCommonFactory(assembly.Spec.AssemblyFactory)
 	}
-	if assembly.Spec.BlockChainFactory != nil {
-		af = helperv2.BlockchainFactoryToCommonFactory(assembly.Spec.BlockChainFactory)
-	}
 
 	if af == nil {
 		factory_id := assembly.ParentId()
@@ -130,19 +127,10 @@ func (sched *AssemblyScheduler) schedule() {
 			glog.Infof("Schedule assembly(%s) based on assembly factory (%s)", assembly.Name, factory_id)
 
 			af = helperv2.AssemblyFactoryToCommonFactory(assemblyfactory)
-		} else {
-			factoryname, factory_id := apihelpers.GetOwnerReference(assembly, apihelpers.GetKind(v1.BlockChainFactory{}))
-			factory, err := sched.apiClient.Core().BlockChainFactorys().Get(factory_id, metav1.GetOptions{})
-			if err != nil {
-				glog.V(4).Infof("Error getting blockchain factory (%s) from assembly err: %s", factory_id, err)
-				return
-			}
-			af = helperv2.BlockchainFactoryToCommonFactory(factory)
-			glog.Infof("Schedule assembly(%s) based on blockchain factory (%s)", assembly.Name, factoryname)
 		}
 	}
 	if af == nil {
-		glog.Errorf("Unable to find assembly owner, Supported kind are [AssemblyFactory, BlockChainFactory]")
+		glog.Errorf("Unable to find assembly owner, Supported kind are [AssemblyFactory, StacksFactory]")
 		return
 	}
 	glog.V(3).Infof("Attempting to schedule assembly: %v/%v OK", assembly.Account, assembly.Name)

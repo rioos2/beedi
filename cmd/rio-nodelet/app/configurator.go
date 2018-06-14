@@ -788,7 +788,7 @@ func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	if nodeDeps.OSInterface == nil {
 		nodeDeps.OSInterface = rioruntime.RealOS{}
 	}
-	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, &rioFlags.MachineRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
+	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, &rioFlags.MachineRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID, rioFlags.KeepTerminatedAssemblyVolumes, rioFlags.CheckNodeCapabilitiesBeforeMount)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create nodelet: %v", err)
 	}
@@ -798,10 +798,10 @@ func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	return nlb, nil
 }
 
-func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, mrOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (nlb nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, mrOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string, KeepTerminatedAssemblyVolumes bool, CheckNodeCapabilitiesBeforeMount bool) (nlb nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
-	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, mrOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, mrOptions, standaloneMode, hostnameOverride, nodeIP, providerID, KeepTerminatedAssemblyVolumes, CheckNodeCapabilitiesBeforeMount)
 	if err != nil {
 		return nil, err
 	}
