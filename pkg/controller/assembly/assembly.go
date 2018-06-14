@@ -172,9 +172,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-	if err := as.createVolume(assembly); err != nil {
-		return err
-	}
+
 	if assembly.Status.Phase == corev1.AssemblyDestroyed {
 		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
 		return nil
@@ -187,21 +185,15 @@ func (as *AssemblyController) syncAssembly(key string) error {
 }
 
 func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
-	if assembly.Spec != nil && assembly.Spec.AssemblyFactory != nil &&
-		assembly.Spec.AssemblyFactory.Spec != nil &&
-		assembly.Spec.AssemblyFactory.Spec.Plan != nil {
-		planFactory := assembly.Spec.AssemblyFactory.Spec.Plan
-		for _, plan := range planFactory.Plans {
-			for _, volume := range plan.Volumes {
-				if volume.Volume.HostPath != "" {
-					volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)
-					vol, err := as.aranClient.CoreV1().Volumes().Create(volumeData)
-					if err != nil {
-						return err
-					}
-					glog.V(4).Info("%s volume successfully created", vol.Name)
-				}
+	plan := assembly.GetPlanFactory(assembly.Metadata[corev1.RioOSPlanName])
+	for _, volume := range plan.Volumes {
+		if volume.Volume.HostPath != "" {
+			volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)
+			vol, err := as.aranClient.CoreV1().Volumes().Create(volumeData)
+			if err != nil {
+				return err
 			}
+			glog.V(4).Info("%s volume successfully created", vol.Name)
 		}
 	}
 	return nil
@@ -261,7 +253,9 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
 	if assembly.Status.Phase == corev1.AssemblyInitializing ||
 		assembly.Status.Phase == corev1.AssemblyPending {
-		// Nothing to handle here
+		if err := as.createVolume(assembly); err != nil {
+			return err
+		}
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyInitialized {
@@ -354,6 +348,7 @@ func (as *AssemblyController) deletionAvoidSatisfied(assembly *corev1.Assembly) 
 }
 
 func (as *AssemblyController) getEventInfo(assembly *corev1.Assembly) (map[string]string, error) {
+	planName := assembly.Metadata[corev1.RioOSPlanName]
 	account, err := as.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
 	if err != nil {
 		return nil, err
@@ -361,8 +356,8 @@ func (as *AssemblyController) getEventInfo(assembly *corev1.Assembly) (map[strin
 
 	var labels = map[string]string{
 		constants.VERTNAME:   assembly.Name,
-		constants.CATEGORY:   assembly.ProvisionerType(),
-		constants.IMAGE_NAME: assembly.GetImageName(),
+		constants.CATEGORY:   assembly.ProvisionerType(planName),
+		constants.IMAGE_NAME: assembly.GetImageName(planName),
 		constants.USERMAIL:   account.Email,
 		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 	}
@@ -373,6 +368,7 @@ func (as *AssemblyController) getEventInfo(assembly *corev1.Assembly) (map[strin
 // once problem solved have to remove/update that condition at server side
 func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (reschedule bool, redeploy bool, reboot bool, err error) {
 	// refer deployment document failure condition actions
+	planName := assembly.Metadata[corev1.RioOSPlanName]
 	status := assembly.Status
 	labels := make(map[string]string, 0)
 	for _, c := range status.Conditions {
@@ -391,7 +387,7 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 			redeploy = true
 			return
 		case c.ConditionType == corev1.ErrContainerNeverRedeploy && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("Failed to pull images (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+			glog.V(4).Infof("Failed to pull images (%s) err: [%v] . Refer <%s>", assembly.GetImageName(planName), c.Message, apihelpers.RioOSAdminReferenceURL)
 			labels, err = as.getEventInfo(assembly)
 			if err != nil {
 				return
@@ -399,7 +395,7 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s), docker authentication failure at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
-			glog.V(4).Infof("Could not find image (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+			glog.V(4).Infof("Could not find image (%s) err: [%v] . Refer <%s>", assembly.GetImageName(planName), c.Message, apihelpers.RioOSAdminReferenceURL)
 			labels, err = as.getEventInfo(assembly)
 			if err != nil {
 				return
@@ -407,7 +403,7 @@ func (as *AssemblyController) manageConditions(assembly *corev1.Assembly) (resch
 			as.eventRecorder.Eventf(assembly, labels, corev1.EventTypeError, apihelpers.LaunchFailed, "Failed to launch instance (%s) at selected datacenter (%s) try some other datacenters Refer [%s]: reason (%s) ", assembly.Name, assembly.Region(), apihelpers.RioOSUserReferenceURL, status.Message)
 			return
 		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
-			glog.V(4).Infof("Invalid assembly data (%s) err: [%v] . Refer <%s>", assembly.GetImageName(), c.Message, apihelpers.RioOSAdminReferenceURL)
+			glog.V(4).Infof("Invalid assembly data (%s) err: [%v] . Refer <%s>", assembly.GetImageName(planName), c.Message, apihelpers.RioOSAdminReferenceURL)
 			labels, err = as.getEventInfo(assembly)
 			if err != nil {
 				return

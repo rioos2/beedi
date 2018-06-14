@@ -360,7 +360,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		ConditionType: corev1.BluePrintReady,
 	}
 
-	ok, reason := assembly.ValidateAssemblyBluePrint()
+	ok, reason := assembly.ValidateAssemblyBluePrint(assembly.Metadata[corev1.RioOSPlanName])
 	if !ok {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = corev1.BluePrintFailReason
@@ -514,7 +514,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	assembly.Status.Message = msg
 	aj.updateAssemblyStatus(assembly, nil)
 	var err error
-	pr := assembly.ProvisionerType()
+	pr := assembly.ProvisionerType(assembly.Metadata[corev1.RioOSPlanName])
 	switch {
 	case strings.Contains(pr, "container"):
 		err = aj.deployAssemblyContainer(assembly)
@@ -543,7 +543,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 
 func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 	var err error
-	pr := assembly.ProvisionerType()
+	pr := assembly.ProvisionerType(assembly.Metadata[corev1.RioOSPlanName])
 	switch {
 	case strings.Contains(pr, "container"):
 		//Need to update
@@ -562,7 +562,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
-	pr := assembly.ProvisionerType()
+	pr := assembly.ProvisionerType(assembly.Metadata[corev1.RioOSPlanName])
 	switch {
 	case strings.Contains(pr, "container"):
 		return fmt.Errorf("Not yet implemented")
@@ -582,7 +582,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 	}
 	glog.V(4).Infof("Start deleting assembly (%s)", assembly.Name)
 	var err error
-	pr := assembly.ProvisionerType()
+	pr := assembly.ProvisionerType(assembly.Metadata[corev1.RioOSPlanName])
 
 	switch {
 	case strings.Contains(pr, "container"):
@@ -610,7 +610,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.ActionType) error {
-	pr := assembly.ProvisionerType()
+	pr := assembly.ProvisionerType(assembly.Metadata[corev1.RioOSPlanName])
 	switch {
 	case strings.Contains(pr, "container"):
 		return aj.containerLifeCycle(assembly, action)

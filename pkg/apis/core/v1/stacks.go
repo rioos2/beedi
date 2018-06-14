@@ -58,25 +58,6 @@ func (s *StacksFactoryStatus) RemoveCondition(bcfType StacksFactoryConditionType
 	s.Conditions = newConds
 }
 
-func (sf *StacksFactory) IsMachine() bool {
-
-	if sf.Spec.Plan != nil && sf.Spec.Plan.Plans != nil {
-		for _, plan := range sf.Spec.Plan.Plans {
-			return plan.isMachine()
-		}
-	}
-	return false
-}
-
-func (sf *StacksFactory) IsContainer() bool {
-	if sf.Spec.Plan != nil && sf.Spec.Plan.Plans != nil {
-		for _, plan := range sf.Spec.Plan.Plans {
-			return plan.isContainer()
-		}
-	}
-	return false
-}
-
 func (sf *StacksFactory) CpuShares() int {
 	cpuu := sf.CPU()
 	if cpu, err := strconv.Atoi(cpuu); err == nil {
@@ -107,40 +88,6 @@ func (asm *StacksFactoryStatus) IsConditionTrue(ctype StacksFactoryConditionType
 }
 
 /*
-// Returns the CPU limit if specified.
-func (asm *Assembly) Cpu() string {
-	sf := asm.getFactory()
-	if sf != nil {
-		return sf.CPU()
-	}
-	return "0"
-}
-
-// Returns the Memory limit if specified.
-func (asm *Assembly) Memory() string {
-	sf := asm.getFactory()
-	if sf != nil {
-		return sf.Memory()
-	}
-	return emptySize
-}
-
-func (asm *Assembly) CpuShares() int {
-	sf := asm.getFactory()
-	if sf != nil {
-		return sf.CpuShares()
-	}
-	return 0
-}
-
-func (asm *Assembly) CpuMilliValue() int64 {
-	sf := asm.getFactory()
-	if sf != nil {
-		return sf.CpuMilliValue()
-	}
-	return 0
-}
-
 func (sf *StacksFactory) CpuMilliValue() int64 {
 	// TODO: get from assemblyfactory
 	throttle := defaultThrottle

@@ -292,7 +292,7 @@ func GetContainerSpec(assembly *v1.Assembly, containerName string) *v1.Container
 	// 		return &assembly.Spec.InitContainers[i]
 	// 	}
 	// }
-	return &v1.Container{Name: containerName, Image: assembly.GetImageName()}
+	return &v1.Container{Name: containerName, Image: assembly.GetImageName(assembly.Metadata[v1.RioOSPlanName])}
 }
 
 // HasPrivilegedContainer returns true if any of the containers in the assembly are privileged.

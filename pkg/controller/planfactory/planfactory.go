@@ -99,7 +99,7 @@ func (pc *PlanController) enqueuePlan(obj interface{}) {
 		utilruntime.HandleError(fmt.Errorf("Couldn't change to plan object %+v", obj))
 		return
 	}
-	pc.queue.Add(plan.ImageName())
+	pc.queue.Add(plan.ImageName(""))
 }
 
 func (pc *PlanController) worker() {
@@ -133,7 +133,7 @@ func (pc *PlanController) getPlan(key string) (*corev1.PlanFactory, error) {
 		return nil, err
 	}
 	for _, plan := range plans {
-		if plan.ImageName() == key {
+		if plan.ImageName("") == key {
 			return plan, nil
 		}
 	}
@@ -147,41 +147,39 @@ func (pc *PlanController) syncPlan(key string) error {
 		glog.V(4).Infof("Finished syncing planfactory %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	plans, err := pc.getPlan(key)
+	plan, err := pc.getPlan(key)
 	if err != nil {
 		return err
 	}
-	glog.V(4).Infof("Finished syncing plan factory %v", plans)
+	glog.V(4).Infof("Finished syncing plan factory %v", plan)
 
 	serviceAccountName := pc.aranClient.JobV1().RESTClient().SystemServiceAccountName()
-	for _, plan := range plans.Plans {
-		switch plan.Status.Phase {
+	switch plan.Status.Phase {
 
-		case corev1.PlanSyncPending:
-			storageIds, err := pc.filterStorages(plans)
-			if err != nil || len(storageIds) <= 0 {
-				return fmt.Errorf("Unready storage, plan can't be scheduled: %v ", err)
-			}
-			for _, storageId := range storageIds {
-				job = pc.newPlanJob(storageId, plans, jobv1.ActionDeploy)
-				job, erro := pc.aranClient.JobV1().Jobs().SyncJobCreate(job, serviceAccountName)
-				if erro != nil {
-					glog.V(1).Infof("Failed to create sync job: %v/%v", job.Name, job.Status.Phase)
-					return erro
-				}
-				glog.V(1).Infof("PlanFactory job action (%s/%v) created successfully for planfactory (%s)", job.Id, job.Spec.Action, plan.Name)
-				plan.Status.Phase = corev1.PlanJobInitialized
-				plan, err := pc.aranClient.CoreV1().Plans().UpdateStatus(plans)
-				if err != nil {
-					return fmt.Errorf("Failed to update plan status", err)
-				}
-				glog.V(1).Infof("PlanFactory status successfully updated ", plan.Id)
-			}
-
-		default:
-			glog.Infof("Skip process planfactory for unknown state : %v/%v", plan.Name, plan.Status.Phase)
-			return nil
+	case corev1.PlanSyncPending:
+		storageIds, err := pc.filterStorages(plan)
+		if err != nil || len(storageIds) <= 0 {
+			return fmt.Errorf("Unready storage, plan can't be scheduled: %v ", err)
 		}
+		for _, storageId := range storageIds {
+			job = pc.newPlanJob(storageId, plan, jobv1.ActionDeploy)
+			job, erro := pc.aranClient.JobV1().Jobs().SyncJobCreate(job, serviceAccountName)
+			if erro != nil {
+				glog.V(1).Infof("Failed to create sync job: %v/%v", job.Name, job.Status.Phase)
+				return erro
+			}
+			glog.V(1).Infof("PlanFactory job action (%s/%v) created successfully for planfactory (%s)", job.Id, job.Spec.Action, plan.Name)
+			plan.Status.Phase = corev1.PlanJobInitialized
+			plan, err := pc.aranClient.CoreV1().Plans().UpdateStatus(plan)
+			if err != nil {
+				return fmt.Errorf("Failed to update plan status", err)
+			}
+			glog.V(1).Infof("PlanFactory status successfully updated ", plan.Id)
+		}
+
+	default:
+		glog.Infof("Skip process planfactory for unknown state : %v/%v", plan.Name, plan.Status.Phase)
+		return nil
 	}
 
 	return nil

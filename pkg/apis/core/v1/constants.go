@@ -72,6 +72,7 @@ const (
 	RioOSMachine              = "machine"
 	RioOSBlockchain           = "blockchain"
 	RioOSBlockChainNetworkDir = "blockchainnetwork"
+	RioOSPlanName             = "rioos_sh_blueprint_applied"
 
 	KindAssemblyFactory = "AssemblyFactory"
 	KindPlanFactory     = "PlanFactory"

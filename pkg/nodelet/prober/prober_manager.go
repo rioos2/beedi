@@ -112,31 +112,24 @@ func (t probeType) String() string {
 }
 
 func (m *manager) AddAssembly(assembly *v1.Assembly) {
-	plans := assembly.GetPlanFactory()
-	if plans == nil {
-		glog.Errorf("Unable to get readiness probe records from plans %v - %v",
-			format.Assembly(assembly), assembly.Name)
-		return
-	}
+	plan := assembly.GetPlanFactory(assembly.Metadata[v1.RioOSPlanName])
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 
 	key := probeKey{assemblyId: assembly.Id}
 	key.assemblyName = assembly.Name
-	for _, plan := range plans.Plans {
-		if len(plan.Lifecycle.ReadinessProbe.Command) != 0 ||
-			plan.Lifecycle.ReadinessProbe.TCPSocket.Port != "" ||
-			plan.Lifecycle.ReadinessProbe.HTTPGet.Port != "" {
-			key.probeType = readiness
-			if _, ok := m.workers[key]; ok {
-				glog.Errorf("Readiness probe already exists! %v - %v",
-					format.Assembly(assembly), assembly.Name)
-				return
-			}
-			w := newWorker(m, readiness, assembly)
-			m.workers[key] = w
-			go w.run()
+	if len(plan.Lifecycle.ReadinessProbe.Command) != 0 ||
+		plan.Lifecycle.ReadinessProbe.TCPSocket.Port != "" ||
+		plan.Lifecycle.ReadinessProbe.HTTPGet.Port != "" {
+		key.probeType = readiness
+		if _, ok := m.workers[key]; ok {
+			glog.Errorf("Readiness probe already exists! %v - %v",
+				format.Assembly(assembly), assembly.Name)
+			return
 		}
+		w := newWorker(m, readiness, assembly)
+		m.workers[key] = w
+		go w.run()
 	}
 }
 
@@ -181,7 +174,7 @@ func (m *manager) UpdateAssemblyStatus(assembly *v1.Assembly, assemblyStatus *v1
 
 	instanceID := rioruntime.InstanceID{
 		ID:   assembly.InstanceID(),
-		Type: assembly.InstanceType(),
+		Type: assembly.InstanceType(assembly.Metadata[v1.RioOSPlanName]),
 	}
 
 	if result, ok := m.readinessManager.Get(instanceID); ok {

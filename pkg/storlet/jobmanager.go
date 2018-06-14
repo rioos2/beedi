@@ -186,7 +186,7 @@ func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
 			Secrets: []corev1.Secret{},
 		})
 	}
-	glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)
+	glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(""), plan.Id)
 	return nil
 }
 

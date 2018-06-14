@@ -29,7 +29,7 @@ func (dc *AssemblyFactoryController) rolloutRecreate(assembly *v1.Assembly) erro
 		ConditionType: v1.ReCreationInProgress,
 		Status:        v1.ConditionTrue,
 		Reason:        "ScaleDownForReCreate",
-		Message:       fmt.Sprintf("%s (%s) alternative new assembly create for this assembly", assembly.Name, assembly.ProvisionerType()),
+		Message:       fmt.Sprintf("%s (%s) alternative new assembly create for this assembly", assembly.Name, assembly.ProvisionerType(assembly.Metadata[v1.RioOSPlanName])),
 	}
 	if err := dc.updateAssemblyStatus(assembly, cond); err != nil {
 		return err

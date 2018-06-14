@@ -147,22 +147,23 @@ func (nl *Nodelet) canAdmitAssembly(assembly *v1.Assembly) (bool, string, string
 // runAssembly runs a single assembly and wait until all containers are running.
 func (nl *Nodelet) runAssembly(assembly *v1.Assembly, retryDelay time.Duration) error {
 	delay := retryDelay
+	planName := assembly.Metadata[v1.RioOSPlanName]
 	retry := 0
 	for {
 		var err error
 		var status *rioruntime.AssemblyStatus
 		if assembly.InstanceID() != "" {
 			switch {
-			case assembly.IsContainer():
+			case assembly.IsContainer(planName):
 				if runtime, rerr := nl.GetContainerRuntime(); rerr == nil {
 					status, err = runtime.GetAssemblyStatus(assembly.Id, assembly.Name, assembly.Account)
 				}
-			case assembly.IsMachine():
+			case assembly.IsMachine(planName):
 				if runtime, rerr := nl.GetMachineRuntime(); rerr == nil {
 					status, err = runtime.GetAssemblyStatus(assembly.InstanceID(), assembly.Id, assembly.Name)
 				}
 			default:
-				err = fmt.Errorf("Unready runtime plugin that supports (%s).", assembly.ProvisionerType())
+				err = fmt.Errorf("Unready runtime plugin that supports (%s).", assembly.ProvisionerType(planName))
 			}
 		} else {
 			if isDeployPending(assembly) || isDeletionPending(assembly) {

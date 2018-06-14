@@ -62,24 +62,18 @@ func newWorker(
 	m *manager,
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
-	plans := assembly.GetPlanFactory()
-	if plans == nil {
-		glog.Errorf("Unable to get readiness probe records from plans %v - %v",
-			format.Assembly(assembly), assembly.Name)
-	}
+	plan := assembly.GetPlanFactory(assembly.Metadata[v1.RioOSPlanName])
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
 		assembly:     assembly,
 		probeType:    probeType,
 		probeManager: m,
 	}
-	for _, plan := range plans.Plans {
-		switch probeType {
-		case readiness:
-			w.spec = plan.Lifecycle.ReadinessProbe
-			w.resultsManager = m.readinessManager
-			w.initialValue = results.Failure
-		}
+	switch probeType {
+	case readiness:
+		w.spec = plan.Lifecycle.ReadinessProbe
+		w.resultsManager = m.readinessManager
+		w.initialValue = results.Failure
 	}
 	return w
 }
@@ -141,7 +135,7 @@ func (w *worker) doProbe() (keepGoing bool) {
 	}
 	instanceID := w.assembly.Metadata[v1.RioosInstanceID]
 	w.instanceID.ID = w.assembly.InstanceID()
-	w.instanceID.Type = w.assembly.InstanceType()
+	w.instanceID.Type = w.assembly.InstanceType(w.assembly.Metadata[v1.RioOSPlanName])
 	if len(instanceID) == 0 {
 		// Either the container has not been created yet, or it was deleted.
 		glog.V(3).Infof("Probe target container not found: %v - %v",

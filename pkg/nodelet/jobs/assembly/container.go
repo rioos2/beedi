@@ -97,6 +97,7 @@ func (aj *AssemblyJob) getLatestImageMark(build *buildapi.Build) (*buildapi.Imag
 
 func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) error {
 	var instance_id string
+	planName := assembly.Metadata[corev1.RioOSPlanName]
 	provisioner, err := aj.ProvisionableContainer()
 	if err != nil {
 		return err
@@ -131,8 +132,8 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 		if errr == nil {
 			var labels = map[string]string{
 				constants.VERTNAME:   assembly.Name,
-				constants.CATEGORY:   assembly.ProvisionerType(),
-				constants.IMAGE_NAME: assembly.GetImageName(),
+				constants.CATEGORY:   assembly.ProvisionerType(planName),
+				constants.IMAGE_NAME: assembly.GetImageName(planName),
 				constants.USERMAIL:   account.Email,
 				constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 			}
@@ -155,6 +156,7 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 
 func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error {
 	var instance_id string
+	planName := assembly.Metadata[corev1.RioOSPlanName]
 	provisioner, err := aj.ProvisionableContainer()
 	if err != nil {
 		return err
@@ -165,7 +167,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		return err
 	}
 
-	imageName := assembly.ContainerImageName()
+	imageName := assembly.ContainerImageName(planName)
 	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels, imageName)
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
@@ -211,8 +213,8 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		if errr == nil {
 			var labels = map[string]string{
 				constants.VERTNAME:   assembly.Name,
-				constants.CATEGORY:   assembly.ProvisionerType(),
-				constants.IMAGE_NAME: assembly.GetImageName(),
+				constants.CATEGORY:   assembly.ProvisionerType(planName),
+				constants.IMAGE_NAME: assembly.GetImageName(planName),
 				constants.USERMAIL:   account.Email,
 				constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 			}
@@ -268,7 +270,7 @@ func (aj *AssemblyJob) containerRemove(assembly *corev1.Assembly) error {
 
 	in := rioruntime.InstanceID{
 		ID:   instanceid,
-		Type: assembly.InstanceType(),
+		Type: assembly.InstanceType(assembly.Metadata[corev1.RioOSPlanName]),
 	}
 
 	if !assembly.IsConditionTrue(corev1.HypervisorReady) || assembly.IsConditionTrue(corev1.AssemblyHypervisorRemove) {

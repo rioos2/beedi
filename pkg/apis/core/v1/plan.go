@@ -154,63 +154,89 @@ type Port struct {
 	HostIP string `json:"host_ip,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
 }
 
-func (p *Plan) Match(key string) string {
-	if len(p.Characteristics[key]) > 0 {
-		return p.Characteristics[key]
+func (pf *PlanFactory) Match(key, name string) string {
+	for _, plan := range pf.Plans {
+		if plan.Name == name {
+			if len(plan.Characteristics[key]) > 0 {
+				return plan.Characteristics[key]
+			}
+		}
 	}
 	return ""
 }
 
-func (pf *Plan) ImageNameWithExtension() (result string) {
-	result = pf.ImageName()
-	if extension := pf.ImageExtension(); extension != "" {
+func (pf *PlanFactory) ImageNameWithExtension(name string) (result string) {
+	result = pf.ImageName(name)
+	if extension := pf.ImageExtension(name); extension != "" {
 		result = result + "." + extension
 	}
 	return
 }
 
-func (pf *Plan) ImageName() (result string) {
+func (pf *PlanFactory) ImageName(name string) (result string) {
 	var image, version string
-	if pf.Name != "" {
+	if name == "" {
 		image = pf.Name
-	}
-
-	if image == "" {
-		return
-	}
-	result = image
-	if version = pf.version(); version != "" {
-		result = image + pf.imageTagConjunction() + version
-	}
-	return
-}
-
-func (pf *PlanFactory) ImageName() (result string) {
-	var image, version string
-	if pf.Name != "" {
-		image = pf.Name
-	}
-
-	if image == "" {
-		return
+	} else {
+		image = name
 	}
 	result = image
 	if pf.Plans != nil {
-		for _, plan := range pf.Plans {
-			if version = plan.version(); version != "" {
-				result = image + plan.imageTagConjunction() + version
-			}
+		if version = pf.version(name); version != "" {
+			result = image + pf.imageTagConjunction(name) + version
 		}
 	}
 	return
 }
 
-func (pf *Plan) DownloadUrl() string {
-	return pf.Match(RioOSImageURL)
+func (pf *PlanFactory) version(name string) string {
+	if name == "" {
+		return pf.Version
+	}
+	return pf.getPlan(name).version()
 }
 
-func (p *Plan) version() string {
+func (p Plan) version() string {
 	return p.Version
+}
+
+func (pf *PlanFactory) getPlan(name string) Plan {
+	for _, plan := range pf.Plans {
+		if name == plan.Name {
+			return plan
+		}
+	}
+	return Plan{}
+}
+
+func (pf *PlanFactory) DownloadUrl(name string) string {
+	return pf.Match(RioOSImageURL, name)
+}
+
+func (pf *PlanFactory) UpdateStatus(name string, status *PlanStatus) {
+	if len(name) <= 0 {
+		pf.Status = status
+		return
+	}
+	plans := []Plan{}
+	for _, p := range pf.Plans {
+		if name == p.Name {
+			p.Status = status
+		}
+		plans = append(plans, p)
+	}
+	pf.Plans = plans
+	return
+}
+
+func (pf *PlanFactory) MarketImageExtension(name string) string {
+	if name != "" {
+		extn := pf.Match(RioOSMarketImageExtension, name)
+		if len(extn) > 0 {
+			return extn
+		}
+	}
+	return "tar.gz"
 }
 
 func (pf *PlanFactory) GetCategory() PlanCategory {
@@ -221,49 +247,88 @@ func (pf *PlanFactory) GetCategory() PlanCategory {
 	return category
 }
 
-func (pf *Plan) ImageExtension() string {
-	extn := pf.Match(RioOSImageExtension)
+func (pf *PlanFactory) ImageExtension(name string) string {
+	extn := pf.Match(RioOSImageExtension, name)
 	if len(extn) > 0 {
 		return extn
 	}
 	return "img"
 }
 
-func (pf *Plan) MarketImageExtension() string {
-	extn := pf.Match(RioOSMarketImageExtension)
-	if len(extn) > 0 {
-		return extn
-	}
-	return "tar.gz"
-
-}
-
-func (pf *Plan) imageTagConjunction() string {
+func (pf *PlanFactory) imageTagConjunction(name string) string {
 	switch {
-	case pf.isContainer():
+	case pf.isContainer(name):
 		return ":"
-	case pf.isMachine():
+	case pf.isMachine(name):
 		return "_"
-	case pf.isBlockChain():
+	case pf.isBlockChain(name):
 		return "."
 	}
 	return "_"
 }
 
-func (p *Plan) isContainer() bool {
-	return strings.Contains(string(p.Category), "container")
+func (pf *PlanFactory) isContainer(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "container")
+	}
+	return pf.checkContainer(name)
 }
 
-func (p *Plan) isMachine() bool {
-	return strings.Contains(string(p.Category), "machine")
+func (pf *PlanFactory) checkContainer(name string) bool {
+	for _, plan := range pf.Plans {
+		if name == plan.Name {
+			return strings.Contains(string(plan.Category), "container")
+		}
+	}
+	return false
 }
 
-func (p *Plan) isBlockChain() bool {
-	return strings.Contains(string(p.Category), "blockchain")
+func (pf *PlanFactory) isMachine(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "machine")
+	}
+	return pf.checkMachine(name)
 }
 
-func (p *Plan) isTemplate() bool {
-	return strings.Contains(string(p.Category), "template")
+func (pf *PlanFactory) checkMachine(name string) bool {
+	for _, plan := range pf.Plans {
+		if name == plan.Name {
+			return strings.Contains(string(plan.Category), "machine")
+		}
+	}
+	return false
+}
+
+func (pf *PlanFactory) isBlockChain(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "blockchain")
+	}
+	return pf.checkBlockchain(name)
+}
+
+func (pf *PlanFactory) checkBlockchain(name string) bool {
+	for _, plan := range pf.Plans {
+		if name == plan.Name {
+			return strings.Contains(string(plan.Category), "blockchain")
+		}
+	}
+	return false
+}
+
+func (pf *PlanFactory) isTemplate(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "template")
+	}
+	return pf.checkTemplate(name)
+}
+
+func (pf *PlanFactory) checkTemplate(name string) bool {
+	for _, plan := range pf.Plans {
+		if name == plan.Name {
+			return strings.Contains(string(plan.Category), "template")
+		}
+	}
+	return false
 }
 
 func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {
