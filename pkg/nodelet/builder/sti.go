@@ -65,34 +65,32 @@ func (_ runtimeConfigValidator) ValidateConfig(config *s2iapi.Config) []validati
 	return validation.ValidateConfig(config)
 }
 
-// S2IBuilder performs an STI build given the build object
-type S2IBuilder struct {
+// FWBuilder performs an STI build given the build object
+type FWBuilder struct {
 	builder      builderFactory
 	validator    validator
 	dockerClient DockerClient
 	dockerSocket string
-	build        *buildapiv1.Build
 	client       buildclientv1.BuildInterface
 	cgLimits     *s2iapi.CGroupLimits
 }
 
-// NewS2IBuilder creates a new STIBuilder instance
-func NewS2IBuilder(dockerClient DockerClient, dockerSocket string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build,
-	cgLimits *s2iapi.CGroupLimits) *S2IBuilder {
+// NewFWBuilder creates a new STIBuilder instance
+func NewFWBuilder(dockerClient DockerClient, dockerSocket string, buildsClient buildclientv1.BuildInterface,
+	cgLimits *s2iapi.CGroupLimits) *FWBuilder {
 	// delegate to internal implementation passing default implementation of builderFactory and validator
-	return newS2IBuilder(dockerClient, dockerSocket, buildsClient, build, runtimeBuilderFactory{}, runtimeConfigValidator{}, cgLimits)
+	return newFWBuilder(dockerClient, dockerSocket, buildsClient, runtimeBuilderFactory{}, runtimeConfigValidator{}, cgLimits)
 }
 
-// newS2IBuilder is the internal factory function to create STIBuilder based on parameters. Used for testing.
-func newS2IBuilder(dockerClient DockerClient, dockerSocket string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build,
-	builder builderFactory, validator validator, cgLimits *s2iapi.CGroupLimits) *S2IBuilder {
+// newFWBuilder is the internal factory function to create STIBuilder based on parameters. Used for testing.
+func newFWBuilder(dockerClient DockerClient, dockerSocket string, buildsClient buildclientv1.BuildInterface,
+	builder builderFactory, validator validator, cgLimits *s2iapi.CGroupLimits) *FWBuilder {
 	// just create instance
-	return &S2IBuilder{
+	return &FWBuilder{
 		builder:      builder,
 		validator:    validator,
 		dockerClient: dockerClient,
 		dockerSocket: dockerSocket,
-		build:        build,
 		client:       buildsClient,
 		cgLimits:     cgLimits,
 	}
@@ -100,30 +98,30 @@ func newS2IBuilder(dockerClient DockerClient, dockerSocket string, buildsClient 
 
 // Build executes S2I build based on configured builder, S2I builder factory
 // and S2I config validator
-func (s *S2IBuilder) Build() error {
-	glog.V(4).Infof("Source build initializing %s ...", s.build.Name)
+func (s *FWBuilder) Build(build *buildapiv1.Build) error {
+	glog.V(4).Infof("Source build initializing %s ...", build.Name)
 
 	var err error
 	ctx := timing.NewContext(context.Background())
 	defer func() {
-		s.build.Status.Stages = timing.AppendStageAndStepInfo(s.build.Status.Stages, timing.GetStages(ctx))
-		HandleBuildStatusUpdate(s.build, s.client, nil)
+		build.Status.Stages = timing.AppendStageAndStepInfo(build.Status.Stages, timing.GetStages(ctx))
+		HandleBuildStatusUpdate(build, s.client, nil)
 	}()
 
-	if s.build.Spec.Strategy.SourceStrategy == nil {
+	if build.Spec.Strategy.SourceStrategy == nil {
 		return errors.New("the source to image builder must be used with the source strategy")
 	}
 
 	var push bool
 	// if there is no output target, set one up so the docker build logic
 	// (which requires a tag) will still work, but we won't push it at the end.
-	if s.build.Spec.Output.To == nil || len(s.build.Spec.Output.To.Name) == 0 {
-		s.build.Status.OutputDockerImageReference = s.build.Name
+	if build.Spec.Output.To == nil || len(build.Spec.Output.To.Name) == 0 {
+		build.Status.OutputDockerImageReference = build.Name
 	} else {
-		s.build.Status.OutputDockerImageReference = s.build.Spec.Output.To.Name
+		build.Status.OutputDockerImageReference = build.Spec.Output.To.Name
 		push = true
 	}
-	pushTag := s.build.Status.OutputDockerImageReference
+	pushTag := build.Status.OutputDockerImageReference
 
 	sourceInfo, err := readSourceInfo()
 	if err != nil {
@@ -135,7 +133,7 @@ func (s *S2IBuilder) Build() error {
 		s2iSourceInfo = toS2ISourceInfo(sourceInfo)
 	}
 	injections := s2iapi.VolumeList{}
-	for _, s := range s.build.Spec.Source.Secrets {
+	for _, s := range build.Spec.Source.Secrets {
 		glog.V(3).Infof("Injecting secret %q into a build into %q", s.Secret, filepath.Clean(s.DestinationDir))
 		secretSourcePath := filepath.Join(buildapiv1.SecretBuildSourceBaseMountPath, s.Secret)
 		injections = append(injections, s2iapi.VolumeSpec{
@@ -144,8 +142,8 @@ func (s *S2IBuilder) Build() error {
 		})
 	}
 
-	buildTag := randomBuildTag(s.build.Namespace, s.build.Name)
-	scriptDownloadProxyConfig, err := scriptProxyConfig(s.build)
+	buildTag := randomBuildTag(build.Namespace, build.Name)
+	scriptDownloadProxyConfig, err := scriptProxyConfig(build)
 	if err != nil {
 		return err
 	}
@@ -158,30 +156,30 @@ func (s *S2IBuilder) Build() error {
 	}
 
 	var incremental bool
-	if s.build.Spec.Strategy.SourceStrategy.Incremental != nil {
-		incremental = *s.build.Spec.Strategy.SourceStrategy.Incremental
+	if build.Spec.Strategy.SourceStrategy.Incremental != nil {
+		incremental = *build.Spec.Strategy.SourceStrategy.Incremental
 	}
 
 	var gitSource *s2igit.URL
 
-	if s.build.Spec.Source.Git == nil {
+	if build.Spec.Source.Git == nil {
 		return fmt.Errorf("Must have git URL to process build from source")
 	}
 
-	if s.build.Spec.Source.SourceSecret == "" {
-		gitSource, err = s2igit.Parse(s.build.Spec.Source.Git.URI)
+	if build.Spec.Source.SourceSecret == "" {
+		gitSource, err = s2igit.Parse(build.Spec.Source.Git.URI)
 		if err != nil {
 			glog.V(4).Infof("Cannot parse git URL (%s). err: %v", gitSource, err)
 			return err
 		}
 	} else {
-		srcDir := buildutil.GetBuildSourcePath(s.build.Name)
+		srcDir := buildutil.GetBuildSourcePath(build.Name)
 		gitSource = &s2igit.URL{URL: url.URL{Path: srcDir}, Type: s2igit.URLTypeLocal}
 	}
 
 	contextDir := ""
-	if len(s.build.Spec.Source.ContextDir) != 0 {
-		contextDir = filepath.Clean(s.build.Spec.Source.ContextDir)
+	if len(build.Spec.Source.ContextDir) != 0 {
+		contextDir = filepath.Clean(build.Spec.Source.ContextDir)
 		if contextDir == "." || contextDir == "/" {
 			contextDir = ""
 		}
@@ -192,24 +190,24 @@ func (s *S2IBuilder) Build() error {
 		return err
 	}
 
-	glog.V(4).Infof("Build (%s) container from source image (%s)", s.build.Name, s.build.Spec.Strategy.SourceStrategy.From.Name)
+	glog.V(4).Infof("Build (%s) container from source image (%s)", build.Name, build.Spec.Strategy.SourceStrategy.From.Name)
 
 	config := &s2iapi.Config{
 		// Save some processing time by not cleaning up (the container will go away anyway)
 		PreserveWorkingDir: false,
-		WorkingDir:         filepath.Join(buildapiv1.BuildTemproryDir, s.build.Name),
+		WorkingDir:         filepath.Join(buildapiv1.BuildTemproryDir, build.Name),
 		DockerConfig:       &s2iapi.DockerConfig{Endpoint: s.dockerSocket},
 		DockerCfgPath:      os.Getenv(dockercfg.PullAuthType),
 		LabelNamespace:     builderutil.DefaultDockerLabelNamespace,
 
-		ScriptsURL: s.build.Spec.Strategy.SourceStrategy.Scripts,
+		ScriptsURL: build.Spec.Strategy.SourceStrategy.Scripts,
 
-		BuilderImage:       s.build.Spec.Strategy.SourceStrategy.From.Name,
+		BuilderImage:       build.Spec.Strategy.SourceStrategy.From.Name,
 		Incremental:        incremental,
 		IncrementalFromTag: pushTag,
 
-		Environment:       buildEnvVars(s.build, sourceInfo),
-		Labels:            s2iBuildLabels(s.build, sourceInfo),
+		Environment:       buildEnvVars(build, sourceInfo),
+		Labels:            s2iBuildLabels(build, sourceInfo),
 		DockerNetworkMode: s2iapi.DockerNetworkMode(networkMode),
 
 		Source:     gitSource,
@@ -234,7 +232,7 @@ func (s *S2IBuilder) Build() error {
 		config.BuildVolumes = []string{fmt.Sprintf("%s:/etc/resolv.conf", resolvConfHostPath)}
 	}
 
-	if s.build.Spec.Strategy.SourceStrategy.ForcePull {
+	if build.Spec.Strategy.SourceStrategy.ForcePull {
 		glog.V(4).Infof("With force pull true, setting policies to %s", s2iapi.PullAlways)
 		config.BuilderPullPolicy = s2iapi.PullAlways
 	} else {
@@ -285,16 +283,16 @@ func (s *S2IBuilder) Build() error {
 	}
 	builder, buildInfo, err := s.builder.Builder(config, s2ibuild.Overrides{Downloader: nil})
 	if err != nil {
-		s.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		s.build.Status.Reason, s.build.Status.Message = convertS2IFailureType(
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason, build.Status.Message = convertS2IFailureType(
 			buildInfo.FailureReason.Reason,
 			buildInfo.FailureReason.Message,
 		)
-		HandleBuildStatusUpdate(s.build, s.client, nil)
+		HandleBuildStatusUpdate(build, s.client, nil)
 		return err
 	}
 
-	glog.V(4).Infof("Starting S2I build builder %v /%s BuildConfig ...", builder, s.build.Name)
+	glog.V(4).Infof("Starting S2I build builder %v /%s BuildConfig ...", builder, build.Name)
 	startTime := metav1.Now()
 	result, err := builder.Build(config)
 
@@ -305,24 +303,24 @@ func (s *S2IBuilder) Build() error {
 	}
 
 	if err != nil {
-		s.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		s.build.Status.Reason, s.build.Status.Message = convertS2IFailureType(
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason, build.Status.Message = convertS2IFailureType(
 			result.BuildInfo.FailureReason.Reason,
 			result.BuildInfo.FailureReason.Message,
 		)
 
-		HandleBuildStatusUpdate(s.build, s.client, nil)
+		HandleBuildStatusUpdate(build, s.client, nil)
 		return err
 	}
 
-	cName := containerName("s2i", s.build.Name, s.build.Namespace, "post-commit")
-	err = execPostCommitHook(ctx, s.dockerClient, s.build.Spec.PostCommit, buildTag, cName)
+	cName := containerName("s2i", build.Name, build.Namespace, "post-commit")
+	err = execPostCommitHook(ctx, s.dockerClient, build.Spec.PostCommit, buildTag, cName)
 
 	if err != nil {
-		s.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		s.build.Status.Reason = buildapiv1.StatusReasonPostCommitHookFailed
-		s.build.Status.Message = builderutil.StatusMessagePostCommitHookFailed
-		HandleBuildStatusUpdate(s.build, s.client, nil)
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason = buildapiv1.StatusReasonPostCommitHookFailed
+		build.Status.Message = builderutil.StatusMessagePostCommitHookFailed
+		HandleBuildStatusUpdate(build, s.client, nil)
 		return err
 	}
 
@@ -355,18 +353,18 @@ func (s *S2IBuilder) Build() error {
 
 		timing.RecordNewStep(ctx, buildapiv1.StagePushImage, buildapiv1.StepPushImage, startTime, metav1.Now())
 		if err != nil {
-			s.build.Status.Phase = buildapiv1.BuildPhaseFailed
-			s.build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
-			s.build.Status.Message = builderutil.StatusMessagePushImageToRegistryFailed
-			HandleBuildStatusUpdate(s.build, s.client, nil)
+			build.Status.Phase = buildapiv1.BuildPhaseFailed
+			build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
+			build.Status.Message = builderutil.StatusMessagePushImageToRegistryFailed
+			HandleBuildStatusUpdate(build, s.client, nil)
 			return reportPushFailure(err, authPresent, pushAuthConfig)
 		}
 
 		if len(digest) > 0 {
-			s.build.Status.Output.To = &buildapiv1.BuildStatusOutputTo{
+			build.Status.Output.To = &buildapiv1.BuildStatusOutputTo{
 				ImageDigest: digest,
 			}
-			HandleBuildStatusUpdate(s.build, s.client, nil)
+			HandleBuildStatusUpdate(build, s.client, nil)
 		}
 		glog.V(0).Infof("Push successful")
 	}

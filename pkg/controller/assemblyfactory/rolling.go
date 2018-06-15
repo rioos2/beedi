@@ -149,7 +149,7 @@ func (dc *AssemblyFactoryController) syncRolloutAssemblyStatus(oldassembly *v1.A
 // 	}
 //
 // 	// Clean up unhealthy replicas first, otherwise unhealthy replicas will block deployment
-// 	// and cause timeout. See https://github.com/kubernetes/kubernetes/issues/16737
+// 	// and cause timeout. See https://gitlab.com/rioos/beedi/issues
 // 	oldRSs, cleanupCount, err := dc.cleanupUnhealthyReplicas(oldRSs, deployment, maxScaledDown)
 // 	if err != nil {
 // 		return false, nil

@@ -4,10 +4,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:attachdetach-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -21,10 +21,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:certificate-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -38,10 +38,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:cronjob-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -55,10 +55,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:daemon-set-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -72,10 +72,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:deployment-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -89,10 +89,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:disruption-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -106,10 +106,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:endpoint-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -123,10 +123,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:generic-garbage-collector
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -140,10 +140,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:horizontal-assembly-autoscaler
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -157,10 +157,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:job-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -174,10 +174,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:namespace-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -191,10 +191,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:node-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -208,10 +208,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:persistent-volume-binder
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -225,10 +225,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:pod-garbage-collector
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -242,10 +242,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:replicaset-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -259,10 +259,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:replication-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -276,10 +276,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:resourcequota-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -293,10 +293,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:route-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -310,10 +310,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:service-account-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -327,10 +327,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:service-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -344,10 +344,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:statefulset-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io
@@ -361,10 +361,10 @@ items:
   kind: ClusterRoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:ttl-controller
   roleRef:
     apiGroup: rbac.authorization.k8s.io

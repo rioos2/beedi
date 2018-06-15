@@ -4,10 +4,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: admin
   rules:
   - apiGroups:
@@ -166,10 +166,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: cluster-admin
   rules:
   - apiGroups:
@@ -186,10 +186,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: edit
   rules:
   - apiGroups:
@@ -328,10 +328,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:auth-delegator
   rules:
   - apiGroups:
@@ -350,10 +350,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:basic-user
   rules:
   - apiGroups:
@@ -366,10 +366,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:discovery
   rules:
   - nonResourceURLs:
@@ -387,10 +387,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:heapster
   rules:
   - apiGroups:
@@ -416,10 +416,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:kube-aggregator
   rules:
   - apiGroups:
@@ -435,10 +435,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:kube-controller-manager
   rules:
   - apiGroups:
@@ -497,10 +497,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:kube-dns
   rules:
   - apiGroups:
@@ -515,10 +515,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:kube-scheduler
   rules:
   - apiGroups:
@@ -606,10 +606,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:node
   rules:
   - apiGroups:
@@ -719,10 +719,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:node-bootstrapper
   rules:
   - apiGroups:
@@ -738,10 +738,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:node-problem-detector
   rules:
   - apiGroups:
@@ -768,10 +768,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:node-proxier
   rules:
   - apiGroups:
@@ -800,10 +800,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:persistent-volume-provisioner
   rules:
   - apiGroups:
@@ -851,10 +851,10 @@ items:
   kind: ClusterRole
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: view
   rules:
   - apiGroups:

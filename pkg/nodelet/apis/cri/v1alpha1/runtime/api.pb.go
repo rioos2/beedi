@@ -686,7 +686,7 @@ type PodSandboxConfig struct {
 	Labels map[string]string `protobuf:"bytes,6,rep,name=labels" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// Unstructured key-value map that may be set by the kubelet to store and
 	// retrieve arbitrary metadata. This will include any annotations set on a
-	// pod through the Kubernetes API.
+	// pod through the RioOS API.
 	//
 	// Annotations MUST NOT be altered by the runtime; the annotations stored
 	// here MUST be returned in the PodSandboxStatus associated with the pod
@@ -697,7 +697,7 @@ type PodSandboxConfig struct {
 	// runtime behaviour.
 	//
 	// Annotations can also be useful for runtime authors to experiment with
-	// new features that are opaque to the Kubernetes APIs (both user-facing
+	// new features that are opaque to the RioOS APIs (both user-facing
 	// and the CRI). Whenever possible, however, runtime authors SHOULD
 	// consider proposing new typed fields for any new features instead.
 	Annotations map[string]string `protobuf:"bytes,7,rep,name=annotations" json:"annotations,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
@@ -1653,7 +1653,7 @@ type ContainerConfig struct {
 	// Variables for interactive containers, these have very specialized
 	// use-cases (e.g. debugging).
 	// TODO: Determine if we need to continue supporting these fields that are
-	// part of Kubernetes's Container Spec.
+	// part of RioOS's Container Spec.
 	Stdin     bool `protobuf:"varint,12,opt,name=stdin,proto3" json:"stdin,omitempty"`
 	StdinOnce bool `protobuf:"varint,13,opt,name=stdin_once,json=stdinOnce,proto3" json:"stdin_once,omitempty"`
 	Tty       bool `protobuf:"varint,14,opt,name=tty,proto3" json:"tty,omitempty"`

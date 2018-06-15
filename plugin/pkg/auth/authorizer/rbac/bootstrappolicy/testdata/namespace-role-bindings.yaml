@@ -4,10 +4,10 @@ items:
   kind: RoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:bootstrap-signer
     namespace: rioos-public
   roleRef:
@@ -22,10 +22,10 @@ items:
   kind: RoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system::leader-locking-kube-controller-manager
     namespace: kube-system
   roleRef:
@@ -40,10 +40,10 @@ items:
   kind: RoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system::leader-locking-kube-scheduler
     namespace: kube-system
   roleRef:
@@ -58,10 +58,10 @@ items:
   kind: RoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:bootstrap-signer
     namespace: kube-system
   roleRef:
@@ -76,10 +76,10 @@ items:
   kind: RoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:cloud-provider
     namespace: kube-system
   roleRef:
@@ -94,10 +94,10 @@ items:
   kind: RoleBinding
   metadata:
     annotations:
-      rbac.authorization.kubernetes.io/autoupdate: "true"
+      rbac.authorization.rioos_sh/autoupdate: "true"
     creationTimestamp: null
     labels:
-      kubernetes.io/bootstrapping: rbac-defaults
+      rioos_sh/bootstrapping: rbac-defaults
     name: system:controller:token-cleaner
     namespace: kube-system
   roleRef:

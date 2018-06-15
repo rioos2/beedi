@@ -4,7 +4,6 @@ package hyperledger
 
 import (
 	"fmt"
-
 	"strings"
 
 	"github.com/golang/glog"
@@ -70,12 +69,12 @@ func NewHyperledgerGenerator(
 	}
 }
 
-func (h *HyperledgerGenerator) Generate(bf *v1.StacksFactory, path string) (string, error) {
+func (h *HyperledgerGenerator) Generate(sf *v1.StacksFactory, path string) (string, error) {
 	tool, ok := tools[v1.RioOSFabricConfigTx]
 	if !ok {
 		return "", fmt.Errorf("Crypto gen tool not initialized yet")
 	}
-	cryptoConfig, err := h.hyperledgerConfig(bf)
+	cryptoConfig, err := h.hyperledgerConfig(sf)
 	if err != nil {
 		return "", fmt.Errorf("Failed to generate crypto config err: %v", err)
 	}
@@ -84,7 +83,7 @@ func (h *HyperledgerGenerator) Generate(bf *v1.StacksFactory, path string) (stri
 		return "", fmt.Errorf("Failed to generate crypto config err: %v", err)
 	}
 
-	txConfig, err := h.hyperledgerConfigTx(bf, path, cryptoConfig)
+	txConfig, err := h.hyperledgerConfigTx(sf, path, cryptoConfig)
 	if err != nil {
 		return "", fmt.Errorf("Failed to generate configtx err: %v", err)
 	}
@@ -105,9 +104,9 @@ func (h *HyperledgerGenerator) Generate(bf *v1.StacksFactory, path string) (stri
 	return fileName, nil
 }
 
-func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.CryptoConfig, error) {
-	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(bf.Account).List(labels.Everything())
-	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
+func (h *HyperledgerGenerator) hyperledgerConfig(sf *v1.StacksFactory) (*api.CryptoConfig, error) {
+	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(sf.Account).List(labels.Everything())
+	allAssemblys, err := h.assemblyLister.Assemblys(sf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
 	}
@@ -123,10 +122,10 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.Cry
 			}
 		}
 	}
-	orgName := bf.Metadata[v1.RioOSFabricOrgName]
-	ordererName := bf.Metadata[v1.RioOSFabricOrdererName]
-	ordererOrgDomain := bf.Metadata[v1.RioOSFabricOrdererOrgDomainName]
-	peerOrgDomain := bf.Metadata[v1.RioOSFabricPeerOrgDomainName]
+	orgName := sf.Metadata[v1.RioOSFabricOrgName]
+	ordererName := sf.Metadata[v1.RioOSFabricOrdererName]
+	ordererOrgDomain := sf.Metadata[v1.RioOSFabricOrdererOrgDomainName]
+	peerOrgDomain := sf.Metadata[v1.RioOSFabricPeerOrgDomainName]
 
 	var peerOrgs []api.OrgSpec
 	var orderOrgs []api.OrgSpec
@@ -153,10 +152,10 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.Cry
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
+func (h *HyperledgerGenerator) hyperledgerConfigTx(sf *v1.StacksFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
 	config := api.DefaultConfigTxOpt()
-	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(bf.Account).List(labels.Everything())
-	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
+	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(sf.Account).List(labels.Everything())
+	allAssemblys, err := h.assemblyLister.Assemblys(sf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
 	}
@@ -225,17 +224,18 @@ func (h *HyperledgerGenerator) PreOperation(sf *v1.StacksFactory, output string)
 	return nil
 }
 
-func (h *HyperledgerGenerator) PostOperation(bf *v1.StacksFactory, output string) error {
+func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string) error {
 	glog.Errorf("Start PostOperation upload file (%s) to remote storage")
-	bucketName := bf.Metadata[v1.RioOSUserBucketName]
+
+	bucketName := sf.Metadata[v1.RioOSUserBucketName]
 	if len(bucketName) <= 0 {
-		bucketName = bucketv1.RioOSDefaultBucket
-		// TODO check whethere user has bucket / create new bucket for user
+		return fmt.Errorf("Upload bucket name is empty, check whether user bucket is created or not ?")
 	}
 
 	err := h.bucketManager.Upload(bucketv1.UploadOption{
-		Account:       bf.Account,
+		Account:       sf.Account,
 		BucketName:    bucketName,
+		FileName:      fmt.Sprintf("%s.%s", sf.Name, v1.DefaultCompressorExtension),
 		LocalFilePath: output})
 
 	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})

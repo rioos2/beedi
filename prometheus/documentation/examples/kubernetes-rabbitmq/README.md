@@ -11,11 +11,11 @@ this way they share the same network.
 With this pod running you will have the exporter scraping data, but Prometheus has not
 yet found the exporter and is not scraping data from it.
 
-For more details on how to use Kubernetes service discovery take a look at the 
-[documentation](http://prometheus.io/docs/operating/configuration/#kubernetes-sd-configurations-kubernetes_sd_config)
+For more details on how to use Rioos service discovery take a look at the 
+[documentation](http://prometheus.io/docs/operating/configuration/#rioos-sd-configurations-rioos_sd_config)
 and at the [available examples](./documentation/examples).
 
-After you got Kubernetes service discovery up and running you just need to advertise that RabbitMQ
+After you got Rioos service discovery up and running you just need to advertise that RabbitMQ
 is exposing metrics. To do that you need to define a service that:
 
 * Exposes the exporter port
@@ -24,5 +24,5 @@ is exposing metrics. To do that you need to define a service that:
 
 And you should be able to see your RabbitMQ exporter being scraped on the Prometheus status page.
 Since the IP that will be scraped will be the pod endpoint it is important that the node
-where Prometheus is running has access to the Kubernetes overlay network
-(flannel, Weave, AWS, or any of the other options that Kubernetes gives to you).
+where Prometheus is running has access to the Rioos overlay network
+(flannel, Weave, AWS, or any of the other options that Rioos gives to you).
