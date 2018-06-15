@@ -300,25 +300,31 @@ func (a *Assembly) SecretId() string {
 }
 
 func (a *Assembly) GetPlanEnvironments() (envs map[string]Environment) {
-	if pf := a.GetPlanFactory(); pf != nil {
-		envs = pf.Environments
-		return
+	plan := a.GetPlan()
+	envs = plan.Environments
+	return envs
+}
+
+func (a *Assembly) GetPlan() Plan {
+	af := a.getFactory()
+	if af != nil {
+		return af.Plan(af.Metadata[RioOSPlanName])
 	}
-	return
+	return Plan{}
 }
 
 func (a *Assembly) GetPlanFactory() *PlanFactory {
 	af := a.getFactory()
 	if af != nil {
-		return af.PlanFactory()
+		return af.Spec.Plan
 	}
-	return nil
+	return &PlanFactory{}
 }
 
 func (a *Assembly) Ports() []Port {
 	af := a.getFactory()
 	if af != nil {
-		return af.Ports()
+		return af.Ports(af.Metadata[RioOSPlanName])
 	}
 	return []Port{}
 }
@@ -542,7 +548,7 @@ func (af *AssemblyFactory) CPU() string {
 
 func (af *AssemblyFactory) provisionName() string {
 	if af.Spec.Plan != nil {
-		planCategory := af.Spec.Plan.GetCategory()
+		planCategory := af.Spec.Plan.GetCategory(af.Metadata[RioOSPlanName])
 		return string(planCategory)
 	}
 	return ""
@@ -550,87 +556,89 @@ func (af *AssemblyFactory) provisionName() string {
 
 func (af *AssemblyFactory) diskDriver() string {
 	if af.Spec.Plan != nil {
-		return af.Spec.Plan.diskDriver()
+		return af.Spec.Plan.diskDriver(af.Metadata[RioOSPlanName])
 	}
 	return ""
 }
 
 func (af *AssemblyFactory) IsContainer() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isContainer()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.isContainer(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) IsMachine() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isMachine()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.isMachine(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isBlockChain()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.isBlockChain(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isTemplate() bool {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.isTemplate()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.isTemplate(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) ImageName() (result string) {
-	if af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageName()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.ImageName(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
 func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
-	if af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageNameWithExtension()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.ImageNameWithExtension(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
 func (af *AssemblyFactory) containerImageName() (result string) {
-	if af.Spec != nil && af.Spec.Plan != nil {
-		result = af.Spec.Plan.ImageName()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		return af.Spec.Plan.ImageName(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
-func (af *AssemblyFactory) Version() string {
+func (af *AssemblyFactory) Version(name string) string {
 	var vers string
-	if af.Spec.Plan != nil {
-		vers = af.Spec.Plan.version()
+	if af.Spec.Plan != nil && af.Spec != nil {
+		plan := af.Spec.Plan.getPlan(name)
+		if plan.Name == name {
+			vers = plan.version()
+		}
 	}
 	return vers
 }
 
-func (af *AssemblyFactory) Ports() []Port {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan.Ports
+func (af *AssemblyFactory) Ports(name string) []Port {
+	if af.Spec.Plan != nil && af.Spec != nil {
+		plan := af.Spec.Plan.getPlan(name)
+		if plan.Name == name {
+			return plan.Ports
+		}
 	}
 	return []Port{}
 }
 
-func (af *AssemblyFactory) PlanFactory() *PlanFactory {
-	if af.Spec.Plan != nil {
-		return af.Spec.Plan
+func (af *AssemblyFactory) Plan(name string) Plan {
+	if af.Spec.Plan != nil && af.Spec != nil {
+		plan := af.Spec.Plan.getPlan(name)
+		if plan.Name == name {
+			return plan
+		}
 	}
-	return nil
-}
-
-func (af *AssemblyFactory) ImageExtension() string {
-	if af.Spec.Plan != nil && len(af.Spec.Plan.Match(RioOSImageExtension)) > 0 {
-		return af.Spec.Plan.Match(RioOSImageExtension)
-	}
-	return "img"
+	return Plan{}
 }
 
 func (s *AssemblyFactoryStatus) GetCondition(afType AssemblyFactoryConditionType) *AssemblyFactoryCondition {

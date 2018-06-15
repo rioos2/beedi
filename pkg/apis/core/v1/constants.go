@@ -20,7 +20,7 @@ const (
 	RioosInstanceID            = "rioos_sh_instance_id"
 	RioosAssemblyNode          = "rioos_sh_scheduled_node"
 	RioosAssemblyStorageType   = "rioos_sh_storage_type"
-	RioosDistroDiskDriver      = "rioos_sh_disk_dirver"
+	RioosDistroDiskDriver      = "rioos_sh_disk_driver"
 	USER_EMAIL                 = "RIOOS_SH_EMAIL"
 	USER_PASSWORD              = "RIOOS_SH_PASSWORD"
 	USER_SECRET                = "RIOOS_SH_AGENT_SECRET"
@@ -72,6 +72,7 @@ const (
 	RioOSMachine              = "machine"
 	RioOSBlockchain           = "blockchain"
 	RioOSBlockChainNetworkDir = "blockchainnetwork"
+	RioOSPlanName             = "rioos_sh_blueprint_applied"
 
 	KindAssemblyFactory = "AssemblyFactory"
 	KindPlanFactory     = "PlanFactory"

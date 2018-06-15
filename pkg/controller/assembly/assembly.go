@@ -9,6 +9,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	helpers "gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -171,6 +172,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
+
 	if assembly.Status.Phase == corev1.AssemblyDestroyed {
 		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
 		return nil
@@ -180,6 +182,24 @@ func (as *AssemblyController) syncAssembly(key string) error {
 		return as.syncStatusDeletion(assembly, key)
 	}
 	return as.manageAssembly(assembly)
+}
+
+func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
+	plan := assembly.GetPlan()
+	for _, volume := range plan.Volumes {
+		if volume.Volume.HostPath != "" {
+			volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)
+			vol, err := as.aranClient.CoreV1().Volumes().Create(volumeData)
+			if err != nil {
+				return err
+			}
+			glog.V(4).Info("%s volume successfully created", vol.Name)
+		}
+		assembly.Status.Phase = corev1.AssemblyPending
+		assembly.Status.Reason = "volume checking completed"
+		as.updateAssemblyStatus(assembly, nil)
+	}
+	return nil
 }
 
 func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
@@ -197,6 +217,30 @@ func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
 	return as.allocateJob(assembly, action)
 }
 
+func (as *AssemblyController) volume(assembly *corev1.Assembly, hostPath, mountPath string) *corev1.Volume {
+	block := true
+	vol := &corev1.Volume{
+		ObjectMeta: helpers.FormObjectMeta(assembly, assembly.Id, helpers.ConcatRandonString(assembly.Name, 3)),
+		TypeMeta:   helpers.TypeMeta(corev1.Volume{}),
+	}
+	vol.HostPath = hostPath
+	vol.Target = mountPath
+	vol.ObjectMeta.Labels = map[string]string{corev1.RioosStorageInternalDevice: corev1.Device(mountPath)}
+	own := metav1.OwnerReference{
+		APIVersion:         assembly.APIVersion,
+		Kind:               assembly.Kind,
+		UID:                assembly.Id,
+		Name:               assembly.Name,
+		BlockOwnerDeletion: &block,
+	}
+	vol.ObjectMeta.OwnerReferences = append(vol.ObjectMeta.OwnerReferences, own)
+	vol.Status = corev1.VolumeStatus{
+		Phase:      corev1.VolumeReady,
+		Conditions: []corev1.VolumeCondition{},
+	}
+	return vol
+}
+
 // manageAssembly checks and updates phase lifecycle for the given assembly.
 func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
@@ -210,9 +254,14 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 // Nothing to handle here
 func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
+	if assembly.Status.Phase == corev1.AssmeblyAwaitPending {
+		if err := as.createVolume(assembly); err != nil {
+			return err
+		}
+	}
+
 	if assembly.Status.Phase == corev1.AssemblyInitializing ||
 		assembly.Status.Phase == corev1.AssemblyPending {
-		// Nothing to handle here
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyInitialized {

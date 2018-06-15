@@ -114,7 +114,6 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	assembly := copy.(*clientv1.Assembly)
 	assembly.Status.Phase = clientv1.AssemblyRunning
 	assembly.Status.Reason = "Assembly Running Successfully"
-
 	assembly, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	if err != nil {
 		return err

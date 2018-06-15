@@ -99,7 +99,7 @@ func (pc *PlanController) enqueuePlan(obj interface{}) {
 		utilruntime.HandleError(fmt.Errorf("Couldn't change to plan object %+v", obj))
 		return
 	}
-	pc.queue.Add(plan.ImageName())
+	pc.queue.Add(plan.ImageName(""))
 }
 
 func (pc *PlanController) worker() {
@@ -133,7 +133,7 @@ func (pc *PlanController) getPlan(key string) (*corev1.PlanFactory, error) {
 		return nil, err
 	}
 	for _, plan := range plans {
-		if plan.ImageName() == key {
+		if plan.ImageName("") == key {
 			return plan, nil
 		}
 	}

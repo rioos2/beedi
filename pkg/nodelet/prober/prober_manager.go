@@ -112,12 +112,7 @@ func (t probeType) String() string {
 }
 
 func (m *manager) AddAssembly(assembly *v1.Assembly) {
-	plan := assembly.GetPlanFactory()
-	if plan == nil {
-		glog.Errorf("Unable to get readiness probe records from plan %v - %v",
-			format.Assembly(assembly), assembly.Name)
-		return
-	}
+	plan := assembly.GetPlan()
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 

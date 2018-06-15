@@ -23,6 +23,32 @@ const (
 
 var SupportedPlanCategory []PlanCategory = []PlanCategory{PlanDockerContainer, PlanLibvirtImage}
 
+type Plan struct {
+	Name string `json:"name"`
+
+	Category PlanCategory `json:"category"`
+
+	Version string `json:"version"`
+
+	Description string `json:"description"`
+
+	Icon string `json:"icon"`
+
+	Characteristics map[string]string `json:"characteristics"`
+
+	Ports []Port `json:"ports"`
+
+	Environments map[string]Environment `json:"envs"`
+
+	Volumes []StatefulVolumes `json:stateful_volumes`
+
+	Lifecycle *Lifecycle `json:"lifecycle"`
+
+	Status *PlanStatus
+
+	Metadata map[string]string `json:"metadata"`
+}
+
 type PlanFactory struct {
 	metav1.TypeMeta `json:"type_meta"`
 
@@ -38,17 +64,21 @@ type PlanFactory struct {
 
 	Icon string `json:"icon"`
 
-	Characteristics map[string]string `json:"characteristics"`
+	Plans []Plan `json:"plans"`
 
 	Metadata map[string]string `json:"metadata"`
 
-	Ports []Port `json:"ports"`
-
-	Environments map[string]Environment `json:"envs"`
-
-	Lifecycle *Lifecycle `json:"lifecycle"`
-
 	Status *PlanStatus
+}
+
+type StatefulVolumes struct {
+	Name   string      `json:"name"`
+	Volume PlanVolume  `json:"volumes"`
+	Mount  VolumeMount `json:volume_mounts`
+}
+
+type PlanVolume struct {
+	HostPath string `json:"host_path"`
 }
 
 type PlanFactoryList struct {
@@ -126,108 +156,223 @@ type Port struct {
 	HostIP string `json:"host_ip,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
 }
 
-func (p *PlanFactory) Match(key string) string {
-	if len(p.Characteristics[key]) > 0 {
-		return p.Characteristics[key]
+func (pf *PlanFactory) Match(key, name string) string {
+	plan := pf.getPlan(name)
+	if plan.Name == name {
+		if len(plan.Characteristics[key]) > 0 {
+			return plan.Characteristics[key]
+		}
 	}
 	return ""
 }
 
-func (pf *PlanFactory) ImageNameWithExtension() (result string) {
-	result = pf.ImageName()
-	if extension := pf.ImageExtension(); extension != "" {
+func (pf *PlanFactory) ImageNameWithExtension(name string) (result string) {
+	result = pf.ImageName(name)
+	if extension := pf.ImageExtension(name); extension != "" {
 		result = result + "." + extension
 	}
 	return
 }
 
-func (pf *PlanFactory) ImageName() (result string) {
+func (pf *PlanFactory) ImageName(name string) (result string) {
 	var image, version string
-	if pf.Name != "" {
+	if name == "" {
 		image = pf.Name
-	}
-
-	if image == "" {
-		return
+	} else {
+		image = name
 	}
 	result = image
-	if version = pf.version(); version != "" {
-		result = image + pf.imageTagConjunction() + version
+	if version = pf.version(name); version != "" {
+		result = image + pf.imageTagConjunction(name) + version
 	}
-
 	return
 }
 
-func (pf *PlanFactory) DownloadUrl() string {
-	return pf.Match(RioOSImageURL)
+func (pf *PlanFactory) version(name string) string {
+	if name == "" {
+		return pf.Version
+	}
+	return pf.getPlan(name).version()
 }
 
-func (pf *PlanFactory) version() string {
-	return pf.Version
+func (p Plan) version() string {
+	return p.Version
 }
 
-func (pf *PlanFactory) GetCategory() PlanCategory {
-	return pf.Category
+func (pf *PlanFactory) getPlan(name string) Plan {
+	for _, plan := range pf.Plans {
+		if name == plan.Name {
+			return plan
+		}
+	}
+	return Plan{}
 }
 
-func (pf *PlanFactory) ImageExtension() string {
-	extn := pf.Match(RioOSImageExtension)
+func (pf *PlanFactory) DownloadUrl(name string) string {
+	return pf.Match(RioOSImageURL, name)
+}
+
+func (status *PlanStatus) GetPlanCondition(conditionType PlanConditionType) (int, *PlanCondition) {
+	if status == nil {
+		return -1, nil
+	}
+	for i := range status.Conditions {
+		if status.Conditions[i].Type == conditionType {
+			return i, &status.Conditions[i]
+		}
+	}
+	return -1, nil
+}
+
+func (status *PlanStatus) updateCondition(condition *PlanCondition) bool {
+	condition.LastTransitionTime = metav1.Now().String()
+	// Try to find this plan condition.
+	conditionIndex, oldCondition := status.GetPlanCondition(condition.Type)
+
+	if oldCondition == nil {
+		// We are adding new plan condition.
+		status.Conditions = append(status.Conditions, *condition)
+		return true
+	}
+	// We are updating an existing condition, so we need to check if it has changed.
+	if condition.Status == oldCondition.Status {
+		condition.LastTransitionTime = oldCondition.LastTransitionTime
+	}
+
+	isEqual := condition.Status == oldCondition.Status &&
+		condition.Reason == oldCondition.Reason &&
+		condition.Message == oldCondition.Message &&
+		condition.LastProbeTime == oldCondition.LastProbeTime &&
+		condition.LastTransitionTime == oldCondition.LastTransitionTime
+
+	status.Conditions[conditionIndex] = *condition
+	// Return true if one of the fields have changed.
+	return !isEqual
+}
+
+func (pf *PlanFactory) UpdateStatus(name string, status *PlanStatus, cond *PlanCondition) {
+	if cond != nil {
+		status.updateCondition(cond)
+	}
+	if len(name) <= 0 {
+		pf.Status = status
+		return
+	}
+	plans := []Plan{}
+	plan := pf.getPlan(name)
+	if name == plan.Name {
+		plan.Status = status
+		plans = append(plans, plan)
+	}
+	pf.Plans = plans
+	return
+}
+
+func (pf *PlanFactory) MarketImageExtension(name string) string {
+	if name != "" {
+		extn := pf.Match(RioOSMarketImageExtension, name)
+		if len(extn) > 0 {
+			return extn
+		}
+	}
+	return "tar.gz"
+}
+
+func (pf *PlanFactory) GetCategory(name string) PlanCategory {
+	var category PlanCategory
+	if name == "" {
+		return pf.Category
+	}
+	plan := pf.getPlan(name)
+	if plan.Name == name {
+		category = plan.Category
+	}
+	return category
+}
+
+func (pf *PlanFactory) ImageExtension(name string) string {
+	extn := pf.Match(RioOSImageExtension, name)
 	if len(extn) > 0 {
 		return extn
 	}
 	return "img"
 }
 
-func (pf *PlanFactory) MarketImageExtension() string {
-	extn := pf.Match(RioOSMarketImageExtension)
-	if len(extn) > 0 {
-		return extn
-	}
-	return "tar.gz"
-
-}
-
-func (pf *PlanFactory) imageTagConjunction() string {
+func (pf *PlanFactory) imageTagConjunction(name string) string {
 	switch {
-	case pf.isContainer():
+	case pf.isContainer(name):
 		return ":"
-	case pf.isMachine():
+	case pf.isMachine(name):
 		return "_"
-	case pf.isBlockChain():
+	case pf.isBlockChain(name):
 		return "."
 	}
 	return "_"
 }
 
-func (pf *PlanFactory) isContainer() bool {
-	return strings.Contains(string(pf.Category), "container")
+func (pf *PlanFactory) checkCategory(name, category string) bool {
+	plan := pf.getPlan(name)
+	if name == plan.Name {
+		return strings.Contains(string(plan.Category), category)
+	}
+	return false
 }
 
-func (pf *PlanFactory) isMachine() bool {
-	return strings.Contains(string(pf.Category), "machine")
+func (pf *PlanFactory) isContainer(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "container")
+	}
+	return pf.checkCategory(name, "container")
 }
 
-func (pf *PlanFactory) isBlockChain() bool {
-	return strings.Contains(string(pf.Category), "blockchain")
+func (pf *PlanFactory) isMachine(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "machine")
+	}
+	return pf.checkCategory(name, "machine")
 }
 
-func (pf *PlanFactory) isTemplate() bool {
-	return strings.Contains(string(pf.Category), "template")
+func (pf *PlanFactory) isBlockChain(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "blockchain")
+	}
+	return pf.checkCategory(name, "blockchain")
 }
 
-func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {
-	if pf.Status == nil {
+func (pf *PlanFactory) isTemplate(name string) bool {
+	if name == "" {
+		return strings.Contains(string(pf.Category), "template")
+	}
+	return pf.checkCategory(name, "template")
+}
+
+func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase, name string) (result bool) {
+	if name == "" {
+		result = (pf.Status.Phase == phase)
 		return
 	}
-	result = (pf.Status.Phase == phase)
+	plan := pf.getPlan(name)
+	if plan.Status == nil {
+		return
+	}
+	result = (plan.Status.Phase == phase)
 	return
 }
 
-func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool) {
+func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType, name string) (result bool) {
 	if pf.Status == nil {
 		return
 	}
-	for _, c := range pf.Status.Conditions {
+	if name == "" {
+		for _, c := range pf.Status.Conditions {
+			if c.Type == scondtype && c.Status == ConditionTrue {
+				result = true
+				return
+			}
+		}
+	}
+	plan := pf.getPlan(name)
+	for _, c := range plan.Status.Conditions {
 		if c.Type == scondtype && c.Status == ConditionTrue {
 			result = true
 			return
@@ -236,10 +381,11 @@ func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool
 	return
 }
 
-func (pf *PlanFactory) diskDriver() (result string) {
-	if pf.Characteristics == nil {
+func (pf *PlanFactory) diskDriver(name string) (result string) {
+	plan := pf.getPlan(name)
+	if plan.Characteristics == nil {
 		return
 	}
-	result = pf.Characteristics[RioosDistroDiskDriver]
+	result = plan.Characteristics[RioosDistroDiskDriver]
 	return
 }
