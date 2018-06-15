@@ -4,9 +4,6 @@ package app
 
 import (
 	"fmt"
-	"net"
-	"net/http"
-	"strconv"
 
 	"github.com/golang/glog"
 	events "gitlab.com/rioos/beedi/cmd"
@@ -24,6 +21,7 @@ import (
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
 	jobbuild "gitlab.com/rioos/beedi/pkg/nodelet/jobs/build"
 	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
+	"gitlab.com/rioos/beedi/pkg/nodelet/volumemanager"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/pkg/util/path"
@@ -32,6 +30,9 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
+	"net"
+	"net/http"
+	"strconv"
 
 	"math/rand"
 	"time"
@@ -52,6 +53,7 @@ type nodeServer struct {
 	dockerClient    libdocker.Interface
 	secretName      string
 	jobController   *nodejob.JobController
+	volumeManager   volumemanager.VolumeManager
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
@@ -108,6 +110,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 		volumePlugins:   nodeDeps.VolumePlugins,
 		dockerClient:    dockerClient,
 		secretName:      secret_name,
+		volumeManager:   nlb.GetVolumeManager(),
 	}, nil
 
 }
@@ -213,6 +216,7 @@ func (ns *nodeServer) newJobWorkers() error {
 		ns.bootstrap.GetNodelet().GetStatusManager(),
 		ns.bootstrap.GetNodelet().GetProbeManager(),
 		ns.informerFactory.Core().V1().Assemblys(),
+		ns.volumeManager,
 	)
 
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(

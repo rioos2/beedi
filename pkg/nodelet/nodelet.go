@@ -179,6 +179,7 @@ type NodeletBootstrap interface {
 
 	GetNodelet() *Nodelet
 	Runtimes() map[rioruntime.Virtualization]rioruntime.Provisioner
+	GetVolumeManager() volumemanager.VolumeManager
 }
 
 // create and initialize a Nodelet instance
@@ -778,6 +779,10 @@ func (nlet *Nodelet) setupContainerRuntime(
 
 func (nlet *Nodelet) GetNodelet() *Nodelet {
 	return nlet
+}
+
+func (nlet *Nodelet) GetVolumeManager() volumemanager.VolumeManager {
+	return nlet.volumeManager
 }
 
 func (nlet *Nodelet) Runtimes() map[rioruntime.Virtualization]rioruntime.Provisioner {

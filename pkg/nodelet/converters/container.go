@@ -72,11 +72,12 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 	return &rioruntime.ContainerConfig{
 		Object: rioruntime.Object{
 			Id:                  assembly.Id,
+			DomainName:          domainName,
 			MemoryLimitInKBytes: int64(memKBytes),
 			CpuShares:           int64(assembly.CpuShares()),
 			CpuPeriod:           int64(1),
 			CpuQuota:            int64(1),
-			Name:                domainName,
+			Name:                assembly.Name,
 			Account:             assembly.Account,
 			Attempt:             1,
 			Labels:              labels,

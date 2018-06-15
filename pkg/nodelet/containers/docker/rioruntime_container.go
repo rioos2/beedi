@@ -214,7 +214,7 @@ func (m *rioGenericRuntimeManager) ResizeContainer(config *rioruntime.ContainerC
 
 // generateContainerConfig generates container config for nodelet runtime v1.
 func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Container, config *rioruntime.ContainerConfig, restartCount int, assemblyIP, imageRef string) (*runtimeapi.ContainerConfig, error) {
-	opts, _, err := m.runtimeHelper.GenerateRunContainerOptions(config.AssemblyFactory, container, assemblyIP)
+	opts, _, err := m.runtimeHelper.GenerateRunContainerOptions(config.AssemblyFactory, config.Id, container, assemblyIP)
 	if err != nil {
 		return nil, err
 	}

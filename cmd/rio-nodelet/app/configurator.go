@@ -72,6 +72,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/util/rlimit"
 	// "gitlab.com/rioos/beedi/pkg/version"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/nsenter"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 )
 
@@ -90,11 +92,16 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 		return nil, err
 	}
 
+	ne, err := nsenter.NewNsenter(nsenter.DefaultHostRootFsPath, exec.New())
+	if err != nil {
+		return nil, err
+	}
+
 	mounter := mount.New(s.ExperimentalMounterPath)
 	var writer rioio.Writer = &rioio.StdWriter{}
 	if s.Containerized {
 		glog.V(2).Info("Running nodelet in containerized mode (experimental)")
-		mounter = mount.NewNsenterMounter()
+		mounter = mount.NewNsenterMounter(s.RootDirectory, ne)
 		writer = &rioio.NsenterWriter{}
 	}
 
