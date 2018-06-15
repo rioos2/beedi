@@ -472,20 +472,20 @@ prometheus_sd_gce_refresh_duration_count 0
 # HELP prometheus_sd_gce_refresh_failures_total The number of GCE-SD refresh failures.
 # TYPE prometheus_sd_gce_refresh_failures_total counter
 prometheus_sd_gce_refresh_failures_total 0
-# HELP prometheus_sd_kubernetes_events_total The number of Kubernetes events handled.
-# TYPE prometheus_sd_kubernetes_events_total counter
-prometheus_sd_kubernetes_events_total{event="add",role="endpoints"} 0
-prometheus_sd_kubernetes_events_total{event="add",role="node"} 0
-prometheus_sd_kubernetes_events_total{event="add",role="pod"} 0
-prometheus_sd_kubernetes_events_total{event="add",role="service"} 0
-prometheus_sd_kubernetes_events_total{event="delete",role="endpoints"} 0
-prometheus_sd_kubernetes_events_total{event="delete",role="node"} 0
-prometheus_sd_kubernetes_events_total{event="delete",role="pod"} 0
-prometheus_sd_kubernetes_events_total{event="delete",role="service"} 0
-prometheus_sd_kubernetes_events_total{event="update",role="endpoints"} 0
-prometheus_sd_kubernetes_events_total{event="update",role="node"} 0
-prometheus_sd_kubernetes_events_total{event="update",role="pod"} 0
-prometheus_sd_kubernetes_events_total{event="update",role="service"} 0
+# HELP prometheus_sd_rioos_events_total The number of rioos events handled.
+# TYPE prometheus_sd_rioos_events_total counter
+prometheus_sd_rioos_events_total{event="add",role="endpoints"} 0
+prometheus_sd_rioos_events_total{event="add",role="node"} 0
+prometheus_sd_rioos_events_total{event="add",role="pod"} 0
+prometheus_sd_rioos_events_total{event="add",role="service"} 0
+prometheus_sd_rioos_events_total{event="delete",role="endpoints"} 0
+prometheus_sd_rioos_events_total{event="delete",role="node"} 0
+prometheus_sd_rioos_events_total{event="delete",role="pod"} 0
+prometheus_sd_rioos_events_total{event="delete",role="service"} 0
+prometheus_sd_rioos_events_total{event="update",role="endpoints"} 0
+prometheus_sd_rioos_events_total{event="update",role="node"} 0
+prometheus_sd_rioos_events_total{event="update",role="pod"} 0
+prometheus_sd_rioos_events_total{event="update",role="service"} 0
 # HELP prometheus_sd_marathon_refresh_duration_seconds The duration of a Marathon-SD refresh in seconds.
 # TYPE prometheus_sd_marathon_refresh_duration_seconds summary
 prometheus_sd_marathon_refresh_duration_seconds{quantile="0.5"} NaN

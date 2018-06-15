@@ -1187,7 +1187,7 @@
       "type": "object",
       "properties": {
         "repository": {
-          "description": "Optional. A URI string identifying the repository. Example: \"https://github.com/GoogleCloudPlatform/kubernetes.git\"",
+          "description": "Optional. A URI string identifying the repository. Example: \"https://github.com/GoogleCloudPlatform/rioos.git\"",
           "type": "string"
         },
         "revisionId": {

@@ -1,3 +1,6 @@
+/*
+Copyright (c) 2018 Rio Advancement Inc.
+*/
 package validation
 
 import (
@@ -167,7 +170,6 @@ func validateCommonSpec(spec *buildapi.CommonSpec, fldPath *field.Path) field.Er
 	// TODO: add validation for Node selector
 	// allErrs = append(allErrs, ValidateNodeSelector(spec.NodeSelector, fldPath.Child("nodeSelector"))...)
 
-	// TODO: validate resource requirements (prereq: https://github.com/kubernetes/kubernetes/pull/7059)
 	return allErrs
 }
 

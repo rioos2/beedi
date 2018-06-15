@@ -22,11 +22,11 @@ func TestIsDefaultNamespaceResource(t *testing.T) {
 		expectVal    bool
 	}{
 		{
-			resourceName: "pod.alpha.kubernetes.io/opaque-int-resource-foo",
+			resourceName: "assembly_alpha_rioos_sh/opaque-int-resource-foo",
 			expectVal:    true,
 		},
 		{
-			resourceName: "kubernetes.io/resource-foo",
+			resourceName: "rioos_sh/resource-foo",
 			expectVal:    true,
 		},
 		{
@@ -63,7 +63,7 @@ func TestHugePageSizeFromResourceName(t *testing.T) {
 		expectErr    bool
 	}{
 		{
-			resourceName: "pod.alpha.kubernetes.io/opaque-int-resource-foo",
+			resourceName: "pod.alpha.rioos_sh/opaque-int-resource-foo",
 			expectVal:    resource.Quantity{},
 			expectErr:    true,
 		},
@@ -108,15 +108,15 @@ func TestIsOvercommitAllowed(t *testing.T) {
 		expectVal    bool
 	}{
 		{
-			resourceName: "pod.alpha.kubernetes.io/opaque-int-resource-foo",
+			resourceName: "pod.alpha.rioos_sh/opaque-int-resource-foo",
 			expectVal:    true,
 		},
 		{
-			resourceName: "kubernetes.io/resource-foo",
+			resourceName: "rioos_sh/resource-foo",
 			expectVal:    true,
 		},
 		{
-			resourceName: "alpha.kubernetes.io/nvidia-gpu",
+			resourceName: "alpha.rioos_sh/nvidia-gpu",
 			expectVal:    false,
 		},
 		{
