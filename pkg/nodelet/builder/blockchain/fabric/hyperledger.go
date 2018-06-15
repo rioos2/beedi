@@ -110,7 +110,7 @@ func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(sourceDir string, sf *v
 		}
 
 	}
-	channelName := "composerchannel"
+	channelName := v1.DefaultComposerChannelID
 	orgName := sf.Metadata[v1.RioOSFabricOrgName]
 	ordererOrgDomain := sf.Metadata[v1.RioOSFabricOrdererOrgDomainName]
 	peerOrgDomain := sf.Metadata[v1.RioOSFabricPeerOrgDomainName]
@@ -201,7 +201,7 @@ func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(sourceDir string, sf *v
 	fSetup := chaincode.FabricSetup{
 		// Channel parameters
 		ChannelID:     channelName,
-		ChannelConfig: filepath.Join(output, "chainhero.channel.tx"),
+		ChannelConfig: filepath.Join(output, v1.DefaultComposerChannelTx),
 		// Chaincode parameters
 		ChainCodeID:     "rioos-service",
 		ChaincodeGoPath: os.Getenv("GOPATH"),
@@ -217,13 +217,3 @@ func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(sourceDir string, sf *v
 
 	return tool.Setup(fSetup)
 }
-
-// func Register(name string, mgr GenTool) {
-// 	if _, ok := tools[name]; !ok {
-// 		glog.Infof("Register new generator manager", name)
-// 		tools[name] = mgr
-// 		return
-// 	}
-// 	tools[name] = mgr
-// 	glog.Infof("Update old generator manager(%s) ", name)
-// }

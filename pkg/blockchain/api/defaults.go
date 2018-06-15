@@ -14,7 +14,7 @@ func DefaultConfigTxOpt() *ConfigtxOpt {
 	return &ConfigtxOpt{
 		ConfigTx:               defaultConfigTxGen(),
 		ChannelID:              v1.DefaultComposerChannelID,
-		ComposerOrdererGenesis: v1.DefaultComposerOrdererGenesis,
-		ComposerChannel:        v1.DefaultComposerChannel,
+		ComposerOrdererGenesis: v1.DefaultComposerOrdererGenesisBlock,
+		ComposerChannel:        v1.DefaultComposerChannelTx,
 	}
 }

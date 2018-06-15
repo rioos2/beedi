@@ -58,7 +58,7 @@ func (c *configtxGen) Generate(obj interface{}, path string) error {
 
 	if config.ComposerOrdererGenesis != "" {
 		// configtxgen -profile ComposerOrdererGenesis -outputBlock ./composer-genesis.block
-		err := configtxgen(confgitxOptions{profile: "ComposerOrdererGenesis", outputBlock: config.ComposerOrdererGenesis})
+		err := configtxgen(confgitxOptions{profile: v1.DefaultComposerGenesis, outputBlock: config.ComposerOrdererGenesis})
 		if err != nil {
 			return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
 		}
@@ -67,7 +67,7 @@ func (c *configtxGen) Generate(obj interface{}, path string) error {
 	if config.ComposerChannel != "" {
 		// configtxgen -profile ComposerChannel -outputCreateChannelTx ./composer-channel.tx -channelID composerchannel
 		err := configtxgen(confgitxOptions{
-			profile:               "ComposerChennel",
+			profile:               v1.DefaultComposerChannel,
 			outputChannelCreateTx: config.ComposerChannel,
 			channelID:             config.ChannelID,
 		})
