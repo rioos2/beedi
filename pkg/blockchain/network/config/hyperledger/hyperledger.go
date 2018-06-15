@@ -261,6 +261,7 @@ func (h *HyperledgerGenerator) PostOperation(bf *v1.StacksFactory, output string
 	}
 	glog.V(4).Info("Setting map %s successfully created", settingmap.Name)
 
+	block := true
 	volData := &v1.Volume{
 		ObjectMeta: apihelpers.FormObjectMeta(settingmap, settingmap.Id, apihelpers.ConcatRandonString(settingmap.Name, 3)),
 		TypeMeta:   apihelpers.TypeMeta(v1.Volume{}),
@@ -271,6 +272,18 @@ func (h *HyperledgerGenerator) PostOperation(bf *v1.StacksFactory, output string
 				},
 			},
 		},
+	}
+	own := metav1.OwnerReference{
+		APIVersion:         settingmap.APIVersion,
+		Kind:               settingmap.Kind,
+		UID:                settingmap.Id,
+		Name:               settingmap.Name,
+		BlockOwnerDeletion: &block,
+	}
+	volData.ObjectMeta.OwnerReferences = append(volData.ObjectMeta.OwnerReferences, own)
+	volData.Status = v1.VolumeStatus{
+		Phase:      v1.VolumeReady,
+		Conditions: []v1.VolumeCondition{},
 	}
 	vol, err := h.aranClient.CoreV1().Volumes().Create(volData)
 	if err != nil {
