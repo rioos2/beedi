@@ -275,10 +275,11 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	// 	return nil, false, err
 	// }
 
-	opts.Mounts, err = makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes)
+	mounts, _, err := makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes, kl.mounter, opts.Envs)
 	if err != nil {
 		return nil, false, err
 	}
+	opts.Mounts = append(opts.Mounts, mounts...)
 	// opts.Envs, err = kl.makeEnvironmentVariables(assembly, container, assemblyIP)
 	// if err != nil {
 	// 	return nil, false, err
@@ -433,14 +434,14 @@ func makeMounts(assembly *v1.Assembly, podDir string, container *v1.Container, h
 			HostPath:       hostPath,
 			ReadOnly:       mount.ReadOnly || mustMountRO,
 			SELinuxRelabel: relabelVolume,
-			//To-Do check this field
-			// Propagation:    propagation,
+			Propagation:    propagation,
 		})
 	}
 	if mountEtcHostsFile {
 		// hostAliases := assembly.Spec.HostAliases
 		hostAliases := []v1.HostAlias{}
-		hostsMount, err := makeHostsMount(podDir, podIP, hostName, hostDomain, hostAliases, assembly.Spec.HostNetwork)
+		hostNetwork := false
+		hostsMount, err := makeHostsMount(podDir, podIP, hostName, hostDomain, hostAliases, hostNetwork)
 		if err != nil {
 			return nil, cleanupAction, err
 		}
