@@ -303,6 +303,8 @@ type Mount struct {
 	ReadOnly bool
 	// Whether the mount needs SELinux relabeling
 	SELinuxRelabel bool
+	// Requested propagation mode
+	Propagation runtimeapi.MountPropagation
 }
 
 type PortMapping struct {
@@ -366,6 +368,9 @@ type VolumeInfo struct {
 	// SELinuxLabeled indicates whether this volume has had the
 	// assembly's SELinux label applied to it or not
 	SELinuxLabeled bool
+	// Inner volume spec name, which is the PV name if used, otherwise
+	// it is the same as the outer volume spec name.
+	InnerVolumeSpecName string
 }
 
 type VolumeMap map[string]VolumeInfo

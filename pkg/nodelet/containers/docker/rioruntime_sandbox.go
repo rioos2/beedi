@@ -49,7 +49,7 @@ func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.Cont
 	// Refer https://github.com/rioos/rioos/issues/29871
 	assemblySandboxConfig := &runtimeapi.PodSandboxConfig{
 		Metadata: &runtimeapi.PodSandboxMetadata{
-			Name:      config.Name,
+			Name:      config.DomainName,
 			Namespace: config.Namespace,
 			Uid:       config.Id,
 			Attempt:   attempt,
