@@ -113,18 +113,14 @@ func (aj *AssemblyJob) deployBlockchainApplication(assembly *corev1.Assembly) er
 	if err != nil {
 		return err
 	}
+
+	if err := aj.WaitAndAttachMount(assembly); err != nil {
+		return err
+	}
+
 	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels, imageName)
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
-
-	if !aj.assemblyIsTerminated(assembly) {
-		// Wait for volumes to attach/mount
-		if err := aj.volumeManager.WaitForAttachAndMount(assembly); err != nil {
-			aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.FailedMountVolume, "Unable to mount volumes for pod %q: %v", format.Assembly(assembly), err)
-			glog.Errorf("Unable to mount volumes for assembly %q: %v; skipping assembly", format.Assembly(assembly), err)
-			return err
-		}
-	}
 
 	instanceId, err := provisioner.CreateContainer(config)
 	if err != nil {
@@ -176,13 +172,8 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		return err
 	}
 
-	if !aj.assemblyIsTerminated(assembly) {
-		// Wait for volumes to attach/mount
-		if err := aj.volumeManager.WaitForAttachAndMount(assembly); err != nil {
-			aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.FailedMountVolume, "Unable to mount volumes for pod %q: %v", format.Assembly(assembly), err)
-			glog.Errorf("Unable to mount volumes for assembly %q: %v; skipping assembly", format.Assembly(assembly), err)
-			return err
-		}
+	if err := aj.WaitAndAttachMount(assembly); err != nil {
+		return err
 	}
 
 	imageName := assembly.ContainerImageName()
@@ -325,5 +316,17 @@ func (aj *AssemblyJob) containerRemove(assembly *corev1.Assembly) error {
 
 	aj.updateAssemblyStatus(assembly, cond)
 
+	return nil
+}
+
+func (aj *AssemblyJob) WaitAndAttachMount(assembly *corev1.Assembly) error {
+	if !aj.assemblyIsTerminated(assembly) {
+		// Wait for volumes to attach/mount
+		if err := aj.volumeManager.WaitForAttachAndMount(assembly); err != nil {
+			aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeWarning, events.FailedMountVolume, "Unable to mount volumes for pod %q: %v", format.Assembly(assembly), err)
+			glog.Errorf("Unable to mount volumes for assembly %q: %v; skipping assembly", format.Assembly(assembly), err)
+			return err
+		}
+	}
 	return nil
 }

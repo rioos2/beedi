@@ -98,8 +98,8 @@ type Interface interface {
 	// Error is returned on any other error than "file not found".
 	ExistsPath(pathname string) (bool, error)
 	// CleanSubPaths removes any bind-mounts created by PrepareSafeSubpath in given
-	// pod volume directory.
-	CleanSubPaths(podDir string, volumeName string) error
+	// assembly volume directory.
+	CleanSubPaths(assemblyDir string, volumeName string) error
 	// PrepareSafeSubpath does everything that's necessary to prepare a subPath
 	// that's 1) inside given volumePath and 2) immutable after this call.
 	//
@@ -109,7 +109,7 @@ type Interface interface {
 	//
 	// CleanupAction must be called immediately after the container with given
 	// subpath starts. On the other hand, Interface.CleanSubPaths must be called
-	// when the pod finishes.
+	// when the assembly finishes.
 	PrepareSafeSubpath(subPath Subpath) (newHostPath string, cleanupAction func(), err error)
 	// GetMountRefs finds all mount references to the path, returns a
 	// list of paths. Path could be a mountpoint path, device or a normal
@@ -133,14 +133,14 @@ type Subpath struct {
 	VolumeName string
 	// Full path to the volume path
 	VolumePath string
-	// Path to the pod's directory, including pod UID
-	PodDir string
+	// Path to the assembly's directory, including assembly UID
+	AssemblyDir string
 	// Name of the container
 	ContainerName string
 }
 
 // Exec executes command where mount utilities are. This can be either the host,
-// container where kubelet runs or even a remote pod with mount utilities.
+// container where kubelet runs or even a remote Assembly with mount utilities.
 // Usual pkg/util/exec interface is not used because kubelet.RunInContainer does
 // not provide stdin/stdout/stderr streams.
 type Exec interface {

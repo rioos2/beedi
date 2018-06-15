@@ -72,9 +72,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/util/rlimit"
 	// "gitlab.com/rioos/beedi/pkg/version"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/nsenter"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
-	"k8s.io/utils/exec"
 )
 
 const (

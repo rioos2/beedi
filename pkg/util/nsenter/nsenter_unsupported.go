@@ -1,7 +1,7 @@
 // +build !linux
 
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -19,7 +19,7 @@ limitations under the License.
 package nsenter
 
 import (
-	"k8s.io/utils/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 const (

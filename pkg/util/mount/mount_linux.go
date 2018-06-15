@@ -793,7 +793,7 @@ func prepareSubpathTarget(mounter Interface, subpath Subpath) (bool, string, err
 
 func getSubpathBindTarget(subpath Subpath) string {
 	// containerName is DNS label, i.e. safe as a directory name.
-	return filepath.Join(subpath.PodDir, containerSubPathDirectoryName, subpath.VolumeName, subpath.ContainerName, strconv.Itoa(subpath.VolumeMountIndex))
+	return filepath.Join(subpath.AssemblyDir, containerSubPathDirectoryName, subpath.VolumeName, subpath.ContainerName, strconv.Itoa(subpath.VolumeMountIndex))
 }
 
 func doBindSubPath(mounter Interface, subpath Subpath) (hostPath string, err error) {
@@ -855,14 +855,14 @@ func doBindSubPath(mounter Interface, subpath Subpath) (hostPath string, err err
 	return bindPathTarget, nil
 }
 
-func (mounter *Mounter) CleanSubPaths(podDir string, volumeName string) error {
-	return doCleanSubPaths(mounter, podDir, volumeName)
+func (mounter *Mounter) CleanSubPaths(assemblyDir string, volumeName string) error {
+	return doCleanSubPaths(mounter, assemblyDir, volumeName)
 }
 
 // This implementation is shared between Linux and NsEnterMounter
-func doCleanSubPaths(mounter Interface, podDir string, volumeName string) error {
-	// scan /var/lib/kubelet/pods/<uid>/volume-subpaths/<volume>/*
-	subPathDir := filepath.Join(podDir, containerSubPathDirectoryName, volumeName)
+func doCleanSubPaths(mounter Interface, assemblyDir string, volumeName string) error {
+	// scan /var/lib/kubelet/assemblys/<uid>/volume-subpaths/<volume>/*
+	subPathDir := filepath.Join(assemblyDir, containerSubPathDirectoryName, volumeName)
 	glog.V(4).Infof("Cleaning up subpath mounts for %s", subPathDir)
 
 	containerDirs, err := ioutil.ReadDir(subPathDir)
@@ -880,7 +880,7 @@ func doCleanSubPaths(mounter Interface, podDir string, volumeName string) error 
 		}
 		glog.V(4).Infof("Cleaning up subpath mounts for container %s", containerDir.Name())
 
-		// scan /var/lib/kubelet/pods/<uid>/volume-subpaths/<volume>/<container name>/*
+		// scan /var/lib/kubelet/assemblys/<uid>/volume-subpaths/<volume>/<container name>/*
 		fullContainerDirPath := filepath.Join(subPathDir, containerDir.Name())
 		subPaths, err := ioutil.ReadDir(fullContainerDirPath)
 		if err != nil {
@@ -897,24 +897,24 @@ func doCleanSubPaths(mounter Interface, podDir string, volumeName string) error 
 		}
 		glog.V(5).Infof("Removed %s", fullContainerDirPath)
 	}
-	// Whole pod volume subpaths have been cleaned up, remove its subpath directory.
+	// Whole assembly volume subpaths have been cleaned up, remove its subpath directory.
 	if err := os.Remove(subPathDir); err != nil {
 		return fmt.Errorf("error deleting %s: %s", subPathDir, err)
 	}
 	glog.V(5).Infof("Removed %s", subPathDir)
 
 	// Remove entire subpath directory if it's the last one
-	podSubPathDir := filepath.Join(podDir, containerSubPathDirectoryName)
-	if err := os.Remove(podSubPathDir); err != nil && !os.IsExist(err) {
-		return fmt.Errorf("error deleting %s: %s", podSubPathDir, err)
+	assemblySubPathDir := filepath.Join(assemblyDir, containerSubPathDirectoryName)
+	if err := os.Remove(assemblySubPathDir); err != nil && !os.IsExist(err) {
+		return fmt.Errorf("error deleting %s: %s", assemblySubPathDir, err)
 	}
-	glog.V(5).Infof("Removed %s", podSubPathDir)
+	glog.V(5).Infof("Removed %s", assemblySubPathDir)
 	return nil
 }
 
 // doCleanSubPath tears down the single subpath bind mount
 func doCleanSubPath(mounter Interface, fullContainerDirPath, subPathIndex string) error {
-	// process /var/lib/kubelet/pods/<uid>/volume-subpaths/<volume>/<container name>/<subPathName>
+	// process /var/lib/kubelet/assemblys/<uid>/volume-subpaths/<volume>/<container name>/<subPathName>
 	glog.V(4).Infof("Cleaning up subpath mounts for subpath %v", subPathIndex)
 	fullSubPath := filepath.Join(fullContainerDirPath, subPathIndex)
 	notMnt, err := IsNotMountPoints(mounter, fullSubPath)
@@ -938,7 +938,7 @@ func doCleanSubPath(mounter Interface, fullContainerDirPath, subPathIndex string
 
 // cleanSubPath will teardown the subpath bind mount and any remove any directories if empty
 func cleanSubPath(mounter Interface, subpath Subpath) error {
-	containerDir := filepath.Join(subpath.PodDir, containerSubPathDirectoryName, subpath.VolumeName, subpath.ContainerName)
+	containerDir := filepath.Join(subpath.AssemblyDir, containerSubPathDirectoryName, subpath.VolumeName, subpath.ContainerName)
 
 	// Clean subdir bindmount
 	if err := doCleanSubPath(mounter, containerDir, strconv.Itoa(subpath.VolumeMountIndex)); err != nil && !os.IsNotExist(err) {
@@ -946,7 +946,7 @@ func cleanSubPath(mounter Interface, subpath Subpath) error {
 	}
 
 	// Recusively remove directories if empty
-	if err := removeEmptyDirs(subpath.PodDir, containerDir); err != nil {
+	if err := removeEmptyDirs(subpath.AssemblyDir, containerDir); err != nil {
 		return err
 	}
 

@@ -820,7 +820,7 @@ func (r *Runtime) newAppcRuntimeApp(assembly *v1.Assembly, assemblyIP string, c 
 	}
 
 	// TODO: determine how this should be handled for rkt
-	opts, _, err := r.runtimeHelper.GenerateRunContainerOptions(&v1.AssemblyFactory{}, assembly.Name, &c, assemblyIP)
+	opts, _, err := r.runtimeHelper.GenerateRunContainerOptions(&v1.AssemblyFactory{}, assembly.Id, &c, assemblyIP)
 	if err != nil {
 		return err
 	}

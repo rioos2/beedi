@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"k8s.io/utils/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 func TestExec(t *testing.T) {
