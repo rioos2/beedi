@@ -185,7 +185,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 }
 
 func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
-	plan := assembly.GetPlanFactory()
+	plan := assembly.GetPlan()
 	for _, volume := range plan.Volumes {
 		if volume.Volume.HostPath != "" {
 			volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)

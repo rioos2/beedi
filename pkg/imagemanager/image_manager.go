@@ -36,7 +36,7 @@ type ImageService interface {
 
 	// DownloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error)
 
-	PushImage(outpath string, img *ImageCreateRequest) error
+	PushImage(outpath, imageName string, img *ImageCreateRequest) error
 	// // PullImage pulls an image from the network to local storage using the supplied
 	// // secrets if necessary. It returns a reference (digest or ID) to the pulled image.
 	// PullImage(image ImageSpec, pullSecrets []corev1.Secret) (string, error)
@@ -130,7 +130,7 @@ func (im *imageManager) CreateImage(img *ImageCreateRequest) error {
 				return err
 			}
 
-			err = service.PushImage(outpath, img)
+			err = service.PushImage(outpath, plan.Name, img)
 			if err == nil {
 				plan.Status.Phase = "Ready"
 				cond := &corev1.PlanCondition{
@@ -159,7 +159,7 @@ func (im *imageManager) findImageService(driver corev1.PlanCategory) (ImageServi
 	return nil, fmt.Errorf("Unable to find image service (%s) supported services [%v]. Refer %s", driver, corev1.SupportedPlanCategory, apihelpers.RioOSAdminReferenceURL)
 }
 
-func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error {
+func (im *imageManager) PushImage(outpath, imgName string, img *ImageCreateRequest) error {
 	tempDir := filepath.Join(path.Dir(outpath), img.Plan.Id[:5])
 	torr := pkgtorr.NewTorr(outpath, tempDir)
 	defer im.Cleanup(tempDir)
@@ -184,12 +184,10 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 				return err
 			}
 			for _, pool := range pools.Items {
-				for _, plan := range img.Plan.Plans {
-					destName := img.Plan.ImageNameWithExtension(plan.Name)
-					_, err = im.createImageStore(srcPath, destName, storage, &pool)
-					if err != nil {
-						errs = append(errs, err)
-					}
+				destName := img.Plan.ImageNameWithExtension(imgName)
+				_, err = im.createImageStore(srcPath, destName, storage, &pool)
+				if err != nil {
+					errs = append(errs, err)
 				}
 			}
 		} else {

@@ -163,11 +163,7 @@ func (asm *Assembly) ContainerImageName() string {
 }
 
 func (asm *Assembly) InstanceID() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.Metadata[RioosInstanceID]
-	}
-	return ""
+	return asm.Metadata[RioosInstanceID]
 }
 
 func (af *AssemblyFactory) Region() string {
@@ -285,11 +281,7 @@ func (a *Assembly) Resources() map[string]string {
 }
 
 func (a *Assembly) GetNodeID() string {
-	af := a.getFactory()
-	if af != nil {
-		return af.Metadata[RioosAssemblyNode]
-	}
-	return ""
+	return a.Metadata[RioosAssemblyNode]
 }
 
 func (a *Assembly) Volumes() []Volume {
@@ -308,17 +300,25 @@ func (a *Assembly) SecretId() string {
 }
 
 func (a *Assembly) GetPlanEnvironments() (envs map[string]Environment) {
-	plan := a.GetPlanFactory()
+	plan := a.GetPlan()
 	envs = plan.Environments
 	return envs
 }
 
-func (a *Assembly) GetPlanFactory() Plan {
+func (a *Assembly) GetPlan() Plan {
 	af := a.getFactory()
 	if af != nil {
-		return af.PlanFactory(af.Metadata[RioOSPlanName])
+		return af.Plan(af.Metadata[RioOSPlanName])
 	}
 	return Plan{}
+}
+
+func (a *Assembly) GetPlanFactory() *PlanFactory {
+	af := a.getFactory()
+	if af != nil {
+		return af.Spec.Plan
+	}
+	return &PlanFactory{}
 }
 
 func (a *Assembly) Ports() []Port {
@@ -562,49 +562,49 @@ func (af *AssemblyFactory) diskDriver() string {
 }
 
 func (af *AssemblyFactory) IsContainer() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.isContainer(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) IsMachine() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.isMachine(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.isBlockChain(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isTemplate() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.isTemplate(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
 func (af *AssemblyFactory) ImageName() (result string) {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.ImageName(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
 func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.ImageNameWithExtension(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
 func (af *AssemblyFactory) containerImageName() (result string) {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		return af.Spec.Plan.ImageName(af.Metadata[RioOSPlanName])
 	}
 	return
@@ -612,7 +612,7 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 
 func (af *AssemblyFactory) Version(name string) string {
 	var vers string
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		plan := af.Spec.Plan.getPlan(name)
 		if plan.Name == name {
 			vers = plan.version()
@@ -622,7 +622,7 @@ func (af *AssemblyFactory) Version(name string) string {
 }
 
 func (af *AssemblyFactory) Ports(name string) []Port {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		plan := af.Spec.Plan.getPlan(name)
 		if plan.Name == name {
 			return plan.Ports
@@ -631,8 +631,8 @@ func (af *AssemblyFactory) Ports(name string) []Port {
 	return []Port{}
 }
 
-func (af *AssemblyFactory) PlanFactory(name string) Plan {
-	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
+func (af *AssemblyFactory) Plan(name string) Plan {
+	if af.Spec.Plan != nil && af.Spec != nil {
 		plan := af.Spec.Plan.getPlan(name)
 		if plan.Name == name {
 			return plan

@@ -62,7 +62,7 @@ func newWorker(
 	m *manager,
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
-	plan := assembly.GetPlanFactory()
+	plan := assembly.GetPlan()
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
 		assembly:     assembly,

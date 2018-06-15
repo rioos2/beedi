@@ -18,11 +18,11 @@ func NewDockerImageService(dockerClient libdocker.Interface) ImageService {
 	return &dockerImage{dockerClient}
 }
 
-func (d *dockerImage) PushImage(imagePath string, img *ImageCreateRequest) error {
+func (d *dockerImage) PushImage(imagePath, imgname string, img *ImageCreateRequest) error {
 	if err := d.loadDockerImage(imagePath); err != nil {
 		return err
 	}
-	imageName := img.Plan.ImageName("")
+	imageName := img.Plan.ImageName(imgname)
 	/* TODO: have to open auth username:passwor/token for docker registry
 	  authConfig := dockertypes.AuthConfig{}
 		if auth != nil {

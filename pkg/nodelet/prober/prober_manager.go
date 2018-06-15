@@ -112,7 +112,7 @@ func (t probeType) String() string {
 }
 
 func (m *manager) AddAssembly(assembly *v1.Assembly) {
-	plan := assembly.GetPlanFactory()
+	plan := assembly.GetPlan()
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 
