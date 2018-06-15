@@ -28,11 +28,12 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/go-kit/kit/log"
+	"github.com/go-kit/kit/log/level"
 	jsoniter "github.com/json-iterator/go"
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/common/route"
 	"github.com/prometheus/tsdb"
-
 	tsdbLabels "github.com/prometheus/tsdb/labels"
 	"gitlab.com/rioos/beedi/prometheus/config"
 	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
@@ -110,6 +111,8 @@ type apiFunc func(r *http.Request) (interface{}, *apiError)
 // API can register a set of endpoints in a router and handle
 // them using the provided storage and query engine.
 type API struct {
+	logger log.Logger
+
 	Queryable   storage.Queryable
 	QueryEngine *promql.Engine
 
@@ -137,7 +140,9 @@ func NewAPI(
 	db func() *tsdb.DB,
 	enableAdmin bool,
 ) *API {
+	logger := log.NewNopLogger()
 	return &API{
+		logger:                logger,
 		QueryEngine:           qe,
 		Queryable:             q,
 		targetRetriever:       tr,
@@ -205,6 +210,7 @@ func (api *API) options(r *http.Request) (interface{}, *apiError) {
 }
 
 func (api *API) query(r *http.Request) (interface{}, *apiError) {
+	level.Debug(api.logger).Log("==>", "New Query Request")
 	var ts time.Time
 	if t := r.FormValue("time"); t != "" {
 		var err error
@@ -215,7 +221,7 @@ func (api *API) query(r *http.Request) (interface{}, *apiError) {
 	} else {
 		ts = api.now()
 	}
-
+	level.Debug(api.logger).Log("==>", "Query Request", "--", "after time parse")
 	ctx := r.Context()
 	if to := r.FormValue("timeout"); to != "" {
 		var cancel context.CancelFunc
@@ -227,12 +233,13 @@ func (api *API) query(r *http.Request) (interface{}, *apiError) {
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
 	}
-
+	level.Debug(api.logger).Log("==>", "Query Request", "--", "after timeout parse")
 	qry, err := api.QueryEngine.NewInstantQuery(api.Queryable, r.FormValue("query"), ts)
 	if err != nil {
 		return nil, &apiError{errorBadData, err}
 	}
-
+	level.Debug(api.logger).Log("==>", "Query Request", "--", "Build new instant query")
+	level.Debug(api.logger).Log("==>", "Query Request", "--", "Execute query")
 	res := qry.Exec(ctx)
 	if res.Err != nil {
 		switch res.Err.(type) {
@@ -245,13 +252,13 @@ func (api *API) query(r *http.Request) (interface{}, *apiError) {
 		}
 		return nil, &apiError{errorExec, res.Err}
 	}
-
+	level.Debug(api.logger).Log("==>", "Query Request", "--", "query execute without error")
 	// Optional stats field in response if parameter "stats" is not empty.
 	var qs *stats.QueryStats
 	if r.FormValue("stats") != "" {
 		qs = stats.NewQueryStats(qry.Stats())
 	}
-
+	level.Debug(api.logger).Log("==>", "Query Request", "--", "set Optional stats field in response")
 	return &queryData{
 		ResultType: res.Value.Type(),
 		Result:     res.Value,
@@ -260,10 +267,12 @@ func (api *API) query(r *http.Request) (interface{}, *apiError) {
 }
 
 func (api *API) queryRange(r *http.Request) (interface{}, *apiError) {
+	level.Debug(api.logger).Log("Query Range", "===>", "parse start time")
 	start, err := parseTime(r.FormValue("start"))
 	if err != nil {
 		return nil, &apiError{errorBadData, err}
 	}
+	level.Debug(api.logger).Log("Query Range", "===>", "parse end time")
 	end, err := parseTime(r.FormValue("end"))
 	if err != nil {
 		return nil, &apiError{errorBadData, err}
@@ -272,7 +281,7 @@ func (api *API) queryRange(r *http.Request) (interface{}, *apiError) {
 		err := errors.New("end timestamp must not be before start time")
 		return nil, &apiError{errorBadData, err}
 	}
-
+	level.Debug(api.logger).Log("Query Range", "===>", "parse duration")
 	step, err := parseDuration(r.FormValue("step"))
 	if err != nil {
 		return nil, &apiError{errorBadData, err}
@@ -301,12 +310,13 @@ func (api *API) queryRange(r *http.Request) (interface{}, *apiError) {
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
 	}
-
+	level.Debug(api.logger).Log("Query Range", "===>", "Build new query range")
 	qry, err := api.QueryEngine.NewRangeQuery(api.Queryable, r.FormValue("query"), start, end, step)
 	if err != nil {
 		return nil, &apiError{errorBadData, err}
 	}
 
+	level.Debug(api.logger).Log("Query Range", "===>", "Execute query")
 	res := qry.Exec(ctx)
 	if res.Err != nil {
 		switch res.Err.(type) {
@@ -323,7 +333,7 @@ func (api *API) queryRange(r *http.Request) (interface{}, *apiError) {
 	if r.FormValue("stats") != "" {
 		qs = stats.NewQueryStats(qry.Stats())
 	}
-
+	level.Debug(api.logger).Log("Query Range", "===>", "Return response")
 	return &queryData{
 		ResultType: res.Value.Type(),
 		Result:     res.Value,
@@ -332,18 +342,21 @@ func (api *API) queryRange(r *http.Request) (interface{}, *apiError) {
 }
 
 func (api *API) labelValues(r *http.Request) (interface{}, *apiError) {
+	level.Debug(api.logger).Log("Query Label values", "===>", "new request")
 	ctx := r.Context()
 	name := route.Param(ctx, "name")
 
+	level.Debug(api.logger).Log("Query Label values", "===>", "check label name")
 	if !model.LabelNameRE.MatchString(name) {
 		return nil, &apiError{errorBadData, fmt.Errorf("invalid label name: %q", name)}
 	}
+	level.Debug(api.logger).Log("Query Label values", "===>", "build queryable query")
 	q, err := api.Queryable.Querier(ctx, math.MinInt64, math.MaxInt64)
 	if err != nil {
 		return nil, &apiError{errorExec, err}
 	}
 	defer q.Close()
-
+	level.Debug(api.logger).Log("Query Label values", "===>", "get label values")
 	vals, err := q.LabelValues(name)
 	if err != nil {
 		return nil, &apiError{errorExec, err}
@@ -358,11 +371,13 @@ var (
 )
 
 func (api *API) series(r *http.Request) (interface{}, *apiError) {
+	level.Debug(api.logger).Log("Query series values", "===>", "new request")
 	r.ParseForm()
 	if len(r.Form["match[]"]) == 0 {
 		return nil, &apiError{errorBadData, fmt.Errorf("no match[] parameter provided")}
 	}
 
+	level.Debug(api.logger).Log("Query series values", "===>", "Form start time")
 	var start time.Time
 	if t := r.FormValue("start"); t != "" {
 		var err error
@@ -374,6 +389,7 @@ func (api *API) series(r *http.Request) (interface{}, *apiError) {
 		start = minTime
 	}
 
+	level.Debug(api.logger).Log("Query series values", "===>", "Form end time")
 	var end time.Time
 	if t := r.FormValue("end"); t != "" {
 		var err error
@@ -385,6 +401,7 @@ func (api *API) series(r *http.Request) (interface{}, *apiError) {
 		end = maxTime
 	}
 
+	level.Debug(api.logger).Log("Query series values", "===>", "Parse Metric selector")
 	var matcherSets [][]*labels.Matcher
 	for _, s := range r.Form["match[]"] {
 		matchers, err := promql.ParseMetricSelector(s)
@@ -394,6 +411,7 @@ func (api *API) series(r *http.Request) (interface{}, *apiError) {
 		matcherSets = append(matcherSets, matchers)
 	}
 
+	level.Debug(api.logger).Log("Query series values", "===>", "build queryable query")
 	q, err := api.Queryable.Querier(r.Context(), timestamp.FromTime(start), timestamp.FromTime(end))
 	if err != nil {
 		return nil, &apiError{errorExec, err}
@@ -409,6 +427,7 @@ func (api *API) series(r *http.Request) (interface{}, *apiError) {
 		sets = append(sets, s)
 	}
 
+	level.Debug(api.logger).Log("Query series values", "===>", "new merge series set")
 	set := storage.NewMergeSeriesSet(sets)
 	metrics := []labels.Labels{}
 	for set.Next() {
@@ -452,10 +471,12 @@ type TargetDiscovery struct {
 }
 
 func (api *API) targets(r *http.Request) (interface{}, *apiError) {
+	level.Debug(api.logger).Log("Query Target values", "===>", "new request")
 	tActive := api.targetRetriever.TargetsActive()
 	tDropped := api.targetRetriever.TargetsDropped()
 	res := &TargetDiscovery{ActiveTargets: make([]*Target, len(tActive)), DroppedTargets: make([]*DroppedTarget, len(tDropped))}
 
+	level.Debug(api.logger).Log("Query series values", "===>", "build target object")
 	for i, t := range tActive {
 
 		lastErrStr := ""
@@ -522,22 +543,25 @@ func (api *API) serveFlags(r *http.Request) (interface{}, *apiError) {
 }
 
 func (api *API) remoteRead(w http.ResponseWriter, r *http.Request) {
+	level.Debug(api.logger).Log("Remote Read", "===>", "read new request")
 	req, err := remote.DecodeReadRequest(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-
+	level.Debug(api.logger).Log("Remote Read", "===>", "build response")
 	resp := prompb.ReadResponse{
 		Results: make([]*prompb.QueryResult, len(req.Queries)),
 	}
 	for i, query := range req.Queries {
+		level.Debug(api.logger).Log("Remote Read", "===>", "build query")
 		from, through, matchers, err := remote.FromQuery(query)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
+		level.Debug(api.logger).Log("Remote Read", "===>", "execute queryable query")
 		querier, err := api.Queryable.Querier(r.Context(), from, through)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -563,7 +587,7 @@ func (api *API) remoteRead(w http.ResponseWriter, r *http.Request) {
 				filteredMatchers = append(filteredMatchers, m)
 			}
 		}
-
+		level.Debug(api.logger).Log("Remote Read", "===>", "select matchers from query")
 		set, err := querier.Select(nil, filteredMatchers...)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -754,7 +778,6 @@ func mergeLabels(primary, secondary []*prompb.Label) []*prompb.Label {
 func respond(w http.ResponseWriter, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-
 	json := jsoniter.ConfigCompatibleWithStandardLibrary
 	b, err := json.Marshal(&response{
 		Status: statusSuccess,

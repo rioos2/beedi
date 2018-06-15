@@ -36,7 +36,7 @@ type ImageService interface {
 
 	// DownloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error)
 
-	PushImage(outpath string, img *ImageCreateRequest) error
+	PushImage(outpath, imageName string, img *ImageCreateRequest) error
 	// // PullImage pulls an image from the network to local storage using the supplied
 	// // secrets if necessary. It returns a reference (digest or ID) to the pulled image.
 	// PullImage(image ImageSpec, pullSecrets []corev1.Secret) (string, error)
@@ -114,20 +114,39 @@ func NewImageServer(
 }
 
 func (im *imageManager) CreateImage(img *ImageCreateRequest) error {
-	outpath, err := im.downloadImage(img.Plan, img.Secrets)
-	if err != nil {
-		return err
-	}
-	defer im.Cleanup(outpath)
+	for _, plan := range img.Plan.Plans {
+		if !img.Plan.IsConditionTrue(corev1.PlanImageReady, plan.Name) {
+			outpath, err := im.downloadImage(plan.Name, img)
+			if err != nil {
+				plan.Status.Phase = "Failed"
+				img.Plan.UpdateStatus(plan.Name, plan.Status, nil)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+				return err
+			}
+			service, err := im.findImageService(plan.Category)
+			if err != nil {
+				img.Plan.UpdateStatus(plan.Name, plan.Status, nil)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+				return err
+			}
 
-	service, err := im.findImageService(img.Plan.Category)
-	if err != nil {
-		return err
-	}
-
-	err = service.PushImage(outpath, img)
-	if err != nil {
-		return err
+			err = service.PushImage(outpath, plan.Name, img)
+			if err == nil {
+				plan.Status.Phase = "Ready"
+				cond := &corev1.PlanCondition{
+					Type:    corev1.PlanImageReady,
+					Status:  corev1.ConditionTrue,
+					Message: "Plan image has been downloaded",
+				}
+				img.Plan.UpdateStatus(plan.Name, plan.Status, cond)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+			} else {
+				img.Plan.UpdateStatus(plan.Name, plan.Status, nil)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+				return err
+			}
+			defer im.Cleanup(outpath)
+		}
 	}
 
 	return nil
@@ -140,7 +159,7 @@ func (im *imageManager) findImageService(driver corev1.PlanCategory) (ImageServi
 	return nil, fmt.Errorf("Unable to find image service (%s) supported services [%v]. Refer %s", driver, corev1.SupportedPlanCategory, apihelpers.RioOSAdminReferenceURL)
 }
 
-func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error {
+func (im *imageManager) PushImage(outpath, imgName string, img *ImageCreateRequest) error {
 	tempDir := filepath.Join(path.Dir(outpath), img.Plan.Id[:5])
 	torr := pkgtorr.NewTorr(outpath, tempDir)
 	defer im.Cleanup(tempDir)
@@ -164,8 +183,8 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 				glog.V(4).Infof("Storage (%s) doesn't have any pools :", img.StorageConnectorId)
 				return err
 			}
-			destName := img.Plan.ImageNameWithExtension()
 			for _, pool := range pools.Items {
+				destName := img.Plan.ImageNameWithExtension(imgName)
 				_, err = im.createImageStore(srcPath, destName, storage, &pool)
 				if err != nil {
 					errs = append(errs, err)
@@ -185,16 +204,15 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 	return fmt.Errorf("Errors while creating plan factory image : %v", errs)
 }
 
-func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error) {
-	var url, image, extn string
-	url = plan.DownloadUrl()
-	image = plan.ImageName()
+func (im *imageManager) downloadImage(name string, img *ImageCreateRequest) (string, error) {
+	var url, image, extn, outpath string
+	url = img.Plan.DownloadUrl(name)
+	image = img.Plan.ImageName(name)
 	if len(url) <= 0 {
 		return "", fmt.Errorf("Download url is empty for plan (%s)", image)
 	}
-	extn = plan.MarketImageExtension()
-	outpath := filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn))
-
+	extn = img.Plan.MarketImageExtension(name)
+	outpath = filepath.Join(im.tempImageStore, fmt.Sprintf("%s.%s", image, extn))
 	run := func() (bool, error) {
 		downloadErr := im.aranClient.CoreV1().Downloaders().WGet(url, outpath)
 		downloaded, _ := pkgutil.FileExists(outpath)
@@ -209,9 +227,8 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 
 	err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
 	if err != nil {
-		return outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", plan.Name, err)
+		return outpath, fmt.Errorf("Failed to downloading image (%q)  err: %v", name, err)
 	}
-
 	return outpath, nil
 
 }

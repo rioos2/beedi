@@ -737,7 +737,6 @@ func (dc *StacksFactoryController) syncAssembly(key string) error {
 	if !isNodeDown(assembly) {
 		return nil
 	}
-
 	af := assembly.Spec.AssemblyFactory
 	if af.Spec.Strategy == nil {
 		//TODO: Set default strategys at api server

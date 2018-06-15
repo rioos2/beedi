@@ -180,13 +180,13 @@ func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
 		return err
 	}
 
-	if plan.IsPhaseTrue(corev1.PlanJobInitialized) && !plan.IsConditionTrue(corev1.PlanImageReady) {
+	if plan.IsPhaseTrue(corev1.PlanJobInitialized, "") && !plan.IsConditionTrue(corev1.PlanImageReady, "") {
 		return jb.imageManager.CreateImage(&imageserver.ImageCreateRequest{
 			Plan:    plan,
 			Secrets: []corev1.Secret{},
 		})
 	}
-	glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)
+	glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(""), plan.Id)
 	return nil
 }
 

@@ -62,18 +62,13 @@ func newWorker(
 	m *manager,
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
-	plan := assembly.GetPlanFactory()
-	if plan == nil {
-		glog.Errorf("Unable to get readiness probe records from plan %v - %v",
-			format.Assembly(assembly), assembly.Name)
-	}
+	plan := assembly.GetPlan()
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
 		assembly:     assembly,
 		probeType:    probeType,
 		probeManager: m,
 	}
-
 	switch probeType {
 	case readiness:
 		w.spec = plan.Lifecycle.ReadinessProbe
