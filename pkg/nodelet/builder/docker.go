@@ -39,56 +39,53 @@ type DockerBuilder struct {
 	build        *buildapiv1.Build
 	client       buildclientv1.BuildInterface
 	cgLimits     *s2iapi.CGroupLimits
-	inputDir     string
 }
 
 // NewDockerBuilder creates a new instance of DockerBuilder
-func NewDockerBuilder(dockerClient DockerClient, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits) *DockerBuilder {
+func NewDockerBuilder(dockerClient DockerClient, buildsClient buildclientv1.BuildInterface, cgLimits *s2iapi.CGroupLimits) *DockerBuilder {
 	return &DockerBuilder{
 		dockerClient: dockerClient,
-		build:        build,
 		tar:          tar.New(s2ifs.NewFileSystem()),
 		client:       buildsClient,
 		cgLimits:     cgLimits,
-		inputDir:     buildutil.GetBuildSourcePath(build.Name),
 	}
 }
 
 // Build executes a Docker build
-func (d *DockerBuilder) Build() error {
-	glog.V(4).Infof("Starting Docker build from build config %s ...", d.build.Name)
+func (d *DockerBuilder) Build(build *buildapiv1.Build) error {
+	glog.V(4).Infof("Starting Docker build from build config %s ...", build.Name)
 	var err error
 	ctx := timing.NewContext(context.Background())
 	defer func() {
-		d.build.Status.Stages = timing.AppendStageAndStepInfo(d.build.Status.Stages, timing.GetStages(ctx))
-		HandleBuildStatusUpdate(d.build, d.client, nil)
+		build.Status.Stages = timing.AppendStageAndStepInfo(build.Status.Stages, timing.GetStages(ctx))
+		HandleBuildStatusUpdate(build, d.client, nil)
 	}()
 
-	if d.build.Spec.Source.Git == nil && d.build.Spec.Source.Binary == nil &&
-		d.build.Spec.Source.Dockerfile == nil && d.build.Spec.Source.Images == nil {
+	if build.Spec.Source.Git == nil && build.Spec.Source.Binary == nil &&
+		build.Spec.Source.Dockerfile == nil && build.Spec.Source.Images == nil {
 		return fmt.Errorf("must provide a value for at least one of source, binary, images, or dockerfile")
 	}
 	var push bool
-	pushTag := d.build.Status.OutputDockerImageReference
-
+	pushTag := build.Status.OutputDockerImageReference
+	inputDir := buildutil.GetBuildSourcePath(build.Name)
 	// this is where the git-fetch container put the code during the clone operation
-	buildDir := filepath.Join(d.inputDir, s2iapi.Source)
+	buildDir := filepath.Join(inputDir, s2iapi.Source)
 	defer func() {
-		glog.V(4).Infof("Removing source directory  (%s) ...", d.inputDir)
-		os.RemoveAll(d.inputDir)
+		glog.V(4).Infof("Removing source directory  (%s) ...", inputDir)
+		os.RemoveAll(inputDir)
 	}()
 
 	// if there is no output target, set one up so the docker build logic
 	// (which requires a tag) will still work, but we won't push it at the end.
-	if d.build.Spec.Output.To == nil || len(d.build.Spec.Output.To.Name) == 0 {
-		d.build.Status.OutputDockerImageReference = d.build.Name
+	if build.Spec.Output.To == nil || len(build.Spec.Output.To.Name) == 0 {
+		build.Status.OutputDockerImageReference = build.Name
 	} else {
-		pushTag = d.build.Spec.Output.To.Name
+		pushTag = build.Spec.Output.To.Name
 		push = true
 	}
 
-	buildTag := randomBuildTag(d.build.Namespace, d.build.Name)
-	dockerfilePath := getDockerfilePath(buildDir, d.build)
+	buildTag := randomBuildTag(build.Namespace, build.Name)
+	dockerfilePath := getDockerfilePath(buildDir, build)
 	imageNames := getDockerfileFrom(dockerfilePath)
 	if len(imageNames) == 0 {
 		return fmt.Errorf("no FROM image in Dockerfile")
@@ -107,7 +104,7 @@ func (d *DockerBuilder) Build() error {
 			imageExists = false
 		}
 		// if forcePull or the image does not exist on the node we should pull the image first
-		if d.build.Spec.Strategy.DockerStrategy.ForcePull || !imageExists {
+		if build.Spec.Strategy.DockerStrategy.ForcePull || !imageExists {
 			pullAuthConfig, _ := dockercfg.NewHelper().GetDockerAuth(
 				imageName,
 				dockercfg.PullAuthType,
@@ -119,10 +116,10 @@ func (d *DockerBuilder) Build() error {
 			timing.RecordNewStep(ctx, buildapiv1.StagePullImages, buildapiv1.StepPullBaseImage, startTime, metav1.Now())
 
 			if err != nil {
-				d.build.Status.Phase = buildapiv1.BuildPhaseFailed
-				d.build.Status.Reason = buildapiv1.StatusReasonPullBuilderImageFailed
-				d.build.Status.Message = builderutil.StatusMessagePullBuilderImageFailed
-				HandleBuildStatusUpdate(d.build, d.client, nil)
+				build.Status.Phase = buildapiv1.BuildPhaseFailed
+				build.Status.Reason = buildapiv1.StatusReasonPullBuilderImageFailed
+				build.Status.Message = builderutil.StatusMessagePullBuilderImageFailed
+				HandleBuildStatusUpdate(build, d.client, nil)
 				return fmt.Errorf("failed to pull image: %v", err)
 			}
 
@@ -130,33 +127,33 @@ func (d *DockerBuilder) Build() error {
 	}
 
 	startTime := metav1.Now()
-	err = d.dockerBuild(buildDir, buildTag, d.build.Spec.Source.Secrets)
+	err = d.dockerBuild(build, buildDir, buildTag, build.Spec.Source.Secrets)
 
 	timing.RecordNewStep(ctx, buildapiv1.StageBuild, buildapiv1.StepDockerBuild, startTime, metav1.Now())
 
 	if err != nil {
-		d.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		d.build.Status.Reason = buildapiv1.StatusReasonDockerBuildFailed
-		d.build.Status.Message = builderutil.StatusMessageDockerBuildFailed
-		HandleBuildStatusUpdate(d.build, d.client, nil)
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason = buildapiv1.StatusReasonDockerBuildFailed
+		build.Status.Message = builderutil.StatusMessageDockerBuildFailed
+		HandleBuildStatusUpdate(build, d.client, nil)
 		return err
 	}
 
-	cname := containerName("docker", d.build.Name, d.build.Namespace, "post-commit")
-	err = execPostCommitHook(ctx, d.dockerClient, d.build.Spec.PostCommit, buildTag, cname)
+	cname := containerName("docker", build.Name, build.Namespace, "post-commit")
+	err = execPostCommitHook(ctx, d.dockerClient, build.Spec.PostCommit, buildTag, cname)
 
 	if err != nil {
-		glog.V(4).Infof("Docker build %s failed to run post-commit : %v ", d.build.Name, err)
-		d.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		d.build.Status.Reason = buildapiv1.StatusReasonPostCommitHookFailed
-		d.build.Status.Message = builderutil.StatusMessagePostCommitHookFailed
-		HandleBuildStatusUpdate(d.build, d.client, nil)
+		glog.V(4).Infof("Docker build %s failed to run post-commit : %v ", build.Name, err)
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason = buildapiv1.StatusReasonPostCommitHookFailed
+		build.Status.Message = builderutil.StatusMessagePostCommitHookFailed
+		HandleBuildStatusUpdate(build, d.client, nil)
 		return err
 	}
 
 	if push {
 		if err := tagImage(d.dockerClient, buildTag, pushTag); err != nil {
-			glog.V(4).Infof("Docker build %s failed to create tag %s : %v ", d.build.Name, pushTag, err)
+			glog.V(4).Infof("Docker build %s failed to create tag %s : %v ", build.Name, pushTag, err)
 			return err
 		}
 	}
@@ -182,18 +179,18 @@ func (d *DockerBuilder) Build() error {
 
 		if err != nil {
 			glog.V(4).Infof("Failed to pushing image %s ... ", pushTag, err)
-			d.build.Status.Phase = buildapiv1.BuildPhaseFailed
-			d.build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
-			d.build.Status.Message = builderutil.StatusMessagePushImageToRegistryFailed
-			HandleBuildStatusUpdate(d.build, d.client, nil)
+			build.Status.Phase = buildapiv1.BuildPhaseFailed
+			build.Status.Reason = buildapiv1.StatusReasonPushImageToRegistryFailed
+			build.Status.Message = builderutil.StatusMessagePushImageToRegistryFailed
+			HandleBuildStatusUpdate(build, d.client, nil)
 			return reportPushFailure(err, authPresent, pushAuthConfig)
 		}
 
 		if len(digest) > 0 {
-			d.build.Status.Output.To = &buildapiv1.BuildStatusOutputTo{
+			build.Status.Output.To = &buildapiv1.BuildStatusOutputTo{
 				ImageDigest: digest,
 			}
-			HandleBuildStatusUpdate(d.build, d.client, nil)
+			HandleBuildStatusUpdate(build, d.client, nil)
 		}
 		glog.V(0).Infof("Push successful")
 	}
@@ -277,23 +274,23 @@ func (d *DockerBuilder) setupPullSecret() (*docker.AuthConfigurations, error) {
 }
 
 // dockerBuild performs a docker build on the source that has been retrieved
-func (d *DockerBuilder) dockerBuild(dir string, tag string, secrets []buildapiv1.SecretBuildSource) error {
+func (d *DockerBuilder) dockerBuild(build *buildapiv1.Build, dir string, tag string, secrets []buildapiv1.SecretBuildSource) error {
 	var noCache bool
 	var forcePull bool
 	var buildArgs []docker.BuildArg
 	dockerfilePath := defaultDockerfilePath
-	if d.build.Spec.Strategy.DockerStrategy != nil {
-		if d.build.Spec.Source.ContextDir != "" {
-			dir = filepath.Join(dir, d.build.Spec.Source.ContextDir)
+	if build.Spec.Strategy.DockerStrategy != nil {
+		if build.Spec.Source.ContextDir != "" {
+			dir = filepath.Join(dir, build.Spec.Source.ContextDir)
 		}
-		if d.build.Spec.Strategy.DockerStrategy.DockerfilePath != "" {
-			dockerfilePath = d.build.Spec.Strategy.DockerStrategy.DockerfilePath
+		if build.Spec.Strategy.DockerStrategy.DockerfilePath != "" {
+			dockerfilePath = build.Spec.Strategy.DockerStrategy.DockerfilePath
 		}
-		for _, ba := range d.build.Spec.Strategy.DockerStrategy.BuildArgs {
+		for _, ba := range build.Spec.Strategy.DockerStrategy.BuildArgs {
 			buildArgs = append(buildArgs, docker.BuildArg{Name: ba.Name, Value: ba.Value})
 		}
-		noCache = d.build.Spec.Strategy.DockerStrategy.NoCache
-		forcePull = d.build.Spec.Strategy.DockerStrategy.ForcePull
+		noCache = build.Spec.Strategy.DockerStrategy.NoCache
+		forcePull = build.Spec.Strategy.DockerStrategy.ForcePull
 	}
 	auth, err := d.setupPullSecret()
 	if err != nil {
@@ -340,7 +337,7 @@ func (d *DockerBuilder) dockerBuild(dir string, tag string, secrets []buildapiv1
 		opts.AuthConfigs = *auth
 	}
 
-	if s := d.build.Spec.Strategy.DockerStrategy; s != nil {
+	if s := build.Spec.Strategy.DockerStrategy; s != nil {
 		if policy := s.ImageOptimizationPolicy; policy != nil {
 			switch *policy {
 			case buildapiv1.ImageOptimizationSkipLayers:

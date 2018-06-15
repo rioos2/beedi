@@ -3,6 +3,7 @@
 package api
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	genesisconfig "gitlab.com/rioos/beedi/pkg/blockchain/network/config/hyperledger/configtxgen/localconfig"
 )
 
@@ -12,8 +13,8 @@ func defaultConfigTxGen() *genesisconfig.TopLevel {
 func DefaultConfigTxOpt() *ConfigtxOpt {
 	return &ConfigtxOpt{
 		ConfigTx:               defaultConfigTxGen(),
-		ChannelID:              "composerchannel",
-		ComposerOrdererGenesis: "ComposerOrdererGenesis",
-		ComposerChannel:        "ComposerChannel",
+		ChannelID:              v1.DefaultComposerChannelID,
+		ComposerOrdererGenesis: v1.DefaultComposerOrdererGenesisBlock,
+		ComposerChannel:        v1.DefaultComposerChannelTx,
 	}
 }

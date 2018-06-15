@@ -1,12 +1,12 @@
 // Copyright 2015 The rkt Authors
 //
-// 
-// 
+//
+//
 // You may obtain a copy of the License at
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 //
-// 
+//
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
@@ -236,12 +236,12 @@ message ImageFilter {
         repeated string prefixes = 2;
 
         // If not empty, the images that have any of the base names will be returned.
-        // For example, both 'coreos.com/etcd' and 'k8s.io/etcd' will be returned if 'etcd' is included,
-        // however 'k8s.io/etcd-backup' will not be returned.
+        // For example, both 'coreos.com/etcd' and 'rio.io/etcd' will be returned if 'etcd' is included,
+        // however 'rio.io/etcd-backup' will not be returned.
         repeated string base_names = 3;
 
         // If not empty, the images that have any of the keywords in the name will be returned.
-        // For example, both 'kubernetes-etcd', 'etcd:latest' will be returned if 'etcd' is included,
+        // For example, both 'rioos-etcd', 'etcd:latest' will be returned if 'etcd' is included,
         repeated string keywords = 4;
 
         // If not empty, the images that have all of the labels will be returned.

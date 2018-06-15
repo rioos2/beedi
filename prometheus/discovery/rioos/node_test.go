@@ -206,13 +206,13 @@ func TestNodeDiscoveryInitial(t *testing.T) {
 					{
 						"__address__": "1.2.3.4:10250",
 						"instance":    "test",
-						"__meta_kubernetes_node_address_InternalIP": "1.2.3.4",
+						"__meta_rioos_node_address_InternalIP": "1.2.3.4",
 					},
 				},
 				Labels: model.LabelSet{
-					"__meta_kubernetes_node_name":                      "test",
-					"__meta_kubernetes_node_label_testlabel":           "testvalue",
-					"__meta_kubernetes_node_annotation_testannotation": "testannotationvalue",
+					"__meta_rioos_node_name":                      "test",
+					"__meta_rioos_node_label_testlabel":           "testvalue",
+					"__meta_rioos_node_annotation_testannotation": "testannotationvalue",
 				},
 				Source: "node/test",
 			},
@@ -232,11 +232,11 @@ func TestNodeDiscoveryAdd(t *testing.T) {
 					{
 						"__address__": "1.2.3.4:10250",
 						"instance":    "test1",
-						"__meta_kubernetes_node_address_InternalIP": "1.2.3.4",
+						"__meta_rioos_node_address_InternalIP": "1.2.3.4",
 					},
 				},
 				Labels: model.LabelSet{
-					"__meta_kubernetes_node_name": "test1",
+					"__meta_rioos_node_name": "test1",
 				},
 				Source: "node/test1",
 			},
@@ -257,11 +257,11 @@ func TestNodeDiscoveryDelete(t *testing.T) {
 					{
 						"__address__": "1.2.3.4:10250",
 						"instance":    "test0",
-						"__meta_kubernetes_node_address_InternalIP": "1.2.3.4",
+						"__meta_rioos_node_address_InternalIP": "1.2.3.4",
 					},
 				},
 				Labels: model.LabelSet{
-					"__meta_kubernetes_node_name": "test0",
+					"__meta_rioos_node_name": "test0",
 				},
 				Source: "node/test0",
 			},
@@ -287,11 +287,11 @@ func TestNodeDiscoveryDeleteUnknownCacheState(t *testing.T) {
 					{
 						"__address__": "1.2.3.4:10250",
 						"instance":    "test0",
-						"__meta_kubernetes_node_address_InternalIP": "1.2.3.4",
+						"__meta_rioos_node_address_InternalIP": "1.2.3.4",
 					},
 				},
 				Labels: model.LabelSet{
-					"__meta_kubernetes_node_name": "test0",
+					"__meta_rioos_node_name": "test0",
 				},
 				Source: "node/test0",
 			},
@@ -328,11 +328,11 @@ func TestNodeDiscoveryUpdate(t *testing.T) {
 					{
 						"__address__": "1.2.3.4:10250",
 						"instance":    "test0",
-						"__meta_kubernetes_node_address_InternalIP": "1.2.3.4",
+						"__meta_rioos_node_address_InternalIP": "1.2.3.4",
 					},
 				},
 				Labels: model.LabelSet{
-					"__meta_kubernetes_node_name": "test0",
+					"__meta_rioos_node_name": "test0",
 				},
 				Source: "node/test0",
 			},
@@ -343,12 +343,12 @@ func TestNodeDiscoveryUpdate(t *testing.T) {
 					{
 						"__address__": "1.2.3.4:10250",
 						"instance":    "test0",
-						"__meta_kubernetes_node_address_InternalIP": "1.2.3.4",
+						"__meta_rioos_node_address_InternalIP": "1.2.3.4",
 					},
 				},
 				Labels: model.LabelSet{
-					"__meta_kubernetes_node_label_Unschedulable": "true",
-					"__meta_kubernetes_node_name":                "test0",
+					"__meta_rioos_node_label_Unschedulable": "true",
+					"__meta_rioos_node_name":                "test0",
 				},
 				Source: "node/test0",
 			},

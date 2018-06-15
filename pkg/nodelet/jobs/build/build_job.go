@@ -12,6 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	"gitlab.com/rioos/beedi/pkg/bucket"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
@@ -61,7 +62,7 @@ type BuildJob struct {
 	buildsClient buildclientv1.BuildInterface
 
 	actionHandlers map[v1.ActionType]handlerFunc
-
+	bucketManager  bucket.Manager
 	// job Controllers that need to be synced
 	queue <-chan nodetypes.JobUpdate
 }
@@ -70,6 +71,7 @@ func NewBuildJob(
 	aranClient clientset.Interface,
 	dockerEndpoint string,
 	sourceSecretDir string,
+	bucketManager bucket.Manager,
 ) (jobs.JobInterface, error) {
 	glog.V(4).Infof("initializing  build job controller")
 	buildsClient := aranClient.BuildV1().Builds()
@@ -84,13 +86,15 @@ func NewBuildJob(
 		dockerEndpoint:  dockerEndpoint,
 		buildsClient:    buildsClient,
 		aranClient:      aranClient,
+		bucketManager:   bucketManager,
 	}
 	bj.runtimes = map[string]builderclient.BuilderInterface{
 		buildv1.DefaultBuilder: builderclient.NewDockerBuilder(sourceSecretDir,
 			bj.dockerClient,
 			dockerEndpoint,
 			buildsClient,
-			aranClient),
+			aranClient,
+			bj.bucketManager),
 	}
 	bj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionCreate: bj.handleNewBuild,

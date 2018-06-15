@@ -114,7 +114,7 @@ func randomBuildTag(namespace, name string) string {
 }
 
 // containerName creates names for Docker containers launched by a build. It is
-// meant to resemble Kubernetes' pkg/kubelet/dockertools.BuildDockerName.
+// meant to resemble RioOS' pkg/nodelet/dockertools.BuildDockerName.
 func containerName(strategyName, buildName, namespace, containerPurpose string) string {
 	uid := fmt.Sprintf("%08x", rand.Uint32())
 	return fmt.Sprintf("%s_%s-build_%s_%s_%s",

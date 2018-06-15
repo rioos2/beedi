@@ -206,7 +206,7 @@ func main() {
 
 	logger := promlog.New(cfg.logLevel)
 
-	// XXX(fabxc): Kubernetes does background logging which we can only customize by modifying
+	// XXX(fabxc): RioOS does background logging which we can only customize by modifying
 	// a global variable.
 	// Ultimately, here is the best place to set it.
 	rio_runtime.ErrorHandlers = []func(error){
