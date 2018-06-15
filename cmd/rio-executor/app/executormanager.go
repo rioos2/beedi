@@ -34,6 +34,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 
 	"fmt"
+
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
