@@ -3,6 +3,8 @@
 package volume
 
 import (
+	"fmt"
+	"reflect"
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -213,4 +215,13 @@ func IsDeletedVolumeInUse(err error) bool {
 
 func (err deletedVolumeInUseError) Error() string {
 	return string(err)
+}
+
+// GetPath checks if the path from the mounter is empty.
+func GetVolumePath(mounter Mounter) (string, error) {
+	path := mounter.GetPath()
+	if path == "" {
+		return "", fmt.Errorf("Path is empty %s", reflect.TypeOf(mounter).String())
+	}
+	return path, nil
 }

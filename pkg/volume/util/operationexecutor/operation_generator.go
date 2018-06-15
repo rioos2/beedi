@@ -378,7 +378,7 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 		volumeAttacher, _ = attachableVolumePlugin.NewAttacher()
 	}
 
-	// var fsGroup *int64
+	var fsGroup *int64
 	// if volumeToMount.Assembly.Spec.SecurityContext != nil &&
 	// 	volumeToMount.Assembly.Spec.SecurityContext.FSGroup != nil {
 	// 	fsGroup = volumeToMount.Assembly.Spec.SecurityContext.FSGroup
@@ -440,13 +440,13 @@ func (og *operationGenerator) GenerateMountVolumeFunc(
 		}
 
 		// Execute mount
-		// mountErr := volumeMounter.SetUp(fsGroup)
-		// if mountErr != nil {
-		// 	// On failure, return error. Caller will log and retry.
-		// 	eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.SetUp failed", mountErr)
-		// 	og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
-		// 	return detailedErr
-		// }
+		mountErr := volumeMounter.SetUp(fsGroup)
+		if mountErr != nil {
+			// On failure, return error. Caller will log and retry.
+			eventErr, detailedErr := volumeToMount.GenerateError("MountVolume.SetUp failed", mountErr)
+			og.recorder.Eventf(volumeToMount.Assembly, nil, v1.EventTypeWarning, kevents.FailedMountVolume, eventErr.Error())
+			return detailedErr
+		}
 
 		simpleMsg, detailedMsg := volumeToMount.GenerateMsg("MountVolume.SetUp succeeded", "")
 		verbosity := glog.Level(1)
