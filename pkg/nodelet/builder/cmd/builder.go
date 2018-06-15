@@ -15,12 +15,14 @@ import (
 	docker "github.com/fsouza/go-dockerclient"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
+	"gitlab.com/rioos/beedi/pkg/bucket"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	smtmgr "gitlab.com/rioos/beedi/pkg/nodelet/builder/blockchain"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 
-	s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
+	// s2iapi "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/api"
 	s2igit "gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/scm/git"
 
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
@@ -47,7 +49,28 @@ func NewDockerBuilder(
 	dockerEndpoint string,
 	buildsClient buildclientv1.BuildInterface,
 	aranClient clientset.Interface,
+	bucketManager bucket.Manager,
 ) BuilderInterface {
+	cgLimits, _ := bld.GetCGroupLimits()
+	// if err != nil {
+	// 	return nil, fmt.Errorf("failed to retrieve cgroup limits: %v", err)
+	// }
+	glog.V(4).Infof("Running build with cgroup limits: %#v", *cgLimits)
+
+	fwb := bld.NewFWBuilder(dockerClient, dockerEndpoint, buildsClient, cgLimits)
+	multibuilder := []bld.MulitiBuilderInterface{
+		smtmgr.NewSmartContract(aranClient, bucketManager),
+		fwb,
+	}
+
+	fab := bld.NewFabricBuilder(aranClient, buildsClient, multibuilder)
+	dbuilder := bld.NewDockerBuilder(dockerClient, buildsClient, cgLimits)
+	builders := map[buildapiv1.BuildStrategyType]builder{
+		buildapiv1.DockerBuildStrategyType: dockerBuilder{dbuilder},
+		buildapiv1.SourceBuildStrategyType: s2iBuilder{fwb},
+		buildapiv1.CustomBuildStrategyType: dockerBuilder{dbuilder},
+		buildapiv1.FabricBuildStrategyType: fabricBuilder{fab},
+	}
 
 	return &Builder{
 		config: &builderConfig{
@@ -56,6 +79,7 @@ func NewDockerBuilder(
 			dockerEndpoint:  dockerEndpoint,
 			buildsClient:    buildsClient,
 			aranClient:      aranClient,
+			builders:        builders,
 		},
 	}
 }
@@ -65,20 +89,20 @@ type Builder struct {
 }
 
 type builder interface {
-	Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error
+	Build(build *buildapiv1.Build) error
 }
 
 type builderConfig struct {
 	out             io.Writer
-	build           *buildapiv1.Build
 	sourceSecretDir string
 	dockerClient    *docker.Client
 	dockerEndpoint  string
 	buildsClient    buildclientv1.BuildInterface
 	aranClient      clientset.Interface
+	builders        map[buildapiv1.BuildStrategyType]builder
 }
 
-func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderConfig, error) {
+func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderConfig, *buildapiv1.Build, error) {
 	cfg := &builderConfig{}
 	var err error
 
@@ -86,25 +110,25 @@ func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderC
 
 	buildStr := os.Getenv("BUILD")
 
-	cfg.build = &buildapiv1.Build{}
+	build := &buildapiv1.Build{}
 
-	obj, groupVersionKind, err := legacyscheme.Codecs.UniversalDecoder().Decode([]byte(buildStr), nil, cfg.build)
+	obj, groupVersionKind, err := legacyscheme.Codecs.UniversalDecoder().Decode([]byte(buildStr), nil, build)
 	if err != nil {
-		return nil, fmt.Errorf("unable to parse build string: %v", err)
+		return nil, build, fmt.Errorf("unable to parse build string: %v", err)
 	}
 	ok := false
-	cfg.build, ok = obj.(*buildapiv1.Build)
+	build, ok = obj.(*buildapiv1.Build)
 	if !ok {
-		return nil, fmt.Errorf("build string %s is not a build: %#v", buildStr, obj)
+		return nil, build, fmt.Errorf("build string %s is not a build: %#v", buildStr, obj)
 	}
 	if glog.V(4) {
-		redactedBuild := buildutil.SafeForLoggingBuild(cfg.build)
+		redactedBuild := buildutil.SafeForLoggingBuild(build)
 		if err != nil {
-			return nil, fmt.Errorf("unable to strip proxy credentials from build: %v", err)
+			return nil, build, fmt.Errorf("unable to strip proxy credentials from build: %v", err)
 		}
 		bytes, err := runtime.Encode(legacyscheme.Codecs.LegacyCodec(groupVersionKind.GroupVersion()), redactedBuild)
 		if err != nil {
-			return nil, fmt.Errorf("unable to serialize build: %v", err)
+			return nil, build, fmt.Errorf("unable to serialize build: %v", err)
 		}
 		glog.V(4).Infof("redacted build: %v", string(bytes))
 	}
@@ -125,38 +149,38 @@ func newBuilderConfigFromEnvironment(out io.Writer, needsDocker bool) (*builderC
 		// usually not set, defaults to docker socket
 		cfg.dockerClient, cfg.dockerEndpoint, err = bld.GetDockerClient()
 		if err != nil {
-			return nil, fmt.Errorf("no Docker configuration defined: %v", err)
+			return nil, build, fmt.Errorf("no Docker configuration defined: %v", err)
 		}
 	}
 
 	clientConfig, err := restclient.InClusterConfig()
 	if err != nil {
-		return nil, fmt.Errorf("cannot connect to the server: %v", err)
+		return nil, build, fmt.Errorf("cannot connect to the server: %v", err)
 	}
 	buildsClient, err := buildclientv1.NewForConfig(clientConfig)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get client: %v", err)
+		return nil, build, fmt.Errorf("failed to get client: %v", err)
 	}
 	cfg.buildsClient = buildsClient.Builds()
 
-	return cfg, nil
+	return cfg, build, nil
 }
 
-func (c *builderConfig) sourceSecretPath() string {
-	return filepath.Join(c.sourceSecretDir, c.build.Name)
+func (c *builderConfig) sourceSecretPath(name string) string {
+	return filepath.Join(c.sourceSecretDir, name)
 }
 
-func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
+func (c *builderConfig) setupGitEnvironment(build *buildapiv1.Build) (string, []string, error) {
 	// For now, we only handle git. If not specified, we're done
-	gitSource := c.build.Spec.Source.Git
+	gitSource := build.Spec.Source.Git
 
-	sourceSecret := c.build.Spec.Source.SourceSecret
+	sourceSecret := build.Spec.Source.SourceSecret
 
 	if gitSource == nil || sourceSecret == "" {
 		return "", []string{}, nil
 	}
 
-	secretDir := c.sourceSecretPath()
+	secretDir := c.sourceSecretPath(build.Name)
 	gitEnv := []string{"GIT_ASKPASS=true"}
 	// If a source secret is present, set it up and add its environment variables
 	if sourceSecret != "" {
@@ -192,14 +216,14 @@ func (c *builderConfig) setupGitEnvironment() (string, []string, error) {
 }
 
 // clone is responsible for cloning the source referenced in the buildconfig
-func (c *builderConfig) clone() error {
+func (c *builderConfig) clone(build *buildapiv1.Build) error {
 	ctx := timing.NewContext(context.Background())
 	var sourceRev *buildapiv1.SourceRevision
 	defer func() {
-		c.build.Status.Stages = timing.GetStages(ctx)
-		bld.HandleBuildStatusUpdate(c.build, c.buildsClient, sourceRev)
+		build.Status.Stages = timing.GetStages(ctx)
+		bld.HandleBuildStatusUpdate(build, c.buildsClient, sourceRev)
 	}()
-	secretTmpDir, gitEnv, err := c.setupGitEnvironment()
+	secretTmpDir, gitEnv, err := c.setupGitEnvironment(build)
 	if err != nil {
 		return err
 	}
@@ -207,33 +231,33 @@ func (c *builderConfig) clone() error {
 
 	gitClient := git.NewRepositoryWithEnv(gitEnv)
 
-	buildDir := buildutil.GetBuildSourcePath(c.build.Name)
-	sourceInfo, err := bld.GitClone(ctx, gitClient, c.build.Spec.Source.Git, c.build.Spec.Revision, buildDir)
+	buildDir := buildutil.GetBuildSourcePath(build.Name)
+	sourceInfo, err := bld.GitClone(ctx, gitClient, build.Spec.Source.Git, build.Spec.Revision, buildDir)
 	if err != nil {
-		c.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		c.build.Status.Reason = buildapiv1.StatusReasonFetchSourceFailed
-		c.build.Status.Message = builderutil.StatusMessageFetchSourceFailed
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason = buildapiv1.StatusReasonFetchSourceFailed
+		build.Status.Message = builderutil.StatusMessageFetchSourceFailed
 		return err
 	}
 
 	if sourceInfo != nil {
-		sourceRev = bld.GetSourceRevision(c.build, sourceInfo)
+		sourceRev = bld.GetSourceRevision(build, sourceInfo)
 	}
 
-	err = bld.ExtractInputBinary(os.Stdin, c.build.Spec.Source.Binary, buildDir)
+	err = bld.ExtractInputBinary(os.Stdin, build.Spec.Source.Binary, buildDir)
 	if err != nil {
-		c.build.Status.Phase = buildapiv1.BuildPhaseFailed
-		c.build.Status.Reason = buildapiv1.StatusReasonFetchSourceFailed
-		c.build.Status.Message = builderutil.StatusMessageFetchSourceFailed
+		build.Status.Phase = buildapiv1.BuildPhaseFailed
+		build.Status.Reason = buildapiv1.StatusReasonFetchSourceFailed
+		build.Status.Message = builderutil.StatusMessageFetchSourceFailed
 		return err
 	}
 
-	if len(c.build.Spec.Source.ContextDir) > 0 {
-		if _, err := os.Stat(filepath.Join(buildDir, c.build.Spec.Source.ContextDir)); os.IsNotExist(err) {
-			err = fmt.Errorf("provided context directory does not exist: %s", c.build.Spec.Source.ContextDir)
-			c.build.Status.Phase = buildapiv1.BuildPhaseFailed
-			c.build.Status.Reason = buildapiv1.StatusReasonInvalidContextDirectory
-			c.build.Status.Message = builderutil.StatusMessageInvalidContextDirectory
+	if len(build.Spec.Source.ContextDir) > 0 {
+		if _, err := os.Stat(filepath.Join(buildDir, build.Spec.Source.ContextDir)); os.IsNotExist(err) {
+			err = fmt.Errorf("provided context directory does not exist: %s", build.Spec.Source.ContextDir)
+			build.Status.Phase = buildapiv1.BuildPhaseFailed
+			build.Status.Reason = buildapiv1.StatusReasonInvalidContextDirectory
+			build.Status.Message = builderutil.StatusMessageInvalidContextDirectory
 			return err
 		}
 	}
@@ -241,15 +265,15 @@ func (c *builderConfig) clone() error {
 	return nil
 }
 
-func (c *builderConfig) extractImageContent() error {
+func (c *builderConfig) extractImageContent(build *buildapiv1.Build) error {
 	ctx := timing.NewContext(context.Background())
 	defer func() {
-		c.build.Status.Stages = timing.GetStages(ctx)
-		bld.HandleBuildStatusUpdate(c.build, c.buildsClient, nil)
+		build.Status.Stages = timing.GetStages(ctx)
+		bld.HandleBuildStatusUpdate(build, c.buildsClient, nil)
 	}()
 
-	buildDir := buildutil.GetBuildSourcePath(c.build.Name)
-	return bld.ExtractImageContent(ctx, c.dockerClient, buildDir, c.build)
+	buildDir := buildutil.GetBuildSourcePath(build.Name)
+	return bld.ExtractImageContent(ctx, c.dockerClient, buildDir, build)
 }
 
 func (c *Builder) Build(newbuild *buildapiv1.Build) error {
@@ -257,36 +281,29 @@ func (c *Builder) Build(newbuild *buildapiv1.Build) error {
 	if newbuild == nil {
 		return fmt.Errorf("connot process with build data nil")
 	}
-	c.config.build = newbuild
+
 	builderType := newbuild.GetBuildStrategyType()
-	switch builderType {
-	case buildapiv1.DockerBuildStrategyType:
-		br = dockerBuilder{}
-	case buildapiv1.SourceBuildStrategyType:
-		br = s2iBuilder{}
-	case buildapiv1.CustomBuildStrategyType:
-		br = dockerBuilder{}
-	case buildapiv1.FabricBuildStrategyType:
-		br = fabricBuilder{}
-	default:
-		return fmt.Errorf("Unknown build strategy (%s) for the build %s , supported strategy [%s]. Refer %s", builderType, c.config.build.Name, buildapiv1.SupportedBuildStrategies, apihelpers.RioOSAdminReferenceURL)
+	if b, ok := c.config.builders[builderType]; ok {
+		br = b
+	} else {
+		return fmt.Errorf("Unknown build strategy (%s) for the build %s , supported strategy [%s]. Refer %s", builderType, newbuild.Name, buildapiv1.SupportedBuildStrategies, apihelpers.RioOSAdminReferenceURL)
 	}
 
-	if err := c.config.setupGitSecret(); err != nil {
+	if err := c.config.setupGitSecret(newbuild); err != nil {
 		return err
 	}
 
-	if err := c.config.clone(); err != nil {
+	if err := c.config.clone(newbuild); err != nil {
 		return err
 	}
 
-	return c.config.execute(br)
+	return c.config.execute(br, newbuild)
 }
 
-func (c *builderConfig) setupGitSecret() error {
-	gitSource := c.build.Spec.Source.Git
-	sourceSecret := c.build.Spec.Source.SourceSecret
-	sourceDir := c.sourceSecretPath()
+func (c *builderConfig) setupGitSecret(build *buildapiv1.Build) error {
+	gitSource := build.Spec.Source.Git
+	sourceSecret := build.Spec.Source.SourceSecret
+	sourceDir := c.sourceSecretPath(build.Name)
 
 	if gitSource == nil || sourceSecret == "" {
 		return nil
@@ -319,55 +336,51 @@ func (c *builderConfig) setupGitSecret() error {
 }
 
 // execute is responsible for running a build
-func (c *builderConfig) execute(b builder) error {
-	cgLimits, err := bld.GetCGroupLimits()
-	if err != nil {
-		return fmt.Errorf("failed to retrieve cgroup limits: %v", err)
-	}
-	glog.V(4).Infof("Running build with cgroup limits: %#v", *cgLimits)
-	if err := b.Build(c.dockerClient, c.dockerEndpoint, c.buildsClient, c.build, cgLimits, c.aranClient); err != nil {
+func (c *builderConfig) execute(b builder, build *buildapiv1.Build) error {
+	if err := b.Build(build); err != nil {
 		return fmt.Errorf("build error: %v", err)
 	}
 
-	if c.build.Spec.Output.To == nil || len(c.build.Spec.Output.To.Name) == 0 {
+	if build.Spec.Output.To == nil || len(build.Spec.Output.To.Name) == 0 {
 		fmt.Fprintf(c.out, "Build complete, no image push requested\n")
 	}
 
 	return nil
 }
 
-type dockerBuilder struct{}
-
-// Build starts a Docker build.
-func (dockerBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
-	return bld.NewDockerBuilder(dockerClient, buildsClient, build, cgLimits).Build()
+type dockerBuilder struct {
+	builder BuilderInterface
 }
 
-type s2iBuilder struct{}
+// Build starts a Docker build.
+func (d dockerBuilder) Build(build *buildapiv1.Build) error {
+	return d.builder.Build(build)
+}
+
+type s2iBuilder struct {
+	builder BuilderInterface
+}
 
 // Build starts an S2I build.
-func (s2iBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
-	return bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits).Build()
+func (s s2iBuilder) Build(build *buildapiv1.Build) error {
+	return s.builder.Build(build)
 }
 
-type fabricBuilder struct{}
+type fabricBuilder struct {
+	builder BuilderInterface
+}
 
 // Build starts a Docker build.
-func (fabricBuilder) Build(dockerClient bld.DockerClient, sock string, buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, cgLimits *s2iapi.CGroupLimits, aranClient clientset.Interface) error {
-
-	// list := []bld.MulitiBuilderInterface{ bld.NewSmartContract(dockerClient, sock, buildsClient, build,
-	// 	cgLimits, map[string]blc.ChainCoreBuilder{"": blc.NewChainCodeBuilder(build * buildapiv1.Build)},
-	// 	aranClient), bld.NewS2IBuilder(dockerClient, sock, buildsClient, build, cgLimits)}
-	// bld.NewFabricBuilder(buildsClient, build, list).Build()
-	return fmt.Errorf("Not implemented")
+func (f fabricBuilder) Build(build *buildapiv1.Build) error {
+	return f.builder.Build(build)
 }
 
 func runBuild(out io.Writer, builder builder) error {
-	cfg, err := newBuilderConfigFromEnvironment(out, true)
+	cfg, build, err := newBuilderConfigFromEnvironment(out, true)
 	if err != nil {
 		return err
 	}
-	return cfg.execute(builder)
+	return cfg.execute(builder, build)
 }
 
 // RunDockerBuild creates a docker builder and runs its build
@@ -382,11 +395,11 @@ func RunS2IBuild(out io.Writer) error {
 
 // RunGitClone performs a git clone using the build defined in the environment
 func RunGitClone(out io.Writer) error {
-	cfg, err := newBuilderConfigFromEnvironment(out, false)
+	cfg, build, err := newBuilderConfigFromEnvironment(out, false)
 	if err != nil {
 		return err
 	}
-	return cfg.clone()
+	return cfg.clone(build)
 }
 
 // RunManageDockerfile manipulates the dockerfile for docker builds.
@@ -397,19 +410,19 @@ func RunGitClone(out io.Writer) error {
 // and also adds some env and label values to the dockerfile based on
 // the build information.
 func RunManageDockerfile(out io.Writer) error {
-	cfg, err := newBuilderConfigFromEnvironment(out, false)
+	_, build, err := newBuilderConfigFromEnvironment(out, false)
 	if err != nil {
 		return err
 	}
-	return bld.ManageDockerfile(buildutil.GetBuildSourcePath(cfg.build.Name), cfg.build)
+	return bld.ManageDockerfile(buildutil.GetBuildSourcePath(build.Name), build)
 }
 
 // RunExtractImageContent extracts files from existing images
 // into the build working directory.
 func RunExtractImageContent(out io.Writer) error {
-	cfg, err := newBuilderConfigFromEnvironment(out, true)
+	cfg, build, err := newBuilderConfigFromEnvironment(out, true)
 	if err != nil {
 		return err
 	}
-	return cfg.extractImageContent()
+	return cfg.extractImageContent(build)
 }

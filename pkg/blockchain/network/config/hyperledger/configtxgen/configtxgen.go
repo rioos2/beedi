@@ -26,11 +26,6 @@ var exitCode = 0
 
 var logger = flogging.MustGetLogger("common/tools/configtxgen")
 
-const (
-	defaultComposerGenesis = "composer-genesis.block"
-	defaultComposerChennel = "composer-channel.tx"
-)
-
 func init() {
 	hyperledger.Register(&configtxGen{name: "rioos_sh_configtxgen"})
 }
@@ -61,20 +56,26 @@ func (c *configtxGen) Generate(obj interface{}, path string) error {
 		fmt.Errorf("Unsupported config struct %#v", obj)
 	}
 
-	// configtxgen -profile ComposerOrdererGenesis -outputBlock ./composer-genesis.block
-	err = configtxgen(confgitxOptions{profile: config.ComposerOrdererGenesis, outputBlock: defaultComposerGenesis})
-	if err != nil {
-		return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
+	if config.ComposerOrdererGenesis != "" {
+		// configtxgen -profile ComposerOrdererGenesis -outputBlock ./composer-genesis.block
+		err := configtxgen(confgitxOptions{profile: "ComposerOrdererGenesis", outputBlock: config.ComposerOrdererGenesis})
+		if err != nil {
+			return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
+		}
 	}
-	// configtxgen -profile ComposerChannel -outputCreateChannelTx ./composer-channel.tx -channelID composerchannel
-	err = configtxgen(confgitxOptions{
-		profile:     config.ComposerChannel,
-		outputBlock: defaultComposerGenesis,
-		channelID:   config.ChannelID,
-	})
-	if err != nil {
-		return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
+
+	if config.ComposerChannel != "" {
+		// configtxgen -profile ComposerChannel -outputCreateChannelTx ./composer-channel.tx -channelID composerchannel
+		err := configtxgen(confgitxOptions{
+			profile:               "ComposerChennel",
+			outputChannelCreateTx: config.ComposerChannel,
+			channelID:             config.ChannelID,
+		})
+		if err != nil {
+			return fmt.Errorf("Error writing composer-genesis (%s) : %s", configFile, err)
+		}
 	}
+
 	return nil
 }
 

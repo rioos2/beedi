@@ -7,17 +7,15 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"os"
+	"path/filepath"
 	"text/template"
 	// "github.com/hyperledger/fabric-sdk-go/pkg/common/providers/fab"
 	// "github.com/hyperledger/fabric-sdk-go/pkg/fabsdk"
-	// bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
-	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/bucket"
 	rioclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/builder/blockchain/fabric/chaincode"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type SmartContractTool interface {
@@ -27,8 +25,6 @@ type SmartContractTool interface {
 
 // S2IBuilder performs an STI build given the build object
 type FabricChaincodeBuilder struct {
-	build         *buildapiv1.Build
-	client        buildclientv1.BuildInterface
 	aranClient    rioclientset.Interface
 	tools         map[string]SmartContractTool
 	bucketManager bucket.Manager
@@ -72,44 +68,29 @@ type CertAuthority struct {
 	Password string
 }
 
-// NewS2IBuilder creates a new newSmartContract instance
-func NewChainCodeBuilder(buildsClient buildclientv1.BuildInterface, build *buildapiv1.Build, aranClient rioclientset.Interface) *FabricChaincodeBuilder {
-	// delegate to internal implementation passing default implementation of builderFactory and validator
-	// just create instance
+func NewFabricChaincodeBuilder(
+	aranClient rioclientset.Interface,
+	bucketManager bucket.Manager) *FabricChaincodeBuilder {
 	tools := map[string]SmartContractTool{
 		v1.RioOSFabricChainCodeBuilder: chaincode.New(v1.RioOSFabricChainCodeBuilder),
 	}
 
 	return &FabricChaincodeBuilder{
-		build:      build,
-		client:     buildsClient,
-		aranClient: aranClient,
-		tools:      tools,
+		aranClient:    aranClient,
+		tools:         tools,
+		bucketManager: bucketManager,
 	}
 }
 
 // Build executes SmartContract build based on configured builder, SmartContract builder factory
 // and SmartContract config validator
-func (cb *FabricChaincodeBuilder) Build() error {
-	af_id := cb.build.OwnerID(v1.KindAssemblyFactory)
-	af, err := cb.aranClient.CoreV1().AssemblyFactorys().Get(af_id, metav1.GetOptions{})
-	if err != nil {
-		return err
-	}
-
-	bf_id := af.Metadata[v1.RioOSBlockChainNetworkId]
-
-	bf, err := cb.aranClient.CoreV1().StacksFactorys().Get(bf_id, metav1.GetOptions{})
-	if err != nil {
-		return err
-	}
-	err = cb.fabricChainCodeBuilder(bf)
-
+func (cb *FabricChaincodeBuilder) Install(sourceDir string, sf *v1.StacksFactory) error {
+	err := cb.fabricChainCodeBuilder(sourceDir, sf)
 	return err
 }
 
-func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(bf *v1.StacksFactory) error {
-	asmList, err := cb.aranClient.CoreV1().StacksFactorys().Describe(bf.Id)
+func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(sourceDir string, sf *v1.StacksFactory) error {
+	asmList, err := cb.aranClient.CoreV1().StacksFactorys().Describe(sf.Id)
 	if err != nil {
 		return err
 	}
@@ -130,18 +111,23 @@ func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(bf *v1.StacksFactory) e
 
 	}
 	channelName := "composerchannel"
-	orgName := bf.Metadata[v1.RioOSFabricOrgName]
-	ordererOrgDomain := bf.Metadata[v1.RioOSFabricOrdererOrgDomainName]
-	peerOrgDomain := bf.Metadata[v1.RioOSFabricPeerOrgDomainName]
+	orgName := sf.Metadata[v1.RioOSFabricOrgName]
+	ordererOrgDomain := sf.Metadata[v1.RioOSFabricOrdererOrgDomainName]
+	peerOrgDomain := sf.Metadata[v1.RioOSFabricPeerOrgDomainName]
 	orgDomain := ordererOrgDomain
-	adminUsername := bf.Metadata[v1.RioOSFabricNetworkAdminName]
-	adminPassword := bf.Metadata[v1.RioOSFabricNetworkAdminPassword]
+	adminUsername := sf.Metadata[v1.RioOSFabricNetworkAdminName]
+	adminPassword := sf.Metadata[v1.RioOSFabricNetworkAdminPassword]
 
-	// loc := bucketv1.DownloadOption{
-	// 	Account:    bf.Account,
-	// 	BucketName: bf.Metadata[v1.RioOSUserBucketName],
-	// 	FileName:   file_name,
-	// }
+	opt := bucketv1.DownloadOption{
+		Account:    sf.Account,
+		BucketName: bucketv1.RioOSDefaultBucket,
+		FileName:   fmt.Sprintf("%s.%s", sf.Name, v1.DefaultCompressorExtension),
+	}
+
+	output, err := cb.bucketManager.Download(opt)
+	if err != nil {
+		return err
+	}
 
 	ordererConfigs := []OrdererConfig{}
 	peerConfigs := []PeerConfig{}
@@ -182,7 +168,7 @@ func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(bf *v1.StacksFactory) e
 	}
 
 	networkConfig := NetworkConfig{
-		NetworkName:      bf.Name,
+		NetworkName:      sf.Name,
 		ChannelName:      channelName,
 		CryptoConfigPath: "",
 		Organizations: []Organization{
@@ -215,18 +201,18 @@ func (cb *FabricChaincodeBuilder) fabricChainCodeBuilder(bf *v1.StacksFactory) e
 	fSetup := chaincode.FabricSetup{
 		// Channel parameters
 		ChannelID:     channelName,
-		ChannelConfig: os.Getenv("GOPATH") + "/..../" + "chainhero.channel.tx",
-
+		ChannelConfig: filepath.Join(output, "chainhero.channel.tx"),
 		// Chaincode parameters
 		ChainCodeID:     "rioos-service",
 		ChaincodeGoPath: os.Getenv("GOPATH"),
-		ChaincodePath:   "/tmp/src/chaincode/",
+		ChaincodePath:   filepath.Join(sourceDir, "chaincode"),
 		OrgAdmin:        "Admin",
 		OrgName:         orgName,
 		ConfigData:      buff.Bytes(),
 		// User parameters
 		UserName: adminUsername,
 	}
+
 	tool := cb.tools[v1.RioOSFabricChainCodeBuilder]
 
 	return tool.Setup(fSetup)

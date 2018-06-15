@@ -13,7 +13,9 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	"gitlab.com/rioos/beedi/pkg/bucket"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
@@ -24,6 +26,7 @@ import (
 	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
+	"gitlab.com/rioos/beedi/pkg/util/path"
 	"gitlab.com/rioos/beedi/pkg/version"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -218,7 +221,9 @@ func (ns *nodeServer) newJobWorkers() error {
 	buildWorker, err := jobbuild.NewBuildJob(
 		ns.nodeDeps.AranClient,
 		ns.server.DockerEndpoint,
-		buildapi.BuildTemproryDir)
+		buildapi.BuildTemproryDir,
+		bucket.NewManager(ns.nodeDeps.AranClient, path.PathWithPrefix(corev1.RioOSBlockChainNetworkDir, corev1.RioOSFabric)),
+	)
 	if err != nil {
 		return err
 	}
