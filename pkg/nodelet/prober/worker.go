@@ -62,7 +62,7 @@ func newWorker(
 	m *manager,
 	probeType probeType,
 	assembly *v1.Assembly) *worker {
-	plan := assembly.GetPlanFactory(assembly.Metadata[v1.RioOSPlanName])
+	plan := assembly.GetPlanFactory()
 	w := &worker{
 		stopCh:       make(chan struct{}, 1), // Buffer so stop() can be non-blocking.
 		assembly:     assembly,
@@ -135,7 +135,7 @@ func (w *worker) doProbe() (keepGoing bool) {
 	}
 	instanceID := w.assembly.Metadata[v1.RioosInstanceID]
 	w.instanceID.ID = w.assembly.InstanceID()
-	w.instanceID.Type = w.assembly.InstanceType(w.assembly.Metadata[v1.RioOSPlanName])
+	w.instanceID.Type = w.assembly.InstanceType()
 	if len(instanceID) == 0 {
 		// Either the container has not been created yet, or it was deleted.
 		glog.V(3).Infof("Probe target container not found: %v - %v",

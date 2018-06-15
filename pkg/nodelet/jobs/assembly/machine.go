@@ -36,7 +36,6 @@ func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface,
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("Deploying machine for assembly (%s)", assembly.Name)
-	planName := assembly.Metadata[corev1.RioOSPlanName]
 	var err error
 	labels := make(map[string]string, 0)
 	networkMap, err := aj.updateNetwork(assembly)
@@ -76,14 +75,14 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Spec.Volumes) == 0 {
-		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.PullingImage, "A copy of %s image created in the storage for %s", assembly.GetImageName(planName), assembly.Name)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.PullingImage, "A copy of %s image created in the storage for %s", assembly.GetImageName(), assembly.Name)
 		err = aj.createPrimaryVolume(assembly, config)
 		if err != nil {
 			scond.Status = corev1.ConditionFalse
 			aj.updateAssemblyStatus(assembly, scond)
 			return err
 		}
-		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.PulledImage, "Copied %s image to the storage %s successfully.", assembly.GetImageName(planName), assembly.Name)
+		aj.eventRecorder.Eventf(assembly, nil, corev1.EventTypeNormal, events.PulledImage, "Copied %s image to the storage %s successfully.", assembly.GetImageName(), assembly.Name)
 	}
 
 	aj.updateAssemblyStatus(assembly, scond)
@@ -127,7 +126,6 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 
 func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
 	storageArgs := make(map[string]string, 0)
-	planName := assembly.Metadata[corev1.RioOSPlanName]
 	provisioner, err := aj.ProvisionableMachineVolume()
 	if err != nil {
 		return err
@@ -151,12 +149,12 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	}
 
 	if volErr != nil {
-		msg := fmt.Sprintf("Failed to create digital cloud (%s) volume (%s) err: [%v]", assembly.Name, assembly.GetImageName(planName), volErr)
+		msg := fmt.Sprintf("Failed to create digital cloud (%s) volume (%s) err: [%v]", assembly.Name, assembly.GetImageName(), volErr)
 		glog.V(4).Infof(msg)
 		cond.Reason = "VolumeCreateFailed"
 		cond.Message = msg
 	} else {
-		msg := fmt.Sprintf("Digital cloud (%s) storage volume (%s) created successfully", assembly.Name, assembly.GetImageName(planName))
+		msg := fmt.Sprintf("Digital cloud (%s) storage volume (%s) created successfully", assembly.Name, assembly.GetImageName())
 		glog.V(4).Infof(msg)
 		cond.Reason = "Storage volume is ready"
 		cond.Message = msg
@@ -220,7 +218,7 @@ func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *riorunti
 		cond.Reason = "VolumeRemoveFailed"
 		cond.Message = msg
 	} else {
-		msg := fmt.Sprintf("Storage volume (%s) (%s) removed successfully", assembly.GetImageName(assembly.Metadata[corev1.RioOSPlanName]), assembly.Name)
+		msg := fmt.Sprintf("Storage volume (%s) (%s) removed successfully", assembly.GetImageName(), assembly.Name)
 		glog.V(4).Infof(msg)
 		cond.Reason = "Storage volume remove"
 		cond.Message = msg
@@ -309,7 +307,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	}
 	in := rioruntime.InstanceID{
 		ID:   instanceid,
-		Type: assembly.InstanceType(assembly.Metadata[corev1.RioOSPlanName]),
+		Type: assembly.InstanceType(),
 	}
 	provisioner, err := aj.ProvisionableMachine()
 	if err != nil {

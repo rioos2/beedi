@@ -34,7 +34,7 @@ func (aj *AssemblyJob) updateNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 		//handle error
 		cond.Status = v1.ConditionFalse
 		cond.Reason = v1.NetworkFullReason
-		cond.Message = fmt.Sprintf("No IPs available for the %s. Hence rescheduling to a different node. err: (%v)", assembly.ProvisionerType(assembly.Metadata[v1.RioOSPlanName]), err)
+		cond.Message = fmt.Sprintf("No IPs available for the %s. Hence rescheduling to a different node. err: (%v)", assembly.ProvisionerType(), err)
 		glog.V(4).Infof("Cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	} else {
 		cond.Status = v1.ConditionTrue

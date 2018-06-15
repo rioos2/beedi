@@ -76,13 +76,10 @@ func (asm *Assembly) Storage() string {
 	return emptySize
 }
 
-func (asm *Assembly) GetImageName(name string) string {
-	if name == "" {
-		return ""
-	}
+func (asm *Assembly) GetImageName() string {
 	af := asm.getFactory()
 	if af != nil {
-		return af.ImageName(name)
+		return af.ImageName()
 	}
 	return ""
 }
@@ -98,7 +95,7 @@ func (asm *Assembly) DiskDriver() string {
 func (asm *Assembly) GetImageNameWithExtension() string {
 	af := asm.getFactory()
 	if af != nil {
-		return af.ImageNameWithExtension(asm.Metadata[RioOSPlanName])
+		return af.ImageNameWithExtension()
 	}
 	return ""
 }
@@ -157,16 +154,20 @@ func (a *Assembly) IsDeploymentConditionsFalse() bool {
 	return true
 }
 
-func (asm *Assembly) ContainerImageName(name string) string {
+func (asm *Assembly) ContainerImageName() string {
 	af := asm.getFactory()
 	if af != nil {
-		return af.ContainerImageName(name)
+		return af.ContainerImageName()
 	}
 	return ""
 }
 
 func (asm *Assembly) InstanceID() string {
-	return asm.Metadata[RioosInstanceID]
+	af := asm.getFactory()
+	if af != nil {
+		return af.Metadata[RioosInstanceID]
+	}
+	return ""
 }
 
 func (af *AssemblyFactory) Region() string {
@@ -180,71 +181,59 @@ func (asm *Assembly) Endpoints() Endpoints {
 	return Endpoints{}
 }
 
-func (asm *Assembly) provisionName(name string) string {
+func (asm *Assembly) provisionName() string {
 	af := asm.getFactory()
 	if af != nil {
-		return af.provisionName(name)
+		return af.provisionName()
 	}
 	return ""
 }
 
-func (asm *Assembly) IsContainer(name string) bool {
-	if len(name) <= 0 {
-		return false
-	}
+func (asm *Assembly) IsContainer() bool {
 	af := asm.getFactory()
 	if af != nil {
-		return af.IsContainer(name)
+		return af.IsContainer()
 	}
 	return false
 }
 
-func (asm *Assembly) IsMachine(name string) bool {
-	if len(name) <= 0 {
-		return false
-	}
+func (asm *Assembly) IsMachine() bool {
 	af := asm.getFactory()
 	if af != nil {
-		return af.IsMachine(name)
+		return af.IsMachine()
 	}
 	return false
 }
 
-func (asm *Assembly) IsTemplate(name string) bool {
-	if len(name) <= 0 {
-		return false
-	}
+func (asm *Assembly) IsTemplate() bool {
 	af := asm.getFactory()
 	if af != nil {
-		return af.isTemplate(name)
+		return af.isTemplate()
 	}
 	return false
 }
 
-func (asm *Assembly) IsBlockChain(name string) bool {
-	if len(name) <= 0 {
-		return false
-	}
+func (asm *Assembly) IsBlockChain() bool {
 	af := asm.getFactory()
 	if af != nil {
-		return af.isBlockChain(name)
+		return af.isBlockChain()
 	}
 	return false
 }
 
-func (asm *Assembly) ProvisionerType(name string) string {
+func (asm *Assembly) ProvisionerType() string {
 	// have to check provider engine type also
 	switch {
-	case asm.IsTemplate(name):
+	case asm.IsTemplate():
 		return "template"
-	case asm.IsContainer(name):
+	case asm.IsContainer():
 		return "container"
-	case asm.IsMachine(name):
+	case asm.IsMachine():
 		return apihelpers.DigitalCloud
-	case asm.IsBlockChain(name):
+	case asm.IsBlockChain():
 		return "blockchain"
 	default:
-		return asm.provisionName(name)
+		return asm.provisionName()
 	}
 }
 
@@ -255,17 +244,17 @@ func (a *Assembly) GetFullName() string {
 	return a.Namespace + "/" + a.Name
 }
 
-func (asm *Assembly) InstanceType(name string) string {
+func (asm *Assembly) InstanceType() string {
 	// have to check provider engine type also
 	switch {
-	case asm.IsContainer(name):
+	case asm.IsContainer():
 		return "docker:container"
-	case asm.IsMachine(name):
+	case asm.IsMachine():
 		return "libvirt:virtualmachine"
-	case asm.IsBlockChain(name):
+	case asm.IsBlockChain():
 		return "blockchain"
 	default:
-		return asm.provisionName(name)
+		return asm.provisionName()
 	}
 }
 
@@ -296,7 +285,11 @@ func (a *Assembly) Resources() map[string]string {
 }
 
 func (a *Assembly) GetNodeID() string {
-	return a.Metadata[RioosAssemblyNode]
+	af := a.getFactory()
+	if af != nil {
+		return af.Metadata[RioosAssemblyNode]
+	}
+	return ""
 }
 
 func (a *Assembly) Volumes() []Volume {
@@ -315,16 +308,15 @@ func (a *Assembly) SecretId() string {
 }
 
 func (a *Assembly) GetPlanEnvironments() (envs map[string]Environment) {
-	name := a.Metadata[RioOSPlanName]
-	plan := a.GetPlanFactory(name)
+	plan := a.GetPlanFactory()
 	envs = plan.Environments
 	return envs
 }
 
-func (a *Assembly) GetPlanFactory(name string) Plan {
+func (a *Assembly) GetPlanFactory() Plan {
 	af := a.getFactory()
 	if af != nil {
-		return af.PlanFactory(name)
+		return af.PlanFactory(af.Metadata[RioOSPlanName])
 	}
 	return Plan{}
 }
@@ -332,7 +324,7 @@ func (a *Assembly) GetPlanFactory(name string) Plan {
 func (a *Assembly) Ports() []Port {
 	af := a.getFactory()
 	if af != nil {
-		return af.Ports()
+		return af.Ports(af.Metadata[RioOSPlanName])
 	}
 	return []Port{}
 }
@@ -354,7 +346,7 @@ func (a *Assembly) ContainerV1(image string) *Container {
 		TTY:   true,
 	}
 	if image == "" {
-		container.Image = a.ContainerImageName(a.Metadata[RioOSPlanName])
+		container.Image = a.ContainerImageName()
 	}
 	container.ImagePullPolicy = PullIfNotPresent
 	ports := []ContainerPort{}
@@ -526,12 +518,12 @@ func (status *AssemblyStatus) GetAssemblyCondition(conditionType AssemblyConditi
 	return -1, nil
 }
 
-func (af *AssemblyFactory) ContainerImageName(name string) string {
+func (af *AssemblyFactory) ContainerImageName() string {
 	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
 	}
 
-	return af.containerImageName(name)
+	return af.containerImageName()
 }
 
 func (af *AssemblyFactory) CpuShares() int {
@@ -554,9 +546,9 @@ func (af *AssemblyFactory) CPU() string {
 	return af.Resources["cpu"]
 }
 
-func (af *AssemblyFactory) provisionName(name string) string {
+func (af *AssemblyFactory) provisionName() string {
 	if af.Spec.Plan != nil {
-		planCategory := af.Spec.Plan.GetCategory()
+		planCategory := af.Spec.Plan.GetCategory(af.Metadata[RioOSPlanName])
 		return string(planCategory)
 	}
 	return ""
@@ -564,88 +556,75 @@ func (af *AssemblyFactory) provisionName(name string) string {
 
 func (af *AssemblyFactory) diskDriver() string {
 	if af.Spec.Plan != nil {
-		return af.Spec.Plan.diskDriver()
+		return af.Spec.Plan.diskDriver(af.Metadata[RioOSPlanName])
 	}
 	return ""
 }
 
-func (af *AssemblyFactory) IsContainer(name string) bool {
-	if len(name) <= 0 {
-		return false
-	}
+func (af *AssemblyFactory) IsContainer() bool {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.isContainer(name)
+		return af.Spec.Plan.isContainer(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
-func (af *AssemblyFactory) IsMachine(name string) bool {
-	if len(name) <= 0 {
-		return false
-	}
+func (af *AssemblyFactory) IsMachine() bool {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.isMachine(name)
+		return af.Spec.Plan.isMachine(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
-func (af *AssemblyFactory) isBlockChain(name string) bool {
+func (af *AssemblyFactory) isBlockChain() bool {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.isBlockChain(name)
+		return af.Spec.Plan.isBlockChain(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
-func (af *AssemblyFactory) isTemplate(name string) bool {
+func (af *AssemblyFactory) isTemplate() bool {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.isTemplate(name)
+		return af.Spec.Plan.isTemplate(af.Metadata[RioOSPlanName])
 	}
 	return false
 }
 
-func (af *AssemblyFactory) ImageName(name string) (result string) {
-	if len(name) <= 0 {
-		return
-	}
+func (af *AssemblyFactory) ImageName() (result string) {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.ImageName(name)
+		return af.Spec.Plan.ImageName(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
-func (af *AssemblyFactory) ImageNameWithExtension(name string) (result string) {
-	if name == "" {
-		return
-	}
+func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.ImageNameWithExtension(name)
+		return af.Spec.Plan.ImageNameWithExtension(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
-func (af *AssemblyFactory) containerImageName(name string) (result string) {
-	if len(name) <= 0 {
-		return
-	}
+func (af *AssemblyFactory) containerImageName() (result string) {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		return af.Spec.Plan.ImageName(name)
+		return af.Spec.Plan.ImageName(af.Metadata[RioOSPlanName])
 	}
 	return
 }
 
-func (af *AssemblyFactory) Version() string {
+func (af *AssemblyFactory) Version(name string) string {
 	var vers string
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		for _, plan := range af.Spec.Plan.Plans {
+		plan := af.Spec.Plan.getPlan(name)
+		if plan.Name == name {
 			vers = plan.version()
 		}
 	}
 	return vers
 }
 
-func (af *AssemblyFactory) Ports() []Port {
+func (af *AssemblyFactory) Ports(name string) []Port {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		for _, plan := range af.Spec.Plan.Plans {
+		plan := af.Spec.Plan.getPlan(name)
+		if plan.Name == name {
 			return plan.Ports
 		}
 	}
@@ -654,21 +633,13 @@ func (af *AssemblyFactory) Ports() []Port {
 
 func (af *AssemblyFactory) PlanFactory(name string) Plan {
 	if af.Spec.Plan != nil && af.Spec.Plan.Plans != nil {
-		for _, plan := range af.Spec.Plan.Plans {
-			if plan.Name == name {
-				return plan
-			}
+		plan := af.Spec.Plan.getPlan(name)
+		if plan.Name == name {
+			return plan
 		}
 	}
 	return Plan{}
 }
-
-// func (af *AssemblyFactory) ImageExtension() string {
-// 	if af.Spec.Plan != nil && len(af.Spec.Plan.Match(RioOSImageExtension)) > 0 {
-// 		return af.Spec.Plan.Match(RioOSImageExtension)
-// 	}
-// 	return "img"
-// }
 
 func (s *AssemblyFactoryStatus) GetCondition(afType AssemblyFactoryConditionType) *AssemblyFactoryCondition {
 	if s.Conditions == nil {
@@ -765,9 +736,9 @@ func (v *Volume) OwnerId(kind string) string {
 	return ""
 }
 
-func (a *Assembly) ValidateAssemblyBluePrint(name string) (ok bool, reason string) {
+func (a *Assembly) ValidateAssemblyBluePrint() (ok bool, reason string) {
 	// Validating image name
-	if len(a.GetImageName(name)) <= 0 {
+	if len(a.GetImageName()) <= 0 {
 		reason = "Image name empty"
 		return
 	}
@@ -781,7 +752,7 @@ func (a *Assembly) ValidateAssemblyBluePrint(name string) (ok bool, reason strin
 		return
 	}
 
-	if len(a.provisionName(name)) <= 0 {
+	if len(a.provisionName()) <= 0 {
 		reason = "Plan category empty"
 		return
 	}

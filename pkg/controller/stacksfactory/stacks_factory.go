@@ -737,18 +737,17 @@ func (dc *StacksFactoryController) syncAssembly(key string) error {
 	if !isNodeDown(assembly) {
 		return nil
 	}
-	planName := assembly.Metadata[v1.RioOSPlanName]
 	af := assembly.Spec.AssemblyFactory
 	if af.Spec.Strategy == nil {
 		//TODO: Set default strategys at api server
 		// DeleteRecreate for containers
 		// RollingUpdate for digital cloud
 		switch {
-		case af.IsMachine(planName):
+		case af.IsMachine():
 			af.Spec.Strategy = &v1.AssemblyFactoryStrategy{
 				Type: v1.RollingUpdateAssemblyFactoryStrategyType,
 			}
-		case af.IsContainer(planName):
+		case af.IsContainer():
 			af.Spec.Strategy = &v1.AssemblyFactoryStrategy{
 				Type: v1.RecreateAssemblyFactoryStrategyType,
 			}

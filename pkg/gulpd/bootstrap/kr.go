@@ -9,7 +9,6 @@ import (
 	kryptco "github.com/kryptco/kr"
 	"github.com/urfave/cli"
 	"gitlab.com/rioos/beedi/pkg/alerts"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"gitlab.com/rioos/beedi/pkg/gulpd/kr"
 	"time"
@@ -48,7 +47,6 @@ func (boot *Bootstrap) kryptonitePair(email string) error {
 func (boot *Bootstrap) pair(krUpdates chan kr.Encodings, email string) {
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
 	event.Email = email
-	planName := boot.assembly.Metadata[v1.RioOSPlanName]
 	for {
 		select {
 		case qr, ok := <-krUpdates:
@@ -66,8 +64,8 @@ func (boot *Bootstrap) pair(krUpdates chan kr.Encodings, email string) {
 					event.FileName = boot.assemblyId
 				}
 				event.FileExtn = "png"
-				event.Metadata = map[string]string{constants.INSTANCE_TYPE: boot.assembly.ProvisionerType(planName),
-					constants.IMAGE_NAME: boot.assembly.GetImageName(planName),
+				event.Metadata = map[string]string{constants.INSTANCE_TYPE: boot.assembly.ProvisionerType(),
+					constants.IMAGE_NAME: boot.assembly.GetImageName(),
 					constants.VERTNAME:   boot.assembly.Name}
 				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioos_sh_userguide"
 				event.FileTitle = "Rio/OS Kryptonite Mobile App - QR Code"

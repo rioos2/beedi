@@ -115,27 +115,38 @@ func NewImageServer(
 
 func (im *imageManager) CreateImage(img *ImageCreateRequest) error {
 	for _, plan := range img.Plan.Plans {
-		outpath, err := im.downloadImage(plan.Name, img)
-		if err != nil {
-			plan.Status.Phase = "Failed"
-			img.Plan.UpdateStatus(plan.Name, plan.Status)
-			im.aranClient.CoreV1().Plans().Update(img.Plan)
-			return err
-		}
-		service, err := im.findImageService(plan.Category)
-		if err != nil {
-			img.Plan.UpdateStatus(plan.Name, plan.Status)
-			im.aranClient.CoreV1().Plans().Update(img.Plan)
-			return err
-		}
+		if !img.Plan.IsConditionTrue(corev1.PlanImageReady, plan.Name) {
+			outpath, err := im.downloadImage(plan.Name, img)
+			if err != nil {
+				plan.Status.Phase = "Failed"
+				img.Plan.UpdateStatus(plan.Name, plan.Status, nil)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+				return err
+			}
+			service, err := im.findImageService(plan.Category)
+			if err != nil {
+				img.Plan.UpdateStatus(plan.Name, plan.Status, nil)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+				return err
+			}
 
-		err = service.PushImage(outpath, img)
-		if err != nil {
-			img.Plan.UpdateStatus(plan.Name, plan.Status)
-			im.aranClient.CoreV1().Plans().Update(img.Plan)
-			return err
+			err = service.PushImage(outpath, img)
+			if err == nil {
+				plan.Status.Phase = "Ready"
+				cond := &corev1.PlanCondition{
+					Type:    corev1.PlanImageReady,
+					Status:  corev1.ConditionTrue,
+					Message: "Plan image has been downloaded",
+				}
+				img.Plan.UpdateStatus(plan.Name, plan.Status, cond)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+			} else {
+				img.Plan.UpdateStatus(plan.Name, plan.Status, nil)
+				im.aranClient.CoreV1().Plans().Update(img.Plan)
+				return err
+			}
+			defer im.Cleanup(outpath)
 		}
-		defer im.Cleanup(outpath)
 	}
 
 	return nil

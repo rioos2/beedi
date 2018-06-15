@@ -739,11 +739,11 @@ func (dc *AssemblyFactoryController) syncAssembly(key string) error {
 		// DeleteRecreate for containers
 		// RollingUpdate for digital cloud
 		switch {
-		case af.IsMachine(assembly.Metadata[v1.RioOSPlanName]):
+		case af.IsMachine():
 			af.Spec.Strategy = &v1.AssemblyFactoryStrategy{
 				Type: v1.RollingUpdateAssemblyFactoryStrategyType,
 			}
-		case af.IsContainer(assembly.Metadata[v1.RioOSPlanName]):
+		case af.IsContainer():
 			af.Spec.Strategy = &v1.AssemblyFactoryStrategy{
 				Type: v1.RecreateAssemblyFactoryStrategyType,
 			}

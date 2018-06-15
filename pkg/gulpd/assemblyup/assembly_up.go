@@ -114,7 +114,6 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	assembly := copy.(*clientv1.Assembly)
 	assembly.Status.Phase = clientv1.AssemblyRunning
 	assembly.Status.Reason = "Assembly Running Successfully"
-	planName := assembly.Metadata[clientv1.RioOSPlanName]
 	assembly, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	if err != nil {
 		return err
@@ -127,8 +126,8 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 
 	var labels = map[string]string{
 		constants.VERTNAME:   assembly.Name,
-		constants.CATEGORY:   assembly.ProvisionerType(planName),
-		constants.IMAGE_NAME: assembly.GetImageName(planName),
+		constants.CATEGORY:   assembly.ProvisionerType(),
+		constants.IMAGE_NAME: assembly.GetImageName(),
 		constants.USERMAIL:   account.Email,
 		constants.USERNAME:   fmt.Sprintf("%s %s", account.FirstName, account.LastName),
 	}

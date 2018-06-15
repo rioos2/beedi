@@ -48,7 +48,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 		domainUUID = string(uuid.NewUUID())
 	}
 
-	asmType = assembly.InstanceType(assembly.Metadata[v1.RioOSPlanName])
+	asmType = assembly.InstanceType()
 	domainname = "nodelet-" + assembly.Id[:5] + "-" + assembly.Name // production
 	mem := assembly.Memory()
 	stg := assembly.Storage()

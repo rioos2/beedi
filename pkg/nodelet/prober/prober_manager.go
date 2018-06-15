@@ -112,7 +112,7 @@ func (t probeType) String() string {
 }
 
 func (m *manager) AddAssembly(assembly *v1.Assembly) {
-	plan := assembly.GetPlanFactory(assembly.Metadata[v1.RioOSPlanName])
+	plan := assembly.GetPlanFactory()
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 
@@ -174,7 +174,7 @@ func (m *manager) UpdateAssemblyStatus(assembly *v1.Assembly, assemblyStatus *v1
 
 	instanceID := rioruntime.InstanceID{
 		ID:   assembly.InstanceID(),
-		Type: assembly.InstanceType(assembly.Metadata[v1.RioOSPlanName]),
+		Type: assembly.InstanceType(),
 	}
 
 	if result, ok := m.readinessManager.Get(instanceID); ok {

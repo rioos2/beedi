@@ -61,7 +61,7 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*targetgroup.Group) {
 	var initial []*targetgroup.Group
 	for _, o := range p.store.List() {
 		as := o.(*apiv1.Assembly)
-		if !as.IsMachine(as.Metadata[apiv1.RioOSPlanName]) {
+		if !as.IsMachine() {
 			level.Info(debug).Log("rioos", "Skip other than machines assemblys")
 			continue
 		}
@@ -93,7 +93,7 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*targetgroup.Group) {
 				return
 			}
 			level.Info(debug).Log("rioos", "Proceed only on machines")
-			if assembly.IsMachine(assembly.Metadata[apiv1.RioOSPlanName]) {
+			if assembly.IsMachine() {
 				send(p.buildAssembly(assembly))
 			}
 		},
@@ -167,7 +167,7 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 		assemblyIdLabel:        lv(assembly.Id),
 		assemblyIPLabel:        lv(getAvailableIp(assembly.Spec.Endpoints, port)),
 		assemblyFactoryIdLabel: lv(assembly.ParentId()),
-		assemblyOsNameLabel:    lv(assembly.GetImageName(assembly.Metadata[apiv1.RioOSPlanName])),
+		assemblyOsNameLabel:    lv(assembly.GetImageName()),
 		assemblyGroupLabel:     lv(assembly.ObjectMeta.Name),
 		assemblyReadyLabel:     assemblyReady(assembly),
 		//	assemblyHostIPLabel:    lv(assembly.Status.HostIP),
