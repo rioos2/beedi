@@ -4,6 +4,10 @@
 
 package mount
 
+import (
+	utilfile "gitlab.com/rioos/beedi/pkg/util/file"
+)
+
 type NsenterMounter struct{}
 
 func NewNsenterMounter() *NsenterMounter {
@@ -20,8 +24,24 @@ func (*NsenterMounter) Unmount(target string) error {
 	return nil
 }
 
+func (m *NsenterMounter) IsNotMountPoint(dir string) (bool, error) {
+	return IsNotMountPoint(m, dir)
+}
+
 func (*NsenterMounter) List() ([]MountPoint, error) {
 	return []MountPoint{}, nil
+}
+
+func (*NsenterMounter) IsMountPointMatch(mp MountPoint, dir string) bool {
+	return (mp.Path == dir)
+}
+
+func (mounter *NsenterMounter) ExistsPath(pathname string) (bool, error) {
+	return utilfile.FileExists(pathname)
+}
+
+func (*NsenterMounter) PrepareSafeSubpath(subPath Subpath) (newHostPath string, cleanupAction func(), err error) {
+	return subPath.Path, nil, nil
 }
 
 func (*NsenterMounter) IsLikelyNotMountPoint(file string) (bool, error) {
