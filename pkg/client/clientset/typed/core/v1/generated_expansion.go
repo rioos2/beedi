@@ -22,6 +22,6 @@ type ResourceQuotaExpansion interface{}
 
 type SecretExpansion interface{}
 
-type BlockChainFactoryExpansion interface{}
+type StacksFactoryExpansion interface{}
 
 type ServiceAccountExpansion interface{}

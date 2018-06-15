@@ -12,14 +12,14 @@ import (
 )
 
 type GenManager interface {
-	Generate(blockchain *corev1.BlockChainFactory, output string) (string, error)
-	PreOperation(blockchain *corev1.BlockChainFactory, output string) error
-	PostOperation(blockchain *corev1.BlockChainFactory, output string) error
+	Generate(blockchain *corev1.StacksFactory, output string) (string, error)
+	PreOperation(blockchain *corev1.StacksFactory, output string) error
+	PostOperation(blockchain *corev1.StacksFactory, output string) error
 }
 
 // GeneratorClient is the API client used by the generator
 type GeneratorClient interface {
-	ConfigGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error)
+	ConfigGenerate(blockchain *corev1.StacksFactory, postOp, preOp bool) (string, error)
 }
 
 // configurationGenerator is the API client used by the generator
@@ -40,7 +40,7 @@ func NewConfigurationGenerator(
 	}
 }
 
-func (sg *configurationGenerator) ConfigGenerate(blockchain *corev1.BlockChainFactory, postOp, preOp bool) (string, error) {
+func (sg *configurationGenerator) ConfigGenerate(blockchain *corev1.StacksFactory, postOp, preOp bool) (string, error) {
 	glog.Infof("Initiate secret generation for blockchain (%s)", blockchain.Name)
 	var output string
 	var err error

@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	RioOSDefaultBucket       = "rioos_system"
+	RioOSDefaultBucket       = "blockchain-network"
 	RioOSRemoteUrl           = "rioos_sh_remote_url"
 	RioOSBucketContentType   = "Content-Type"
 	RioOSBucketDate          = "Date"

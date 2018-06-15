@@ -17,6 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
@@ -36,7 +37,9 @@ var (
 type HyperledgerGenerator struct {
 	aranClient clientset.Interface
 	// factorLister can list/get blockchainfactorys from the shared informer's store
-	factorLister corelisters.BlockChainFactoryLister
+	factorLister corelisters.StacksFactoryLister
+	// assemblyFactorLister can list/get assemblyfactorys from the shared informer's store
+	assemblyFactoryLister corelisters.AssemblyFactoryLister
 	// assemblyLister can list/get assembly sets from the shared informer's store
 	assemblyLister corelisters.AssemblyLister
 	// serviceLister can list/get sevices from the shared informer's store
@@ -49,7 +52,8 @@ type HyperledgerGenerator struct {
 
 // NewHyperledgerGenerator creates a new NewHyperledgerGenerator.
 func NewHyperledgerGenerator(
-	factoryInformer coreinformers.BlockChainFactoryInformer,
+	factoryInformer coreinformers.StacksFactoryInformer,
+	assemblyFactoryInformer coreinformers.AssemblyFactoryInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	client clientset.Interface,
@@ -57,6 +61,7 @@ func NewHyperledgerGenerator(
 	return &HyperledgerGenerator{
 		aranClient:              client,
 		factorLister:            factoryInformer.Lister(),
+		assemblyFactoryLister:   assemblyFactoryInformer.Lister(),
 		assemblyLister:          assemblyInformer.Lister(),
 		serviceLister:           serviceInformer.Lister(),
 		defaultTempGeneratorDir: tempDir,
@@ -64,7 +69,7 @@ func NewHyperledgerGenerator(
 	}
 }
 
-func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (string, error) {
+func (h *HyperledgerGenerator) Generate(bf *v1.StacksFactory, path string) (string, error) {
 	tool, ok := tools[v1.RioOSFabricConfigTx]
 	if !ok {
 		return "", fmt.Errorf("Crypto gen tool not initialized yet")
@@ -99,7 +104,8 @@ func (h *HyperledgerGenerator) Generate(bf *v1.BlockChainFactory, path string) (
 	return fileName, nil
 }
 
-func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api.CryptoConfig, error) {
+func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.StacksFactory) (*api.CryptoConfig, error) {
+	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(bf.Account).List(labels.Everything())
 	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
@@ -107,10 +113,12 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api
 
 	// Ignore inactive assemblys.
 	var peers []*v1.Assembly
-	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
-			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
-				peers = append(peers, assembly)
+	for _, af := range allFactorys {
+		for _, assembly := range allAssemblys {
+			if assembly.OwnerID(apihelpers.GetKind(v1.AssemblyFactory{})) == af.Id {
+				if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
+					peers = append(peers, assembly)
+				}
 			}
 		}
 	}
@@ -144,8 +152,9 @@ func (h *HyperledgerGenerator) hyperledgerConfig(bf *v1.BlockChainFactory) (*api
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
+func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.StacksFactory, path string, cryptConfig *api.CryptoConfig) (*api.ConfigtxOpt, error) {
 	config := api.DefaultConfigTxOpt()
+	allFactorys, err := h.assemblyFactoryLister.AssemblyFactorys(bf.Account).List(labels.Everything())
 	allAssemblys, err := h.assemblyLister.Assemblys(bf.Account).List(labels.Everything())
 	if err != nil {
 		return nil, err
@@ -153,10 +162,12 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 
 	// Ignore inactive assemblys.
 	var peers []*v1.Assembly
-	for _, assembly := range allAssemblys {
-		if assembly.OwnerID(apihelpers.GetKind(v1.BlockChainFactory{})) == bf.Id {
-			if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
-				peers = append(peers, assembly)
+	for _, af := range allFactorys {
+		for _, assembly := range allAssemblys {
+			if assembly.OwnerID(apihelpers.GetKind(v1.AssemblyFactory{})) == af.Id {
+				if _, ok := assembly.Metadata[v1.RioOSFabricPeers]; ok {
+					peers = append(peers, assembly)
+				}
 			}
 		}
 	}
@@ -194,12 +205,26 @@ func (h *HyperledgerGenerator) hyperledgerConfigTx(bf *v1.BlockChainFactory, pat
 	return config, nil
 }
 
-func (h *HyperledgerGenerator) PreOperation(blockchain *v1.BlockChainFactory, output string) error {
-	glog.Errorf("Hyperledger PreOperation not yet implemented")
+func (h *HyperledgerGenerator) PreOperation(sf *v1.StacksFactory, output string) error {
+	bucket := &bucketv1.Bucket{}
+	bucket.Name = bucketv1.RioOSDefaultBucket
+	bucket.Account = sf.Account
+	glog.V(4).Info("Start PreOperation create bucket (%s) on remote storage", bucketv1.RioOSDefaultBucket)
+	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})
+	if err != nil {
+		glog.V(4).Info("Failed to get bucket information err:(%v)", err)
+	}
+	if bucket == nil {
+		bucket, err = h.aranClient.BucketV1().Buckets().Create(bucket)
+		if err != nil {
+			return err
+		}
+	}
+	glog.V(4).Info(" %s bucket successfully created", bucket.Name)
 	return nil
 }
 
-func (h *HyperledgerGenerator) PostOperation(bf *v1.BlockChainFactory, output string) error {
+func (h *HyperledgerGenerator) PostOperation(bf *v1.StacksFactory, output string) error {
 	glog.Errorf("Start PostOperation upload file (%s) to remote storage")
 	bucketName := bf.Metadata[v1.RioOSUserBucketName]
 	if len(bucketName) <= 0 {

@@ -715,7 +715,7 @@ type ServiceAffinity struct {
 	assemblyLister        algorithm.AssemblyLister
 	serviceLister         algorithm.ServiceLister
 	assemblyFactoryLister algorithm.AssemblyFactoryLister
-	blockchainLister      algorithm.BlockChainFactoryLister
+	stacksLister          algorithm.StacksFactoryLister
 	nodeInfo              NodeInfo
 	labels                []string
 }
@@ -739,9 +739,9 @@ func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
 	for _, af := range allassemblyFactorys {
 		allMatches = append(allMatches, helperv2.AssemblyFactoryToCommonFactory(af))
 	}
-	allblockchainFactorys, errList := s.blockchainLister.List(selector)
-	for _, bf := range allblockchainFactorys {
-		allMatches = append(allMatches, helperv2.BlockchainFactoryToCommonFactory(bf))
+	allstacksFactorys, errList := s.stacksLister.List(selector)
+	for _, bf := range allstacksFactorys {
+		allMatches = append(allMatches, helperv2.StacksFactoryToCommonFactory(bf))
 	}
 
 	// In the future maybe we will return them as part of the function.
@@ -754,14 +754,14 @@ func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
 func NewServiceAffinityPredicate(
 	assemblyLister algorithm.AssemblyLister,
 	asmFactoryLister algorithm.AssemblyFactoryLister,
-	blockchainLister algorithm.BlockChainFactoryLister,
+	stacksLister algorithm.StacksFactoryLister,
 	serviceLister algorithm.ServiceLister,
 	nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
 	affinity := &ServiceAffinity{
 		assemblyLister:        assemblyLister,
 		serviceLister:         serviceLister,
 		assemblyFactoryLister: asmFactoryLister,
-		blockchainLister:      blockchainLister,
+		stacksLister:          stacksLister,
 		nodeInfo:              nodeInfo,
 		labels:                labels,
 	}
@@ -944,7 +944,7 @@ func EssentialPredicates(factory *v1.CommonFactory, meta interface{}, nodeInfo *
 type AssemblyAffinityChecker struct {
 	info                  NodeInfo
 	assemblyFactoryLister algorithm.AssemblyFactoryLister
-	blockchainLister      algorithm.BlockChainFactoryLister
+	stacksLister          algorithm.StacksFactoryLister
 	assemblyLister        algorithm.AssemblyLister
 }
 
@@ -952,11 +952,11 @@ func NewAssemblyAffinityPredicate(
 	info NodeInfo,
 	assemblyLister algorithm.AssemblyLister,
 	assemblyFactoryLister algorithm.AssemblyFactoryLister,
-	blockchainLister algorithm.BlockChainFactoryLister) algorithm.FitPredicate {
+	stacksLister algorithm.StacksFactoryLister) algorithm.FitPredicate {
 	checker := &AssemblyAffinityChecker{
-		info:             info,
-		assemblyLister:   assemblyLister,
-		blockchainLister: blockchainLister,
+		info:           info,
+		assemblyLister: assemblyLister,
+		stacksLister:   stacksLister,
 	}
 	return checker.InterAssemblyAffinityMatches
 }
@@ -1143,13 +1143,13 @@ func (c *AssemblyAffinityChecker) satisfiesExistingAssemblysAntiAffinity(factory
 		for _, af := range allassemblyFactorys {
 			allFactorys = append(allFactorys, helperv2.AssemblyFactoryToCommonFactory(af))
 		}
-		allblockchainFactorys, err := c.blockchainLister.List(labels.Everything())
+		allstacksFactorys, err := c.stacksLister.List(labels.Everything())
 		if err != nil {
 			glog.Errorf("Failed to get all assemblys, %+v", err)
 			return false
 		}
-		for _, bf := range allblockchainFactorys {
-			allFactorys = append(allFactorys, helperv2.BlockchainFactoryToCommonFactory(bf))
+		for _, bf := range allstacksFactorys {
+			allFactorys = append(allFactorys, helperv2.StacksFactoryToCommonFactory(bf))
 		}
 
 		if matchingTerms, err = c.getMatchingAntiAffinityTerms(factory, allFactorys); err != nil {
@@ -1189,13 +1189,13 @@ func (c *AssemblyAffinityChecker) satisfiesAssemblysAffinityAntiAffinity(factory
 	for _, af := range allassemblyFactorys {
 		allFactorys = append(allFactorys, helperv2.AssemblyFactoryToCommonFactory(af))
 	}
-	allblockchainFactorys, err := c.blockchainLister.List(labels.Everything())
+	allstacksFactorys, err := c.stacksLister.List(labels.Everything())
 	if err != nil {
 		glog.Errorf("Failed to get all assemblys, %+v", err)
 		return false
 	}
-	for _, bf := range allblockchainFactorys {
-		allFactorys = append(allFactorys, helperv2.BlockchainFactoryToCommonFactory(bf))
+	for _, bf := range allstacksFactorys {
+		allFactorys = append(allFactorys, helperv2.StacksFactoryToCommonFactory(bf))
 	}
 
 	// Check all affinity terms.
