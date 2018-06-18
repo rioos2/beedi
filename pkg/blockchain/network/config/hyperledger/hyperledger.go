@@ -20,6 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/tar"
 	"gitlab.com/rioos/beedi/rio.io/source-to-image/pkg/util/fs"
+	"path"
 )
 
 type GenTool interface {
@@ -209,14 +210,19 @@ func (h *HyperledgerGenerator) PreOperation(sf *v1.StacksFactory, output string)
 	bucket.Name = bucketv1.RioOSDefaultBucket
 	bucket.Account = sf.Account
 	glog.V(4).Info("Start PreOperation create bucket (%s) on remote storage", bucketv1.RioOSDefaultBucket)
-	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})
+	buckets, err := h.aranClient.BucketV1().Buckets().ListByAccount(sf.Account, metav1.ListOptions{})
 	if err != nil {
-		glog.V(4).Info("Failed to get bucket information err:(%v)", err)
+		return fmt.Errorf("Failed to get bucket information err:(%v)", err)
 	}
-	if bucket == nil {
+	if buckets == nil {
 		bucket, err = h.aranClient.BucketV1().Buckets().Create(bucket)
 		if err != nil {
 			return err
+		}
+	}
+	for _, bucket := range buckets.Items {
+		if bucket.Name == bucketv1.RioOSDefaultBucket {
+			glog.V(4).Info("Bucket exist with name %s", bucketv1.RioOSDefaultBucket)
 		}
 	}
 	glog.V(4).Info(" %s bucket successfully created", bucket.Name)
@@ -236,7 +242,66 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 		BucketName:    bucketName,
 		FileName:      fmt.Sprintf("%s.%s", sf.Name, v1.DefaultCompressorExtension),
 		LocalFilePath: output})
+
+	buckets, err := h.aranClient.BucketV1().Buckets().ListByAccount(sf.Account, metav1.ListOptions{})
+	if err != nil {
+		return err
+	}
+	for _, bucket := range buckets.Items {
+		if bucket.Name == bucketv1.RioOSDefaultBucket {
+			settingMap := &v1.ConfigMap{
+				ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
+				TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
+				Data: map[string]string{
+					v1.RioOSAPIserverStorage: "true",
+				},
+				Metadata: map[string]string{
+					v1.RioOSUserBucketName:        bucketName,
+					v1.RioOSBucketFileNameWithExt: path.Base(output),
+				},
+			}
+			settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
+			if err != nil {
+				return err
+			}
+			glog.V(4).Info("Setting map %s successfully created", settingmap.Name)
+			volData := createVolumeData(settingmap)
+			vol, err := h.aranClient.CoreV1().Volumes().Create(volData)
+			if err != nil {
+				return err
+			}
+			glog.V(4).Info("Volume %s created successfully", vol.Name)
+		}
+	}
 	return err
+}
+
+func createVolumeData(settingmap *v1.ConfigMap) *v1.Volume {
+	block := true
+	volData := &v1.Volume{
+		ObjectMeta: apihelpers.FormObjectMeta(settingmap, settingmap.Id, apihelpers.ConcatRandonString(settingmap.Name, 3)),
+		TypeMeta:   apihelpers.TypeMeta(v1.Volume{}),
+		VolumeSource: v1.VolumeSource{
+			ConfigMap: &v1.ConfigMapVolumeSource{
+				LocalObjectReference: v1.LocalObjectReference{
+					Name: settingmap.Name,
+				},
+			},
+		},
+	}
+	own := metav1.OwnerReference{
+		APIVersion:         settingmap.APIVersion,
+		Kind:               settingmap.Kind,
+		UID:                settingmap.Id,
+		Name:               settingmap.Name,
+		BlockOwnerDeletion: &block,
+	}
+	volData.ObjectMeta.OwnerReferences = append(volData.ObjectMeta.OwnerReferences, own)
+	volData.Status = v1.VolumeStatus{
+		Phase:      v1.VolumeReady,
+		Conditions: []v1.VolumeCondition{},
+	}
+	return volData
 }
 
 func Register(name string, mgr GenTool) {

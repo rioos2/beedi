@@ -126,8 +126,8 @@ func (f *fakeVolumeHost) GetConfigMapFunc() func(namespace, name string) (*v1.Co
 	}
 }
 
-func (im *fakeVolumeHost) GetSettingMapRemoteData(setting_map *v1.ConfigMap) (string, error) {
-	return "/tmp/", nil
+func (im *fakeVolumeHost) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+	return fmt.Sprintf("/tmp/settings/%s/config"), nil
 }
 
 func (f *fakeVolumeHost) GetNodeLabels() (map[string]string, error) {

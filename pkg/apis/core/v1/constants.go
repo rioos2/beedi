@@ -40,6 +40,7 @@ const (
 	RioosLBContainerDisk      = "rioos_sh_loadbalancer_disk"
 	RioosServiceInstanceId    = "rioos_sh_service_instance_id"
 	RioOSMarketImageExtension = "rioos_sh_market_image_extension"
+	RioOSAPIserverStorage     = "rioos_sh_apiserver_storage"
 
 	DefaultAPIVersion = "v1"
 	//AssemblyFailure some standard reasons
@@ -70,6 +71,7 @@ const (
 	RioOSFabricNetworkAdminName       = "rioos_sh_fabric_network_admin"
 	RioOSBlockChainNetworkId          = "rioos_sh_fabric_network_id"
 	RioOSFabricNetworkAdminPassword   = "rioos_sh_fabric_network_admin_password"
+	RioOSBucketFileNameWithExt        = "rioos_sh_bucket_filename_with_ext"
 	RioOSFabricNetworkSettingsMapName = "riooos_sh_fabric_network_settingsmap"
 	RioOSFabric                       = "fabric"
 	RioOSEtherium                     = "etherium"

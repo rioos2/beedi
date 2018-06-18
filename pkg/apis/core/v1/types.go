@@ -79,7 +79,7 @@ type Volume struct {
 	// VolumeSource represents the location and type of the mounted volume.
 	// If not specified, the Volume is implied to be an EmptyDir.
 	// This implied behavior is deprecated and will be removed in a future version.
-	VolumeSource `json:"-" protobuf:"bytes,2,opt,name=volumeSource"`
+	VolumeSource `json:"source" protobuf:"bytes,2,opt,name=volumeSource"`
 }
 
 type VolumeList struct {
@@ -2176,7 +2176,7 @@ type StorageOSPersistentVolumeSource struct {
 // the items element is populated with specific mappings of keys to paths.
 // ConfigMap volumes support ownership management and SELinux relabeling.
 type ConfigMapVolumeSource struct {
-	LocalObjectReference `json:",inline" protobuf:"bytes,1,opt,name=localObjectReference"`
+	LocalObjectReference `json:"object_ref" protobuf:"bytes,1,opt,name=localObjectReference"`
 	// If unspecified, each key-value pair in the Data field of the referenced
 	// ConfigMap will be projected into the volume as a file whose name is the
 	// key and content is the value. If specified, the listed keys will be
@@ -5327,6 +5327,7 @@ type ConfigMap struct {
 	// +optional
 	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 
+	Id string `json:"id"`
 	// Data contains the configuration data.
 	// Each key must consist of alphanumeric characters, '-', '_' or '.'.
 	// +optional

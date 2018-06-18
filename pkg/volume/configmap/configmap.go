@@ -201,7 +201,7 @@ func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	if _, ok := configMap.Data["rioos_apiserver_storage"]; ok {
-		_, err := b.plugin.host.GetSettingMapRemoteData(configMap)
+		_, err := b.plugin.host.GetSettingMapRemoteData(b.assembly.Id, configMap)
 		return err
 	}
 
