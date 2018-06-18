@@ -255,7 +255,7 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 		},
 	}
 
-	settingmap, err := h.aranClient.CoreV1().ConfigMaps(bf.Account).Create(settingMap)
+	settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
 	if err != nil {
 		return err
 	}

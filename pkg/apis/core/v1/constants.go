@@ -71,6 +71,7 @@ const (
 	RioOSFabricNetworkAdminName       = "rioos_sh_fabric_network_admin"
 	RioOSBlockChainNetworkId          = "rioos_sh_fabric_network_id"
 	RioOSFabricNetworkAdminPassword   = "rioos_sh_fabric_network_admin_password"
+	RioOSBucketFileNameWithExt        = "rioos_sh_bucket_filename_with_ext"
 	RioOSFabricNetworkSettingsMapName = "riooos_sh_fabric_network_settingsmap"
 	RioOSFabric                       = "fabric"
 	RioOSEtherium                     = "etherium"
