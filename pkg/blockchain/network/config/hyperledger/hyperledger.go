@@ -210,14 +210,19 @@ func (h *HyperledgerGenerator) PreOperation(sf *v1.StacksFactory, output string)
 	bucket.Name = bucketv1.RioOSDefaultBucket
 	bucket.Account = sf.Account
 	glog.V(4).Info("Start PreOperation create bucket (%s) on remote storage", bucketv1.RioOSDefaultBucket)
-	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})
+	buckets, err := h.aranClient.BucketV1().Buckets().ListByAccount(sf.Account, metav1.ListOptions{})
 	if err != nil {
-		glog.V(4).Info("Failed to get bucket information err:(%v)", err)
+		return fmt.Errorf("Failed to get bucket information err:(%v)", err)
 	}
-	if bucket == nil {
+	if buckets == nil {
 		bucket, err = h.aranClient.BucketV1().Buckets().Create(bucket)
 		if err != nil {
 			return err
+		}
+	}
+	for _, bucket := range buckets.Items {
+		if bucket.Name == bucketv1.RioOSDefaultBucket {
+			glog.V(4).Info("Bucket exist with name %s", bucketv1.RioOSDefaultBucket)
 		}
 	}
 	glog.V(4).Info(" %s bucket successfully created", bucket.Name)
@@ -243,7 +248,7 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 		return err
 	}
 	for _, bucket := range buckets.Items {
-		if bucket.Name == v1.RioOSUserBucketName {
+		if bucket.Name == bucketv1.RioOSDefaultBucket {
 			settingMap := &v1.ConfigMap{
 				ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
 				TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
