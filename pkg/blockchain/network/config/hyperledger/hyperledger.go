@@ -238,29 +238,38 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 		FileName:      fmt.Sprintf("%s.%s", sf.Name, v1.DefaultCompressorExtension),
 		LocalFilePath: output})
 
-	bucket, err := h.aranClient.BucketV1().Buckets().Get(bucketv1.RioOSDefaultBucket, metav1.GetOptions{})
+	buckets, err := h.aranClient.BucketV1().Buckets().ListByAccount(sf.Account, metav1.ListOptions{})
 	if err != nil {
 		return err
 	}
-
-	settingMap := &v1.ConfigMap{
-		ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
-		TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
-		Data: map[string]string{
-			v1.RioOSAPIserverStorage: "true",
-		},
-		Metadata: map[string]string{
-			v1.RioOSUserBucketName:        bucketName,
-			v1.RioOSBucketFileNameWithExt: path.Base(output),
-		},
+	for _, bucket := range buckets.Items {
+		settingMap := &v1.ConfigMap{
+			ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
+			TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
+			Data: map[string]string{
+				v1.RioOSAPIserverStorage: "true",
+			},
+			Metadata: map[string]string{
+				v1.RioOSUserBucketName:        bucketName,
+				v1.RioOSBucketFileNameWithExt: path.Base(output),
+			},
+		}
+		settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
+		if err != nil {
+			return err
+		}
+		glog.V(4).Info("Setting map %s successfully created", settingmap.Name)
+		volData := createVolumeData(settingmap)
+		vol, err := h.aranClient.CoreV1().Volumes().Create(volData)
+		if err != nil {
+			return err
+		}
+		glog.V(4).Info("Volume %s created successfully", vol.Name)
 	}
+	return err
+}
 
-	settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
-	if err != nil {
-		return err
-	}
-	glog.V(4).Info("Setting map %s successfully created", settingmap.Name)
-
+func createVolumeData(settingmap *v1.ConfigMap) *v1.Volume {
 	block := true
 	volData := &v1.Volume{
 		ObjectMeta: apihelpers.FormObjectMeta(settingmap, settingmap.Id, apihelpers.ConcatRandonString(settingmap.Name, 3)),
@@ -285,12 +294,7 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 		Phase:      v1.VolumeReady,
 		Conditions: []v1.VolumeCondition{},
 	}
-	vol, err := h.aranClient.CoreV1().Volumes().Create(volData)
-	if err != nil {
-		return err
-	}
-	glog.V(4).Info("Volume %s created successfully", vol.Name)
-	return err
+	return volData
 }
 
 func Register(name string, mgr GenTool) {
