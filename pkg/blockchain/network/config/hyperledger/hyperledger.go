@@ -243,28 +243,30 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 		return err
 	}
 	for _, bucket := range buckets.Items {
-		settingMap := &v1.ConfigMap{
-			ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
-			TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
-			Data: map[string]string{
-				v1.RioOSAPIserverStorage: "true",
-			},
-			Metadata: map[string]string{
-				v1.RioOSUserBucketName:        bucketName,
-				v1.RioOSBucketFileNameWithExt: path.Base(output),
-			},
+		if bucket.Name == v1.RioOSUserBucketName {
+			settingMap := &v1.ConfigMap{
+				ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
+				TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
+				Data: map[string]string{
+					v1.RioOSAPIserverStorage: "true",
+				},
+				Metadata: map[string]string{
+					v1.RioOSUserBucketName:        bucketName,
+					v1.RioOSBucketFileNameWithExt: path.Base(output),
+				},
+			}
+			settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
+			if err != nil {
+				return err
+			}
+			glog.V(4).Info("Setting map %s successfully created", settingmap.Name)
+			volData := createVolumeData(settingmap)
+			vol, err := h.aranClient.CoreV1().Volumes().Create(volData)
+			if err != nil {
+				return err
+			}
+			glog.V(4).Info("Volume %s created successfully", vol.Name)
 		}
-		settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
-		if err != nil {
-			return err
-		}
-		glog.V(4).Info("Setting map %s successfully created", settingmap.Name)
-		volData := createVolumeData(settingmap)
-		vol, err := h.aranClient.CoreV1().Volumes().Create(volData)
-		if err != nil {
-			return err
-		}
-		glog.V(4).Info("Volume %s created successfully", vol.Name)
 	}
 	return err
 }
