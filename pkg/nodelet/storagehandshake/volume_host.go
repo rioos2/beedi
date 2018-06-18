@@ -77,6 +77,10 @@ func (adc *StorageHandshakeManager) GetSecretFunc() func(namespace, name string)
 	}
 }
 
+func (im *StorageHandshakeManager) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorageHandshakeManager")
+}
+
 func (adc *StorageHandshakeManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
 	return func(_, _ string) (*v1.ConfigMap, error) {
 		return nil, fmt.Errorf("GetConfigMap unsupported in StorageHandshakeManager")

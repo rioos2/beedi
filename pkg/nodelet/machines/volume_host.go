@@ -80,6 +80,10 @@ func (adc *VirtletManager) GetConfigMapFunc() func(namespace, name string) (*v1.
 	}
 }
 
+func (im *VirtletManager) GetSettingMapRemoteData(assemblyId string, setting_map *v1.ConfigMap) (string, error) {
+	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in VirtletManager")
+}
+
 func (ctrl *VirtletManager) GetNodeLabels() (map[string]string, error) {
 	return nil, fmt.Errorf("GetNodeLabels() unsupported in VirtletManager")
 }

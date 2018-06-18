@@ -126,6 +126,10 @@ func (f *fakeVolumeHost) GetConfigMapFunc() func(namespace, name string) (*v1.Co
 	}
 }
 
+func (im *fakeVolumeHost) GetSettingMapRemoteData(setting_map *v1.ConfigMap) (string, error) {
+	return "/tmp/", nil
+}
+
 func (f *fakeVolumeHost) GetNodeLabels() (map[string]string, error) {
 	return map[string]string{"test-label": "test-value"}, nil
 }

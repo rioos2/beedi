@@ -311,7 +311,7 @@ func TestCanSupport(t *testing.T) {
 
 func TestPlugin(t *testing.T) {
 	var (
-		testAssemblyUID = types.UID("test_pod_uid")
+		testAssemblyUID = types.UID("test_assembly_uid")
 		testVolumeName  = "test_volume_name"
 		testNamespace   = "test_configmap_namespace"
 		testName        = "test_configmap_name"
@@ -331,8 +331,8 @@ func TestPlugin(t *testing.T) {
 		t.Errorf("Can't find the plugin by name")
 	}
 
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
-	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
+	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -349,7 +349,7 @@ func TestPlugin(t *testing.T) {
 	}
 
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("pods/test_pod_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -375,7 +375,7 @@ func TestPlugin(t *testing.T) {
 // should be mounter and the configMap data written to it.
 func TestPluginReboot(t *testing.T) {
 	var (
-		testAssemblyUID = types.UID("test_pod_uid3")
+		testAssemblyUID = types.UID("test_assembly_uid3")
 		testVolumeName  = "test_volume_name"
 		testNamespace   = "test_configmap_namespace"
 		testName        = "test_configmap_name"
@@ -395,8 +395,8 @@ func TestPluginReboot(t *testing.T) {
 		t.Errorf("Can't find the plugin by name")
 	}
 
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
-	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
+	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -404,10 +404,10 @@ func TestPluginReboot(t *testing.T) {
 		t.Fatalf("Got a nil Mounter")
 	}
 
-	podMetadataDir := fmt.Sprintf("%v/pods/test_pod_uid3/plugins/kubernetes.io~configmap/test_volume_name", rootDir)
-	util.SetReady(podMetadataDir)
+	assemblyMetadataDir := fmt.Sprintf("%v/assemblys/test_assembly_uid3/plugins/kubernetes.io~configmap/test_volume_name", rootDir)
+	util.SetReady(assemblyMetadataDir)
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("pods/test_pod_uid3/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid3/volumes/kubernetes.io~configmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -430,7 +430,7 @@ func TestPluginReboot(t *testing.T) {
 
 func TestPluginOptional(t *testing.T) {
 	var (
-		testAssemblyUID = types.UID("test_pod_uid")
+		testAssemblyUID = types.UID("test_assembly_uid")
 		testVolumeName  = "test_volume_name"
 		testNamespace   = "test_configmap_namespace"
 		testName        = "test_configmap_name"
@@ -451,8 +451,8 @@ func TestPluginOptional(t *testing.T) {
 		t.Errorf("Can't find the plugin by name")
 	}
 
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
-	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
+	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -469,7 +469,7 @@ func TestPluginOptional(t *testing.T) {
 	}
 
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("pods/test_pod_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -520,7 +520,7 @@ func TestPluginOptional(t *testing.T) {
 
 func TestPluginKeysOptional(t *testing.T) {
 	var (
-		testAssemblyUID = types.UID("test_pod_uid")
+		testAssemblyUID = types.UID("test_assembly_uid")
 		testVolumeName  = "test_volume_name"
 		testNamespace   = "test_configmap_namespace"
 		testName        = "test_configmap_name"
@@ -548,8 +548,8 @@ func TestPluginKeysOptional(t *testing.T) {
 		t.Errorf("Can't find the plugin by name")
 	}
 
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
-	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Namespace: testNamespace, UID: testAssemblyUID}}
+	mounter, err := plugin.NewMounter(volume.NewSpecFromVolume(volumeSpec), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -566,7 +566,7 @@ func TestPluginKeysOptional(t *testing.T) {
 	}
 
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("pods/test_pod_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -633,8 +633,8 @@ func doTestConfigMapDataInVolume(volumePath string, configMap v1.ConfigMap, t *t
 	}
 }
 
-func doTestCleanAndTeardown(plugin volume.VolumePlugin, podUID types.UID, testVolumeName, volumePath string, t *testing.T) {
-	unmounter, err := plugin.NewUnmounter(testVolumeName, podUID)
+func doTestCleanAndTeardown(plugin volume.VolumePlugin, assemblyUID types.UID, testVolumeName, volumePath string, t *testing.T) {
+	unmounter, err := plugin.NewUnmounter(testVolumeName, assemblyUID)
 	if err != nil {
 		t.Errorf("Failed to make a new Unmounter: %v", err)
 	}

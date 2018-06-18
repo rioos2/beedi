@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	ioutil "gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
@@ -16,7 +16,6 @@ import (
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // ProbeVolumePlugin is the entry point for plugin detection in a package.
@@ -74,30 +73,30 @@ func (plugin *configMapPlugin) SupportsBulkVolumeVerification() bool {
 	return false
 }
 
-func (plugin *configMapPlugin) NewMounter(spec *volume.Spec, pod *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
+func (plugin *configMapPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
 	return &configMapVolumeMounter{
 		configMapVolume: &configMapVolume{
 			spec.Name(),
-			pod.UID,
+			assembly.UID,
 			plugin,
-			plugin.host.GetMounter(plugin.GetPluginName()),
+			plugin.host.GetMounter(), // plugin.GetPluginName()
 			plugin.host.GetWriter(),
 			volume.MetricsNil{},
 		},
 		source:       *spec.Volume.ConfigMap,
-		pod:          *pod,
+		assembly:     *assembly,
 		opts:         &opts,
 		getConfigMap: plugin.getConfigMap,
 	}, nil
 }
 
-func (plugin *configMapPlugin) NewUnmounter(volName string, podUID types.UID) (volume.Unmounter, error) {
+func (plugin *configMapPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
 	return &configMapVolumeUnmounter{
 		&configMapVolume{
 			volName,
-			podUID,
+			assemblyUID,
 			plugin,
-			plugin.host.GetMounter(plugin.GetPluginName()),
+			plugin.host.GetMounter(), // plugin.GetPluginName()
 			plugin.host.GetWriter(),
 			volume.MetricsNil{},
 		},
@@ -106,7 +105,7 @@ func (plugin *configMapPlugin) NewUnmounter(volName string, podUID types.UID) (v
 
 func (plugin *configMapPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*volume.Spec, error) {
 	configMapVolume := &v1.Volume{
-		Name: volumeName,
+		ObjectMeta: metav1.ObjectMeta{Name: volumeName},
 		VolumeSource: v1.VolumeSource{
 			ConfigMap: &v1.ConfigMapVolumeSource{},
 		},
@@ -115,18 +114,18 @@ func (plugin *configMapPlugin) ConstructVolumeSpec(volumeName, mountPath string)
 }
 
 type configMapVolume struct {
-	volName string
-	podUID  types.UID
-	plugin  *configMapPlugin
-	mounter mount.Interface
-	writer  ioutil.Writer
+	volName     string
+	assemblyUID string
+	plugin      *configMapPlugin
+	mounter     mount.Interface
+	writer      ioutil.Writer
 	volume.MetricsNil
 }
 
 var _ volume.Volume = &configMapVolume{}
 
 func (sv *configMapVolume) GetPath() string {
-	return sv.plugin.host.GetAssemblyVolumeDir(sv.podUID, strings.EscapeQualifiedNameForDisk(configMapPluginName), sv.volName)
+	return sv.plugin.host.GetAssemblyVolumeDir(sv.assemblyUID, strings.EscapeQualifiedNameForDisk(configMapPluginName), sv.volName)
 }
 
 // configMapVolumeMounter handles retrieving secrets from the API server
@@ -135,7 +134,7 @@ type configMapVolumeMounter struct {
 	*configMapVolume
 
 	source       v1.ConfigMapVolumeSource
-	pod          v1.Assembly
+	assembly     v1.Assembly
 	opts         *volume.VolumeOptions
 	getConfigMap func(namespace, name string) (*v1.ConfigMap, error)
 }
@@ -172,38 +171,43 @@ func (b *configMapVolumeMounter) SetUp(fsGroup *int64) error {
 }
 
 func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
-	glog.V(3).Infof("Setting up volume %v for pod %v at %v", b.volName, b.pod.UID, dir)
+	glog.V(3).Infof("Setting up volume %v for assembly %v at %v", b.volName, b.assembly.UID, dir)
 
 	// Wrap EmptyDir, let it do the setup.
-	wrapped, err := b.plugin.host.NewWrapperMounter(b.volName, wrappedVolumeSpec(), &b.pod, *b.opts)
+	wrapped, err := b.plugin.host.NewWrapperMounter(b.volName, wrappedVolumeSpec(), &b.assembly, *b.opts)
 	if err != nil {
 		return err
 	}
 	if err := wrapped.SetUpAt(dir, fsGroup); err != nil {
 		return err
 	}
-	if err := volumeutil.MakeNestedMountpoints(b.volName, dir, b.pod); err != nil {
+	if err := volumeutil.MakeNestedMountpoints(b.volName, dir, b.assembly); err != nil {
 		return err
 	}
 
 	optional := b.source.Optional != nil && *b.source.Optional
-	configMap, err := b.getConfigMap(b.pod.Namespace, b.source.Name)
+	configMap, err := b.getConfigMap(b.assembly.Namespace, b.source.Name)
 	if err != nil {
 		if !(errors.IsNotFound(err) && optional) {
-			glog.Errorf("Couldn't get configMap %v/%v: %v", b.pod.Namespace, b.source.Name, err)
+			glog.Errorf("Couldn't get configMap %v/%v: %v", b.assembly.Namespace, b.source.Name, err)
 			return err
 		}
 		configMap = &v1.ConfigMap{
 			ObjectMeta: metav1.ObjectMeta{
-				Namespace: b.pod.Namespace,
+				Namespace: b.assembly.Namespace,
 				Name:      b.source.Name,
 			},
 		}
 	}
 
+	if _, ok := configMap.Data["rioos_apiserver_storage"]; ok {
+		_, err := b.plugin.host.GetSettingMapRemoteData(configMap)
+		return err
+	}
+
 	totalBytes := totalBytes(configMap)
 	glog.V(3).Infof("Received configMap %v/%v containing (%v) pieces of data, %v total bytes",
-		b.pod.Namespace,
+		b.assembly.Namespace,
 		b.source.Name,
 		len(configMap.Data)+len(configMap.BinaryData),
 		totalBytes)
@@ -213,7 +217,7 @@ func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		return err
 	}
 
-	writerContext := fmt.Sprintf("pod %v/%v volume %v", b.pod.Namespace, b.pod.Name, b.volName)
+	writerContext := fmt.Sprintf("assembly %v/%v volume %v", b.assembly.Namespace, b.assembly.Name, b.volName)
 	writer, err := volumeutil.NewAtomicWriter(dir, writerContext)
 	if err != nil {
 		glog.Errorf("Error creating atomic writer: %v", err)
@@ -304,7 +308,7 @@ func (c *configMapVolumeUnmounter) TearDown() error {
 }
 
 func (c *configMapVolumeUnmounter) TearDownAt(dir string) error {
-	return volumeutil.UnmountViaEmptyDir(dir, c.plugin.host, c.volName, wrappedVolumeSpec(), c.podUID)
+	return volume.UnmountViaEmptyDir(dir, c.plugin.host, c.volName, wrappedVolumeSpec(), c.assemblyUID)
 }
 
 func getVolumeSource(spec *volume.Spec) (*v1.ConfigMapVolumeSource, bool) {

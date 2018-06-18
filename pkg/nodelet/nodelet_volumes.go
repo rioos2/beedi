@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/golang/glog"
+	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/removeall"
@@ -120,4 +121,17 @@ func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runnin
 	logSpew(orphanVolumeErrors)
 	logSpew(orphanRemovalErrors)
 	return utilerrors.NewAggregate(orphanRemovalErrors)
+}
+
+func (nl *Nodelet) GetSettingMapRemoteData(assemblyId string, smap *v1.ConfigMap) (string, error) {
+	outPath, err := nl.bucketManager.Download(bucketv1.DownloadOption{
+		Account:    smap.Account,
+		BucketName: smap.Metadata[v1.RioOSUserBucketName],
+		// FileName:   smap.Metadata[v1.RioOSBucketFileNameWithExt],
+		LocalDir: "",
+	})
+	if err != nil {
+		glog.Errorf("Failed to get bucket file err: %v", err)
+	}
+	return outPath, err
 }

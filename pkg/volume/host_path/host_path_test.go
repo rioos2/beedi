@@ -200,8 +200,8 @@ func TestInvalidHostPath(t *testing.T) {
 		Name:         "vol1",
 		VolumeSource: v1.VolumeSource{HostPath: &v1.HostPathVolumeSource{Path: "/no/backsteps/allowed/.."}},
 	}
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
-	mounter, err := plug.NewMounter(volume.NewSpecFromVolume(spec), pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: types.UID("assemblyuid")}}
+	mounter, err := plug.NewMounter(volume.NewSpecFromVolume(spec), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,9 +227,9 @@ func TestPlugin(t *testing.T) {
 		Name:         "vol1",
 		VolumeSource: v1.VolumeSource{HostPath: &v1.HostPathVolumeSource{Path: volPath, Type: newHostPathType(string(v1.HostPathDirectoryOrCreate))}},
 	}
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: types.UID("assemblyuid")}}
 	defer os.RemoveAll(volPath)
-	mounter, err := plug.NewMounter(volume.NewSpecFromVolume(spec), pod, volume.VolumeOptions{})
+	mounter, err := plug.NewMounter(volume.NewSpecFromVolume(spec), assembly, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -246,7 +246,7 @@ func TestPlugin(t *testing.T) {
 		t.Errorf("Expected success, got: %v", err)
 	}
 
-	unmounter, err := plug.NewUnmounter("vol1", types.UID("poduid"))
+	unmounter, err := plug.NewUnmounter("vol1", types.UID("assemblyuid"))
 	if err != nil {
 		t.Errorf("Failed to make a new Unmounter: %v", err)
 	}
@@ -296,8 +296,8 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 
 	// readOnly bool is supplied by persistent-claim volume source when its mounter creates other volumes
 	spec := volume.NewSpecFromPersistentVolume(pv, true)
-	pod := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
-	mounter, _ := plug.NewMounter(spec, pod, volume.VolumeOptions{})
+	assembly := &v1.Assembly{ObjectMeta: metav1.ObjectMeta{UID: types.UID("assemblyuid")}}
+	mounter, _ := plug.NewMounter(spec, assembly, volume.VolumeOptions{})
 	if mounter == nil {
 		t.Fatalf("Got a nil Mounter")
 	}

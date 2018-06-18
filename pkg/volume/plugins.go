@@ -248,6 +248,9 @@ type VolumeHost interface {
 	// Returns a function that returns a configmap.
 	GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error)
 
+	// Returns a function that returns a configmap.
+	GetSettingMapRemoteData(setting_map *v1.ConfigMap) (string, error)
+
 	// Returns the labels on the node
 	GetNodeLabels() (map[string]string, error)
 }

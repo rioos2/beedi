@@ -83,6 +83,10 @@ func (adc *StorletPoolManager) GetConfigMapFunc() func(namespace, name string) (
 	}
 }
 
+func (im *StorletPoolManager) GetSettingMapRemoteData(setting_map *v1.ConfigMap) (string, error) {
+	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletPoolManager")
+}
+
 func (ctrl *StorletPoolManager) GetNodeLabels() (map[string]string, error) {
 	return nil, fmt.Errorf("GetNodeLabels() unsupported in StorletPoolManager")
 }
@@ -219,6 +223,10 @@ func (adc *StorletConnectorServer) GetConfigMapFunc() func(namespace, name strin
 	return func(_, _ string) (*v1.ConfigMap, error) {
 		return nil, fmt.Errorf("GetConfigMap unsupported in StorletConnectorServer")
 	}
+}
+
+func (im *StorletConnectorServer) GetSettingMapRemoteData(setting_map *v1.ConfigMap) (string, error) {
+	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletConnectorServer")
 }
 
 func (ctrl *StorletConnectorServer) GetNodeLabels() (map[string]string, error) {

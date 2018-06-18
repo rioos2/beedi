@@ -9,6 +9,7 @@ import (
 	"os"
 	"regexp"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
@@ -17,7 +18,6 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
-	"k8s.io/api/core/v1"
 )
 
 // This is the primary entrypoint for volume plugins.
@@ -89,7 +89,7 @@ func (plugin *hostPathPlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
 	}
 }
 
-func (plugin *hostPathPlugin) NewMounter(spec *volume.Spec, pod *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
+func (plugin *hostPathPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
 	hostPathVolumeSource, readOnly, err := getVolumeSource(spec)
 	if err != nil {
 		return nil, err
@@ -109,30 +109,30 @@ func (plugin *hostPathPlugin) NewMounter(spec *volume.Spec, pod *v1.Assembly, op
 	}, nil
 }
 
-func (plugin *hostPathPlugin) NewUnmounter(volName string, podUID types.UID) (volume.Unmounter, error) {
+func (plugin *hostPathPlugin) NewUnmounter(volName string, assemblyUID types.UID) (volume.Unmounter, error) {
 	return &hostPathUnmounter{&hostPath{
 		path: "",
 	}}, nil
 }
 
 // Recycle recycles/scrubs clean a HostPath volume.
-// Recycle blocks until the pod has completed or any error occurs.
+// Recycle blocks until the assembly has completed or any error occurs.
 // HostPath recycling only works in single node clusters and is meant for testing purposes only.
 func (plugin *hostPathPlugin) Recycle(pvName string, spec *volume.Spec, eventRecorder recyclerclient.RecycleEventRecorder) error {
 	if spec.PersistentVolume == nil || spec.PersistentVolume.Spec.HostPath == nil {
 		return fmt.Errorf("spec.PersistentVolumeSource.HostPath is nil")
 	}
 
-	pod := plugin.config.RecyclerAssemblyTemplate
+	assembly := plugin.config.RecyclerAssemblyTemplate
 	timeout := util.CalculateTimeoutForVolume(plugin.config.RecyclerMinimumTimeout, plugin.config.RecyclerTimeoutIncrement, spec.PersistentVolume)
 	// overrides
-	pod.Spec.ActiveDeadlineSeconds = &timeout
-	pod.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
+	assembly.Spec.ActiveDeadlineSeconds = &timeout
+	assembly.Spec.Volumes[0].VolumeSource = v1.VolumeSource{
 		HostPath: &v1.HostPathVolumeSource{
 			Path: spec.PersistentVolume.Spec.HostPath.Path,
 		},
 	}
-	return recyclerclient.RecycleVolumeByWatchingAssemblyUntilCompletion(pvName, pod, plugin.host.GetKubeClient(), eventRecorder)
+	return recyclerclient.RecycleVolumeByWatchingAssemblyUntilCompletion(pvName, assembly, plugin.host.GetKubeClient(), eventRecorder)
 }
 
 func (plugin *hostPathPlugin) NewDeleter(spec *volume.Spec) (volume.Deleter, error) {
