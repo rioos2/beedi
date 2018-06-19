@@ -74,10 +74,14 @@ func (adc *VirtletManager) GetSecretFunc() func(namespace, name string) (*v1.Sec
 	}
 }
 
-func (adc *VirtletManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in VirtletManager")
+func (adc *VirtletManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in VirtletManager")
 	}
+}
+
+func (im *VirtletManager) WriteSettingsMapReferenceAsFile(assemblyId string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in VirtletManager")
 }
 
 func (ctrl *VirtletManager) GetNodeLabels() (map[string]string, error) {

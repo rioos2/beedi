@@ -8,13 +8,13 @@ package v1
 // ComponentStatusLister.
 type ComponentStatusListerExpansion interface{}
 
-// ConfigMapListerExpansion allows custom methods to be added to
-// ConfigMapLister.
-type ConfigMapListerExpansion interface{}
+// SettingMapListerExpansion allows custom methods to be added to
+// SettingMapLister.
+type SettingMapListerExpansion interface{}
 
-// ConfigMapNamespaceListerExpansion allows custom methods to be added to
-// ConfigMapNamespaceLister.
-type ConfigMapNamespaceListerExpansion interface{}
+// SettingMapNamespaceListerExpansion allows custom methods to be added to
+// SettingMapNamespaceLister.
+type SettingMapNamespaceListerExpansion interface{}
 
 // EndpointsListerExpansion allows custom methods to be added to
 // EndpointsLister.

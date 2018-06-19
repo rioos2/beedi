@@ -14,9 +14,9 @@ var W *EventsWriter
 var eventStorageAgeLimit = "default=24h"
 var eventStorageEventLimit = "default=100000"
 
-type EventsConfigMap map[constants.Notifier]map[string]string
+type EventsSettingMap map[constants.Notifier]map[string]string
 
-func (ec EventsConfigMap) Get(key constants.Notifier) map[string]string {
+func (ec EventsSettingMap) Get(key constants.Notifier) map[string]string {
 	return ec[key]
 }
 
@@ -29,7 +29,7 @@ type eventWatcher struct {
 	Watcher
 }
 
-func NewWrap(c EventsConfigMap) error {
+func NewWrap(c EventsSettingMap) error {
 	e := &EventsWriter{
 		H: NewEventManager(parseEventsStoragePolicy()),
 	}
@@ -37,7 +37,7 @@ func NewWrap(c EventsConfigMap) error {
 	return e.open(c)
 }
 
-func (e *EventsWriter) open(c EventsConfigMap) error {
+func (e *EventsWriter) open(c EventsSettingMap) error {
 	watchers := watchHandlers(c)
 	for _, w := range watchers {
 		ec, err := e.WatchForEvents(NewRequest(&eventReqOpts{etype: w.eventType}))
@@ -90,7 +90,7 @@ func (ew *EventsWriter) Close() {
 	}
 }
 
-func watchHandlers(c EventsConfigMap) []*eventWatcher {
+func watchHandlers(c EventsSettingMap) []*eventWatcher {
 	watchers := make([]*eventWatcher, 0)
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventMachine, Watcher: &Machine{}})
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventContainer, Watcher: &Container{}})

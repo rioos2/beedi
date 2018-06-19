@@ -2,7 +2,7 @@
 Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package configmap
+package settingmap
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -17,7 +17,7 @@ func NewFakeManager() Manager {
 	return &fakeManager{}
 }
 
-func (s *fakeManager) GetConfigMap(namespace, name string) (*v1.ConfigMap, error) {
+func (s *fakeManager) GetSettingMap(namespace, name string) (*v1.SettingMap, error) {
 	return nil, nil
 }
 

@@ -37,7 +37,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -62,6 +61,7 @@ import (
 	kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/status"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
@@ -414,9 +414,9 @@ func NewMainNodelet(
 		nodeDeps.AranClient, secret.GetObjectTTLFromNodeFunc(nlet.GetNode))
 	nlet.secretManager = secretManager
 
-	configMapManager := configmap.NewCachingConfigMapManager(
-		nodeDeps.AranClient, configmap.GetObjectTTLFromNodeFunc(nlet.GetNode))
-	nlet.configMapManager = configMapManager
+	settingMapManager := settingmap.NewCachingSettingMapManager(
+		nodeDeps.AranClient, settingmap.GetObjectTTLFromNodeFunc(nlet.GetNode))
+	nlet.settingMapManager = settingMapManager
 
 	if nlet.experimentalHostUserNamespaceDefaulting {
 		glog.Infof("Experimental host user namespace defaulting is enabled.")
@@ -457,8 +457,8 @@ func NewMainNodelet(
 	nlet.podCache = kuberuntime.NewCache()
 
 	nlet.assemblyCache = virtmanager.NewCache()
-	// assemblyManageris also responsible for keeping secretManager and configMapManager contents up-to-date.
-	nlet.assemblyManager = rioassembly.NewBasicAssemblyManager(secretManager, configMapManager)
+	// assemblyManageris also responsible for keeping secretManager and settingMapManager contents up-to-date.
+	nlet.assemblyManager = rioassembly.NewBasicAssemblyManager(secretManager, settingMapManager)
 
 	if nodeCfg.RemoteRuntimeEndpoint != "" {
 		// nodeCfg.RemoteImageEndpoint is same as nodeCfg.RemoteRuntimeEndpoint if not explicitly specified
@@ -541,7 +541,7 @@ func NewMainNodelet(
 
 	nlet.bucketManager = bucket.NewManager(nodeDeps.AranClient, BucketFileOutputPath)
 	nlet.volumePluginMgr, err =
-		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
+		NewInitializedVolumePluginMgr(nlet, secretManager, settingMapManager, nodeDeps.VolumePlugins)
 
 	if err != nil {
 		return nil, err
@@ -909,8 +909,8 @@ type Nodelet struct {
 	// Bucket manager.
 	bucketManager bucket.Manager
 
-	// ConfigMap manager.
-	configMapManager configmap.Manager
+	// SettingMap manager.
+	settingMapManager settingmap.Manager
 
 	// Cached MachineInfo returned by cadvisor.
 	machineInfo *cadvisorapi.MachineInfo

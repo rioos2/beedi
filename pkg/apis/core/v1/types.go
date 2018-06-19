@@ -1150,9 +1150,9 @@ type VolumeSource struct {
 	// AzureFile represents an Azure File Service mount on the host and bind mount to the pod.
 	// +optional
 	AzureFile *AzureFileVolumeSource `json:"azureFile,omitempty" protobuf:"bytes,18,opt,name=azureFile"`
-	// ConfigMap represents a configMap that should populate this volume
+	// SettingMap represents a settingMap that should populate this volume
 	// +optional
-	ConfigMap *ConfigMapVolumeSource `json:"setting_map"`
+	SettingMap *SettingMapVolumeSource `json:"setting_map"`
 	// VsphereVolume represents a vSphere volume attached and mounted on nodelets host machine
 	// +optional
 	VsphereVolume *VsphereVirtualDiskVolumeSource `json:"vsphereVolume,omitempty" protobuf:"bytes,20,opt,name=vsphereVolume"`
@@ -1164,7 +1164,7 @@ type VolumeSource struct {
 	AzureDisk *AzureDiskVolumeSource `json:"azureDisk,omitempty" protobuf:"bytes,22,opt,name=azureDisk"`
 	// PhotonPersistentDisk represents a PhotonController persistent disk attached and mounted on nodelets host machine
 	PhotonPersistentDisk *PhotonPersistentDiskVolumeSource `json:"photonPersistentDisk,omitempty" protobuf:"bytes,23,opt,name=photonPersistentDisk"`
-	// Items for all in one resources secrets, configmaps, and downward API
+	// Items for all in one resources secrets, settingmaps, and downward API
 	Projected *ProjectedVolumeSource `json:"projected,omitempty" protobuf:"bytes,26,opt,name=projected"`
 	// PortworxVolume represents a portworx volume attached and mounted on nodelets host machine
 	// +optional
@@ -2169,19 +2169,19 @@ type StorageOSPersistentVolumeSource struct {
 	SecretRef *ObjectReference `json:"secretRef,omitempty" protobuf:"bytes,5,opt,name=secretRef"`
 }
 
-// Adapts a ConfigMap into a volume.
+// Adapts a SettingMap into a volume.
 //
-// The contents of the target ConfigMap's Data field will be presented in a
+// The contents of the target SettingMap's Data field will be presented in a
 // volume as files using the keys in the Data field as the file names, unless
 // the items element is populated with specific mappings of keys to paths.
-// ConfigMap volumes support ownership management and SELinux relabeling.
-type ConfigMapVolumeSource struct {
+// SettingMap volumes support ownership management and SELinux relabeling.
+type SettingMapVolumeSource struct {
 	LocalObjectReference `json:"object_ref" protobuf:"bytes,1,opt,name=localObjectReference"`
 	// If unspecified, each key-value pair in the Data field of the referenced
-	// ConfigMap will be projected into the volume as a file whose name is the
+	// SettingMap will be projected into the volume as a file whose name is the
 	// key and content is the value. If specified, the listed keys will be
 	// projected into the specified paths, and unlisted keys will not be
-	// present. If a key is specified which is not present in the ConfigMap,
+	// present. If a key is specified which is not present in the SettingMap,
 	// the volume setup will error unless it is marked optional. Paths must be
 	// relative and may not contain the '..' path or start with '..'.
 	// +optional
@@ -2193,34 +2193,34 @@ type ConfigMapVolumeSource struct {
 	// mode, like fsGroup, and the result can be other mode bits set.
 	// +optional
 	DefaultMode *int32 `json:"defaultMode,omitempty" protobuf:"varint,3,opt,name=defaultMode"`
-	// Specify whether the ConfigMap or it's keys must be defined
+	// Specify whether the SettingMap or it's keys must be defined
 	// +optional
 	Optional *bool `json:"optional,omitempty" protobuf:"varint,4,opt,name=optional"`
 }
 
 const (
-	ConfigMapVolumeSourceDefaultMode int32 = 0644
+	SettingMapVolumeSourceDefaultMode int32 = 0644
 )
 
-// Adapts a ConfigMap into a projected volume.
+// Adapts a SettingMap into a projected volume.
 //
-// The contents of the target ConfigMap's Data field will be presented in a
+// The contents of the target SettingMap's Data field will be presented in a
 // projected volume as files using the keys in the Data field as the file names,
 // unless the items element is populated with specific mappings of keys to paths.
-// Note that this is identical to a configmap volume source without the default
+// Note that this is identical to a settingmap volume source without the default
 // mode.
-type ConfigMapProjection struct {
+type SettingMapProjection struct {
 	LocalObjectReference `json:",inline" protobuf:"bytes,1,opt,name=localObjectReference"`
 	// If unspecified, each key-value pair in the Data field of the referenced
-	// ConfigMap will be projected into the volume as a file whose name is the
+	// SettingMap will be projected into the volume as a file whose name is the
 	// key and content is the value. If specified, the listed keys will be
 	// projected into the specified paths, and unlisted keys will not be
-	// present. If a key is specified which is not present in the ConfigMap,
+	// present. If a key is specified which is not present in the SettingMap,
 	// the volume setup will error unless it is marked optional. Paths must be
 	// relative and may not contain the '..' path or start with '..'.
 	// +optional
 	Items []KeyToPath `json:"items,omitempty" protobuf:"bytes,2,rep,name=items"`
-	// Specify whether the ConfigMap or it's keys must be defined
+	// Specify whether the SettingMap or it's keys must be defined
 	// +optional
 	Optional *bool `json:"optional,omitempty" protobuf:"varint,4,opt,name=optional"`
 }
@@ -2246,8 +2246,8 @@ type VolumeProjection struct {
 	Secret *SecretProjection `json:"secret,omitempty" protobuf:"bytes,1,opt,name=secret"`
 	// information about the downwardAPI data to project
 	DownwardAPI *DownwardAPIProjection `json:"downwardAPI,omitempty" protobuf:"bytes,2,opt,name=downwardAPI"`
-	// information about the configMap data to project
-	ConfigMap *ConfigMapProjection `json:"configMap,omitempty" protobuf:"bytes,3,opt,name=configMap"`
+	// information about the settingMap data to project
+	SettingMap *SettingMapProjection `json:"settingMap,omitempty" protobuf:"bytes,3,opt,name=settingMap"`
 }
 
 const (
@@ -2360,9 +2360,9 @@ type EnvVarSource struct {
 	// (limits.cpu, limits.memory, requests.cpu and requests.memory) are currently supported.
 	// +optional
 	ResourceFieldRef *ResourceFieldSelector `json:"resourceFieldRef,omitempty" protobuf:"bytes,2,opt,name=resourceFieldRef"`
-	// Selects a key of a ConfigMap.
+	// Selects a key of a SettingMap.
 	// +optional
-	ConfigMapKeyRef *ConfigMapKeySelector `json:"configMapKeyRef,omitempty" protobuf:"bytes,3,opt,name=configMapKeyRef"`
+	SettingMapKeyRef *SettingMapKeySelector `json:"settingMapKeyRef,omitempty" protobuf:"bytes,3,opt,name=settingMapKeyRef"`
 	// Selects a key of a secret in the pod's namespace
 	// +optional
 	SecretKeyRef *SecretKeySelector `json:"secretKeyRef,omitempty" protobuf:"bytes,4,opt,name=secretKeyRef"`
@@ -2389,13 +2389,13 @@ type ResourceFieldSelector struct {
 	Divisor resource.Quantity `json:"divisor,omitempty" protobuf:"bytes,3,opt,name=divisor"`
 }
 
-// Selects a key from a ConfigMap.
-type ConfigMapKeySelector struct {
-	// The ConfigMap to select from.
+// Selects a key from a SettingMap.
+type SettingMapKeySelector struct {
+	// The SettingMap to select from.
 	LocalObjectReference `json:",inline" protobuf:"bytes,1,opt,name=localObjectReference"`
 	// The key to select.
 	Key string `json:"key" protobuf:"bytes,2,opt,name=key"`
-	// Specify whether the ConfigMap or it's key must be defined
+	// Specify whether the SettingMap or it's key must be defined
 	// +optional
 	Optional *bool `json:"optional,omitempty" protobuf:"varint,3,opt,name=optional"`
 }
@@ -2411,28 +2411,28 @@ type SecretKeySelector struct {
 	Optional *bool `json:"optional,omitempty" protobuf:"varint,3,opt,name=optional"`
 }
 
-// EnvFromSource represents the source of a set of ConfigMaps
+// EnvFromSource represents the source of a set of SettingMaps
 type EnvFromSource struct {
-	// An optional identifer to prepend to each key in the ConfigMap. Must be a C_IDENTIFIER.
+	// An optional identifer to prepend to each key in the SettingMap. Must be a C_IDENTIFIER.
 	// +optional
 	Prefix string `json:"prefix,omitempty" protobuf:"bytes,1,opt,name=prefix"`
-	// The ConfigMap to select from
+	// The SettingMap to select from
 	// +optional
-	ConfigMapRef *ConfigMapEnvSource `json:"configMapRef,omitempty" protobuf:"bytes,2,opt,name=configMapRef"`
+	SettingMapRef *SettingMapEnvSource `json:"settingMapRef,omitempty" protobuf:"bytes,2,opt,name=settingMapRef"`
 	// The Secret to select from
 	// +optional
 	SecretRef *SecretEnvSource `json:"secretRef,omitempty" protobuf:"bytes,3,opt,name=secretRef"`
 }
 
-// ConfigMapEnvSource selects a ConfigMap to populate the environment
+// SettingMapEnvSource selects a SettingMap to populate the environment
 // variables with.
 //
-// The contents of the target ConfigMap's Data field will represent the
+// The contents of the target SettingMap's Data field will represent the
 // key-value pairs as environment variables.
-type ConfigMapEnvSource struct {
-	// The ConfigMap to select from.
+type SettingMapEnvSource struct {
+	// The SettingMap to select from.
 	LocalObjectReference `json:",inline" protobuf:"bytes,1,opt,name=localObjectReference"`
-	// Specify whether the ConfigMap must be defined
+	// Specify whether the SettingMap must be defined
 	// +optional
 	Optional *bool `json:"optional,omitempty" protobuf:"varint,2,opt,name=optional"`
 }
@@ -4377,6 +4377,8 @@ const (
 	NodeRunning NodePhase = "Running"
 	// NodeTerminated means the node has been removed from the cluster.
 	NodeTerminated NodePhase = "Terminated"
+
+	NodeInstallFailed NodePhase = "Failed"
 )
 
 type NodeConditionType string
@@ -4406,6 +4408,10 @@ const (
 	NodeStorageConnectionReady NodeConditionType = "StorageConnected"
 
 	NodeDockerNetworkReady NodeConditionType = "DockerNetworkReady"
+
+	NodeInstallComplete NodeConditionType = "InstallComplete"
+
+	NodeStartOK NodeConditionType = "Start"
 )
 
 // NodeCondition contains condition information for a node.
@@ -4474,7 +4480,7 @@ const (
 	ResourceStorageScratch ResourceName = "storage.rioos.sh/scratch"
 	// NVIDIA GPU, in devices. Alpha, might change: although fractional and allowing values >1, only one whole device per node is assigned.
 	ResourceNvidiaGPU ResourceName = "alpha.rioos.sh/nvidia-gpu"
-	// Number of Pods that may be running on this Node: see ResourcePods
+	// Number of Assemblys that may be running on this Node: see ResourceAssemblys
 	ResourceApiRequest ResourceName = "request"
 )
 
@@ -5094,8 +5100,8 @@ const (
 	ResourceQuotas ResourceName = "resourcequotas"
 	// ResourceSecrets, number
 	ResourceSecrets ResourceName = "secrets"
-	// ResourceConfigMaps, number
-	ResourceConfigMaps ResourceName = "configmaps"
+	// ResourceSettingMaps, number
+	ResourceSettingMaps ResourceName = "settingmaps"
 	// ResourcePersistentVolumeClaims, number
 	ResourcePersistentVolumeClaims ResourceName = "persistentvolumeclaims"
 	// ResourceServicesNodePorts, number
@@ -5319,8 +5325,8 @@ type SecretList struct {
 
 // +genclient=true
 
-// ConfigMap holds configuration data for pods to consume.
-type ConfigMap struct {
+// SettingMap holds configuration data for pods to consume.
+type SettingMap struct {
 	metav1.TypeMeta `json:"type_meta"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
@@ -5334,18 +5340,28 @@ type ConfigMap struct {
 	Metadata map[string]string `json:"metadata"`
 
 	Data map[string]string `json:"data,omitempty" protobuf:"bytes,2,rep,name=data"`
+
+	// BinaryData contains the binary data.
+	// Each key must consist of alphanumeric characters, '-', '_' or '.'.
+	// BinaryData can contain byte sequences that are not in the UTF-8 range.
+	// The keys stored in BinaryData must not overlap with the ones in
+	// the Data field, this is enforced during validation process.
+	// Using this field will require 1.10+ apiserver and
+	// kubelet.
+	// +optional
+	BinaryData map[string][]byte
 }
 
-// ConfigMapList is a resource containing a list of ConfigMap objects.
-type ConfigMapList struct {
+// SettingMapList is a resource containing a list of SettingMap objects.
+type SettingMapList struct {
 	metav1.TypeMeta `json:",inline"`
 
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
-	// Items is the list of ConfigMaps.
-	Items []ConfigMap `json:"items" protobuf:"bytes,2,rep,name=items"`
+	// Items is the list of SettingMaps.
+	Items []SettingMap `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
 // Type and constants for component health validation.

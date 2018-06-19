@@ -16,28 +16,28 @@ import (
 	time "time"
 )
 
-// ConfigMapInformer provides access to a shared informer and lister for
-// ConfigMaps.
-type ConfigMapInformer interface {
+// SettingMapInformer provides access to a shared informer and lister for
+// SettingMaps.
+type SettingMapInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.ConfigMapLister
+	Lister() v1.SettingMapLister
 }
 
-type configMapInformer struct {
+type settingMapInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newConfigMapInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newSettingMapInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
-				return client.CoreV1().ConfigMaps(meta_v1.NamespaceAll).List(options)
+				return client.CoreV1().SettingMaps(meta_v1.NamespaceAll).List(options)
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-				return client.CoreV1().ConfigMaps(meta_v1.NamespaceAll).Watch(options)
+				return client.CoreV1().SettingMaps(meta_v1.NamespaceAll).Watch(options)
 			},
 		},
-		&core_v1.ConfigMap{},
+		&core_v1.SettingMap{},
 		resyncPeriod,
 		cache.Indexers{cache.OriginIndex: cache.MetaOriginIndexFunc},
 	)
@@ -45,10 +45,10 @@ func newConfigMapInformer(client clientset.Interface, resyncPeriod time.Duration
 	return sharedIndexInformer
 }
 
-func (f *configMapInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&core_v1.ConfigMap{}, newConfigMapInformer)
+func (f *settingMapInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&core_v1.SettingMap{}, newSettingMapInformer)
 }
 
-func (f *configMapInformer) Lister() v1.ConfigMapLister {
-	return v1.NewConfigMapLister(f.Informer().GetIndexer())
+func (f *settingMapInformer) Lister() v1.SettingMapLister {
+	return v1.NewSettingMapLister(f.Informer().GetIndexer())
 }

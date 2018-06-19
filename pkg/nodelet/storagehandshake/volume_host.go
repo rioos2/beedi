@@ -77,9 +77,13 @@ func (adc *StorageHandshakeManager) GetSecretFunc() func(namespace, name string)
 	}
 }
 
-func (adc *StorageHandshakeManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorageHandshakeManager")
+func (im *StorageHandshakeManager) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorageHandshakeManager")
+}
+
+func (adc *StorageHandshakeManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorageHandshakeManager")
 	}
 }
 

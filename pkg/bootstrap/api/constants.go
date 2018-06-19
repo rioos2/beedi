@@ -108,8 +108,8 @@ const (
 	// system:nodes group subject is removed if present.
 	NodesClusterRoleBinding = "system:node"
 
-	// NodeletBaseConfigMapRoleName defines the base nodelet configuration ConfigMap.
-	NodeletBaseConfigMapRoleName = "rioadm:nodelet-base-configmap"
+	// NodeletBaseSettingMapRoleName defines the base nodelet configuration SettingMap.
+	NodeletBaseSettingMapRoleName = "rioadm:nodelet-base-settingmap"
 
 	// APICallRetryInterval defines how long rioadm should wait before retrying a failed API operation
 	APICallRetryInterval = 500 * time.Millisecond
@@ -132,19 +132,19 @@ const (
 	// This is a duplicate definition of the constant in pkg/controller/service/service_controller.go
 	LabelNodeRoleMaster = "node-role.rioos.sh/master"
 
-	// MasterConfigurationConfigMap specifies in what ConfigMap in the rioos-system namespace the `rioadm init` configuration should be stored
-	MasterConfigurationConfigMap = "rioadm-config"
+	// MasterConfigurationSettingMap specifies in what SettingMap in the rioos-system namespace the `rioadm init` configuration should be stored
+	MasterConfigurationSettingMap = "rioadm-config"
 
-	// MasterConfigurationConfigMapKey specifies in what ConfigMap key the master configuration should be stored
-	MasterConfigurationConfigMapKey = "MasterConfiguration"
+	// MasterConfigurationSettingMapKey specifies in what SettingMap key the master configuration should be stored
+	MasterConfigurationSettingMapKey = "MasterConfiguration"
 
-	// NodeletBaseConfigurationConfigMap specifies in what ConfigMap in the rioos-system namespace the initial remote configuration of nodelet should be stored
-	NodeletBaseConfigurationConfigMap = "nodelet-base-config-1.9"
+	// NodeletBaseConfigurationSettingMap specifies in what SettingMap in the rioos-system namespace the initial remote configuration of nodelet should be stored
+	NodeletBaseConfigurationSettingMap = "nodelet-base-config-1.9"
 
-	// NodeletBaseConfigurationConfigMapKey specifies in what ConfigMap key the initial remote configuration of nodelet should be stored
+	// NodeletBaseConfigurationSettingMapKey specifies in what SettingMap key the initial remote configuration of nodelet should be stored
 	// TODO: Use the constant ("nodelet.config.k8s.io") defined in pkg/nodelet/nodeletconfig/util/keys/keys.go
 	// after https://github.com/rioos/rioos/pull/53833 being merged.
-	NodeletBaseConfigurationConfigMapKey = "nodelet"
+	NodeletBaseConfigurationSettingMapKey = "nodelet"
 
 	// NodeletBaseConfigurationDir specifies the directory on the node where stores the initial remote configuration of nodelet
 	NodeletBaseConfigurationDir = "/var/lib/nodelet/config/init"

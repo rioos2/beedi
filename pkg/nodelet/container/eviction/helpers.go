@@ -388,7 +388,7 @@ func localVolumeNames(assembly *v1.Assembly) []string {
 	// for _, volume := range assembly.Spec.Volumes {
 	// 	if volume.HostPath != nil ||
 	// 		(volume.EmptyDir != nil && volume.EmptyDir.Medium != v1.StorageMediumMemory) ||
-	// 		volume.ConfigMap != nil ||
+	// 		volume.SettingMap != nil ||
 	// 		volume.GitRepo != nil {
 	// 		result = append(result, volume.Name)
 	// 	}

@@ -558,7 +558,7 @@ func (b *rbdMounter) Connect() (bool, error) {
 		return false, err
 	}
 
-	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	mn, err := install.Get(apihelpers.RioOSNinjaInstaller)
 	if err != nil {
 		return false, err
 	}
@@ -654,13 +654,13 @@ func (b *rbdMounter) DiskCluster() error {
 }
 
 func (b *rbdMounter) createLocalPool() error {
-	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	mn, err := install.Get(apihelpers.RioOSNinjaInstaller)
 	if err != nil {
 		return err
 	}
 	manager, ok := mn.(install.Storage)
 	if !ok {
-		return fmt.Errorf("Unable to perform rbd actions as no Urknall provisioner for the storage (%s) was found.", apihelpers.RioOSDefaultIntallManager)
+		return fmt.Errorf("Unable to perform rbd actions as no Urknall provisioner for the storage (%s) was found.", apihelpers.RioOSNinjaInstaller)
 	}
 
 	if len(b.storagePool.StorageInfo.Disks) <= 0 {
@@ -687,7 +687,7 @@ func (b *rbdMounter) createLocalPool() error {
 }
 
 func (b *rbdMounter) createRemotePool() error {
-	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	mn, err := install.Get(apihelpers.RioOSNinjaInstaller)
 	if err != nil {
 		return err
 	}
@@ -720,11 +720,13 @@ func (b *rbdMounter) createRemotePool() error {
 	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
 	hostname, _ := os.Hostname()
 	ins := &apihelpers.Installer{
-		Host:      sv1.DefaultHost,
+		HostAccessor: apihelpers.HostAccessor{
+			Host:     sv1.DefaultHost,
+			Username: b.storage.Parameters[sv1.RioosCephUsername],
+		},
 		HostName:  hostname,
 		Storages:  storages,
 		ClusterId: clusterId,
-		Username:  b.storage.Parameters[sv1.RioosCephUsername],
 	}
 
 	return manager.AddClusterDisks(ins, apiclient)
@@ -752,11 +754,13 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 	}
 	hostname, _ := os.Hostname()
 	return &apihelpers.Installer{
-		Host:      sv1.DefaultHost,
+		HostAccessor: apihelpers.HostAccessor{
+			Host:     sv1.DefaultHost,
+			Username: b.storage.Parameters[sv1.RioosCephUsername],
+		},
 		HostName:  hostname,
 		Storages:  storages,
 		ClusterId: clusterId,
-		Username:  b.storage.Parameters[sv1.RioosCephUsername],
 	}
 }
 

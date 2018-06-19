@@ -15,7 +15,7 @@ const (
 
 	// SecretTypeBootstrapToken is used during the automated bootstrap process (first
 	// implemented by rioadm). It stores tokens that are used to sign well known
-	// ConfigMaps. They may also eventually be used for authentication.
+	// SettingMaps. They may also eventually be used for authentication.
 	SecretTypeBootstrapToken v1.SecretType = "bootstrap.rioos.sh/token"
 
 	// BootstrapTokenIDKey is the id of this token. This can be transmitted in the
@@ -56,10 +56,10 @@ const (
 	// Value must be "true". Any other value is assumed to be false. Optional.
 	BootstrapTokenUsageAuthentication = "usage-bootstrap-authentication"
 
-	// ConfigMapClusterInfo defines the name for the ConfigMap where the information how to connect and trust the cluster exist
-	ConfigMapClusterInfo = "cluster-info"
+	// SettingMapClusterInfo defines the name for the SettingMap where the information how to connect and trust the cluster exist
+	SettingMapClusterInfo = "cluster-info"
 
-	// RioConfigKey defines at which key in the Data object of the ConfigMap the RioConfig object is stored
+	// RioConfigKey defines at which key in the Data object of the SettingMap the RioConfig object is stored
 	RioConfigKey = "rioconfig"
 
 	// JWSSignatureKeyPrefix defines what key prefix the JWS-signed tokens have

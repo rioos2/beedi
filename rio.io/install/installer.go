@@ -14,11 +14,33 @@ type Host interface {
 }
 
 type Storage interface {
+	//Storage server setup to remote storage server
 	DeployStorage(*apihelpers.Installer) error
+	// Deploy specified storage cluster creation with assemption of storage package already installed
+	// for example:- cluster CephOSD disks, LVM disk cluster
 	AddClusterDisks(*apihelpers.Installer, clientset.Interface) error
+	// Create storage connections between Server storage to client storage
+	// distribute storage access credentials to client servers
 	HandshakeStorage(*apihelpers.Installer) error
 }
 
+type RioOSInstaller interface {
+	// Install packageses to remote/local host based on installer arguments
+	// with host credentials username/password or id_rsa key
+	Install(*apihelpers.Installer) error
+	// Uninstll packages on remote/local host
+	UnInstall(*apihelpers.Installer) error
+	// Get remote/local host server basic information like Hostname, CPU, Memory, Disks and MachineId
+	Info(*apihelpers.HostAccessor) (apihelpers.HostInfo, error)
+	// Write configuration file to remote/local host
+	SetupConfig(*apihelpers.Installer) error
+	// Get specified packages status which install or not and running or dead
+	Status(*apihelpers.Installer) ([]apihelpers.Status, error)
+	// Perform life cycle operations of packages (stop, start)
+	LifCycle(*apihelpers.Installer) error
+}
+
+// Get registred managers with name
 func Get(name string) (Host, error) {
 	p, ok := managers[name]
 	if !ok {

@@ -13,6 +13,7 @@ const (
 	KindBuildConfig        = "BuildConfig"
 	KindAssembly           = "Assembly"
 	KindService            = "Service"
+	RioOSRegistryRepos     = `sudo apt-add-repository "deb [arch=%s] https://get.rioos.xyz/repo/rioos/aventura/%s/%s  aventura %s"`
 )
 
 // Events

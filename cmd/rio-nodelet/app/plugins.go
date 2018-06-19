@@ -9,6 +9,8 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/settingmap"
+	// "gitlab.com/rioos/beedi/pkg/volume/host_path"
 	"gitlab.com/rioos/beedi/pkg/volume/local"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
 	"gitlab.com/rioos/beedi/pkg/volume/rbd"
@@ -32,6 +34,8 @@ func ProbeVolumePlugins() []volume.VolumePlugin {
 	allPlugins = append(allPlugins, nfs.ProbeVolumePlugins(volume.VolumeConfig{})...)
 	allPlugins = append(allPlugins, local.ProbeVolumePlugins(sv1.DefaultLocalPath)...)
 	allPlugins = append(allPlugins, rbd.ProbeVolumePlugins()...)
+	allPlugins = append(allPlugins, settingmap.ProbeVolumePlugins()...)
+	// allPlugins = append(allPlugins, host_path.ProbeVolumePlugins(volume.VolumeConfig{})...)
 	return allPlugins
 }
 

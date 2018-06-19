@@ -110,8 +110,8 @@ func CreateScheduler(
 		configurator,
 		s.PolicyConfigFile,
 		s.AlgorithmProvider,
-		s.PolicyConfigMapName,
-		s.PolicyConfigMapNamespace,
+		s.PolicySettingMapName,
+		s.PolicySettingMapNamespace,
 		s.UseLegacyPolicyConfig,
 	}
 
@@ -121,44 +121,44 @@ func CreateScheduler(
 }
 
 // schedulerConfigurator is an interface wrapper that provides a way to create
-// a scheduler from a user provided config file or ConfigMap object.
+// a scheduler from a user provided config file or SettingMap object.
 type schedulerConfigurator struct {
 	scheduler.Configurator
-	policyFile               string
-	algorithmProvider        string
-	policyConfigMap          string
-	policyConfigMapNamespace string
-	useLegacyPolicyConfig    bool
+	policyFile                string
+	algorithmProvider         string
+	policySettingMap          string
+	policySettingMapNamespace string
+	useLegacyPolicyConfig     bool
 }
 
 // getSchedulerPolicyConfig finds and decodes scheduler's policy config. If no
 // such policy is found, it returns nil, nil.
 func (sc schedulerConfigurator) getSchedulerPolicyConfig() (*schedulerapi.Policy, error) {
 	var configData []byte
-	var policyConfigMapFound bool
+	var policySettingMapFound bool
 	var policy schedulerapi.Policy
 
-	// If not in legacy mode, try to find policy ConfigMap.
-	if !sc.useLegacyPolicyConfig && len(sc.policyConfigMap) != 0 {
-		namespace := sc.policyConfigMapNamespace
-		policyConfigMap, err := sc.GetClient().CoreV1().ConfigMaps(namespace).Get(sc.policyConfigMap, metav1.GetOptions{})
+	// If not in legacy mode, try to find policy SettingMap.
+	if !sc.useLegacyPolicyConfig && len(sc.policySettingMap) != 0 {
+		namespace := sc.policySettingMapNamespace
+		policySettingMap, err := sc.GetClient().CoreV1().SettingMaps(namespace).Get(sc.policySettingMap, metav1.GetOptions{})
 		if err != nil {
-			return nil, fmt.Errorf("Error getting scheduler policy ConfigMap: %v.", err)
+			return nil, fmt.Errorf("Error getting scheduler policy SettingMap: %v.", err)
 		}
-		if policyConfigMap != nil {
+		if policySettingMap != nil {
 			var configString string
-			configString, policyConfigMapFound = policyConfigMap.Data[options.SchedulerPolicyConfigMapKey]
-			if !policyConfigMapFound {
-				return nil, fmt.Errorf("No element with key = '%v' is found in the ConfigMap 'Data'.", options.SchedulerPolicyConfigMapKey)
+			configString, policySettingMapFound = policySettingMap.Data[options.SchedulerPolicySettingMapKey]
+			if !policySettingMapFound {
+				return nil, fmt.Errorf("No element with key = '%v' is found in the SettingMap 'Data'.", options.SchedulerPolicySettingMapKey)
 			}
-			glog.V(5).Infof("Scheduler policy ConfigMap: %v", configString)
+			glog.V(5).Infof("Scheduler policy SettingMap: %v", configString)
 			configData = []byte(configString)
 		}
 	}
 
-	// If we are in legacy mode or ConfigMap name is empty, try to use policy
+	// If we are in legacy mode or SettingMap name is empty, try to use policy
 	// config file.
-	if !policyConfigMapFound {
+	if !policySettingMapFound {
 		if _, err := os.Stat(sc.policyFile); err != nil {
 			// No config file is found.
 			return nil, nil
