@@ -83,8 +83,8 @@ func (adc *StorletPoolManager) GetSettingMapFunc() func(namespace, name string) 
 	}
 }
 
-func (im *StorletPoolManager) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
-	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletPoolManager")
+func (im *StorletPoolManager) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorletPoolManager")
 }
 
 func (ctrl *StorletPoolManager) GetNodeLabels() (map[string]string, error) {
@@ -157,8 +157,8 @@ func (adc *StorletHanshakeManager) GetSettingMapFunc() func(namespace, name stri
 	}
 }
 
-func (im *StorletHanshakeManager) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
-	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletPoolManager")
+func (im *StorletHanshakeManager) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorletPoolManager")
 }
 
 func (ctrl *StorletHanshakeManager) GetNodeLabels() (map[string]string, error) {
@@ -229,8 +229,8 @@ func (adc *StorletConnectorServer) GetSettingMapFunc() func(namespace, name stri
 	}
 }
 
-func (im *StorletConnectorServer) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
-	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletConnectorServer")
+func (im *StorletConnectorServer) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorletConnectorServer")
 }
 
 func (ctrl *StorletConnectorServer) GetNodeLabels() (map[string]string, error) {

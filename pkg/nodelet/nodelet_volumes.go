@@ -124,7 +124,7 @@ func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runnin
 	return utilerrors.NewAggregate(orphanRemovalErrors)
 }
 
-func (nl *Nodelet) GetSettingMapRemoteData(prefixpath string, smap *v1.SettingMap) (string, error) {
+func (nl *Nodelet) WriteSettingsMapReferenceAsFile(prefixpath string, smap *v1.SettingMap) (string, error) {
 	outPath, err := nl.bucketManager.Download(bucketv1.DownloadOption{
 		Account:    smap.Account,
 		BucketName: smap.Metadata[v1.RioOSUserBucketName],

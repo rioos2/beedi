@@ -80,8 +80,8 @@ func (adc *VirtletManager) GetSettingMapFunc() func(namespace, name string) (*v1
 	}
 }
 
-func (im *VirtletManager) GetSettingMapRemoteData(assemblyId string, setting_map *v1.SettingMap) (string, error) {
-	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in VirtletManager")
+func (im *VirtletManager) WriteSettingsMapReferenceAsFile(assemblyId string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in VirtletManager")
 }
 
 func (ctrl *VirtletManager) GetNodeLabels() (map[string]string, error) {

@@ -126,7 +126,7 @@ func (f *fakeVolumeHost) GetSettingMapFunc() func(namespace, name string) (*v1.S
 	}
 }
 
-func (im *fakeVolumeHost) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
+func (im *fakeVolumeHost) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
 	return fmt.Sprintf("/tmp/settings/%s/config"), nil
 }
 

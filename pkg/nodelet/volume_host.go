@@ -135,8 +135,8 @@ func (nvh *nodeletVolumeHost) GetSettingMapFunc() func(namespace, name string) (
 	return nvh.settingMapManager.GetSettingMap
 }
 
-func (nvh *nodeletVolumeHost) GetSettingMapRemoteData(prefixpath string, setting_map *v1.SettingMap) (string, error) {
-	outPath, err := nvh.nodelet.GetSettingMapRemoteData(prefixpath, setting_map)
+func (nvh *nodeletVolumeHost) WriteSettingsMapReferenceAsFile(prefixpath string, setting_map *v1.SettingMap) (string, error) {
+	outPath, err := nvh.nodelet.WriteSettingsMapReferenceAsFile(prefixpath, setting_map)
 	if err != nil {
 		return outPath, fmt.Errorf("Error retrieving remote data: %v", err)
 	}

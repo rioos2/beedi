@@ -249,7 +249,7 @@ type VolumeHost interface {
 	GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error)
 
 	// Returns a function that returns a settingmap.
-	GetSettingMapRemoteData(ownerId string, setting_map *v1.SettingMap) (string, error)
+	WriteSettingsMapReferenceAsFile(ownerId string, setting_map *v1.SettingMap) (string, error)
 
 	// Returns the labels on the node
 	GetNodeLabels() (map[string]string, error)

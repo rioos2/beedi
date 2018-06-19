@@ -203,7 +203,7 @@ func (b *settingMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	if _, ok := settingMap.Data["rioos_apiserver_storage"]; ok {
-		_, err := b.plugin.host.GetSettingMapRemoteData(filepath.Join(path.GetRioHome(), "storages", "local", b.assembly.Id), settingMap)
+		_, err := b.plugin.host.WriteSettingsMapReferenceAsFile(filepath.Join(path.GetRioHome(), "storages", "local", b.assembly.Id), settingMap)
 		return err
 	}
 

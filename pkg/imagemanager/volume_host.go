@@ -83,8 +83,8 @@ func (im *imageManager) GetSettingMapFunc() func(namespace, name string) (*v1.Se
 	}
 }
 
-func (im *imageManager) GetSettingMapRemoteData(assemblyId string, setting_map *v1.SettingMap) (string, error) {
-	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in imageManager")
+func (im *imageManager) WriteSettingsMapReferenceAsFile(assemblyId string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in imageManager")
 }
 
 func (im *imageManager) GetNodeLabels() (map[string]string, error) {
