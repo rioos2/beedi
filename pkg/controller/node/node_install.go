@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-func (nc *NodeController) installNewNode(node *v1.Node) error {
+func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 	var err error
 	startTime := time.Now()
 	defer func() {
@@ -35,13 +35,13 @@ func (nc *NodeController) installNewNode(node *v1.Node) error {
 		return err
 	}
 
-	mn, err := install.Get(apihelpers.RioOSDefaultIntallManager)
+	mn, err := install.Get(apihelpers.RioOSNinjaInstaller)
 	if err != nil {
 		return err
 	}
 	manager, ok := mn.(install.RioOSInstaller)
 	if !ok {
-		return fmt.Errorf("Unable to perform rbd actions as no Urknall provisioner for the storage (%s) was found.", apihelpers.RioOSDefaultIntallManager)
+		return fmt.Errorf("Unable to perform rioos-install as no Urknall provisioner for the installer (%s) was found.", apihelpers.RioOSNinjaInstaller)
 	}
 	accessor := apihelpers.HostAccessor{
 		Host:       node.NodeIP,
@@ -56,19 +56,18 @@ func (nc *NodeController) installNewNode(node *v1.Node) error {
 	}
 
 	if len(release) <= 0 {
-		release = "testing"
+		release = v1.RioOSDefaultRelease
 	}
 
 	if len(version) <= 0 {
 		version = pkgversion.Get().Release()
 	}
 
-	packageName := "rioos_nodelet"
+	packageName := v1.RioOSNinjaNodeCompute
 	ins := &apihelpers.Installer{
 		HostAccessor: accessor,
 		Repos: map[string]string{
-			packageName: fmt.Sprintf("deb [arch=%s] https://get.rioos.xyz/repo/rioos/aventura/%s/%s  aventura %s",
-				hinfo.Architecture, version, release, release),
+			packageName: fmt.Sprintf(RioOSRegistryRepos, hinfo.Architecture, version, release, release),
 		},
 		Packages: []apihelpers.Package{
 			{
@@ -107,7 +106,7 @@ func (nc *NodeController) installNewNode(node *v1.Node) error {
 		nc.updateNodeStatus(node, cond)
 	}
 
-	ins.LifeCycleAction = []string{"stop", "start"}
+	ins.LifeCycleAction = v1.RIOOS_NINJA_POST_RESTART_ACTIONS
 	err = manager.LifCycle(ins)
 	if err != nil {
 		return err

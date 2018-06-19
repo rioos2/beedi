@@ -4,8 +4,8 @@ package pod
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"sync"
 )
@@ -87,9 +87,9 @@ type basicManager struct {
 	// Mirror assembly UID to assembly UID map.
 	translationByUID map[string]string
 
-	// basicManager is keeping secretManager and configMapManager up-to-date.
-	secretManager    secret.Manager
-	configMapManager configmap.Manager
+	// basicManager is keeping secretManager and settingMapManager up-to-date.
+	secretManager     secret.Manager
+	settingMapManager settingmap.Manager
 
 	// A mirror assembly client to create/delete mirror assemblys.
 	// MirrorClient
@@ -100,10 +100,10 @@ type basicManager struct {
 }
 
 // NewBasicAssemblyManager returns a functional Manager.
-func NewBasicAssemblyManager(secretManager secret.Manager, configMapManager configmap.Manager) Manager {
+func NewBasicAssemblyManager(secretManager secret.Manager, settingMapManager settingmap.Manager) Manager {
 	pm := &basicManager{}
 	pm.secretManager = secretManager
-	pm.configMapManager = configMapManager
+	pm.settingMapManager = settingMapManager
 	pm.SetAssemblys(nil)
 	return pm
 }
@@ -148,8 +148,8 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// if pm.secretManager != nil {
 	// 	pm.secretManager.UnregisterAssembly(assembly)
 	// }
-	// if pm.configMapManager != nil {
-	// 	pm.configMapManager.UnregisterAssembly(assembly)
+	// if pm.settingMapManager != nil {
+	// 	pm.settingMapManager.UnregisterAssembly(assembly)
 	// }
 	assemblyFullName := assembly.GetFullName()
 	delete(pm.assemblyByUID, assembly.Id)

@@ -11,14 +11,14 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
-// NewConfigMapEvaluator returns an evaluator that can evaluate configMaps
-func NewConfigMapEvaluator(rioClient clientset.Interface) quota.Evaluator {
+// NewSettingMapEvaluator returns an evaluator that can evaluate settingMaps
+func NewSettingMapEvaluator(rioClient clientset.Interface) quota.Evaluator {
 	return &generic.ObjectCountEvaluator{
 		AllowCreateOnUpdate: false,
-		InternalGroupKind:   api.Kind("ConfigMap"),
-		ResourceName:        api.ResourceConfigMaps,
+		InternalGroupKind:   api.Kind("SettingMap"),
+		ResourceName:        api.ResourceSettingMaps,
 		ListFuncByNamespace: func(namespace string, options metav1.ListOptions) ([]runtime.Object, error) {
-			itemList, err := rioClient.Core().ConfigMaps(namespace).List(options)
+			itemList, err := rioClient.Core().SettingMaps(namespace).List(options)
 			if err != nil {
 				return nil, err
 			}

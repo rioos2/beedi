@@ -2,7 +2,7 @@
 Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package configmap
+package settingmap
 
 import (
 	"fmt"
@@ -27,17 +27,17 @@ import (
 func TestMakePayload(t *testing.T) {
 	caseMappingMode := int32(0400)
 	cases := []struct {
-		name      string
-		mappings  []v1.KeyToPath
-		configMap *v1.ConfigMap
-		mode      int32
-		optional  bool
-		payload   map[string]util.FileProjection
-		success   bool
+		name       string
+		mappings   []v1.KeyToPath
+		settingMap *v1.SettingMap
+		mode       int32
+		optional   bool
+		payload    map[string]util.FileProjection
+		success    bool
 	}{
 		{
 			name: "no overrides",
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -52,7 +52,7 @@ func TestMakePayload(t *testing.T) {
 		},
 		{
 			name: "no overrides binary data",
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				BinaryData: map[string][]byte{
 					"foo": []byte("foo"),
 					"bar": []byte("bar"),
@@ -67,7 +67,7 @@ func TestMakePayload(t *testing.T) {
 		},
 		{
 			name: "no overrides mixed data",
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				BinaryData: map[string][]byte{
 					"foo": []byte("foo"),
 				},
@@ -90,7 +90,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "path/to/foo.txt",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -110,7 +110,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "path/to/1/2/3/foo.txt",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -130,7 +130,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "path/to/1/2/3/foo.txt",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -154,7 +154,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "another/path/to/the/esteemed/bar.bin",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -175,7 +175,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "path/to/foo.txt",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -198,7 +198,7 @@ func TestMakePayload(t *testing.T) {
 					Mode: &caseMappingMode,
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -223,7 +223,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "bar.bin",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -244,7 +244,7 @@ func TestMakePayload(t *testing.T) {
 					Path: "path/to/foo.txt",
 				},
 			},
-			configMap: &v1.ConfigMap{
+			settingMap: &v1.SettingMap{
 				Data: map[string]string{
 					"foo": "foo",
 					"bar": "bar",
@@ -258,7 +258,7 @@ func TestMakePayload(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		actualPayload, err := MakePayload(tc.mappings, tc.configMap, &tc.mode, tc.optional)
+		actualPayload, err := MakePayload(tc.mappings, tc.settingMap, &tc.mode, tc.optional)
 		if err != nil && tc.success {
 			t.Errorf("%v: unexpected failure making payload: %v", tc.name, err)
 			continue
@@ -280,7 +280,7 @@ func TestMakePayload(t *testing.T) {
 }
 
 func newTestHost(t *testing.T, clientset clientset.Interface) (string, volume.VolumeHost) {
-	tempDir, err := ioutil.TempDir("/tmp", "configmap_volume_test.")
+	tempDir, err := ioutil.TempDir("/tmp", "settingmap_volume_test.")
 	if err != nil {
 		t.Fatalf("can't make a temp rootdir: %v", err)
 	}
@@ -294,14 +294,14 @@ func TestCanSupport(t *testing.T) {
 	defer os.RemoveAll(tempDir)
 	pluginMgr.InitPlugins(ProbeVolumePlugins(), nil /* prober */, host)
 
-	plugin, err := pluginMgr.FindPluginByName(configMapPluginName)
+	plugin, err := pluginMgr.FindPluginByName(settingMapPluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
-	if plugin.GetPluginName() != configMapPluginName {
+	if plugin.GetPluginName() != settingMapPluginName {
 		t.Errorf("Wrong name: %s", plugin.GetPluginName())
 	}
-	if !plugin.CanSupport(&volume.Spec{Volume: &v1.Volume{VolumeSource: v1.VolumeSource{ConfigMap: &v1.ConfigMapVolumeSource{LocalObjectReference: v1.LocalObjectReference{Name: ""}}}}}) {
+	if !plugin.CanSupport(&volume.Spec{Volume: &v1.Volume{VolumeSource: v1.VolumeSource{SettingMap: &v1.SettingMapVolumeSource{LocalObjectReference: v1.LocalObjectReference{Name: ""}}}}}) {
 		t.Errorf("Expected true")
 	}
 	if plugin.CanSupport(&volume.Spec{}) {
@@ -313,12 +313,12 @@ func TestPlugin(t *testing.T) {
 	var (
 		testAssemblyUID = types.UID("test_assembly_uid")
 		testVolumeName  = "test_volume_name"
-		testNamespace   = "test_configmap_namespace"
-		testName        = "test_configmap_name"
+		testNamespace   = "test_settingmap_namespace"
+		testName        = "test_settingmap_name"
 
 		volumeSpec    = volumeSpec(testVolumeName, testName, 0644)
-		configMap     = configMap(testNamespace, testName)
-		client        = fake.NewSimpleClientset(&configMap)
+		settingMap    = settingMap(testNamespace, testName)
+		client        = fake.NewSimpleClientset(&settingMap)
 		pluginMgr     = volume.VolumePluginMgr{}
 		tempDir, host = newTestHost(t, client)
 	)
@@ -326,7 +326,7 @@ func TestPlugin(t *testing.T) {
 	defer os.RemoveAll(tempDir)
 	pluginMgr.InitPlugins(ProbeVolumePlugins(), nil /* prober */, host)
 
-	plugin, err := pluginMgr.FindPluginByName(configMapPluginName)
+	plugin, err := pluginMgr.FindPluginByName(settingMapPluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -344,12 +344,12 @@ func TestPlugin(t *testing.T) {
 	if err != nil {
 		t.Errorf("Failed to GetVolumeName: %v", err)
 	}
-	if vName != "test_volume_name/test_configmap_name" {
+	if vName != "test_volume_name/test_settingmap_name" {
 		t.Errorf("Got unexpect VolumeName %v", vName)
 	}
 
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~settingmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -366,23 +366,23 @@ func TestPlugin(t *testing.T) {
 		}
 	}
 
-	doTestConfigMapDataInVolume(volumePath, configMap, t)
+	doTestSettingMapDataInVolume(volumePath, settingMap, t)
 	doTestCleanAndTeardown(plugin, testAssemblyUID, testVolumeName, volumePath, t)
 }
 
 // Test the case where the plugin's ready file exists, but the volume dir is not a
 // mountpoint, which is the state the system will be in after reboot.  The dir
-// should be mounter and the configMap data written to it.
+// should be mounter and the settingMap data written to it.
 func TestPluginReboot(t *testing.T) {
 	var (
 		testAssemblyUID = types.UID("test_assembly_uid3")
 		testVolumeName  = "test_volume_name"
-		testNamespace   = "test_configmap_namespace"
-		testName        = "test_configmap_name"
+		testNamespace   = "test_settingmap_namespace"
+		testName        = "test_settingmap_name"
 
 		volumeSpec    = volumeSpec(testVolumeName, testName, 0644)
-		configMap     = configMap(testNamespace, testName)
-		client        = fake.NewSimpleClientset(&configMap)
+		settingMap    = settingMap(testNamespace, testName)
+		client        = fake.NewSimpleClientset(&settingMap)
 		pluginMgr     = volume.VolumePluginMgr{}
 		rootDir, host = newTestHost(t, client)
 	)
@@ -390,7 +390,7 @@ func TestPluginReboot(t *testing.T) {
 	defer os.RemoveAll(rootDir)
 	pluginMgr.InitPlugins(ProbeVolumePlugins(), nil /* prober */, host)
 
-	plugin, err := pluginMgr.FindPluginByName(configMapPluginName)
+	plugin, err := pluginMgr.FindPluginByName(settingMapPluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -404,10 +404,10 @@ func TestPluginReboot(t *testing.T) {
 		t.Fatalf("Got a nil Mounter")
 	}
 
-	assemblyMetadataDir := fmt.Sprintf("%v/assemblys/test_assembly_uid3/plugins/kubernetes.io~configmap/test_volume_name", rootDir)
+	assemblyMetadataDir := fmt.Sprintf("%v/assemblys/test_assembly_uid3/plugins/kubernetes.io~settingmap/test_volume_name", rootDir)
 	util.SetReady(assemblyMetadataDir)
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid3/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid3/volumes/kubernetes.io~settingmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -424,7 +424,7 @@ func TestPluginReboot(t *testing.T) {
 		}
 	}
 
-	doTestConfigMapDataInVolume(volumePath, configMap, t)
+	doTestSettingMapDataInVolume(volumePath, settingMap, t)
 	doTestCleanAndTeardown(plugin, testAssemblyUID, testVolumeName, volumePath, t)
 }
 
@@ -432,8 +432,8 @@ func TestPluginOptional(t *testing.T) {
 	var (
 		testAssemblyUID = types.UID("test_assembly_uid")
 		testVolumeName  = "test_volume_name"
-		testNamespace   = "test_configmap_namespace"
-		testName        = "test_configmap_name"
+		testNamespace   = "test_settingmap_namespace"
+		testName        = "test_settingmap_name"
 		trueVal         = true
 
 		volumeSpec    = volumeSpec(testVolumeName, testName, 0644)
@@ -441,12 +441,12 @@ func TestPluginOptional(t *testing.T) {
 		pluginMgr     = volume.VolumePluginMgr{}
 		tempDir, host = newTestHost(t, client)
 	)
-	volumeSpec.VolumeSource.ConfigMap.Optional = &trueVal
+	volumeSpec.VolumeSource.SettingMap.Optional = &trueVal
 
 	defer os.RemoveAll(tempDir)
 	pluginMgr.InitPlugins(ProbeVolumePlugins(), nil /* prober */, host)
 
-	plugin, err := pluginMgr.FindPluginByName(configMapPluginName)
+	plugin, err := pluginMgr.FindPluginByName(settingMapPluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -464,12 +464,12 @@ func TestPluginOptional(t *testing.T) {
 	if err != nil {
 		t.Errorf("Failed to GetVolumeName: %v", err)
 	}
-	if vName != "test_volume_name/test_configmap_name" {
+	if vName != "test_volume_name/test_settingmap_name" {
 		t.Errorf("Got unexpect VolumeName %v", vName)
 	}
 
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~settingmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -522,28 +522,28 @@ func TestPluginKeysOptional(t *testing.T) {
 	var (
 		testAssemblyUID = types.UID("test_assembly_uid")
 		testVolumeName  = "test_volume_name"
-		testNamespace   = "test_configmap_namespace"
-		testName        = "test_configmap_name"
+		testNamespace   = "test_settingmap_namespace"
+		testName        = "test_settingmap_name"
 		trueVal         = true
 
 		volumeSpec    = volumeSpec(testVolumeName, testName, 0644)
-		configMap     = configMap(testNamespace, testName)
-		client        = fake.NewSimpleClientset(&configMap)
+		settingMap    = settingMap(testNamespace, testName)
+		client        = fake.NewSimpleClientset(&settingMap)
 		pluginMgr     = volume.VolumePluginMgr{}
 		tempDir, host = newTestHost(t, client)
 	)
-	volumeSpec.VolumeSource.ConfigMap.Items = []v1.KeyToPath{
+	volumeSpec.VolumeSource.SettingMap.Items = []v1.KeyToPath{
 		{Key: "data-1", Path: "data-1"},
 		{Key: "data-2", Path: "data-2"},
 		{Key: "data-3", Path: "data-3"},
 		{Key: "missing", Path: "missing"},
 	}
-	volumeSpec.VolumeSource.ConfigMap.Optional = &trueVal
+	volumeSpec.VolumeSource.SettingMap.Optional = &trueVal
 
 	defer os.RemoveAll(tempDir)
 	pluginMgr.InitPlugins(ProbeVolumePlugins(), nil /* prober */, host)
 
-	plugin, err := pluginMgr.FindPluginByName(configMapPluginName)
+	plugin, err := pluginMgr.FindPluginByName(settingMapPluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -561,12 +561,12 @@ func TestPluginKeysOptional(t *testing.T) {
 	if err != nil {
 		t.Errorf("Failed to GetVolumeName: %v", err)
 	}
-	if vName != "test_volume_name/test_configmap_name" {
+	if vName != "test_volume_name/test_settingmap_name" {
 		t.Errorf("Got unexpect VolumeName %v", vName)
 	}
 
 	volumePath := mounter.GetPath()
-	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~configmap/test_volume_name")) {
+	if !strings.HasSuffix(volumePath, fmt.Sprintf("assemblys/test_assembly_uid/volumes/kubernetes.io~settingmap/test_volume_name")) {
 		t.Errorf("Got unexpected path: %s", volumePath)
 	}
 
@@ -583,17 +583,17 @@ func TestPluginKeysOptional(t *testing.T) {
 		}
 	}
 
-	doTestConfigMapDataInVolume(volumePath, configMap, t)
+	doTestSettingMapDataInVolume(volumePath, settingMap, t)
 	doTestCleanAndTeardown(plugin, testAssemblyUID, testVolumeName, volumePath, t)
 }
 
-func volumeSpec(volumeName, configMapName string, defaultMode int32) *v1.Volume {
+func volumeSpec(volumeName, settingMapName string, defaultMode int32) *v1.Volume {
 	return &v1.Volume{
 		Name: volumeName,
 		VolumeSource: v1.VolumeSource{
-			ConfigMap: &v1.ConfigMapVolumeSource{
+			SettingMap: &v1.SettingMapVolumeSource{
 				LocalObjectReference: v1.LocalObjectReference{
-					Name: configMapName,
+					Name: settingMapName,
 				},
 				DefaultMode: &defaultMode,
 			},
@@ -601,8 +601,8 @@ func volumeSpec(volumeName, configMapName string, defaultMode int32) *v1.Volume 
 	}
 }
 
-func configMap(namespace, name string) v1.ConfigMap {
-	return v1.ConfigMap{
+func settingMap(namespace, name string) v1.SettingMap {
+	return v1.SettingMap{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: namespace,
 			Name:      name,
@@ -615,15 +615,15 @@ func configMap(namespace, name string) v1.ConfigMap {
 	}
 }
 
-func doTestConfigMapDataInVolume(volumePath string, configMap v1.ConfigMap, t *testing.T) {
-	for key, value := range configMap.Data {
-		configMapDataHostPath := path.Join(volumePath, key)
-		if _, err := os.Stat(configMapDataHostPath); err != nil {
-			t.Fatalf("SetUp() failed, couldn't find configMap data on disk: %v", configMapDataHostPath)
+func doTestSettingMapDataInVolume(volumePath string, settingMap v1.SettingMap, t *testing.T) {
+	for key, value := range settingMap.Data {
+		settingMapDataHostPath := path.Join(volumePath, key)
+		if _, err := os.Stat(settingMapDataHostPath); err != nil {
+			t.Fatalf("SetUp() failed, couldn't find settingMap data on disk: %v", settingMapDataHostPath)
 		} else {
-			actualValue, err := ioutil.ReadFile(configMapDataHostPath)
+			actualValue, err := ioutil.ReadFile(settingMapDataHostPath)
 			if err != nil {
-				t.Fatalf("Couldn't read configMap data from: %v", configMapDataHostPath)
+				t.Fatalf("Couldn't read settingMap data from: %v", settingMapDataHostPath)
 			}
 
 			if value != string(actualValue) {

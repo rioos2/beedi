@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	RioOSDefaultIntallManager = "rioos_sh/riodc"
-	RioOSDefaultVersion       = "v1"
+	RioOSNinjaInstaller = "rioos_sh/ninja_installer"
+	RioOSDefaultVersion = "v1"
 )
 
 type ApplicationStatus string

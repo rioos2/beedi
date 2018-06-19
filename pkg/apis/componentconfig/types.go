@@ -688,17 +688,17 @@ type RioSchedulerConfiguration struct {
 	LockObjectNamespace string
 	// LockObjectName defines the lock object name
 	LockObjectName string
-	// PolicyConfigMapName is the name of the ConfigMap object that specifies
+	// PolicySettingMapName is the name of the SettingMap object that specifies
 	// the scheduler's policy config. If UseLegacyPolicyConfig is true, scheduler
 	// uses PolicyConfigFile. If UseLegacyPolicyConfig is false and
-	// PolicyConfigMapName is not empty, the ConfigMap object with this name must
-	// exist in PolicyConfigMapNamespace before scheduler initialization.
-	PolicyConfigMapName string
-	// PolicyConfigMapNamespace is the namespace where the above policy config map
+	// PolicySettingMapName is not empty, the SettingMap object with this name must
+	// exist in PolicySettingMapNamespace before scheduler initialization.
+	PolicySettingMapName string
+	// PolicySettingMapNamespace is the namespace where the above policy config map
 	// is located. If none is provided default system namespace ("rioos-system")
 	// will be used.
-	PolicyConfigMapNamespace string
-	// UseLegacyPolicyConfig tells the scheduler to ignore Policy ConfigMap and
+	PolicySettingMapNamespace string
+	// UseLegacyPolicyConfig tells the scheduler to ignore Policy SettingMap and
 	// to use PolicyConfigFile if available.
 	UseLegacyPolicyConfig bool
 	// useServiceAccountCredentials indicates whether controllers should be run with

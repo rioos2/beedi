@@ -96,12 +96,10 @@ func (node *Node) RemoveCondition(oldCond NodeConditionType) {
 func (node *Node) IsConditionTrue(cond NodeConditionType) (result bool) {
 	conds := node.Status.Conditions
 	if conds == nil {
-		node.Status.Conditions = make([]NodeCondition, 0)
 		return
 	}
 	for _, n := range conds {
-		if n.Type == cond {
-			result = true
+		if result = (n.Type == cond); result {
 			return
 		}
 	}

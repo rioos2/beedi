@@ -4,8 +4,8 @@ package pod
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"reflect"
@@ -15,8 +15,8 @@ import (
 // Stub out test client for testing purpose.
 func newTestManager() *basicManager {
 	secretManager := secret.NewFakeManager()
-	configMapManager := configmap.NewFakeManager()
-	manager := NewBasicAssemblyManager(secretManager, configMapManager).(*basicManager)
+	settingMapManager := settingmap.NewFakeManager()
+	manager := NewBasicAssemblyManager(secretManager, settingMapManager).(*basicManager)
 	return manager
 }
 

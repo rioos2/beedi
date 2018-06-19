@@ -77,7 +77,7 @@ const (
 	NamespaceNone string = ""
 	// NamespaceSystem is the system namespace where we place system components.
 	NamespaceSystem string = "rioos-system"
-	// NamespacePublic is the namespace where we place public info (ConfigMaps)
+	// NamespacePublic is the namespace where we place public info (SettingMaps)
 	NamespacePublic string = "rioos-public"
 	// TerminationMessagePathDefault means the default path to capture the application termination message running in a container
 	TerminationMessagePathDefault string = "/dev/termination-log"
@@ -347,9 +347,9 @@ type VolumeSource struct {
 	// AzureFile represents an Azure File Service mount on the host and bind mount to the pod.
 	// +optional
 	AzureFile *AzureFileVolumeSource
-	// ConfigMap represents a configMap that should populate this volume
+	// SettingMap represents a settingMap that should populate this volume
 	// +optional
-	ConfigMap *ConfigMapVolumeSource
+	SettingMap *SettingMapVolumeSource
 	// VsphereVolume represents a vSphere volume attached and mounted on nodelets host machine
 	// +optional
 	VsphereVolume *VsphereVirtualDiskVolumeSource
@@ -358,7 +358,7 @@ type VolumeSource struct {
 	AzureDisk *AzureDiskVolumeSource
 	// PhotonPersistentDisk represents a Photon Controller persistent disk attached and mounted on nodelets host machine
 	PhotonPersistentDisk *PhotonPersistentDiskVolumeSource
-	// Items for all in one resources secrets, configmaps, and downward API
+	// Items for all in one resources secrets, settingmaps, and downward API
 	Projected *ProjectedVolumeSource
 	// PortworxVolume represents a portworx volume attached and mounted on nodelets host machine
 	// +optional
@@ -1265,19 +1265,19 @@ type StorageOSPersistentVolumeSource struct {
 	SecretRef *ObjectReference
 }
 
-// Adapts a ConfigMap into a volume.
+// Adapts a SettingMap into a volume.
 //
-// The contents of the target ConfigMap's Data field will be presented in a
+// The contents of the target SettingMap's Data field will be presented in a
 // volume as files using the keys in the Data field as the file names, unless
 // the items element is populated with specific mappings of keys to paths.
-// ConfigMap volumes support ownership management and SELinux relabeling.
-type ConfigMapVolumeSource struct {
+// SettingMap volumes support ownership management and SELinux relabeling.
+type SettingMapVolumeSource struct {
 	LocalObjectReference
 	// If unspecified, each key-value pair in the Data field of the referenced
-	// ConfigMap will be projected into the volume as a file whose name is the
+	// SettingMap will be projected into the volume as a file whose name is the
 	// key and content is the value. If specified, the listed keys will be
 	// projected into the specified paths, and unlisted keys will not be
-	// present. If a key is specified which is not present in the ConfigMap,
+	// present. If a key is specified which is not present in the SettingMap,
 	// the volume setup will error unless it is marked optional. Paths must be
 	// relative and may not contain the '..' path or start with '..'.
 	// +optional
@@ -1289,30 +1289,30 @@ type ConfigMapVolumeSource struct {
 	// mode, like fsGroup, and the result can be other mode bits set.
 	// +optional
 	DefaultMode *int32
-	// Specify whether the ConfigMap or it's keys must be defined
+	// Specify whether the SettingMap or it's keys must be defined
 	// +optional
 	Optional *bool
 }
 
-// Adapts a ConfigMap into a projected volume.
+// Adapts a SettingMap into a projected volume.
 //
-// The contents of the target ConfigMap's Data field will be presented in a
+// The contents of the target SettingMap's Data field will be presented in a
 // projected volume as files using the keys in the Data field as the file names,
 // unless the items element is populated with specific mappings of keys to paths.
-// Note that this is identical to a configmap volume source without the default
+// Note that this is identical to a settingmap volume source without the default
 // mode.
-type ConfigMapProjection struct {
+type SettingMapProjection struct {
 	LocalObjectReference
 	// If unspecified, each key-value pair in the Data field of the referenced
-	// ConfigMap will be projected into the volume as a file whose name is the
+	// SettingMap will be projected into the volume as a file whose name is the
 	// key and content is the value. If specified, the listed keys will be
 	// projected into the specified paths, and unlisted keys will not be
-	// present. If a key is specified which is not present in the ConfigMap,
+	// present. If a key is specified which is not present in the SettingMap,
 	// the volume setup will error unless it is marked optional. Paths must be
 	// relative and may not contain the '..' path or start with '..'.
 	// +optional
 	Items []KeyToPath
-	// Specify whether the ConfigMap or it's keys must be defined
+	// Specify whether the SettingMap or it's keys must be defined
 	// +optional
 	Optional *bool
 }
@@ -1338,8 +1338,8 @@ type VolumeProjection struct {
 	Secret *SecretProjection
 	// information about the downwardAPI data to project
 	DownwardAPI *DownwardAPIProjection
-	// information about the configMap data to project
-	ConfigMap *ConfigMapProjection
+	// information about the settingMap data to project
+	SettingMap *SettingMapProjection
 }
 
 // Maps a string key to a path within a volume.
@@ -1433,9 +1433,9 @@ type EnvVarSource struct {
 	// (limits.cpu, limits.memory, requests.cpu and requests.memory) are currently supported.
 	// +optional
 	ResourceFieldRef *ResourceFieldSelector
-	// Selects a key of a ConfigMap.
+	// Selects a key of a SettingMap.
 	// +optional
-	ConfigMapKeyRef *ConfigMapKeySelector
+	SettingMapKeyRef *SettingMapKeySelector
 	// Selects a key of a secret in the pod's namespace.
 	// +optional
 	SecretKeyRef *SecretKeySelector
@@ -1463,13 +1463,13 @@ type ResourceFieldSelector struct {
 	Divisor resource.Quantity
 }
 
-// Selects a key from a ConfigMap.
-type ConfigMapKeySelector struct {
-	// The ConfigMap to select from.
+// Selects a key from a SettingMap.
+type SettingMapKeySelector struct {
+	// The SettingMap to select from.
 	LocalObjectReference
 	// The key to select.
 	Key string
-	// Specify whether the ConfigMap or it's key must be defined
+	// Specify whether the SettingMap or it's key must be defined
 	// +optional
 	Optional *bool
 }
@@ -1485,28 +1485,28 @@ type SecretKeySelector struct {
 	Optional *bool
 }
 
-// EnvFromSource represents the source of a set of ConfigMaps
+// EnvFromSource represents the source of a set of SettingMaps
 type EnvFromSource struct {
-	// An optional identifier to prepend to each key in the ConfigMap. Must be a C_IDENTIFIER.
+	// An optional identifier to prepend to each key in the SettingMap. Must be a C_IDENTIFIER.
 	// +optional
 	Prefix string
-	// The ConfigMap to select from.
+	// The SettingMap to select from.
 	//+optional
-	ConfigMapRef *ConfigMapEnvSource
+	SettingMapRef *SettingMapEnvSource
 	// The Secret to select from.
 	//+optional
 	SecretRef *SecretEnvSource
 }
 
-// ConfigMapEnvSource selects a ConfigMap to populate the environment
+// SettingMapEnvSource selects a SettingMap to populate the environment
 // variables with.
 //
-// The contents of the target ConfigMap's Data field will represent the
+// The contents of the target SettingMap's Data field will represent the
 // key-value pairs as environment variables.
-type ConfigMapEnvSource struct {
-	// The ConfigMap to select from.
+type SettingMapEnvSource struct {
+	// The SettingMap to select from.
 	LocalObjectReference
-	// Specify whether the ConfigMap must be defined
+	// Specify whether the SettingMap must be defined
 	// +optional
 	Optional *bool
 }
@@ -3680,8 +3680,8 @@ const (
 	ResourceQuotas ResourceName = "resourcequotas"
 	// ResourceSecrets, number
 	ResourceSecrets ResourceName = "secrets"
-	// ResourceConfigMaps, number
-	ResourceConfigMaps ResourceName = "configmaps"
+	// ResourceSettingMaps, number
+	ResourceSettingMaps ResourceName = "settingmaps"
 	// ResourcePersistentVolumeClaims, number
 	ResourcePersistentVolumeClaims ResourceName = "persistentvolumeclaims"
 	// ResourceServicesNodePorts, number
@@ -3880,8 +3880,8 @@ type SecretList struct {
 
 // +genclient=true
 
-// ConfigMap holds configuration data for components or applications to consume.
-type ConfigMap struct {
+// SettingMap holds configuration data for components or applications to consume.
+type SettingMap struct {
 	metav1.TypeMeta
 	// +optional
 	metav1.ObjectMeta
@@ -3892,14 +3892,14 @@ type ConfigMap struct {
 	Data map[string]string
 }
 
-// ConfigMapList is a resource containing a list of ConfigMap objects.
-type ConfigMapList struct {
+// SettingMapList is a resource containing a list of SettingMap objects.
+type SettingMapList struct {
 	metav1.TypeMeta
 	// +optional
 	metav1.ListMeta
 
-	// Items is the list of ConfigMaps.
-	Items []ConfigMap
+	// Items is the list of SettingMaps.
+	Items []SettingMap
 }
 
 // These constants are for remote command execution and port forwarding and are

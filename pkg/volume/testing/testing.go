@@ -120,13 +120,13 @@ func (f *fakeVolumeHost) GetSecretFunc() func(namespace, name string) (*v1.Secre
 	}
 }
 
-func (f *fakeVolumeHost) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(namespace, name string) (*v1.ConfigMap, error) {
-		return f.rioClient.Core().ConfigMaps(namespace).Get(name, metav1.GetOptions{})
+func (f *fakeVolumeHost) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(namespace, name string) (*v1.SettingMap, error) {
+		return f.rioClient.Core().SettingMaps(namespace).Get(name, metav1.GetOptions{})
 	}
 }
 
-func (im *fakeVolumeHost) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+func (im *fakeVolumeHost) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
 	return fmt.Sprintf("/tmp/settings/%s/config"), nil
 }
 

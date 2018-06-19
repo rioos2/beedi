@@ -678,7 +678,7 @@ func ValidateImageLabels(labels []buildapi.ImageLabel, fldPath *field.Path) (all
 			allErrs = append(allErrs, field.Required(idxPath.Child("name"), ""))
 			continue
 		}
-		for _, msg := range kvalidation.IsConfigMapKey(lbl.Name) {
+		for _, msg := range kvalidation.IsSettingMapKey(lbl.Name) {
 			allErrs = append(allErrs, field.Invalid(idxPath.Child("name"), lbl.Name, msg))
 		}
 	}

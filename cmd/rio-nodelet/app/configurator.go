@@ -160,7 +160,7 @@ func getAranClient(s *options.NodeletServer) (*clientset.Clientset, clientbuilde
 	return nil, nil, "", err
 }
 
-// Tries to download the nodelet-<node-name> configmap from "rio-system" namespace via the API server and returns a JSON string or error
+// Tries to download the nodelet-<node-name> settingmap from "rio-system" namespace via the API server and returns a JSON string or error
 func getRemoteNodeletConfig(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (string, error) {
 	// TODO(mtaufen): should probably cache clientset and pass into this function rather than regenerate on every request
 	aranClient, _, _, err := getAranClient(s)
@@ -168,26 +168,26 @@ func getRemoteNodeletConfig(s *options.NodeletServer, nodeDeps *nodelet.NodeletD
 		return "", err
 	}
 
-	configmap, err := func() (*v1.ConfigMap, error) {
+	settingmap, err := func() (*v1.SettingMap, error) {
 		//var nodename types.NodeName
 		hostname := nodeutil.GetHostname(s.HostnameOverride)
 
 		// No cloud provider yet, so can't get the nodename via Cloud.Instances().CurrentNodeName(hostname), try just using the hostname
-		configmap, err := aranClient.CoreV1Client.ConfigMaps("rio-system").Get(fmt.Sprintf("nodelet-%s", hostname), metav1.GetOptions{})
+		settingmap, err := aranClient.CoreV1Client.SettingMaps("rio-system").Get(fmt.Sprintf("nodelet-%s", hostname), metav1.GetOptions{})
 		if err != nil {
 			return nil, fmt.Errorf("cloud provider was nil, and attempt to use hostname to find config resulted in: %v", err)
 		}
-		return configmap, nil
+		return settingmap, nil
 	}()
 	if err != nil {
 		return "", err
 	}
 
-	// When we create the NodeletConfiguration configmap, we put a json string
+	// When we create the NodeletConfiguration settingmap, we put a json string
 	// representation of the config in a `nodelet.config` key.
-	jsonstr, ok := configmap.Data["nodelet.config"]
+	jsonstr, ok := settingmap.Data["nodelet.config"]
 	if !ok {
-		return "", fmt.Errorf("NodeletConfiguration configmap did not contain a value with key `nodelet.config`")
+		return "", fmt.Errorf("NodeletConfiguration settingmap did not contain a value with key `nodelet.config`")
 	}
 
 	return jsonstr, nil

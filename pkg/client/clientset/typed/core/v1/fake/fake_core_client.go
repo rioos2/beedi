@@ -16,8 +16,8 @@ func (c *FakeCoreV1) ComponentStatuses() v1.ComponentStatusInterface {
 	return &FakeComponentStatuses{c}
 }
 
-func (c *FakeCoreV1) ConfigMaps(namespace string) v1.ConfigMapInterface {
-	return &FakeConfigMaps{c, namespace}
+func (c *FakeCoreV1) SettingMaps(namespace string) v1.SettingMapInterface {
+	return &FakeSettingMaps{c, namespace}
 }
 
 func (c *FakeCoreV1) Endpoints(namespace string) v1.EndpointsInterface {

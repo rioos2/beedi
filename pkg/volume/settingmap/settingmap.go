@@ -2,7 +2,7 @@
 Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package configmap
+package settingmap
 
 import (
 	"fmt"
@@ -22,35 +22,35 @@ import (
 
 // ProbeVolumePlugin is the entry point for plugin detection in a package.
 func ProbeVolumePlugins() []volume.VolumePlugin {
-	return []volume.VolumePlugin{&configMapPlugin{}}
+	return []volume.VolumePlugin{&settingMapPlugin{}}
 }
 
 const (
-	configMapPluginName = "rioos_sh/configmap"
+	settingMapPluginName = "rioos_sh_plugin_settingsmap"
 )
 
-// configMapPlugin implements the VolumePlugin interface.
-type configMapPlugin struct {
-	host         volume.VolumeHost
-	getConfigMap func(namespace, name string) (*v1.ConfigMap, error)
+// settingMapPlugin implements the VolumePlugin interface.
+type settingMapPlugin struct {
+	host          volume.VolumeHost
+	getSettingMap func(namespace, name string) (*v1.SettingMap, error)
 }
 
-var _ volume.VolumePlugin = &configMapPlugin{}
+var _ volume.VolumePlugin = &settingMapPlugin{}
 
-func (plugin *configMapPlugin) Init(host volume.VolumeHost) error {
+func (plugin *settingMapPlugin) Init(host volume.VolumeHost) error {
 	plugin.host = host
-	plugin.getConfigMap = host.GetConfigMapFunc()
+	plugin.getSettingMap = host.GetSettingMapFunc()
 	return nil
 }
 
-func (plugin *configMapPlugin) GetPluginName() string {
-	return configMapPluginName
+func (plugin *settingMapPlugin) GetPluginName() string {
+	return settingMapPluginName
 }
 
-func (plugin *configMapPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
+func (plugin *settingMapPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 	volumeSource, _ := getVolumeSource(spec)
 	if volumeSource == nil {
-		return "", fmt.Errorf("Spec does not reference a ConfigMap volume type")
+		return "", fmt.Errorf("Spec does not reference a SettingMap volume type")
 	}
 
 	return fmt.Sprintf(
@@ -59,25 +59,25 @@ func (plugin *configMapPlugin) GetVolumeName(spec *volume.Spec) (string, error) 
 		volumeSource.Name), nil
 }
 
-func (plugin *configMapPlugin) CanSupport(spec *volume.Spec) bool {
-	return spec.Volume != nil && spec.Volume.ConfigMap != nil
+func (plugin *settingMapPlugin) CanSupport(spec *volume.Spec) bool {
+	return spec.Volume != nil && spec.Volume.SettingMap != nil
 }
 
-func (plugin *configMapPlugin) RequiresRemount() bool {
+func (plugin *settingMapPlugin) RequiresRemount() bool {
 	return true
 }
 
-func (plugin *configMapPlugin) SupportsMountOption() bool {
+func (plugin *settingMapPlugin) SupportsMountOption() bool {
 	return false
 }
 
-func (plugin *configMapPlugin) SupportsBulkVolumeVerification() bool {
+func (plugin *settingMapPlugin) SupportsBulkVolumeVerification() bool {
 	return false
 }
 
-func (plugin *configMapPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
-	return &configMapVolumeMounter{
-		configMapVolume: &configMapVolume{
+func (plugin *settingMapPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assembly, opts volume.VolumeOptions) (volume.Mounter, error) {
+	return &settingMapVolumeMounter{
+		settingMapVolume: &settingMapVolume{
 			spec.Name(),
 			assembly.UID,
 			plugin,
@@ -85,16 +85,16 @@ func (plugin *configMapPlugin) NewMounter(spec *volume.Spec, assembly *v1.Assemb
 			plugin.host.GetWriter(),
 			volume.MetricsNil{},
 		},
-		source:       *spec.Volume.ConfigMap,
-		assembly:     *assembly,
-		opts:         &opts,
-		getConfigMap: plugin.getConfigMap,
+		source:        *spec.Volume.SettingMap,
+		assembly:      *assembly,
+		opts:          &opts,
+		getSettingMap: plugin.getSettingMap,
 	}, nil
 }
 
-func (plugin *configMapPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
-	return &configMapVolumeUnmounter{
-		&configMapVolume{
+func (plugin *settingMapPlugin) NewUnmounter(volName string, assemblyUID string) (volume.Unmounter, error) {
+	return &settingMapVolumeUnmounter{
+		&settingMapVolume{
 			volName,
 			assemblyUID,
 			plugin,
@@ -105,45 +105,45 @@ func (plugin *configMapPlugin) NewUnmounter(volName string, assemblyUID string) 
 	}, nil
 }
 
-func (plugin *configMapPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*volume.Spec, error) {
-	configMapVolume := &v1.Volume{
+func (plugin *settingMapPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*volume.Spec, error) {
+	settingMapVolume := &v1.Volume{
 		ObjectMeta: metav1.ObjectMeta{Name: volumeName},
 		VolumeSource: v1.VolumeSource{
-			ConfigMap: &v1.ConfigMapVolumeSource{},
+			SettingMap: &v1.SettingMapVolumeSource{},
 		},
 	}
-	return volume.NewSpecFromVolume(configMapVolume), nil
+	return volume.NewSpecFromVolume(settingMapVolume), nil
 }
 
-type configMapVolume struct {
+type settingMapVolume struct {
 	volName     string
 	assemblyUID string
-	plugin      *configMapPlugin
+	plugin      *settingMapPlugin
 	mounter     mount.Interface
 	writer      ioutil.Writer
 	volume.MetricsNil
 }
 
-var _ volume.Volume = &configMapVolume{}
+var _ volume.Volume = &settingMapVolume{}
 
-func (sv *configMapVolume) GetPath() string {
-	return sv.plugin.host.GetAssemblyVolumeDir(sv.assemblyUID, strings.EscapeQualifiedNameForDisk(configMapPluginName), sv.volName)
+func (sv *settingMapVolume) GetPath() string {
+	return sv.plugin.host.GetAssemblyVolumeDir(sv.assemblyUID, strings.EscapeQualifiedNameForDisk(settingMapPluginName), sv.volName)
 }
 
-// configMapVolumeMounter handles retrieving secrets from the API server
+// settingMapVolumeMounter handles retrieving secrets from the API server
 // and placing them into the volume on the host.
-type configMapVolumeMounter struct {
-	*configMapVolume
+type settingMapVolumeMounter struct {
+	*settingMapVolume
 
-	source       v1.ConfigMapVolumeSource
-	assembly     v1.Assembly
-	opts         *volume.VolumeOptions
-	getConfigMap func(namespace, name string) (*v1.ConfigMap, error)
+	source        v1.SettingMapVolumeSource
+	assembly      v1.Assembly
+	opts          *volume.VolumeOptions
+	getSettingMap func(namespace, name string) (*v1.SettingMap, error)
 }
 
-var _ volume.Mounter = &configMapVolumeMounter{}
+var _ volume.Mounter = &settingMapVolumeMounter{}
 
-func (sv *configMapVolume) GetAttributes() volume.Attributes {
+func (sv *settingMapVolume) GetAttributes() volume.Attributes {
 	return volume.Attributes{
 		ReadOnly:        true,
 		Managed:         true,
@@ -164,15 +164,15 @@ func wrappedVolumeSpec() volume.Spec {
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
 // to mount the volume are available on the underlying node.
 // If not, it returns an error
-func (b *configMapVolumeMounter) CanMount() error {
+func (b *settingMapVolumeMounter) CanMount() error {
 	return nil
 }
 
-func (b *configMapVolumeMounter) SetUp(fsGroup *int64) error {
+func (b *settingMapVolumeMounter) SetUp(fsGroup *int64) error {
 	return b.SetUpAt(b.GetPath(), fsGroup)
 }
 
-func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
+func (b *settingMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	glog.V(3).Infof("Setting up volume %v for assembly %v at %v", b.volName, b.assembly.UID, dir)
 
 	// Wrap EmptyDir, let it do the setup.
@@ -188,13 +188,13 @@ func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	optional := b.source.Optional != nil && *b.source.Optional
-	configMap, err := b.getConfigMap(b.assembly.Namespace, b.source.Name)
+	settingMap, err := b.getSettingMap(b.assembly.Namespace, b.source.Name)
 	if err != nil {
 		if !(errors.IsNotFound(err) && optional) {
-			glog.Errorf("Couldn't get configMap %v/%v: %v", b.assembly.Namespace, b.source.Name, err)
+			glog.Errorf("Couldn't get settingMap %v/%v: %v", b.assembly.Namespace, b.source.Name, err)
 			return err
 		}
-		configMap = &v1.ConfigMap{
+		settingMap = &v1.SettingMap{
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: b.assembly.Namespace,
 				Name:      b.source.Name,
@@ -202,19 +202,19 @@ func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		}
 	}
 
-	if _, ok := configMap.Data["rioos_apiserver_storage"]; ok {
-		_, err := b.plugin.host.GetSettingMapRemoteData(filepath.Join(path.GetRioHome(), "storages", "local", b.assembly.Id), configMap)
+	if _, ok := settingMap.Data["rioos_apiserver_storage"]; ok {
+		_, err := b.plugin.host.GetSettingMapRemoteData(filepath.Join(path.GetRioHome(), "storages", "local", b.assembly.Id), settingMap)
 		return err
 	}
 
-	totalBytes := totalBytes(configMap)
-	glog.V(3).Infof("Received configMap %v/%v containing (%v) pieces of data, %v total bytes",
+	totalBytes := totalBytes(settingMap)
+	glog.V(3).Infof("Received settingMap %v/%v containing (%v) pieces of data, %v total bytes",
 		b.assembly.Namespace,
 		b.source.Name,
-		len(configMap.Data)+len(configMap.BinaryData),
+		len(settingMap.Data)+len(settingMap.BinaryData),
 		totalBytes)
 
-	payload, err := MakePayload(b.source.Items, configMap, b.source.DefaultMode, optional)
+	payload, err := MakePayload(b.source.Items, settingMap, b.source.DefaultMode, optional)
 	if err != nil {
 		return err
 	}
@@ -242,36 +242,36 @@ func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 }
 
 // Note: this function is exported so that it can be called from the projection volume driver
-func MakePayload(mappings []v1.KeyToPath, configMap *v1.ConfigMap, defaultMode *int32, optional bool) (map[string]volumeutil.FileProjection, error) {
+func MakePayload(mappings []v1.KeyToPath, settingMap *v1.SettingMap, defaultMode *int32, optional bool) (map[string]volumeutil.FileProjection, error) {
 	if defaultMode == nil {
 		return nil, fmt.Errorf("No defaultMode used, not even the default value for it")
 	}
 
-	payload := make(map[string]volumeutil.FileProjection, (len(configMap.Data) + len(configMap.BinaryData)))
+	payload := make(map[string]volumeutil.FileProjection, (len(settingMap.Data) + len(settingMap.BinaryData)))
 	var fileProjection volumeutil.FileProjection
 
 	if len(mappings) == 0 {
-		for name, data := range configMap.Data {
+		for name, data := range settingMap.Data {
 			fileProjection.Data = []byte(data)
 			fileProjection.Mode = *defaultMode
 			payload[name] = fileProjection
 		}
-		for name, data := range configMap.BinaryData {
+		for name, data := range settingMap.BinaryData {
 			fileProjection.Data = data
 			fileProjection.Mode = *defaultMode
 			payload[name] = fileProjection
 		}
 	} else {
 		for _, ktp := range mappings {
-			if stringData, ok := configMap.Data[ktp.Key]; ok {
+			if stringData, ok := settingMap.Data[ktp.Key]; ok {
 				fileProjection.Data = []byte(stringData)
-			} else if binaryData, ok := configMap.BinaryData[ktp.Key]; ok {
+			} else if binaryData, ok := settingMap.BinaryData[ktp.Key]; ok {
 				fileProjection.Data = binaryData
 			} else {
 				if optional {
 					continue
 				}
-				return nil, fmt.Errorf("configmap references non-existent config key: %s", ktp.Key)
+				return nil, fmt.Errorf("settingmap references non-existent config key: %s", ktp.Key)
 			}
 
 			if ktp.Mode != nil {
@@ -286,39 +286,39 @@ func MakePayload(mappings []v1.KeyToPath, configMap *v1.ConfigMap, defaultMode *
 	return payload, nil
 }
 
-func totalBytes(configMap *v1.ConfigMap) int {
+func totalBytes(settingMap *v1.SettingMap) int {
 	totalSize := 0
-	for _, value := range configMap.Data {
+	for _, value := range settingMap.Data {
 		totalSize += len(value)
 	}
-	for _, value := range configMap.BinaryData {
+	for _, value := range settingMap.BinaryData {
 		totalSize += len(value)
 	}
 
 	return totalSize
 }
 
-// configMapVolumeUnmounter handles cleaning up configMap volumes.
-type configMapVolumeUnmounter struct {
-	*configMapVolume
+// settingMapVolumeUnmounter handles cleaning up settingMap volumes.
+type settingMapVolumeUnmounter struct {
+	*settingMapVolume
 }
 
-var _ volume.Unmounter = &configMapVolumeUnmounter{}
+var _ volume.Unmounter = &settingMapVolumeUnmounter{}
 
-func (c *configMapVolumeUnmounter) TearDown() error {
+func (c *settingMapVolumeUnmounter) TearDown() error {
 	return c.TearDownAt(c.GetPath())
 }
 
-func (c *configMapVolumeUnmounter) TearDownAt(dir string) error {
+func (c *settingMapVolumeUnmounter) TearDownAt(dir string) error {
 	return volume.UnmountViaEmptyDir(dir, c.plugin.host, c.volName, wrappedVolumeSpec(), c.assemblyUID)
 }
 
-func getVolumeSource(spec *volume.Spec) (*v1.ConfigMapVolumeSource, bool) {
+func getVolumeSource(spec *volume.Spec) (*v1.SettingMapVolumeSource, bool) {
 	var readOnly bool
-	var volumeSource *v1.ConfigMapVolumeSource
+	var volumeSource *v1.SettingMapVolumeSource
 
-	if spec.Volume != nil && spec.Volume.ConfigMap != nil {
-		volumeSource = spec.Volume.ConfigMap
+	if spec.Volume != nil && spec.Volume.SettingMap != nil {
+		volumeSource = spec.Volume.SettingMap
 		readOnly = spec.ReadOnly
 	}
 

@@ -86,14 +86,14 @@ func (v PortRangeVar) Type() string {
 	return "port-range"
 }
 
-// ConvertObjToConfigMap converts an object to a ConfigMap.
+// ConvertObjToSettingMap converts an object to a SettingMap.
 // This is specifically meant for ComponentConfigs.
-func ConvertObjToConfigMap(name string, obj runtime.Object) (*v1.ConfigMap, error) {
+func ConvertObjToSettingMap(name string, obj runtime.Object) (*v1.SettingMap, error) {
 	eJSONBytes, err := json.Marshal(obj)
 	if err != nil {
 		return nil, err
 	}
-	cm := &v1.ConfigMap{
+	cm := &v1.SettingMap{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: name,
 		},

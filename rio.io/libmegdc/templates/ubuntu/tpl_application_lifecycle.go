@@ -2,6 +2,7 @@ package ubuntu
 
 import (
 	"fmt"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/rio.io/libmegdc/templates"
 	"gitlab.com/rioos/beedi/rio.io/urknall"
 )
@@ -10,6 +11,8 @@ const (
 	PackagesName = "PackagesName"
 	Actions      = "Actions"
 )
+
+var supportedActions = []string{"stop", "start", "restart"}
 
 var ubuntuapplicationlifecycle *UbuntuApplicationLifeCycle
 
@@ -52,11 +55,17 @@ type UbuntuApplicationTemplate struct {
 }
 
 func (m *UbuntuApplicationTemplate) Render(pkg urknall.Package) {
-	for _, v := range m.packages {
-		for _, x := range m.actions {
-			pkg.AddCommands(fmt.Sprintf("application-lifecycle-%s-%s", x, v),
-				Shell(fmt.Sprintf("systemctl %s %s", x, v)),
-			)
+	for _, pkge := range m.packages {
+		for _, action := range m.actions {
+			if slice.ContainsString(supportedActions, action) {
+				pkg.AddCommands(fmt.Sprintf("application-lifecycle-%s-%s", action, pkge),
+					Shell(fmt.Sprintf("systemctl %s %s", action, pkge)),
+				)
+			} else {
+				pkg.AddCommands(fmt.Sprintf("application-lifecycle-%s-%s", action, pkge),
+					Shell(fmt.Sprintf("echo \"%s\" ", "Unsupported systemd action ("+action+")")),
+				)
+			}
 		}
 	}
 }

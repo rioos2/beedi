@@ -77,13 +77,13 @@ func (adc *StorletPoolManager) GetSecretFunc() func(namespace, name string) (*v1
 	}
 }
 
-func (adc *StorletPoolManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorletPoolManager")
+func (adc *StorletPoolManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorletPoolManager")
 	}
 }
 
-func (im *StorletPoolManager) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+func (im *StorletPoolManager) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
 	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletPoolManager")
 }
 
@@ -151,13 +151,13 @@ func (adc *StorletHanshakeManager) GetSecretFunc() func(namespace, name string) 
 	}
 }
 
-func (adc *StorletHanshakeManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorletHanshakeManager")
+func (adc *StorletHanshakeManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorletHanshakeManager")
 	}
 }
 
-func (im *StorletHanshakeManager) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+func (im *StorletHanshakeManager) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
 	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletPoolManager")
 }
 
@@ -223,13 +223,13 @@ func (adc *StorletConnectorServer) GetSecretFunc() func(namespace, name string) 
 	}
 }
 
-func (adc *StorletConnectorServer) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorletConnectorServer")
+func (adc *StorletConnectorServer) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorletConnectorServer")
 	}
 }
 
-func (im *StorletConnectorServer) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+func (im *StorletConnectorServer) GetSettingMapRemoteData(poolid string, setting_map *v1.SettingMap) (string, error) {
 	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletConnectorServer")
 }
 

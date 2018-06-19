@@ -249,9 +249,9 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 	}
 	for _, bucket := range buckets.Items {
 		if bucket.Name == bucketv1.RioOSDefaultBucket {
-			settingMap := &v1.ConfigMap{
+			settingMap := &v1.SettingMap{
 				ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
-				TypeMeta:   apihelpers.TypeMeta(v1.ConfigMap{}),
+				TypeMeta:   apihelpers.TypeMeta(v1.SettingMap{}),
 				Data: map[string]string{
 					v1.RioOSAPIserverStorage: "true",
 				},
@@ -260,7 +260,7 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 					v1.RioOSBucketFileNameWithExt: path.Base(output),
 				},
 			}
-			settingmap, err := h.aranClient.CoreV1().ConfigMaps(sf.Account).Create(settingMap)
+			settingmap, err := h.aranClient.CoreV1().SettingMaps(sf.Account).Create(settingMap)
 			if err != nil {
 				return err
 			}
@@ -276,13 +276,13 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 	return err
 }
 
-func createVolumeData(settingmap *v1.ConfigMap) *v1.Volume {
+func createVolumeData(settingmap *v1.SettingMap) *v1.Volume {
 	block := true
 	volData := &v1.Volume{
 		ObjectMeta: apihelpers.FormObjectMeta(settingmap, settingmap.Id, apihelpers.ConcatRandonString(settingmap.Name, 3)),
 		TypeMeta:   apihelpers.TypeMeta(v1.Volume{}),
 		VolumeSource: v1.VolumeSource{
-			ConfigMap: &v1.ConfigMapVolumeSource{
+			SettingMap: &v1.SettingMapVolumeSource{
 				LocalObjectReference: v1.LocalObjectReference{
 					Name: settingmap.Name,
 				},

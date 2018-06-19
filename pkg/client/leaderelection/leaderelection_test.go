@@ -22,8 +22,8 @@ func createLockObject(objectType string, objectMeta metav1.ObjectMeta) (obj runt
 	switch objectType {
 	case "endpoints":
 		obj = &v1.Endpoints{ObjectMeta: objectMeta}
-	case "configmaps":
-		obj = &v1.ConfigMap{ObjectMeta: objectMeta}
+	case "settingmaps":
+		obj = &v1.SettingMap{ObjectMeta: objectMeta}
 	default:
 		panic("unexpected objType:" + objectType)
 	}
@@ -221,11 +221,11 @@ func testTryAcquireOrRenew(t *testing.T, objectType string) {
 				LockConfig:    resourceLockConfig,
 				Client:        c,
 			}
-		case "configmaps":
-			lock = &rl.ConfigMapLock{
-				ConfigMapMeta: objectMeta,
-				LockConfig:    resourceLockConfig,
-				Client:        c,
+		case "settingmaps":
+			lock = &rl.SettingMapLock{
+				SettingMapMeta: objectMeta,
+				LockConfig:     resourceLockConfig,
+				Client:         c,
 			}
 		}
 
@@ -272,7 +272,7 @@ func testTryAcquireOrRenew(t *testing.T, objectType string) {
 	}
 }
 
-// Will test leader election using configmap as the resource
-func TestTryAcquireOrRenewConfigMaps(t *testing.T) {
-	testTryAcquireOrRenew(t, "configmaps")
+// Will test leader election using settingmap as the resource
+func TestTryAcquireOrRenewSettingMaps(t *testing.T) {
+	testTryAcquireOrRenew(t, "settingmaps")
 }

@@ -23,19 +23,19 @@ type User struct {
 	fns  AfterFuncsMap
 }
 
-func NewUser(e EventsConfigMap, fnmap AfterFuncsMap) *User {
+func NewUser(e EventsSettingMap, fnmap AfterFuncsMap) *User {
 	register(e)
 	return &User{fns: fnmap}
 }
 
-func register(e EventsConfigMap) {
+func register(e EventsSettingMap) {
 	notifiers = make(map[constants.Notifier]alerts.Notifier)
 	notifiers[constants.SMTP] = newMailer(e.Get(constants.SMTP), e.Get(constants.META))
 	notifiers[constants.SLACK] = newSlack(e.Get(constants.SLACK))
 	enabler(e)
 }
 
-func enabler(e EventsConfigMap) {
+func enabler(e EventsSettingMap) {
 	for key, _ := range Enabler {
 		if e.Get(key)[constants.ENABLED] == constants.TRUE {
 			Enabler[key] = true

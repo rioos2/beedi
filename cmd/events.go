@@ -10,9 +10,9 @@ import (
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 )
 
-func toMap(notifies map[string]rest.Notifier, rootdir string) events.EventsConfigMap {
+func toMap(notifies map[string]rest.Notifier, rootdir string) events.EventsSettingMap {
 	glog.Infof("nodifiers %#v", notifies)
-	em := make(events.EventsConfigMap)
+	em := make(events.EventsSettingMap)
 	for provider, d := range notifies {
 		if d.Enabled {
 			d.Config[constants.ENABLED] = constants.TRUE

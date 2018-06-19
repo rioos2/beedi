@@ -98,7 +98,12 @@ const (
 	RioOSNodePassword                  = "rioos_sh_node_password"
 	RioOSNodeVersion                   = "rioos_sh_node_version"
 	RioOSNodePackageRelease            = "rioos_sh_package_release"
+	RioOSNinjaNodeCompute              = "rioos-nodelet"
+	RioOSNinjaNodeStorage              = "rioos-storlet"
+	RioOSDefaultRelease                = "testing"
 )
 
+var RIOOS_NINJA_POST_RESTART_ACTIONS = []string{"stop", "start"}
+var RIOOS_NINJA_AGENTS = []string{RioOSNinjaNodeCompute, RioOSNinjaNodeStorage}
 var BlockchainNetworks = []string{RioOSFabric, RioOSEtherium}
 var PlanCategories = []string{RioOSContainer, RioOSMachine, RioOSBlockchain}

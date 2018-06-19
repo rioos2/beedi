@@ -516,12 +516,12 @@ func validateVolumeSource(source *api.VolumeSource, fldPath *field.Path) field.E
 			allErrs = append(allErrs, validateFlexVolumeSource(source.FlexVolume, fldPath.Child("flexVolume"))...)
 		}
 	}
-	if source.ConfigMap != nil {
+	if source.SettingMap != nil {
 		if numVolumes > 0 {
-			allErrs = append(allErrs, field.Forbidden(fldPath.Child("configMap"), "may not specify more than 1 volume type"))
+			allErrs = append(allErrs, field.Forbidden(fldPath.Child("settingMap"), "may not specify more than 1 volume type"))
 		} else {
 			numVolumes++
-			allErrs = append(allErrs, validateConfigMapVolumeSource(source.ConfigMap, fldPath.Child("configMap"))...)
+			allErrs = append(allErrs, validateSettingMapVolumeSource(source.SettingMap, fldPath.Child("settingMap"))...)
 		}
 	}
 
@@ -694,19 +694,19 @@ func validateSecretVolumeSource(secretSource *api.SecretVolumeSource, fldPath *f
 	return allErrs
 }
 
-func validateConfigMapVolumeSource(configMapSource *api.ConfigMapVolumeSource, fldPath *field.Path) field.ErrorList {
+func validateSettingMapVolumeSource(settingMapSource *api.SettingMapVolumeSource, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
-	if len(configMapSource.Name) == 0 {
+	if len(settingMapSource.Name) == 0 {
 		allErrs = append(allErrs, field.Required(fldPath.Child("name"), ""))
 	}
 
-	configMapMode := configMapSource.DefaultMode
-	if configMapMode != nil && (*configMapMode > 0777 || *configMapMode < 0) {
-		allErrs = append(allErrs, field.Invalid(fldPath.Child("defaultMode"), *configMapMode, volumeModeErrorMsg))
+	settingMapMode := settingMapSource.DefaultMode
+	if settingMapMode != nil && (*settingMapMode > 0777 || *settingMapMode < 0) {
+		allErrs = append(allErrs, field.Invalid(fldPath.Child("defaultMode"), *settingMapMode, volumeModeErrorMsg))
 	}
 
 	itemsPath := fldPath.Child("items")
-	for i, kp := range configMapSource.Items {
+	for i, kp := range settingMapSource.Items {
 		itemPath := itemsPath.Index(i)
 		allErrs = append(allErrs, validateKeyToPath(&kp, itemPath)...)
 	}
@@ -869,16 +869,16 @@ func validateProjectionSources(projection *api.ProjectedVolumeSource, projection
 				}
 			}
 		}
-		if source.ConfigMap != nil {
+		if source.SettingMap != nil {
 			if numSources > 0 {
-				allErrs = append(allErrs, field.Forbidden(fldPath.Child("configMap"), "may not specify more than 1 volume type"))
+				allErrs = append(allErrs, field.Forbidden(fldPath.Child("settingMap"), "may not specify more than 1 volume type"))
 			} else {
 				numSources++
-				if len(source.ConfigMap.Name) == 0 {
+				if len(source.SettingMap.Name) == 0 {
 					allErrs = append(allErrs, field.Required(fldPath.Child("name"), ""))
 				}
 				itemsPath := fldPath.Child("items")
-				for i, kp := range source.ConfigMap.Items {
+				for i, kp := range source.SettingMap.Items {
 					itemPath := itemsPath.Index(i)
 					allErrs = append(allErrs, validateKeyToPath(&kp, itemPath)...)
 					if len(kp.Path) > 0 {
@@ -886,7 +886,7 @@ func validateProjectionSources(projection *api.ProjectedVolumeSource, projection
 						if !allPaths.Has(curPath) {
 							allPaths.Insert(curPath)
 						} else {
-							allErrs = append(allErrs, field.Invalid(fldPath, source.ConfigMap.Name, "conflicting duplicate paths"))
+							allErrs = append(allErrs, field.Invalid(fldPath, source.SettingMap.Name, "conflicting duplicate paths"))
 						}
 
 					}
@@ -1568,9 +1568,9 @@ func validateEnvVarValueFrom(ev api.EnvVar, fldPath *field.Path) field.ErrorList
 		numSources++
 		allErrs = append(allErrs, validateContainerResourceFieldSelector(ev.ValueFrom.ResourceFieldRef, &validContainerResourceFieldPathExpressions, fldPath.Child("resourceFieldRef"), false)...)
 	}
-	if ev.ValueFrom.ConfigMapKeyRef != nil {
+	if ev.ValueFrom.SettingMapKeyRef != nil {
 		numSources++
-		allErrs = append(allErrs, validateConfigMapKeySelector(ev.ValueFrom.ConfigMapKeyRef, fldPath.Child("configMapKeyRef"))...)
+		allErrs = append(allErrs, validateSettingMapKeySelector(ev.ValueFrom.SettingMapKeyRef, fldPath.Child("settingMapKeyRef"))...)
 	}
 	if ev.ValueFrom.SecretKeyRef != nil {
 		numSources++
@@ -1578,7 +1578,7 @@ func validateEnvVarValueFrom(ev api.EnvVar, fldPath *field.Path) field.ErrorList
 	}
 
 	if numSources == 0 {
-		allErrs = append(allErrs, field.Invalid(fldPath, "", "must specify one of: `fieldRef`, `resourceFieldRef`, `configMapKeyRef` or `secretKeyRef`"))
+		allErrs = append(allErrs, field.Invalid(fldPath, "", "must specify one of: `fieldRef`, `resourceFieldRef`, `settingMapKeyRef` or `secretKeyRef`"))
 	} else if len(ev.Value) != 0 {
 		if numSources != 0 {
 			allErrs = append(allErrs, field.Invalid(fldPath, "", "may not be specified when `value` is not empty"))
@@ -1634,9 +1634,9 @@ func ValidateEnvFrom(vars []api.EnvFromSource, fldPath *field.Path) field.ErrorL
 		}
 
 		numSources := 0
-		if ev.ConfigMapRef != nil {
+		if ev.SettingMapRef != nil {
 			numSources++
-			allErrs = append(allErrs, validateConfigMapEnvSource(ev.ConfigMapRef, idxPath.Child("configMapRef"))...)
+			allErrs = append(allErrs, validateSettingMapEnvSource(ev.SettingMapRef, idxPath.Child("settingMapRef"))...)
 		}
 		if ev.SecretRef != nil {
 			numSources++
@@ -1644,7 +1644,7 @@ func ValidateEnvFrom(vars []api.EnvFromSource, fldPath *field.Path) field.ErrorL
 		}
 
 		if numSources == 0 {
-			allErrs = append(allErrs, field.Invalid(fldPath, "", "must specify one of: `configMapRef` or `secretRef`"))
+			allErrs = append(allErrs, field.Invalid(fldPath, "", "must specify one of: `settingMapRef` or `secretRef`"))
 		} else if numSources > 1 {
 			allErrs = append(allErrs, field.Invalid(fldPath, "", "may not have more than one field specified at a time"))
 		}
@@ -1652,13 +1652,13 @@ func ValidateEnvFrom(vars []api.EnvFromSource, fldPath *field.Path) field.ErrorL
 	return allErrs
 }
 
-func validateConfigMapEnvSource(configMapSource *api.ConfigMapEnvSource, fldPath *field.Path) field.ErrorList {
+func validateSettingMapEnvSource(settingMapSource *api.SettingMapEnvSource, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
-	if len(configMapSource.Name) == 0 {
+	if len(settingMapSource.Name) == 0 {
 		allErrs = append(allErrs, field.Required(fldPath.Child("name"), ""))
 	} else {
-		for _, msg := range ValidateConfigMapName(configMapSource.Name, true) {
-			allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), configMapSource.Name, msg))
+		for _, msg := range ValidateSettingMapName(settingMapSource.Name, true) {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("name"), settingMapSource.Name, msg))
 		}
 	}
 	return allErrs
@@ -1698,7 +1698,7 @@ func validateContainerResourceDivisor(rName string, divisor resource.Quantity, f
 	return allErrs
 }
 
-func validateConfigMapKeySelector(s *api.ConfigMapKeySelector, fldPath *field.Path) field.ErrorList {
+func validateSettingMapKeySelector(s *api.SettingMapKeySelector, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
 
 	nameFn := ValidateNameFunc(ValidateSecretName)
@@ -1708,7 +1708,7 @@ func validateConfigMapKeySelector(s *api.ConfigMapKeySelector, fldPath *field.Pa
 	if len(s.Key) == 0 {
 		allErrs = append(allErrs, field.Required(fldPath.Child("key"), ""))
 	} else {
-		for _, msg := range validation.IsConfigMapKey(s.Key) {
+		for _, msg := range validation.IsSettingMapKey(s.Key) {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("key"), s.Key, msg))
 		}
 	}
@@ -1726,7 +1726,7 @@ func validateSecretKeySelector(s *api.SecretKeySelector, fldPath *field.Path) fi
 	if len(s.Key) == 0 {
 		allErrs = append(allErrs, field.Required(fldPath.Child("key"), ""))
 	} else {
-		for _, msg := range validation.IsConfigMapKey(s.Key) {
+		for _, msg := range validation.IsSettingMapKey(s.Key) {
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("key"), s.Key, msg))
 		}
 	}
@@ -3600,7 +3600,7 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
 	dataPath := field.NewPath("data")
 	totalSize := 0
 	for key, value := range secret.Data {
-		for _, msg := range validation.IsConfigMapKey(key) {
+		for _, msg := range validation.IsSettingMapKey(key) {
 			allErrs = append(allErrs, field.Invalid(dataPath.Key(key), key, msg))
 		}
 		totalSize += len(value)
@@ -3686,20 +3686,20 @@ func ValidateSecretUpdate(newSecret, oldSecret *api.Secret) field.ErrorList {
 	return allErrs
 }
 
-// ValidateConfigMapName can be used to check whether the given ConfigMap name is valid.
+// ValidateSettingMapName can be used to check whether the given SettingMap name is valid.
 // Prefix indicates this name will be used as part of generation, in which case
 // trailing dashes are allowed.
-var ValidateConfigMapName = NameIsDNSSubdomain
+var ValidateSettingMapName = NameIsDNSSubdomain
 
-// ValidateConfigMap tests whether required fields in the ConfigMap are set.
-func ValidateConfigMap(cfg *api.ConfigMap) field.ErrorList {
+// ValidateSettingMap tests whether required fields in the SettingMap are set.
+func ValidateSettingMap(cfg *api.SettingMap) field.ErrorList {
 	allErrs := field.ErrorList{}
-	allErrs = append(allErrs, ValidateObjectMeta(&cfg.ObjectMeta, true, ValidateConfigMapName, field.NewPath("metadata"))...)
+	allErrs = append(allErrs, ValidateObjectMeta(&cfg.ObjectMeta, true, ValidateSettingMapName, field.NewPath("metadata"))...)
 
 	totalSize := 0
 
 	for key, value := range cfg.Data {
-		for _, msg := range validation.IsConfigMapKey(key) {
+		for _, msg := range validation.IsSettingMapKey(key) {
 			allErrs = append(allErrs, field.Invalid(field.NewPath("data").Key(key), key, msg))
 		}
 		totalSize += len(value)
@@ -3711,11 +3711,11 @@ func ValidateConfigMap(cfg *api.ConfigMap) field.ErrorList {
 	return allErrs
 }
 
-// ValidateConfigMapUpdate tests if required fields in the ConfigMap are set.
-func ValidateConfigMapUpdate(newCfg, oldCfg *api.ConfigMap) field.ErrorList {
+// ValidateSettingMapUpdate tests if required fields in the SettingMap are set.
+func ValidateSettingMapUpdate(newCfg, oldCfg *api.SettingMap) field.ErrorList {
 	allErrs := field.ErrorList{}
 	allErrs = append(allErrs, ValidateObjectMetaUpdate(&newCfg.ObjectMeta, &oldCfg.ObjectMeta, field.NewPath("metadata"))...)
-	allErrs = append(allErrs, ValidateConfigMap(newCfg)...)
+	allErrs = append(allErrs, ValidateSettingMap(newCfg)...)
 
 	return allErrs
 }

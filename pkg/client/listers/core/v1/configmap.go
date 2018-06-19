@@ -11,70 +11,70 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
-// ConfigMapLister helps list ConfigMaps.
-type ConfigMapLister interface {
-	// List lists all ConfigMaps in the indexer.
-	List(selector labels.Selector) (ret []*v1.ConfigMap, err error)
-	// ConfigMaps returns an object that can list and get ConfigMaps.
-	ConfigMaps(namespace string) ConfigMapNamespaceLister
-	ConfigMapListerExpansion
+// SettingMapLister helps list SettingMaps.
+type SettingMapLister interface {
+	// List lists all SettingMaps in the indexer.
+	List(selector labels.Selector) (ret []*v1.SettingMap, err error)
+	// SettingMaps returns an object that can list and get SettingMaps.
+	SettingMaps(namespace string) SettingMapNamespaceLister
+	SettingMapListerExpansion
 }
 
-// configMapLister implements the ConfigMapLister interface.
-type configMapLister struct {
+// settingMapLister implements the SettingMapLister interface.
+type settingMapLister struct {
 	indexer cache.Indexer
 }
 
-// NewConfigMapLister returns a new ConfigMapLister.
-func NewConfigMapLister(indexer cache.Indexer) ConfigMapLister {
-	return &configMapLister{indexer: indexer}
+// NewSettingMapLister returns a new SettingMapLister.
+func NewSettingMapLister(indexer cache.Indexer) SettingMapLister {
+	return &settingMapLister{indexer: indexer}
 }
 
-// List lists all ConfigMaps in the indexer.
-func (s *configMapLister) List(selector labels.Selector) (ret []*v1.ConfigMap, err error) {
+// List lists all SettingMaps in the indexer.
+func (s *settingMapLister) List(selector labels.Selector) (ret []*v1.SettingMap, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v1.ConfigMap))
+		ret = append(ret, m.(*v1.SettingMap))
 	})
 	return ret, err
 }
 
-// ConfigMaps returns an object that can list and get ConfigMaps.
-func (s *configMapLister) ConfigMaps(namespace string) ConfigMapNamespaceLister {
-	return configMapNamespaceLister{indexer: s.indexer, namespace: namespace}
+// SettingMaps returns an object that can list and get SettingMaps.
+func (s *settingMapLister) SettingMaps(namespace string) SettingMapNamespaceLister {
+	return settingMapNamespaceLister{indexer: s.indexer, namespace: namespace}
 }
 
-// ConfigMapNamespaceLister helps list and get ConfigMaps.
-type ConfigMapNamespaceLister interface {
-	// List lists all ConfigMaps in the indexer for a given namespace.
-	List(selector labels.Selector) (ret []*v1.ConfigMap, err error)
-	// Get retrieves the ConfigMap from the indexer for a given namespace and name.
-	Get(name string) (*v1.ConfigMap, error)
-	ConfigMapNamespaceListerExpansion
+// SettingMapNamespaceLister helps list and get SettingMaps.
+type SettingMapNamespaceLister interface {
+	// List lists all SettingMaps in the indexer for a given namespace.
+	List(selector labels.Selector) (ret []*v1.SettingMap, err error)
+	// Get retrieves the SettingMap from the indexer for a given namespace and name.
+	Get(name string) (*v1.SettingMap, error)
+	SettingMapNamespaceListerExpansion
 }
 
-// configMapNamespaceLister implements the ConfigMapNamespaceLister
+// settingMapNamespaceLister implements the SettingMapNamespaceLister
 // interface.
-type configMapNamespaceLister struct {
+type settingMapNamespaceLister struct {
 	indexer   cache.Indexer
 	namespace string
 }
 
-// List lists all ConfigMaps in the indexer for a given namespace.
-func (s configMapNamespaceLister) List(selector labels.Selector) (ret []*v1.ConfigMap, err error) {
+// List lists all SettingMaps in the indexer for a given namespace.
+func (s settingMapNamespaceLister) List(selector labels.Selector) (ret []*v1.SettingMap, err error) {
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
-		ret = append(ret, m.(*v1.ConfigMap))
+		ret = append(ret, m.(*v1.SettingMap))
 	})
 	return ret, err
 }
 
-// Get retrieves the ConfigMap from the indexer for a given namespace and name.
-func (s configMapNamespaceLister) Get(name string) (*v1.ConfigMap, error) {
+// Get retrieves the SettingMap from the indexer for a given namespace and name.
+func (s settingMapNamespaceLister) Get(name string) (*v1.SettingMap, error) {
 	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
 	if err != nil {
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v1.Resource("configmap"), name)
+		return nil, errors.NewNotFound(v1.Resource("settingmap"), name)
 	}
-	return obj.(*v1.ConfigMap), nil
+	return obj.(*v1.SettingMap), nil
 }

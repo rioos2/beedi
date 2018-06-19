@@ -9,8 +9,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -26,13 +26,13 @@ import (
 func NewInitializedVolumePluginMgr(
 	nodelet *Nodelet,
 	secretManager secret.Manager,
-	configMapManager configmap.Manager,
+	settingMapManager settingmap.Manager,
 	plugins []volume.VolumePlugin) (*volume.VolumePluginMgr, error) {
 	nvh := &nodeletVolumeHost{
-		nodelet:          nodelet,
-		volumePluginMgr:  volume.VolumePluginMgr{},
-		secretManager:    secretManager,
-		configMapManager: configMapManager,
+		nodelet:           nodelet,
+		volumePluginMgr:   volume.VolumePluginMgr{},
+		secretManager:     secretManager,
+		settingMapManager: settingMapManager,
 	}
 
 	if err := nvh.volumePluginMgr.InitPlugins(plugins, nvh); err != nil {
@@ -52,10 +52,10 @@ func (nvh *nodeletVolumeHost) GetPluginDir(pluginName string) string {
 }
 
 type nodeletVolumeHost struct {
-	nodelet          *Nodelet
-	volumePluginMgr  volume.VolumePluginMgr
-	secretManager    secret.Manager
-	configMapManager configmap.Manager
+	nodelet           *Nodelet
+	volumePluginMgr   volume.VolumePluginMgr
+	secretManager     secret.Manager
+	settingMapManager settingmap.Manager
 }
 
 func (nvh *nodeletVolumeHost) GetAssemblyVolumeDir(podUID string, pluginName string, volumeName string) string {
@@ -131,11 +131,11 @@ func (nvh *nodeletVolumeHost) GetSecretFunc() func(namespace, name string) (*v1.
 	return nvh.secretManager.GetSecret
 }
 
-func (nvh *nodeletVolumeHost) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return nvh.configMapManager.GetConfigMap
+func (nvh *nodeletVolumeHost) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return nvh.settingMapManager.GetSettingMap
 }
 
-func (nvh *nodeletVolumeHost) GetSettingMapRemoteData(prefixpath string, setting_map *v1.ConfigMap) (string, error) {
+func (nvh *nodeletVolumeHost) GetSettingMapRemoteData(prefixpath string, setting_map *v1.SettingMap) (string, error) {
 	outPath, err := nvh.nodelet.GetSettingMapRemoteData(prefixpath, setting_map)
 	if err != nil {
 		return outPath, fmt.Errorf("Error retrieving remote data: %v", err)

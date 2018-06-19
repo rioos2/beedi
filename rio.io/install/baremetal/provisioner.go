@@ -22,7 +22,7 @@ var mainHostProvisioner *hostManager
 
 func init() {
 	mainHostProvisioner = &hostManager{}
-	install.Register(apihelpers.RioOSDefaultIntallManager, mainHostProvisioner)
+	install.Register(apihelpers.RioOSDefaultInstallManager, mainHostProvisioner)
 }
 
 type hostManager struct{}

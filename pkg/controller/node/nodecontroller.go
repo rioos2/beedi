@@ -409,15 +409,6 @@ func (nc *NodeController) enqueueRateLimited(node *v1.Node) {
 	nc.queue.AddRateLimited(key)
 }
 
-func (as *NodeController) enqueueAssembly(obj interface{}) {
-	key, err := controller.AccountKeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
-		return
-	}
-	as.queue.Add(key)
-}
-
 func (as *NodeController) worker() {
 	for as.processNextWorkItem() {
 	}
@@ -456,9 +447,10 @@ func (nc *NodeController) syncNode(key string) error {
 	if err != nil {
 		return err
 	}
+	// TODO:Discussion update condition and its purpose in document
 
 	if node.Status.Phase == v1.NodePending && !node.IsConditionTrue(v1.NodeInstallComplete) {
-		err = nc.installNewNode(node)
+		err = nc.installComputeNinja(node)
 		return err
 	}
 

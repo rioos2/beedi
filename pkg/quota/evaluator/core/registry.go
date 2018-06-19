@@ -18,7 +18,7 @@ func NewRegistry(rioClient clientset.Interface, f informers.SharedInformerFactor
 	replicationController := NewReplicationControllerEvaluator(rioClient)
 	resourceQuota := NewResourceQuotaEvaluator(rioClient)
 	secret := NewSecretEvaluator(rioClient)
-	configMap := NewConfigMapEvaluator(rioClient)
+	settingMap := NewSettingMapEvaluator(rioClient)
 	persistentVolumeClaim := NewPersistentVolumeClaimEvaluator(rioClient, f)
 	return &generic.GenericRegistry{
 		InternalEvaluators: map[schema.GroupKind]quota.Evaluator{
@@ -26,7 +26,7 @@ func NewRegistry(rioClient clientset.Interface, f informers.SharedInformerFactor
 			service.GroupKind():               service,
 			replicationController.GroupKind(): replicationController,
 			secret.GroupKind():                secret,
-			configMap.GroupKind():             configMap,
+			settingMap.GroupKind():            settingMap,
 			resourceQuota.GroupKind():         resourceQuota,
 			persistentVolumeClaim.GroupKind(): persistentVolumeClaim,
 		},
