@@ -52,6 +52,8 @@ type CustomSetup struct {
 	MasterId              string             `json:"master_id"`
 	Inputs                map[string]string  `json:"inputs"`
 	Packages              string             `json:"packages"`
+	ConfigFile            string             `json:config_file`
+	ConfigContent         string             `json:config_content`
 	PrivateKey            string             `json:"private_key"`
 	Scripts               apihelpers.MapFlag `json:"scripts"`
 	UserMail              string             `json:"email"`

@@ -35,9 +35,7 @@ import (
 )
 
 const (
-	LabelHostname          = "rioos.sh/hostname"
-	LabelZoneFailureDomain = "failure-domain.beta.rioos.sh/zone"
-	LabelZoneRegion        = "failure-domain.beta.rioos.sh/region"
+	LabelHostname = "rioos.sh/hostname"
 
 	LabelInstanceType = "beta.rioos.sh/instance-type"
 

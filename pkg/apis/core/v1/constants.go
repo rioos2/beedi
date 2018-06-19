@@ -77,6 +77,10 @@ const (
 	RioOSEtherium                     = "etherium"
 	DefaultCompressorExtension        = "tar"
 
+	LabelZoneFailureDomain = "failure-domain.beta.rioos.sh/zone"
+	LabelZoneRegion        = "failure-domain.beta.rioos.sh/region"
+	RioOSClusterCountry    = "country"
+
 	RioOSContainer                     = "container"
 	RioOSMachine                       = "machine"
 	RioOSBlockchain                    = "blockchain"
