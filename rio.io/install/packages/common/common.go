@@ -21,29 +21,33 @@ var credentialsMissing error = errors.New("Credentials missing")
 var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "RunCustomScripts", "RubyInstall", "JavaInstall"}
 
 type JsonCustomSetup struct {
-	AddRepos              bool              `json:"addrepos"`
-	CustomPackagesInstall bool              `json:"custompackagesinstall"`
-	RunCustomScripts      bool              `json:"runcustomscripts"`
-	Host                  string            `json:"ipaddress"`
-	Username              string            `json:"username"`
-	Password              string            `json:"password"`
-	Repos                 string            `json:"repos"`
-	MasterId              string            `json:"master_id"`
-	Inputs                map[string]string `json:"inputs"`
-	Packages              string            `json:"packages"`
-	Scripts               []string          `json:"commands"`
-	UserMail              string            `json:"email"`
+	AddRepos              bool                       `json:"addrepos"`
+	CustomPackagesInstall bool                       `json:"custompackagesinstall"`
+	RunCustomScripts      bool                       `json:"runcustomscripts"`
+	Host                  string                     `json:"ipaddress"`
+	ApplicationType       apihelpers.ApplicationType `json:"applicationtype"`
+	Username              string                     `json:"username"`
+	Password              string                     `json:"password"`
+	Repos                 string                     `json:"repos"`
+	MasterId              string                     `json:"master_id"`
+	Inputs                map[string]string          `json:"inputs"`
+	Actions               []string                   `json:"actions"`
+	Packages              string                     `json:"packages"`
+	Scripts               []string                   `json:"commands"`
+	UserMail              string                     `json:"email"`
 }
 
 type CustomSetup struct {
 	AddRepos              bool               `json:"addrepos"`
 	CustomPackagesInstall bool               `json:"custompackagesinstall"`
 	RunCustomScripts      bool               `json:"runcustomscripts"`
+	ApplicationLifeCycle  bool               `json:"applicationlifecycle"`
 	RubyInstall           bool               `json:"rubyinstall"`
 	JavaInstall           bool               `json:"javainstall"`
 	Host                  string             `json:"ipaddress"`
 	Username              string             `json:"username"`
 	Password              string             `json:"password"`
+	ApplicationType       string             `json:"applicationtype"`
 	Repos                 string             `json:"repos"`
 	MasterId              string             `json:"master_id"`
 	Inputs                map[string]string  `json:"inputs"`

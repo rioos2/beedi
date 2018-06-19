@@ -4,6 +4,7 @@ package nodelet
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/golang/glog"
 	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
@@ -123,12 +124,12 @@ func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runnin
 	return utilerrors.NewAggregate(orphanRemovalErrors)
 }
 
-func (nl *Nodelet) GetSettingMapRemoteData(assemblyId string, smap *v1.ConfigMap) (string, error) {
+func (nl *Nodelet) GetSettingMapRemoteData(prefixpath string, smap *v1.ConfigMap) (string, error) {
 	outPath, err := nl.bucketManager.Download(bucketv1.DownloadOption{
 		Account:    smap.Account,
 		BucketName: smap.Metadata[v1.RioOSUserBucketName],
-		// FileName:   smap.Metadata[v1.RioOSBucketFileNameWithExt],
-		LocalDir: "",
+		FileName:   smap.Metadata[v1.RioOSBucketFileNameWithExt],
+		LocalDir:   filepath.Join(prefixpath, "settings"),
 	})
 	if err != nil {
 		glog.Errorf("Failed to get bucket file err: %v", err)

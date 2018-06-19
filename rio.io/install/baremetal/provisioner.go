@@ -91,3 +91,27 @@ func (m hostManager) AddClusterDisks(i *apihelpers.Installer, aranClient clients
 
 	return nil
 }
+
+func (m hostManager) Install(*apihelpers.Installer) error {
+	return fmt.Errorf("Not yet implemented ")
+}
+
+func (m hostManager) Info() (apihelpers.HostInfo, error) {
+	return apihelpers.HostInfo{}, fmt.Errorf("Not yet implemented ")
+}
+
+func (m hostManager) Status(*apihelpers.Installer) ([]apihelpers.Status, error) {
+	return nil, fmt.Errorf("Not yet implemented ")
+}
+
+func (m hostManager) UnInstall(*apihelpers.Installer) error {
+	return fmt.Errorf("Not yet implemented ")
+}
+
+func (m hostManager) SetupConfig(*apihelpers.Installer) error {
+	return fmt.Errorf("Not yet implemented ")
+}
+
+func (m hostManager) LifCycle(*apihelpers.Installer) error {
+	return fmt.Errorf("Not yet implemented ")
+}

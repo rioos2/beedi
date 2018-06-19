@@ -14,6 +14,21 @@ const (
 	RioOSDefaultVersion       = "v1"
 )
 
+type ApplicationStatus string
+
+const (
+	ActiveRunning ApplicationStatus = "active:running"
+	ActiveDead    ApplicationStatus = "active:dead"
+	InactiveDead  ApplicationStatus = "inactive:dead"
+)
+
+type ApplicationType string
+
+const (
+	DockerContainer ApplicationType = "docker"
+	SystemD         ApplicationType = "systemd"
+)
+
 type MapFlag map[string]string
 
 type Error struct {
@@ -42,18 +57,48 @@ func TypeMeta(object interface{}) metav1.TypeMeta {
 	}
 }
 
+type HostAccessor struct {
+	Host       string `json:"ipaddress"`
+	Username   string `json:"username"`
+	PrivateKey string `json:"private_key"`
+	PublicKey  string `json:"public_key"`
+	Password   string `json:"password"`
+}
+
 type Installer struct {
-	Host         string            `json:"ipaddress"`
-	NodeId       string            `json:"id"`
-	Username     string            `json:"username"`
-	PrivateKey   string            `json:"private_key"`
-	PublicKey    string            `json:"public_key"`
-	Password     string            `json:"password"`
-	Storages     []Storage         `json:"storages"`
-	ClusterId    string            `json:"cluster_id"`
-	RootDiskSize string            `json:"root_disksize"`
-	Repos        map[string]string `json:"repos"`
-	HostName     string            `json:"hostname"`
+	HostAccessor
+	Storages        []Storage         `json:"storages"`
+	ClusterId       string            `json:"cluster_id"`
+	RootDiskSize    string            `json:"root_disksize"`
+	Repos           map[string]string `json:"repos"`
+	HostName        string            `json:"hostname"`
+	Packages        []Package         `json:"packages"`
+	LifeCycleAction []string          `json:"actions"`
+	Inputs          map[string]string `json:"inputs"`
+}
+
+type HostInfo struct {
+	HostName      string `json:"hostname"`
+	MachineId     string
+	SystemUUID    string
+	KernelVersion string
+	OS_Image      string
+	Architecture  string
+	Memory        string
+	Addresses     []string
+	Cpu           int
+	Disks         []Disk `json:"disks"`
+}
+
+type Package struct {
+	Name string
+	Type ApplicationType
+}
+
+type Status struct {
+	PackageName string
+	Installed   bool
+	Status      ApplicationStatus
 }
 
 type Storage struct {

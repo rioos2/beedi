@@ -4377,6 +4377,8 @@ const (
 	NodeRunning NodePhase = "Running"
 	// NodeTerminated means the node has been removed from the cluster.
 	NodeTerminated NodePhase = "Terminated"
+
+	NodeInstallFailed NodePhase = "Failed"
 )
 
 type NodeConditionType string
@@ -4406,6 +4408,10 @@ const (
 	NodeStorageConnectionReady NodeConditionType = "StorageConnected"
 
 	NodeDockerNetworkReady NodeConditionType = "DockerNetworkReady"
+
+	NodeInstallComplete NodeConditionType = "InstallComplete"
+
+	NodeStartOK NodeConditionType = "Start"
 )
 
 // NodeCondition contains condition information for a node.

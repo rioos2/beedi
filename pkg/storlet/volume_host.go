@@ -157,6 +157,10 @@ func (adc *StorletHanshakeManager) GetConfigMapFunc() func(namespace, name strin
 	}
 }
 
+func (im *StorletHanshakeManager) GetSettingMapRemoteData(poolid string, setting_map *v1.ConfigMap) (string, error) {
+	return "", fmt.Errorf("GetSettingMapRemoteData unsupported in StorletPoolManager")
+}
+
 func (ctrl *StorletHanshakeManager) GetNodeLabels() (map[string]string, error) {
 	return nil, fmt.Errorf("GetNodeLabels() unsupported in StorletHanshakeManager")
 }

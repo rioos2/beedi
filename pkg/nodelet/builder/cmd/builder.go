@@ -328,7 +328,7 @@ func (c *builderConfig) setupGitSecret(build *buildapiv1.Build) error {
 			err = fmt.Errorf("Unknown git credential (%s), supported are [%s]. Refer %s",
 				secret.Data[buildapiv1.RioOSGitSourceSecret],
 				strings.Join([]string{buildapiv1.GIT_TOKEN, buildapiv1.GIT_PASSWORD}, ", "),
-				apihelpers.RioOSDefaultIntallManager)
+				apihelpers.RioOSUserReferenceURL)
 			return err
 		}
 	}

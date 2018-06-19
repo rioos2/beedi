@@ -530,7 +530,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "template"):
 		err = aj.deployBlockchainApplication(assembly)
 	default:
-		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSUserReferenceURL)
 	}
 
 	if err != nil {
@@ -557,7 +557,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		err = aj.machineComputeRelease(assembly)
 	default:
 		// TODO add refer link
-		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSUserReferenceURL)
 	}
 	if err != nil {
 		assembly.Status.RemoveCondition(corev1.RollingUpdateInProgress)
@@ -576,7 +576,7 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSUserReferenceURL)
 	}
 	return nil
 }
@@ -597,7 +597,7 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 	case strings.Contains(pr, "blockchain"):
 		err = fmt.Errorf("Not yet implemented")
 	default:
-		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+		err = fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSUserReferenceURL)
 	}
 
 	if err != nil {
@@ -624,7 +624,7 @@ func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.Acti
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("Not yet implemented")
 	default:
-		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+		return fmt.Errorf("Unknown category (%s), supported are [%s]. Refer %s", pr, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSUserReferenceURL)
 	}
 	return nil
 }

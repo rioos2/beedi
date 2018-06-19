@@ -6,11 +6,13 @@ package configmap
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	ioutil "gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/path"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
@@ -201,7 +203,7 @@ func (b *configMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	if _, ok := configMap.Data["rioos_apiserver_storage"]; ok {
-		_, err := b.plugin.host.GetSettingMapRemoteData(b.assembly.Id, configMap)
+		_, err := b.plugin.host.GetSettingMapRemoteData(filepath.Join(path.GetRioHome(), "storages", "local", b.assembly.Id), configMap)
 		return err
 	}
 

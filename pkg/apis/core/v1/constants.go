@@ -93,6 +93,11 @@ const (
 	NetworkFullReason                  = "Ip not available"
 	NoOperation                        = "rioos_sh_noop"
 	RioOSPlanName                      = "rioos_sh_blueprint_applied"
+	RioOSNodeSecretID                  = "rioos_sh_node_secret_id"
+	RioOSNodeSudoUser                  = "rioos_sh_node_sudo_user"
+	RioOSNodePassword                  = "rioos_sh_node_password"
+	RioOSNodeVersion                   = "rioos_sh_node_version"
+	RioOSNodePackageRelease            = "rioos_sh_package_release"
 )
 
 var BlockchainNetworks = []string{RioOSFabric, RioOSEtherium}

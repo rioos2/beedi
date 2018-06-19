@@ -720,11 +720,13 @@ func (b *rbdMounter) createRemotePool() error {
 	clusterId := b.storage.Parameters[sv1.RioOSCephClusterUUID]
 	hostname, _ := os.Hostname()
 	ins := &apihelpers.Installer{
-		Host:      sv1.DefaultHost,
+		HostAccessor: apihelpers.HostAccessor{
+			Host:     sv1.DefaultHost,
+			Username: b.storage.Parameters[sv1.RioosCephUsername],
+		},
 		HostName:  hostname,
 		Storages:  storages,
 		ClusterId: clusterId,
-		Username:  b.storage.Parameters[sv1.RioosCephUsername],
 	}
 
 	return manager.AddClusterDisks(ins, apiclient)
@@ -752,11 +754,13 @@ func (b *rbdMounter) localStorage() *apihelpers.Installer {
 	}
 	hostname, _ := os.Hostname()
 	return &apihelpers.Installer{
-		Host:      sv1.DefaultHost,
+		HostAccessor: apihelpers.HostAccessor{
+			Host:     sv1.DefaultHost,
+			Username: b.storage.Parameters[sv1.RioosCephUsername],
+		},
 		HostName:  hostname,
 		Storages:  storages,
 		ClusterId: clusterId,
-		Username:  b.storage.Parameters[sv1.RioosCephUsername],
 	}
 }
 

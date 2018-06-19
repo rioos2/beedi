@@ -19,6 +19,15 @@ type Storage interface {
 	HandshakeStorage(*apihelpers.Installer) error
 }
 
+type RioOSInstaller interface {
+	Install(*apihelpers.Installer) error
+	UnInstall(*apihelpers.Installer) error
+	Info(*apihelpers.HostAccessor) (apihelpers.HostInfo, error)
+	SetupConfig(*apihelpers.Installer) error
+	Status(*apihelpers.Installer) ([]apihelpers.Status, error)
+	LifCycle(*apihelpers.Installer) error
+}
+
 func Get(name string) (Host, error) {
 	p, ok := managers[name]
 	if !ok {
