@@ -77,10 +77,14 @@ func (im *imageManager) GetSecretFunc() func(namespace, name string) (*v1.Secret
 	}
 }
 
-func (im *imageManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in imageManager")
+func (im *imageManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in imageManager")
 	}
+}
+
+func (im *imageManager) WriteSettingsMapReferenceAsFile(assemblyId string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in imageManager")
 }
 
 func (im *imageManager) GetNodeLabels() (map[string]string, error) {

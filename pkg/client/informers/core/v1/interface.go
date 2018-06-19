@@ -12,8 +12,8 @@ import (
 type Interface interface {
 	// ComponentStatuses returns a ComponentStatusInformer.
 	ComponentStatuses() ComponentStatusInformer
-	// ConfigMaps returns a ConfigMapInformer.
-	ConfigMaps() ConfigMapInformer
+	// SettingMaps returns a SettingMapInformer.
+	SettingMaps() SettingMapInformer
 	// Endpoints returns a EndpointsInformer.
 	Endpoints() EndpointsInformer
 	// Events returns a EventInformer.
@@ -62,9 +62,9 @@ func (v *version) ComponentStatuses() ComponentStatusInformer {
 	return &componentStatusInformer{factory: v.SharedInformerFactory}
 }
 
-// ConfigMaps returns a ConfigMapInformer.
-func (v *version) ConfigMaps() ConfigMapInformer {
-	return &configMapInformer{factory: v.SharedInformerFactory}
+// SettingMaps returns a SettingMapInformer.
+func (v *version) SettingMaps() SettingMapInformer {
+	return &settingMapInformer{factory: v.SharedInformerFactory}
 }
 
 // Endpoints returns a EndpointsInformer.

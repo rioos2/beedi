@@ -12,63 +12,63 @@ import (
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
-// FakeConfigMaps implements ConfigMapInterface
-type FakeConfigMaps struct {
+// FakeSettingMaps implements SettingMapInterface
+type FakeSettingMaps struct {
 	Fake *FakeCoreV1
 	ns   string
 }
 
-var configmapsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "configmaps"}
+var settingmapsResource = schema.GroupVersionResource{Group: "", Version: "v1", Resource: "settingmaps"}
 
-var configmapsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ConfigMap"}
+var settingmapsKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "SettingMap"}
 
-func (c *FakeConfigMaps) Create(configMap *v1.ConfigMap) (result *v1.ConfigMap, err error) {
+func (c *FakeSettingMaps) Create(settingMap *v1.SettingMap) (result *v1.SettingMap, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(configmapsResource, c.ns, configMap), &v1.ConfigMap{})
+		Invokes(testing.NewCreateAction(settingmapsResource, c.ns, settingMap), &v1.SettingMap{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.ConfigMap), err
+	return obj.(*v1.SettingMap), err
 }
 
-func (c *FakeConfigMaps) Update(configMap *v1.ConfigMap) (result *v1.ConfigMap, err error) {
+func (c *FakeSettingMaps) Update(settingMap *v1.SettingMap) (result *v1.SettingMap, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(configmapsResource, c.ns, configMap), &v1.ConfigMap{})
+		Invokes(testing.NewUpdateAction(settingmapsResource, c.ns, settingMap), &v1.SettingMap{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.ConfigMap), err
+	return obj.(*v1.SettingMap), err
 }
 
-func (c *FakeConfigMaps) Delete(name string, options *meta_v1.DeleteOptions) error {
+func (c *FakeSettingMaps) Delete(name string, options *meta_v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(configmapsResource, c.ns, name), &v1.ConfigMap{})
+		Invokes(testing.NewDeleteAction(settingmapsResource, c.ns, name), &v1.SettingMap{})
 
 	return err
 }
 
-func (c *FakeConfigMaps) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
-	action := testing.NewDeleteCollectionAction(configmapsResource, c.ns, listOptions)
+func (c *FakeSettingMaps) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
+	action := testing.NewDeleteCollectionAction(settingmapsResource, c.ns, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v1.ConfigMapList{})
+	_, err := c.Fake.Invokes(action, &v1.SettingMapList{})
 	return err
 }
 
-func (c *FakeConfigMaps) Get(name string, options meta_v1.GetOptions) (result *v1.ConfigMap, err error) {
+func (c *FakeSettingMaps) Get(name string, options meta_v1.GetOptions) (result *v1.SettingMap, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(configmapsResource, c.ns, name), &v1.ConfigMap{})
+		Invokes(testing.NewGetAction(settingmapsResource, c.ns, name), &v1.SettingMap{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.ConfigMap), err
+	return obj.(*v1.SettingMap), err
 }
 
-func (c *FakeConfigMaps) List(opts meta_v1.ListOptions) (result *v1.ConfigMapList, err error) {
+func (c *FakeSettingMaps) List(opts meta_v1.ListOptions) (result *v1.SettingMapList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewListAction(configmapsResource, configmapsKind, c.ns, opts), &v1.ConfigMapList{})
+		Invokes(testing.NewListAction(settingmapsResource, settingmapsKind, c.ns, opts), &v1.SettingMapList{})
 
 	if obj == nil {
 		return nil, err
@@ -78,8 +78,8 @@ func (c *FakeConfigMaps) List(opts meta_v1.ListOptions) (result *v1.ConfigMapLis
 	if label == nil {
 		label = labels.Everything()
 	}
-	list := &v1.ConfigMapList{}
-	for _, item := range obj.(*v1.ConfigMapList).Items {
+	list := &v1.SettingMapList{}
+	for _, item := range obj.(*v1.SettingMapList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
@@ -87,20 +87,20 @@ func (c *FakeConfigMaps) List(opts meta_v1.ListOptions) (result *v1.ConfigMapLis
 	return list, err
 }
 
-// Watch returns a watch.Interface that watches the requested configMaps.
-func (c *FakeConfigMaps) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
+// Watch returns a watch.Interface that watches the requested settingMaps.
+func (c *FakeSettingMaps) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
-		InvokesWatch(testing.NewWatchAction(configmapsResource, c.ns, opts))
+		InvokesWatch(testing.NewWatchAction(settingmapsResource, c.ns, opts))
 
 }
 
-// Patch applies the patch and returns the patched configMap.
-func (c *FakeConfigMaps) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.ConfigMap, err error) {
+// Patch applies the patch and returns the patched settingMap.
+func (c *FakeSettingMaps) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.SettingMap, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewPatchSubresourceAction(configmapsResource, c.ns, name, data, subresources...), &v1.ConfigMap{})
+		Invokes(testing.NewPatchSubresourceAction(settingmapsResource, c.ns, name, data, subresources...), &v1.SettingMap{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.ConfigMap), err
+	return obj.(*v1.SettingMap), err
 }

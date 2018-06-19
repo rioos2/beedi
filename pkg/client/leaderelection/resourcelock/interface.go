@@ -13,7 +13,7 @@ import (
 const (
 	LeaderElectionRecordAnnotationKey = "control-plane.alpha.rioos.sh/leader"
 	EndpointsResourceLock             = "endpoints"
-	ConfigMapsResourceLock            = "configmaps"
+	SettingMapsResourceLock           = "settingmaps"
 )
 
 // LeaderElectionRecord is the record that is stored in the leader election annotation.
@@ -73,9 +73,9 @@ func New(lockType string, ns string, name string, client *cs.Clientset, rlc Reso
 			Client:     client,
 			LockConfig: rlc,
 		}, nil
-	case ConfigMapsResourceLock:
-		return &ConfigMapLock{
-			ConfigMapMeta: metav1.ObjectMeta{
+	case SettingMapsResourceLock:
+		return &SettingMapLock{
+			SettingMapMeta: metav1.ObjectMeta{
 				Namespace: ns,
 				Name:      name,
 			},

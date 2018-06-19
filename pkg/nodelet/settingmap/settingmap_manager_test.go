@@ -2,7 +2,7 @@
 Copyright (c) 2018 Rio Advancement Inc.
 */
 
-package configmap
+package settingmap
 
 import (
 	"fmt"
@@ -24,12 +24,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func checkConfigMap(t *testing.T, store *configMapStore, ns, name string, shouldExist bool) {
+func checkSettingMap(t *testing.T, store *settingMapStore, ns, name string, shouldExist bool) {
 	_, err := store.Get(ns, name)
 	if shouldExist && err != nil {
 		t.Errorf("unexpected actions: %#v", err)
 	}
-	if !shouldExist && (err == nil || !strings.Contains(err.Error(), fmt.Sprintf("configmap %q/%q not registered", ns, name))) {
+	if !shouldExist && (err == nil || !strings.Contains(err.Error(), fmt.Sprintf("settingmap %q/%q not registered", ns, name))) {
 		t.Errorf("unexpected actions: %#v", err)
 	}
 }
@@ -38,9 +38,9 @@ func noObjectTTL() (time.Duration, bool) {
 	return time.Duration(0), false
 }
 
-func TestConfigMapStore(t *testing.T) {
+func TestSettingMapStore(t *testing.T) {
 	fakeClient := &fake.Clientset{}
-	store := newConfigMapStore(fakeClient, clock.RealClock{}, noObjectTTL, 0)
+	store := newSettingMapStore(fakeClient, clock.RealClock{}, noObjectTTL, 0)
 	store.Add("ns1", "name1")
 	store.Add("ns2", "name2")
 	store.Add("ns1", "name1")
@@ -54,7 +54,7 @@ func TestConfigMapStore(t *testing.T) {
 	assert.Equal(t, 0, len(actions), "unexpected actions: %#v", actions)
 	// Should issue Get request
 	store.Get("ns1", "name1")
-	// Shouldn't issue Get request, as configMap is not registered
+	// Shouldn't issue Get request, as settingMap is not registered
 	store.Get("ns2", "name2")
 	// Should issue Get request
 	store.Get("ns3", "name3")
@@ -63,48 +63,48 @@ func TestConfigMapStore(t *testing.T) {
 	assert.Equal(t, 2, len(actions), "unexpected actions: %#v", actions)
 
 	for _, a := range actions {
-		assert.True(t, a.Matches("get", "configmaps"), "unexpected actions: %#v", a)
+		assert.True(t, a.Matches("get", "settingmaps"), "unexpected actions: %#v", a)
 	}
 
-	checkConfigMap(t, store, "ns1", "name1", true)
-	checkConfigMap(t, store, "ns2", "name2", false)
-	checkConfigMap(t, store, "ns3", "name3", true)
-	checkConfigMap(t, store, "ns4", "name4", false)
+	checkSettingMap(t, store, "ns1", "name1", true)
+	checkSettingMap(t, store, "ns2", "name2", false)
+	checkSettingMap(t, store, "ns3", "name3", true)
+	checkSettingMap(t, store, "ns4", "name4", false)
 }
 
-func TestConfigMapStoreDeletingConfigMap(t *testing.T) {
+func TestSettingMapStoreDeletingSettingMap(t *testing.T) {
 	fakeClient := &fake.Clientset{}
-	store := newConfigMapStore(fakeClient, clock.RealClock{}, noObjectTTL, 0)
+	store := newSettingMapStore(fakeClient, clock.RealClock{}, noObjectTTL, 0)
 	store.Add("ns", "name")
 
-	result := &v1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "ns", Name: "name", ResourceVersion: "10"}}
-	fakeClient.AddReactor("get", "configmaps", func(action core.Action) (bool, runtime.Object, error) {
+	result := &v1.SettingMap{ObjectMeta: metav1.ObjectMeta{Namespace: "ns", Name: "name", ResourceVersion: "10"}}
+	fakeClient.AddReactor("get", "settingmaps", func(action core.Action) (bool, runtime.Object, error) {
 		return true, result, nil
 	})
-	configMap, err := store.Get("ns", "name")
+	settingMap, err := store.Get("ns", "name")
 	if err != nil {
 		t.Errorf("Unexpected error: %v", err)
 	}
-	if !reflect.DeepEqual(configMap, result) {
-		t.Errorf("Unexpected configMap: %v", configMap)
+	if !reflect.DeepEqual(settingMap, result) {
+		t.Errorf("Unexpected settingMap: %v", settingMap)
 	}
 
-	fakeClient.PrependReactor("get", "configmaps", func(action core.Action) (bool, runtime.Object, error) {
-		return true, &v1.ConfigMap{}, apierrors.NewNotFound(v1.Resource("configMap"), "name")
+	fakeClient.PrependReactor("get", "settingmaps", func(action core.Action) (bool, runtime.Object, error) {
+		return true, &v1.SettingMap{}, apierrors.NewNotFound(v1.Resource("settingMap"), "name")
 	})
-	configMap, err = store.Get("ns", "name")
+	settingMap, err = store.Get("ns", "name")
 	if err == nil || !apierrors.IsNotFound(err) {
 		t.Errorf("Unexpected error: %v", err)
 	}
-	if !reflect.DeepEqual(configMap, &v1.ConfigMap{}) {
-		t.Errorf("Unexpected configMap: %v", configMap)
+	if !reflect.DeepEqual(settingMap, &v1.SettingMap{}) {
+		t.Errorf("Unexpected settingMap: %v", settingMap)
 	}
 }
 
-func TestConfigMapStoreGetAlwaysRefresh(t *testing.T) {
+func TestSettingMapStoreGetAlwaysRefresh(t *testing.T) {
 	fakeClient := &fake.Clientset{}
 	fakeClock := clock.NewFakeClock(time.Now())
-	store := newConfigMapStore(fakeClient, fakeClock, noObjectTTL, 0)
+	store := newSettingMapStore(fakeClient, fakeClock, noObjectTTL, 0)
 
 	for i := 0; i < 10; i++ {
 		store.Add(fmt.Sprintf("ns-%d", i), fmt.Sprintf("name-%d", i))
@@ -124,14 +124,14 @@ func TestConfigMapStoreGetAlwaysRefresh(t *testing.T) {
 	assert.Equal(t, 100, len(actions), "unexpected actions: %#v", actions)
 
 	for _, a := range actions {
-		assert.True(t, a.Matches("get", "configmaps"), "unexpected actions: %#v", a)
+		assert.True(t, a.Matches("get", "settingmaps"), "unexpected actions: %#v", a)
 	}
 }
 
-func TestConfigMapStoreGetNeverRefresh(t *testing.T) {
+func TestSettingMapStoreGetNeverRefresh(t *testing.T) {
 	fakeClient := &fake.Clientset{}
 	fakeClock := clock.NewFakeClock(time.Now())
-	store := newConfigMapStore(fakeClient, fakeClock, noObjectTTL, time.Minute)
+	store := newSettingMapStore(fakeClient, fakeClock, noObjectTTL, time.Minute)
 
 	for i := 0; i < 10; i++ {
 		store.Add(fmt.Sprintf("ns-%d", i), fmt.Sprintf("name-%d", i))
@@ -161,7 +161,7 @@ func TestCustomTTL(t *testing.T) {
 
 	fakeClient := &fake.Clientset{}
 	fakeClock := clock.NewFakeClock(time.Time{})
-	store := newConfigMapStore(fakeClient, fakeClock, customTTL, time.Minute)
+	store := newSettingMapStore(fakeClient, fakeClock, customTTL, time.Minute)
 
 	store.Add("ns", "name")
 	store.Get("ns", "name")
@@ -277,17 +277,17 @@ func TestParseNodeAnnotation(t *testing.T) {
 	}
 }
 
-type envConfigMaps struct {
+type envSettingMaps struct {
 	envVarNames  []string
 	envFromNames []string
 }
 
-type configMapsToAttach struct {
-	containerEnvConfigMaps []envConfigMaps
-	volumes                []string
+type settingMapsToAttach struct {
+	containerEnvSettingMaps []envSettingMaps
+	volumes                 []string
 }
 
-func podWithConfigMaps(ns, name string, toAttach configMapsToAttach) *v1.Pod {
+func podWithSettingMaps(ns, name string, toAttach settingMapsToAttach) *v1.Pod {
 	pod := &v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: ns,
@@ -295,13 +295,13 @@ func podWithConfigMaps(ns, name string, toAttach configMapsToAttach) *v1.Pod {
 		},
 		Spec: v1.PodSpec{},
 	}
-	for i, configMaps := range toAttach.containerEnvConfigMaps {
+	for i, settingMaps := range toAttach.containerEnvSettingMaps {
 		container := v1.Container{
 			Name: fmt.Sprintf("container-%d", i),
 		}
-		for _, name := range configMaps.envFromNames {
+		for _, name := range settingMaps.envFromNames {
 			envFrom := v1.EnvFromSource{
-				ConfigMapRef: &v1.ConfigMapEnvSource{
+				SettingMapRef: &v1.SettingMapEnvSource{
 					LocalObjectReference: v1.LocalObjectReference{
 						Name: name,
 					},
@@ -310,9 +310,9 @@ func podWithConfigMaps(ns, name string, toAttach configMapsToAttach) *v1.Pod {
 			container.EnvFrom = append(container.EnvFrom, envFrom)
 		}
 
-		for _, name := range configMaps.envVarNames {
+		for _, name := range settingMaps.envVarNames {
 			envSource := &v1.EnvVarSource{
-				ConfigMapKeyRef: &v1.ConfigMapKeySelector{
+				SettingMapKeyRef: &v1.SettingMapKeySelector{
 					LocalObjectReference: v1.LocalObjectReference{
 						Name: name,
 					},
@@ -322,14 +322,14 @@ func podWithConfigMaps(ns, name string, toAttach configMapsToAttach) *v1.Pod {
 		}
 		pod.Spec.Containers = append(pod.Spec.Containers, container)
 	}
-	for _, configMap := range toAttach.volumes {
-		volume := &v1.ConfigMapVolumeSource{
-			LocalObjectReference: v1.LocalObjectReference{Name: configMap},
+	for _, settingMap := range toAttach.volumes {
+		volume := &v1.SettingMapVolumeSource{
+			LocalObjectReference: v1.LocalObjectReference{Name: settingMap},
 		}
 		pod.Spec.Volumes = append(pod.Spec.Volumes, v1.Volume{
-			Name: configMap,
+			Name: settingMap,
 			VolumeSource: v1.VolumeSource{
-				ConfigMap: volume,
+				SettingMap: volume,
 			},
 		})
 	}
@@ -339,21 +339,21 @@ func podWithConfigMaps(ns, name string, toAttach configMapsToAttach) *v1.Pod {
 func TestCacheInvalidation(t *testing.T) {
 	fakeClient := &fake.Clientset{}
 	fakeClock := clock.NewFakeClock(time.Now())
-	store := newConfigMapStore(fakeClient, fakeClock, noObjectTTL, time.Minute)
-	manager := &cachingConfigMapManager{
-		configMapStore: store,
-		registeredPods: make(map[objectKey]*v1.Pod),
+	store := newSettingMapStore(fakeClient, fakeClock, noObjectTTL, time.Minute)
+	manager := &cachingSettingMapManager{
+		settingMapStore: store,
+		registeredPods:  make(map[objectKey]*v1.Pod),
 	}
 
-	// Create a pod with some configMaps.
-	s1 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	// Create a pod with some settingMaps.
+	s1 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s1"}, envFromNames: []string{"s10"}},
 			{envVarNames: []string{"s2"}},
 		},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name1", s1))
-	// Fetch both configMaps - this should triggger get operations.
+	manager.RegisterPod(podWithSettingMaps("ns1", "name1", s1))
+	// Fetch both settingMaps - this should triggger get operations.
 	store.Get("ns1", "s1")
 	store.Get("ns1", "s10")
 	store.Get("ns1", "s2")
@@ -361,16 +361,16 @@ func TestCacheInvalidation(t *testing.T) {
 	assert.Equal(t, 3, len(actions), "unexpected actions: %#v", actions)
 	fakeClient.ClearActions()
 
-	// Update a pod with a new configMap.
-	s2 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	// Update a pod with a new settingMap.
+	s2 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s1"}},
 			{envVarNames: []string{"s2"}, envFromNames: []string{"s20"}},
 		},
 		volumes: []string{"s3"},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name1", s2))
-	// All configMaps should be invalidated - this should trigger get operations.
+	manager.RegisterPod(podWithSettingMaps("ns1", "name1", s2))
+	// All settingMaps should be invalidated - this should trigger get operations.
 	store.Get("ns1", "s1")
 	store.Get("ns1", "s2")
 	store.Get("ns1", "s20")
@@ -379,9 +379,9 @@ func TestCacheInvalidation(t *testing.T) {
 	assert.Equal(t, 4, len(actions), "unexpected actions: %#v", actions)
 	fakeClient.ClearActions()
 
-	// Create a new pod that is refencing the first three configMaps - those should
+	// Create a new pod that is refencing the first three settingMaps - those should
 	// be invalidated.
-	manager.RegisterPod(podWithConfigMaps("ns1", "name2", s1))
+	manager.RegisterPod(podWithSettingMaps("ns1", "name2", s1))
 	store.Get("ns1", "s1")
 	store.Get("ns1", "s10")
 	store.Get("ns1", "s2")
@@ -395,52 +395,52 @@ func TestCacheInvalidation(t *testing.T) {
 func TestCacheRefcounts(t *testing.T) {
 	fakeClient := &fake.Clientset{}
 	fakeClock := clock.NewFakeClock(time.Now())
-	store := newConfigMapStore(fakeClient, fakeClock, noObjectTTL, time.Minute)
-	manager := &cachingConfigMapManager{
-		configMapStore: store,
-		registeredPods: make(map[objectKey]*v1.Pod),
+	store := newSettingMapStore(fakeClient, fakeClock, noObjectTTL, time.Minute)
+	manager := &cachingSettingMapManager{
+		settingMapStore: store,
+		registeredPods:  make(map[objectKey]*v1.Pod),
 	}
 
-	s1 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	s1 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s1"}, envFromNames: []string{"s10"}},
 			{envVarNames: []string{"s2"}},
 		},
 		volumes: []string{"s3"},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name1", s1))
-	manager.RegisterPod(podWithConfigMaps("ns1", "name2", s1))
-	s2 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	manager.RegisterPod(podWithSettingMaps("ns1", "name1", s1))
+	manager.RegisterPod(podWithSettingMaps("ns1", "name2", s1))
+	s2 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s4"}},
 			{envVarNames: []string{"s5"}, envFromNames: []string{"s50"}},
 		},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name2", s2))
-	manager.RegisterPod(podWithConfigMaps("ns1", "name3", s2))
-	manager.RegisterPod(podWithConfigMaps("ns1", "name4", s2))
-	manager.UnregisterPod(podWithConfigMaps("ns1", "name3", s2))
-	s3 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	manager.RegisterPod(podWithSettingMaps("ns1", "name2", s2))
+	manager.RegisterPod(podWithSettingMaps("ns1", "name3", s2))
+	manager.RegisterPod(podWithSettingMaps("ns1", "name4", s2))
+	manager.UnregisterPod(podWithSettingMaps("ns1", "name3", s2))
+	s3 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s3"}, envFromNames: []string{"s30"}},
 			{envVarNames: []string{"s5"}},
 		},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name5", s3))
-	manager.RegisterPod(podWithConfigMaps("ns1", "name6", s3))
-	s4 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	manager.RegisterPod(podWithSettingMaps("ns1", "name5", s3))
+	manager.RegisterPod(podWithSettingMaps("ns1", "name6", s3))
+	s4 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s6"}},
 			{envFromNames: []string{"s60"}},
 		},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name7", s4))
-	manager.UnregisterPod(podWithConfigMaps("ns1", "name7", s4))
+	manager.RegisterPod(podWithSettingMaps("ns1", "name7", s4))
+	manager.UnregisterPod(podWithSettingMaps("ns1", "name7", s4))
 
 	// Also check the Add + Update + Remove scenario.
-	manager.RegisterPod(podWithConfigMaps("ns1", "other-name", s1))
-	manager.RegisterPod(podWithConfigMaps("ns1", "other-name", s2))
-	manager.UnregisterPod(podWithConfigMaps("ns1", "other-name", s2))
+	manager.RegisterPod(podWithSettingMaps("ns1", "other-name", s1))
+	manager.RegisterPod(podWithSettingMaps("ns1", "other-name", s2))
+	manager.UnregisterPod(podWithSettingMaps("ns1", "other-name", s2))
 
 	refs := func(ns, name string) int {
 		store.lock.Lock()
@@ -464,52 +464,52 @@ func TestCacheRefcounts(t *testing.T) {
 	assert.Equal(t, refs("ns1", "s7"), 0)
 }
 
-func TestCachingConfigMapManager(t *testing.T) {
+func TestCachingSettingMapManager(t *testing.T) {
 	fakeClient := &fake.Clientset{}
-	configMapStore := newConfigMapStore(fakeClient, clock.RealClock{}, noObjectTTL, 0)
-	manager := &cachingConfigMapManager{
-		configMapStore: configMapStore,
-		registeredPods: make(map[objectKey]*v1.Pod),
+	settingMapStore := newSettingMapStore(fakeClient, clock.RealClock{}, noObjectTTL, 0)
+	manager := &cachingSettingMapManager{
+		settingMapStore: settingMapStore,
+		registeredPods:  make(map[objectKey]*v1.Pod),
 	}
 
-	// Create a pod with some configMaps.
-	s1 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	// Create a pod with some settingMaps.
+	s1 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s1"}},
 			{envFromNames: []string{"s20"}},
 		},
 		volumes: []string{"s2"},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns1", "name1", s1))
-	manager.RegisterPod(podWithConfigMaps("ns2", "name2", s1))
-	// Update the pod with a different configMaps.
-	s2 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	manager.RegisterPod(podWithSettingMaps("ns1", "name1", s1))
+	manager.RegisterPod(podWithSettingMaps("ns2", "name2", s1))
+	// Update the pod with a different settingMaps.
+	s2 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s3"}},
 			{envVarNames: []string{"s4"}},
 			{envFromNames: []string{"s40"}},
 		},
 	}
-	// Create another pod, but with same configMaps in different namespace.
-	manager.RegisterPod(podWithConfigMaps("ns2", "name2", s2))
-	// Create and delete a pod with some other configMaps.
-	s3 := configMapsToAttach{
-		containerEnvConfigMaps: []envConfigMaps{
+	// Create another pod, but with same settingMaps in different namespace.
+	manager.RegisterPod(podWithSettingMaps("ns2", "name2", s2))
+	// Create and delete a pod with some other settingMaps.
+	s3 := settingMapsToAttach{
+		containerEnvSettingMaps: []envSettingMaps{
 			{envVarNames: []string{"s6"}},
 			{envFromNames: []string{"s60"}},
 		},
 	}
-	manager.RegisterPod(podWithConfigMaps("ns3", "name", s3))
-	manager.UnregisterPod(podWithConfigMaps("ns3", "name", s3))
+	manager.RegisterPod(podWithSettingMaps("ns3", "name", s3))
+	manager.UnregisterPod(podWithSettingMaps("ns3", "name", s3))
 
 	existingMaps := map[string][]string{
 		"ns1": {"s1", "s2", "s20"},
 		"ns2": {"s3", "s4", "s40"},
 	}
-	shouldExist := func(ns, configMap string) bool {
+	shouldExist := func(ns, settingMap string) bool {
 		if cmaps, ok := existingMaps[ns]; ok {
 			for _, cm := range cmaps {
-				if cm == configMap {
+				if cm == settingMap {
 					return true
 				}
 			}
@@ -518,8 +518,8 @@ func TestCachingConfigMapManager(t *testing.T) {
 	}
 
 	for _, ns := range []string{"ns1", "ns2", "ns3"} {
-		for _, configMap := range []string{"s1", "s2", "s3", "s4", "s5", "s6", "s20", "s40", "s50"} {
-			checkConfigMap(t, configMapStore, ns, configMap, shouldExist(ns, configMap))
+		for _, settingMap := range []string{"s1", "s2", "s3", "s4", "s5", "s6", "s20", "s40", "s50"} {
+			checkSettingMap(t, settingMapStore, ns, settingMap, shouldExist(ns, settingMap))
 		}
 	}
 }

@@ -16,7 +16,7 @@ func TestServiceEvaluatorMatchesResources(t *testing.T) {
 	evaluator := NewServiceEvaluator(rioClient)
 	// we give a lot of resources
 	input := []api.ResourceName{
-		api.ResourceConfigMaps,
+		api.ResourceSettingMaps,
 		api.ResourceCPU,
 		api.ResourceServices,
 		api.ResourceServicesNodePorts,

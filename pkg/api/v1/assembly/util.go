@@ -187,7 +187,7 @@ func visitContainerSecretNames(container *v1.Container, visitor Visitor) bool {
 	return true
 }
 
-// VisitPodConfigmapNames invokes the visitor function with the name of every configmap
+// VisitPodConfigmapNames invokes the visitor function with the name of every settingmap
 // referenced by the pod spec. If visitor returns false, visiting is short-circuited.
 // Transitive references (e.g. pod -> pvc -> pv -> secret) are not visited.
 // Returns true if visiting completed, false if visiting was short-circuited.
@@ -208,14 +208,14 @@ func VisitPodConfigmapNames(pod *v1.Pod, visitor Visitor) bool {
 		switch {
 		case source.Projected != nil:
 			for j := range source.Projected.Sources {
-				if source.Projected.Sources[j].ConfigMap != nil {
-					if !visitor(source.Projected.Sources[j].ConfigMap.Name) {
+				if source.Projected.Sources[j].SettingMap != nil {
+					if !visitor(source.Projected.Sources[j].SettingMap.Name) {
 						return false
 					}
 				}
 			}
-		case source.ConfigMap != nil:
-			if !visitor(source.ConfigMap.Name) {
+		case source.SettingMap != nil:
+			if !visitor(source.SettingMap.Name) {
 				return false
 			}
 		}
@@ -225,15 +225,15 @@ func VisitPodConfigmapNames(pod *v1.Pod, visitor Visitor) bool {
 
 func visitContainerConfigmapNames(container *v1.Container, visitor Visitor) bool {
 	for _, env := range container.EnvFrom {
-		if env.ConfigMapRef != nil {
-			if !visitor(env.ConfigMapRef.Name) {
+		if env.SettingMapRef != nil {
+			if !visitor(env.SettingMapRef.Name) {
 				return false
 			}
 		}
 	}
 	for _, envVar := range container.Env {
-		if envVar.ValueFrom != nil && envVar.ValueFrom.ConfigMapKeyRef != nil {
-			if !visitor(envVar.ValueFrom.ConfigMapKeyRef.Name) {
+		if envVar.ValueFrom != nil && envVar.ValueFrom.SettingMapKeyRef != nil {
+			if !visitor(envVar.ValueFrom.SettingMapKeyRef.Name) {
 				return false
 			}
 		}

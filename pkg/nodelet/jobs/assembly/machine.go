@@ -31,7 +31,7 @@ func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface,
 	if machine, ok := runtime.(rioruntime.VolumeInterface); ok {
 		return machine, nil
 	}
-	return nil, fmt.Errorf("Unsupported volume runtime (%s), supported are [%s]. Refer %s", rioruntime.DIGITALCLOUD, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSDefaultIntallManager)
+	return nil, fmt.Errorf("Unsupported volume runtime (%s), supported are [%s]. Refer %s", rioruntime.DIGITALCLOUD, strings.Join(corev1.PlanCategories, ", "), apihelpers.RioOSUserReferenceURL)
 }
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {

@@ -73,7 +73,7 @@ func addConversionFuncs(scheme *runtime.Scheme) error {
 		"PersistentVolumeClaim",
 		"Service",
 		"ServiceAccount",
-		"ConfigMap",
+		"SettingMap",
 	} {
 		kind := k // don't close over range variables
 		err = scheme.AddFieldLabelConversionFunc("v1", kind,

@@ -14,23 +14,23 @@ import (
 
 // TODO: This is almost a exact replica of Endpoints lock.
 // going forwards as we self host more and more components
-// and use ConfigMaps as the means to pass that configuration
+// and use SettingMaps as the means to pass that configuration
 // data we will likely move to deprecate the Endpoints lock.
 
-type ConfigMapLock struct {
-	// ConfigMapMeta should contain a Name and a Namespace of an
-	// ConfigMapMeta object that the Leadercmlector will attempt to lead.
-	ConfigMapMeta metav1.ObjectMeta
-	Client        corev1client.ConfigMapsGetter
-	LockConfig    ResourceLockConfig
-	cm            *v1.ConfigMap
+type SettingMapLock struct {
+	// SettingMapMeta should contain a Name and a Namespace of an
+	// SettingMapMeta object that the Leadercmlector will attempt to lead.
+	SettingMapMeta metav1.ObjectMeta
+	Client         corev1client.SettingMapsGetter
+	LockConfig     ResourceLockConfig
+	cm             *v1.SettingMap
 }
 
-// Get returns the cmlection record from a ConfigMap Annotation
-func (cml *ConfigMapLock) Get() (*LeaderElectionRecord, error) {
+// Get returns the cmlection record from a SettingMap Annotation
+func (cml *SettingMapLock) Get() (*LeaderElectionRecord, error) {
 	var record LeaderElectionRecord
 	var err error
-	cml.cm, err = cml.Client.ConfigMaps(cml.ConfigMapMeta.Namespace).Get(cml.ConfigMapMeta.Name, metav1.GetOptions{})
+	cml.cm, err = cml.Client.SettingMaps(cml.SettingMapMeta.Namespace).Get(cml.SettingMapMeta.Name, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -46,15 +46,15 @@ func (cml *ConfigMapLock) Get() (*LeaderElectionRecord, error) {
 }
 
 // Create attempts to create a LeadercmlectionRecord annotation
-func (cml *ConfigMapLock) Create(ler LeaderElectionRecord) error {
+func (cml *SettingMapLock) Create(ler LeaderElectionRecord) error {
 	recordBytes, err := json.Marshal(ler)
 	if err != nil {
 		return err
 	}
-	cml.cm, err = cml.Client.ConfigMaps(cml.ConfigMapMeta.Namespace).Create(&v1.ConfigMap{
+	cml.cm, err = cml.Client.SettingMaps(cml.SettingMapMeta.Namespace).Create(&v1.SettingMap{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      cml.ConfigMapMeta.Name,
-			Namespace: cml.ConfigMapMeta.Namespace,
+			Name:      cml.SettingMapMeta.Name,
+			Namespace: cml.SettingMapMeta.Namespace,
 			Annotations: map[string]string{
 				LeaderElectionRecordAnnotationKey: string(recordBytes),
 			},
@@ -64,7 +64,7 @@ func (cml *ConfigMapLock) Create(ler LeaderElectionRecord) error {
 }
 
 // Update will update and existing annotation on a given resource.
-func (cml *ConfigMapLock) Update(ler LeaderElectionRecord) error {
+func (cml *SettingMapLock) Update(ler LeaderElectionRecord) error {
 	if cml.cm == nil {
 		return errors.New("endpoint not initialized, call get or create first")
 	}
@@ -73,23 +73,23 @@ func (cml *ConfigMapLock) Update(ler LeaderElectionRecord) error {
 		return err
 	}
 	cml.cm.Annotations[LeaderElectionRecordAnnotationKey] = string(recordBytes)
-	cml.cm, err = cml.Client.ConfigMaps(cml.ConfigMapMeta.Namespace).Update(cml.cm)
+	cml.cm, err = cml.Client.SettingMaps(cml.SettingMapMeta.Namespace).Update(cml.cm)
 	return err
 }
 
 // RecordEvent in leader cmlection while adding meta-data
-func (cml *ConfigMapLock) RecordEvent(s string) {
+func (cml *SettingMapLock) RecordEvent(s string) {
 	events := fmt.Sprintf("%v %v", cml.LockConfig.Identity, s)
-	cml.LockConfig.EventRecorder.Eventf(&v1.ConfigMap{ObjectMeta: cml.cm.ObjectMeta}, nil, v1.EventTypeNormal, "LeaderElection", events)
+	cml.LockConfig.EventRecorder.Eventf(&v1.SettingMap{ObjectMeta: cml.cm.ObjectMeta}, nil, v1.EventTypeNormal, "LeaderElection", events)
 }
 
 // Describe is used to convert details on current resource lock
 // into a string
-func (cml *ConfigMapLock) Describe() string {
-	return fmt.Sprintf("%v/%v", cml.ConfigMapMeta.Namespace, cml.ConfigMapMeta.Name)
+func (cml *SettingMapLock) Describe() string {
+	return fmt.Sprintf("%v/%v", cml.SettingMapMeta.Namespace, cml.SettingMapMeta.Name)
 }
 
 // returns the Identity of the lock
-func (cml *ConfigMapLock) Identity() string {
+func (cml *SettingMapLock) Identity() string {
 	return cml.LockConfig.Identity
 }

@@ -12,7 +12,7 @@ import (
 type CoreV1Interface interface {
 	RESTClient() rest.Interface
 	ComponentStatusesGetter
-	ConfigMapsGetter
+	SettingMapsGetter
 	EndpointsGetter
 	EventsGetter
 	LimitRangesGetter
@@ -45,8 +45,8 @@ func (c *CoreV1Client) ComponentStatuses() ComponentStatusInterface {
 	return newComponentStatuses(c)
 }
 
-func (c *CoreV1Client) ConfigMaps(namespace string) ConfigMapInterface {
-	return newConfigMaps(c, namespace)
+func (c *CoreV1Client) SettingMaps(namespace string) SettingMapInterface {
+	return newSettingMaps(c, namespace)
 }
 
 func (c *CoreV1Client) Endpoints(namespace string) EndpointsInterface {

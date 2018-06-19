@@ -163,8 +163,8 @@ func SetDefaults_RioSchedulerConfiguration(obj *RioSchedulerConfiguration) {
 	if obj.LockObjectName == "" {
 		obj.LockObjectName = SchedulerDefaultLockObjectName
 	}
-	if obj.PolicyConfigMapNamespace == "" {
-		obj.PolicyConfigMapNamespace = api.NamespaceSystem
+	if obj.PolicySettingMapNamespace == "" {
+		obj.PolicySettingMapNamespace = api.NamespaceSystem
 	}
 }
 

@@ -358,7 +358,7 @@ func ChooseZoneForVolume(zones sets.String, pvcName string) string {
 	return zone
 }
 
-// UnmountViaEmptyDir delegates the tear down operation for secret, configmap, git_repo and downwardapi
+// UnmountViaEmptyDir delegates the tear down operation for secret, settingmap, git_repo and downwardapi
 // to empty_dir
 func UnmountViaEmptyDir(dir string, host VolumeHost, volName string, volSpec Spec, podUID string) error {
 	glog.V(3).Infof("Tearing down volume %v for pod %v at %v", volName, podUID, dir)

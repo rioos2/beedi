@@ -4,7 +4,7 @@ package v1
 
 type ComponentStatusExpansion interface{}
 
-type ConfigMapExpansion interface{}
+type SettingMapExpansion interface{}
 
 type EndpointsExpansion interface{}
 

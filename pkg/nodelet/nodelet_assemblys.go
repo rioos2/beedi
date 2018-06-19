@@ -594,25 +594,25 @@ func (kl *Nodelet) makeEnvironmentVariables(assembly *v1.Assembly, container *v1
 	}
 
 	var (
-		configMaps = make(map[string]*v1.ConfigMap)
-		secrets    = make(map[string]*v1.Secret)
-		tmpEnv     = make(map[string]string)
+		settingMaps = make(map[string]*v1.SettingMap)
+		secrets     = make(map[string]*v1.Secret)
+		tmpEnv      = make(map[string]string)
 	)
 
 	// Env will override EnvFrom variables.
 	// Process EnvFrom first then allow Env to replace existing values.
 	for _, envFrom := range container.EnvFrom {
 		switch {
-		case envFrom.ConfigMapRef != nil:
-			cm := envFrom.ConfigMapRef
+		case envFrom.SettingMapRef != nil:
+			cm := envFrom.SettingMapRef
 			name := cm.Name
-			configMap, ok := configMaps[name]
+			settingMap, ok := settingMaps[name]
 			if !ok {
 				if kl.aranClient == nil {
-					return result, fmt.Errorf("Couldn't get configMap %v/%v, no aranClient defined", assembly.Namespace, name)
+					return result, fmt.Errorf("Couldn't get settingMap %v/%v, no aranClient defined", assembly.Namespace, name)
 				}
 				optional := cm.Optional != nil && *cm.Optional
-				configMap, err = kl.configMapManager.GetConfigMap(assembly.Namespace, name)
+				settingMap, err = kl.settingMapManager.GetSettingMap(assembly.Namespace, name)
 				if err != nil {
 					if errors.IsNotFound(err) && optional {
 						// ignore error when marked optional
@@ -620,11 +620,11 @@ func (kl *Nodelet) makeEnvironmentVariables(assembly *v1.Assembly, container *v1
 					}
 					return result, err
 				}
-				configMaps[name] = configMap
+				settingMaps[name] = settingMap
 			}
 
 			invalidKeys := []string{}
-			for k, v := range configMap.Data {
+			for k, v := range settingMap.Data {
 				if len(envFrom.Prefix) > 0 {
 					k = envFrom.Prefix + k
 				}
@@ -636,7 +636,7 @@ func (kl *Nodelet) makeEnvironmentVariables(assembly *v1.Assembly, container *v1
 			}
 			if len(invalidKeys) > 0 {
 				sort.Strings(invalidKeys)
-				// kl.recorder.Eventf(assembly, nil v1.EventTypeWarning, "InvalidEnvironmentVariableNames", "Keys [%s] from the EnvFrom configMap %s/%s were skipped since they are considered invalid environment variable names.", strings.Join(invalidKeys, ", "), assembly.Namespace, name)
+				// kl.recorder.Eventf(assembly, nil v1.EventTypeWarning, "InvalidEnvironmentVariableNames", "Keys [%s] from the EnvFrom settingMap %s/%s were skipped since they are considered invalid environment variable names.", strings.Join(invalidKeys, ", "), assembly.Namespace, name)
 			}
 		case envFrom.SecretRef != nil:
 			s := envFrom.SecretRef
@@ -710,17 +710,17 @@ func (kl *Nodelet) makeEnvironmentVariables(assembly *v1.Assembly, container *v1
 				// if err != nil {
 				// 	return result, err
 				// }
-			case envVar.ValueFrom.ConfigMapKeyRef != nil:
-				cm := envVar.ValueFrom.ConfigMapKeyRef
+			case envVar.ValueFrom.SettingMapKeyRef != nil:
+				cm := envVar.ValueFrom.SettingMapKeyRef
 				name := cm.Name
 				key := cm.Key
 				optional := cm.Optional != nil && *cm.Optional
-				configMap, ok := configMaps[name]
+				settingMap, ok := settingMaps[name]
 				if !ok {
 					if kl.aranClient == nil {
-						return result, fmt.Errorf("Couldn't get configMap %v/%v, no aranClient defined", assembly.Namespace, name)
+						return result, fmt.Errorf("Couldn't get settingMap %v/%v, no aranClient defined", assembly.Namespace, name)
 					}
-					configMap, err = kl.configMapManager.GetConfigMap(assembly.Namespace, name)
+					settingMap, err = kl.settingMapManager.GetSettingMap(assembly.Namespace, name)
 					if err != nil {
 						if errors.IsNotFound(err) && optional {
 							// ignore error when marked optional
@@ -728,14 +728,14 @@ func (kl *Nodelet) makeEnvironmentVariables(assembly *v1.Assembly, container *v1
 						}
 						return result, err
 					}
-					configMaps[name] = configMap
+					settingMaps[name] = settingMap
 				}
-				runtimeVal, ok = configMap.Data[key]
+				runtimeVal, ok = settingMap.Data[key]
 				if !ok {
 					if optional {
 						continue
 					}
-					return result, fmt.Errorf("Couldn't find key %v in ConfigMap %v/%v", key, assembly.Namespace, name)
+					return result, fmt.Errorf("Couldn't find key %v in SettingMap %v/%v", key, assembly.Namespace, name)
 				}
 			case envVar.ValueFrom.SecretKeyRef != nil:
 				s := envVar.ValueFrom.SecretKeyRef

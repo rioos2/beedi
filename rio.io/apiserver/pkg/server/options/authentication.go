@@ -205,9 +205,9 @@ func (s *DelegatingAuthenticationOptions) ToAuthenticationConfig() (authenticato
 }
 
 const (
-	authenticationConfigMapNamespace = metav1.NamespaceSystem
-	authenticationConfigMapName      = "extension-apiserver-authentication"
-	authenticationRoleName           = "extension-apiserver-authentication-reader"
+	authenticationSettingMapNamespace = metav1.NamespaceSystem
+	authenticationSettingMapName      = "extension-apiserver-authentication"
+	authenticationRoleName            = "extension-apiserver-authentication-reader"
 )
 
 func (s *DelegatingAuthenticationOptions) getClientCA() (*ClientCertAuthenticationOptions, error) {
@@ -219,7 +219,7 @@ func (s *DelegatingAuthenticationOptions) getClientCA() (*ClientCertAuthenticati
 	if err != nil {
 		glog.Warningf("Unable to get configmap/%s in %s.  Usually fixed by "+
 			"'rioctl create rolebinding -n %s ROLE_NAME --role=%s --serviceaccount=YOUR_NS:YOUR_SA'",
-			authenticationConfigMapName, authenticationConfigMapNamespace, authenticationConfigMapNamespace, authenticationRoleName)
+			authenticationSettingMapName, authenticationSettingMapNamespace, authenticationSettingMapNamespace, authenticationRoleName)
 		return nil, err
 	}
 	if incluster == nil {
@@ -237,7 +237,7 @@ func (s *DelegatingAuthenticationOptions) getRequestHeader() (*RequestHeaderAuth
 	if err != nil {
 		glog.Warningf("Unable to get configmap/%s in %s.  Usually fixed by "+
 			"'rioctl create rolebinding -n %s ROLE_NAME --role=%s --serviceaccount=YOUR_NS:YOUR_SA'",
-			authenticationConfigMapName, authenticationConfigMapNamespace, authenticationConfigMapNamespace, authenticationRoleName)
+			authenticationSettingMapName, authenticationSettingMapNamespace, authenticationSettingMapNamespace, authenticationRoleName)
 		return nil, err
 	}
 	if incluster == nil {
@@ -256,12 +256,12 @@ func (s *DelegatingAuthenticationOptions) lookupInClusterClientCA() (*ClientCert
 		return nil, err
 	}
 
-	authConfigMap, err := client.ConfigMaps(authenticationConfigMapNamespace).Get(authenticationConfigMapName, metav1.GetOptions{})
+	authSettingMap, err := client.SettingMaps(authenticationSettingMapNamespace).Get(authenticationSettingMapName, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
 
-	clientCA, ok := authConfigMap.Data["client-ca-file"]
+	clientCA, ok := authSettingMap.Data["client-ca-file"]
 	if !ok {
 		return nil, nil
 	}
@@ -286,12 +286,12 @@ func (s *DelegatingAuthenticationOptions) lookupInClusterRequestHeader() (*Reque
 		return nil, err
 	}
 
-	authConfigMap, err := client.ConfigMaps(authenticationConfigMapNamespace).Get(authenticationConfigMapName, metav1.GetOptions{})
+	authSettingMap, err := client.SettingMaps(authenticationSettingMapNamespace).Get(authenticationSettingMapName, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
 
-	requestHeaderCA, ok := authConfigMap.Data["requestheader-client-ca-file"]
+	requestHeaderCA, ok := authSettingMap.Data["requestheader-client-ca-file"]
 	if !ok {
 		return nil, nil
 	}
@@ -303,19 +303,19 @@ func (s *DelegatingAuthenticationOptions) lookupInClusterRequestHeader() (*Reque
 	if err := ioutil.WriteFile(f.Name(), []byte(requestHeaderCA), 0600); err != nil {
 		return nil, err
 	}
-	usernameHeaders, err := deserializeStrings(authConfigMap.Data["requestheader-username-headers"])
+	usernameHeaders, err := deserializeStrings(authSettingMap.Data["requestheader-username-headers"])
 	if err != nil {
 		return nil, err
 	}
-	groupHeaders, err := deserializeStrings(authConfigMap.Data["requestheader-group-headers"])
+	groupHeaders, err := deserializeStrings(authSettingMap.Data["requestheader-group-headers"])
 	if err != nil {
 		return nil, err
 	}
-	extraHeaderPrefixes, err := deserializeStrings(authConfigMap.Data["requestheader-extra-headers-prefix"])
+	extraHeaderPrefixes, err := deserializeStrings(authSettingMap.Data["requestheader-extra-headers-prefix"])
 	if err != nil {
 		return nil, err
 	}
-	allowedNames, err := deserializeStrings(authConfigMap.Data["requestheader-allowed-names"])
+	allowedNames, err := deserializeStrings(authSettingMap.Data["requestheader-allowed-names"])
 	if err != nil {
 		return nil, err
 	}

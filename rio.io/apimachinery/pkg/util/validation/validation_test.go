@@ -378,7 +378,7 @@ func TestIsValidPercent(t *testing.T) {
 	}
 }
 
-func TestIsConfigMapKey(t *testing.T) {
+func TestIsSettingMapKey(t *testing.T) {
 	successCases := []string{
 		"a",
 		"good",
@@ -391,7 +391,7 @@ func TestIsConfigMapKey(t *testing.T) {
 	}
 
 	for i := range successCases {
-		if errs := IsConfigMapKey(successCases[i]); len(errs) != 0 {
+		if errs := IsSettingMapKey(successCases[i]); len(errs) != 0 {
 			t.Errorf("[%d] expected success: %v", i, errs)
 		}
 	}
@@ -405,7 +405,7 @@ func TestIsConfigMapKey(t *testing.T) {
 	}
 
 	for i := range failureCases {
-		if errs := IsConfigMapKey(failureCases[i]); len(errs) == 0 {
+		if errs := IsSettingMapKey(failureCases[i]); len(errs) == 0 {
 			t.Errorf("[%d] expected failure", i)
 		}
 	}

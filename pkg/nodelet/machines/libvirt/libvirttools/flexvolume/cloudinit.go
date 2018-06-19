@@ -73,7 +73,7 @@ func (g *CloudInitGenerator) generateUserData() ([]byte, error) {
 
 	writeFilesManipulator := NewWriteFilesManipulator(userData) // , g.config.Mounts
 	writeFilesManipulator.AddSecrets()
-	writeFilesManipulator.AddConfigMapEntries()
+	writeFilesManipulator.AddSettingMapEntries()
 	writeFilesManipulator.AddFileLikeMounts()
 
 	// TODO: use merge algorithm
@@ -232,8 +232,8 @@ func (m *WriteFilesManipulator) AddSecrets() {
 	m.addFilesForVolumeType("secret", "0600")
 }
 
-func (m *WriteFilesManipulator) AddConfigMapEntries() {
-	m.addFilesForVolumeType("configmap", "0644")
+func (m *WriteFilesManipulator) AddSettingMapEntries() {
+	m.addFilesForVolumeType("settingmap", "0644")
 }
 
 func (m *WriteFilesManipulator) AddFileLikeMounts() {

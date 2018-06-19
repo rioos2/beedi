@@ -93,6 +93,19 @@ func (node *Node) RemoveCondition(oldCond NodeConditionType) {
 	node.Status.Conditions = copyCond
 }
 
+func (node *Node) IsConditionTrue(cond NodeConditionType) (result bool) {
+	conds := node.Status.Conditions
+	if conds == nil {
+		return
+	}
+	for _, n := range conds {
+		if result = (n.Type == cond); result {
+			return
+		}
+	}
+	return
+}
+
 func (node *Node) DockerPool() string {
 	return node.Labels[RioOSDockerStoragePool]
 }

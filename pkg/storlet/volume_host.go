@@ -77,10 +77,14 @@ func (adc *StorletPoolManager) GetSecretFunc() func(namespace, name string) (*v1
 	}
 }
 
-func (adc *StorletPoolManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorletPoolManager")
+func (adc *StorletPoolManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorletPoolManager")
 	}
+}
+
+func (im *StorletPoolManager) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorletPoolManager")
 }
 
 func (ctrl *StorletPoolManager) GetNodeLabels() (map[string]string, error) {
@@ -147,10 +151,14 @@ func (adc *StorletHanshakeManager) GetSecretFunc() func(namespace, name string) 
 	}
 }
 
-func (adc *StorletHanshakeManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorletHanshakeManager")
+func (adc *StorletHanshakeManager) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorletHanshakeManager")
 	}
+}
+
+func (im *StorletHanshakeManager) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorletPoolManager")
 }
 
 func (ctrl *StorletHanshakeManager) GetNodeLabels() (map[string]string, error) {
@@ -215,10 +223,14 @@ func (adc *StorletConnectorServer) GetSecretFunc() func(namespace, name string) 
 	}
 }
 
-func (adc *StorletConnectorServer) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
-	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StorletConnectorServer")
+func (adc *StorletConnectorServer) GetSettingMapFunc() func(namespace, name string) (*v1.SettingMap, error) {
+	return func(_, _ string) (*v1.SettingMap, error) {
+		return nil, fmt.Errorf("GetSettingMap unsupported in StorletConnectorServer")
 	}
+}
+
+func (im *StorletConnectorServer) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
+	return "", fmt.Errorf("WriteSettingsMapReferenceAsFile unsupported in StorletConnectorServer")
 }
 
 func (ctrl *StorletConnectorServer) GetNodeLabels() (map[string]string, error) {

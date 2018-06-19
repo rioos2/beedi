@@ -312,8 +312,8 @@ const configMapKeyErrMsg string = "a valid config key must consist of alphanumer
 
 var configMapKeyRegexp = regexp.MustCompile("^" + configMapKeyFmt + "$")
 
-// IsConfigMapKey tests for a string that is a valid key for a ConfigMap or Secret
-func IsConfigMapKey(value string) []string {
+// IsSettingMapKey tests for a string that is a valid key for a SettingMap or Secret
+func IsSettingMapKey(value string) []string {
 	var errs []string
 	if len(value) > DNS1123SubdomainMaxLength {
 		errs = append(errs, MaxLenError(DNS1123SubdomainMaxLength))

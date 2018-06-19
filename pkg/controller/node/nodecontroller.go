@@ -37,6 +37,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/system"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 
 	"github.com/golang/glog"
 )
@@ -172,6 +173,9 @@ type NodeController struct {
 	// if set to true NodeController will taint Nodes with 'TaintNodeNotReady' and 'TaintNodeUnreachable'
 	// taints instead of evicting Assemblys itself.
 	useTaintBasedEvictions bool
+	syncHandler            func(nodeKey string) error
+
+	queue workqueue.RateLimitingInterface
 }
 
 // NewNodeController returns a new node controller to sync instances from cloudprovider.
@@ -250,6 +254,7 @@ func NewNodeController(
 		zoneStates:                      make(map[string]zoneState),
 		runTaintManager:                 runTaintManager,
 		useTaintBasedEvictions:          useTaintBasedEvictions && runTaintManager,
+		queue: workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(2*time.Second, 1*time.Minute), "node-controller"),
 	}
 	if useTaintBasedEvictions {
 		glog.Infof("NodeController is using taint based evictions.")
@@ -257,9 +262,10 @@ func NewNodeController(
 	nc.enterPartialDisruptionFunc = nc.ReducedQPSFunc
 	nc.enterFullDisruptionFunc = nc.HealthyQPSFunc
 	nc.computeZoneStateFunc = nc.ComputeZoneState
-
+	nc.syncHandler = nc.syncNode
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc: func(obj interface{}) {
+			nc.enqueueNode(obj)
 			nc.maybeDeleteTerminatingAssembly(obj)
 			assembly := obj.(*v1.Assembly)
 			if nc.taintManager != nil {
@@ -382,6 +388,73 @@ func NewNodeController(
 	nc.nodeInformerSynced = nodeInformer.Informer().HasSynced
 
 	return nc, nil
+}
+
+func (nc *NodeController) enqueueNode(obj interface{}) {
+	key, err := controller.AccountKeyFunc(obj)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %+v: %v", obj, err))
+		return
+	}
+	nc.queue.Add(key)
+}
+
+func (nc *NodeController) enqueueRateLimited(node *v1.Node) {
+	key, err := controller.AccountKeyFunc(node)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for object %#v: %v", node, err))
+		return
+	}
+
+	nc.queue.AddRateLimited(key)
+}
+
+func (as *NodeController) worker() {
+	for as.processNextWorkItem() {
+	}
+}
+
+func (nc *NodeController) processNextWorkItem() bool {
+	key, quit := nc.queue.Get()
+	if quit {
+		return false
+	}
+	defer nc.queue.Done(key)
+
+	err := nc.syncHandler(key.(string))
+	if err == nil {
+		nc.queue.Forget(key)
+		return true
+	}
+
+	utilruntime.HandleError(fmt.Errorf("Failed to sync node (%s) err: %v", key, err))
+	nc.queue.AddRateLimited(key)
+
+	return true
+}
+
+func (nc *NodeController) syncNode(key string) error {
+	_, name, err := cache.SplitMetaCacheKey(key)
+	if err != nil {
+		return err
+	}
+	node, err := nc.nodeLister.Get(name)
+	if apierrors.IsNotFound(err) {
+		glog.V(4).Infof("Node (%v) has been deleted", key)
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+	// TODO:Discussion update condition and its purpose in document
+
+	if node.Status.Phase == v1.NodePending && !node.IsConditionTrue(v1.NodeInstallComplete) {
+		err = nc.installComputeNinja(node)
+		return err
+	}
+
+	return nil
 }
 
 func (nc *NodeController) doEvictionPass() {

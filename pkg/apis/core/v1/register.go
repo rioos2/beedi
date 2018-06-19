@@ -79,8 +79,8 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&ComponentStatusList{},
 		&SerializedReference{},
 		&RangeAllocation{},
-		&ConfigMap{},
-		&ConfigMapList{},
+		&SettingMap{},
+		&SettingMapList{},
 	)
 
 	// Add common types

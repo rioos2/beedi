@@ -126,7 +126,7 @@ func (e ErrEnvVarResolver) Error() string {
 
 // ResolveValueFrom resolves valueFrom references in build environment variables
 // including references to existing environment variables, jsonpath references to
-// the build object, secrets, and configmaps.
+// the build object, secrets, and settingmaps.
 // The build.Strategy.BuildStrategy.Env is replaced with the resolved references.
 func ResolveValueFrom(assembly *v1.Assembly, client kclientset.Interface) error {
 	var outputEnv []kapi.EnvVar

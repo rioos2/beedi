@@ -18,9 +18,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	// assemblytest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
-	rioconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riosecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	riosettingmap "gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/status/testing"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -60,7 +60,7 @@ func (m *manager) testSyncBatch() {
 }
 
 func newTestManager(rioClient clientset.Interface) *manager {
-	assemblyManager := rioassembly.NewBasicAssemblyManager(riosecret.NewFakeManager(), rioconfigmap.NewFakeManager())
+	assemblyManager := rioassembly.NewBasicAssemblyManager(riosecret.NewFakeManager(), riosettingmap.NewFakeManager())
 	assemblyManager.AddAssembly(getTestAssembly())
 	return NewManager(rioClient, assemblyManager, &statustest.FakeAssemblyDeletionSafetyProvider{}).(*manager)
 }

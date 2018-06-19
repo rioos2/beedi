@@ -77,7 +77,7 @@ const (
 	// owner: @joelsmith
 	// deprecated: v1.10
 	//
-	// Mount secret, configMap, downwardAPI and projected volumes ReadOnly. Note: this feature
+	// Mount secret, settingMap, downwardAPI and projected volumes ReadOnly. Note: this feature
 	// gate is present only for backward compatibility, it will be removed in the 1.11 release.
 	ReadOnlyAPIDataVolumes utilfeature.Feature = "ReadOnlyAPIDataVolumes"
 
