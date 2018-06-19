@@ -286,9 +286,18 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		ncond.Reason = fmt.Sprintf("Docker networks created on node (%s)", node.Name)
 		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
 	}*/
+	// TODO: Temporary fix to set labels in node, Now only one region set in node.
+	// But we should have a ability to add multiple region in node labels.
+	node.Labels[v1.LabelZoneFailureDomain] = dc.AdvancedSettings[v1.RioOSClusterCountry]
+	node.Labels[v1.LabelZoneRegion] = dc.Name
+	if err := ac.updateNode(node); err != nil {
+		glog.V(4).Infof("Error update label information on Node (%s) : %v ", node.Name, err)
+		return err
+	}
+
 	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
 		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, ncond.Type, err)
-		//  return err
+		return err
 	}
 	return nil
 }
