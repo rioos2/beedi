@@ -152,6 +152,63 @@ var ParseExistLvmAction = action.Action{
 	},
 }
 
+var GetNodeInfosAction = action.Action{
+	Name: "get-node-infos",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.common.Host)
+		args.common.HostInfo = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.HostInfo = false
+		glog.V(4).Infof("Get node [%s] information", args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var ApplicationLifeCycleAction = action.Action{
+	Name: "life-cycle-operations",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.common.Host)
+		args.common.LifeCycleAction = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.LifeCycleAction = false
+		glog.V(4).Infof("Life cycle option performed in node [%s]", args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var GenerateConfigFileAction = action.Action{
+	Name: "generate-config-file",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host  %s ", args.common.Host)
+		args.common.CreateConfig = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.CreateConfig = false
+		glog.V(4).Infof("Generated configuration file for node [%s]", args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
 var ZapDisksAction = action.Action{
 	Name: "zap-host-disks",
 	Forward: func(ctx action.FWContext) (action.Result, error) {

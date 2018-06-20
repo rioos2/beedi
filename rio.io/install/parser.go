@@ -8,6 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -25,12 +26,13 @@ type HostInfos struct {
 	KernalVersion string             `json:"kenalversion"`
 }
 
-func (a *HostInfos) ParserHostInfoTemplate(str string) error {
+func ParserHostInfoTemplate(str string) (*apihelpers.HostInfo, error) {
 	var key string
 	m := make(map[string][]string)
+	hostInfo := &apihelpers.HostInfo{}
 	commands := strings.Split(strings.TrimSpace(str), "[EXEC    ][COMMAND]")
 	if len(commands) <= 1 {
-		return fmt.Errorf("Failed to execute command")
+		return nil, fmt.Errorf("Failed to execute command")
 	}
 	for _, j := range commands {
 		switch true {
@@ -56,16 +58,16 @@ func (a *HostInfos) ParserHostInfoTemplate(str string) error {
 		lines1 := strings.Split(strings.TrimSpace(j), "\n")
 		m[key] = parserLines(lines1)
 	}
-	a.Cpu = parseCpu(m["lscpu"])
-	a.RAM = parseRam(m["free_mem"])
-	a.Disks = parselsblk(m["lsblk"])
-	a.OS = parseOS(m["os"])
-	a.Hostname = parseHostName(m["hostname"])
-	a.MachineId = parseMachineId(m["machineid"])
-	a.SystemUUID = parseSystemId(m["systemuuid"])
-	a.Architecture = parseArchitecture(m["architecture"])
-	a.KernalVersion = parseKernalVersion(m["kernalversion"])
-	return nil
+	hostInfo.Cpu = parseCpu(m["lscpu"])
+	hostInfo.Memory = parseRam(m["free_mem"])
+	hostInfo.Disks = parselsblk(m["lsblk"])
+	hostInfo.OS_Image = parseOS(m["os"])
+	hostInfo.HostName = parseHostName(m["hostname"])
+	hostInfo.MachineId = parseMachineId(m["machineid"])
+	hostInfo.SystemUUID = parseSystemId(m["systemuuid"])
+	hostInfo.Architecture = parseArchitecture(m["architecture"])
+	hostInfo.KernelVersion = parseKernalVersion(m["kernalversion"])
+	return hostInfo, nil
 }
 
 // Parse template
@@ -194,7 +196,7 @@ func parserLines(lines []string) []string {
 	return lines2
 }
 
-func parselsblk(lines []string) *[]apihelpers.Disk {
+func parselsblk(lines []string) []apihelpers.Disk {
 	blk := []apihelpers.Disk{}
 	reg, err := regexp.Compile("[^A-Za-z0-9]+")
 	if err != nil {
@@ -233,7 +235,7 @@ func parselsblk(lines []string) *[]apihelpers.Disk {
 			blk = append(blk, d)
 		}
 	}
-	return &blk
+	return blk
 }
 
 func parseRam(lines []string) string {
@@ -248,12 +250,13 @@ func parseRam(lines []string) string {
 	return ""
 }
 
-func parseCpu(lines []string) string {
+func parseCpu(lines []string) int {
 	for _, line := range lines {
 		chunks := strings.Fields(line)
 		if chunks[0] == "CPU(s):" {
-			return strings.TrimSpace(chunks[1])
+			cpu, _ := strconv.Atoi(strings.TrimSpace(chunks[1]))
+			return cpu
 		}
 	}
-	return ""
+	return 0
 }

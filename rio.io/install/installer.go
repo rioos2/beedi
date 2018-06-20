@@ -42,7 +42,7 @@ type RioOSInstaller interface {
 	Status(*apihelpers.Installer) ([]apihelpers.Status, error)
 
 	// Perform life cycle operations of packages (stop, start)
-	LifCycle(*apihelpers.Installer) error
+	LifeCycle(*apihelpers.Installer) error
 }
 
 // Get registred managers with name

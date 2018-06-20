@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	PackagesName = "PackagesName"
+	PackagesName = "Packages"
 	Actions      = "Actions"
 )
 
@@ -29,7 +29,7 @@ type UbuntuApplicationLifeCycle struct {
 }
 
 func (tpl *UbuntuApplicationLifeCycle) Render(p urknall.Package) {
-	p.AddTemplate("application-lifecycle", &UbuntuApplicationTemplate{
+	p.AddTemplate("application-lifecycle", &UbuntuApplicationLifeCycleTemplate{
 		packages: tpl.packages,
 		actions:  tpl.actions,
 	})
@@ -51,12 +51,12 @@ func (tpl *UbuntuApplicationLifeCycle) Run(target urknall.Target, inputs map[str
 	}, inputs)
 }
 
-type UbuntuApplicationTemplate struct {
+type UbuntuApplicationLifeCycleTemplate struct {
 	packages []string
 	actions  []string
 }
 
-func (m *UbuntuApplicationTemplate) Render(pkg urknall.Package) {
+func (m *UbuntuApplicationLifeCycleTemplate) Render(pkg urknall.Package) {
 	for _, pkge := range m.packages {
 		for _, action := range m.actions {
 			if slice.ContainsString(supportedActions, action) {

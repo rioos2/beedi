@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	RioOSConfigPath    = "ConfigFile"
+	RioOSConfigPath    = "ConfigPath"
 	RioOSConfigContent = "ConfigContent"
 )
 
