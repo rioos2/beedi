@@ -7,6 +7,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"math/rand"
 	"reflect"
+	"strconv"
 )
 
 const (
@@ -129,6 +130,14 @@ func RandStringBytes(n int) string {
 		b[i] = letterBytes[rand.Intn(len(letterBytes))]
 	}
 	return string(b)
+}
+
+func SliceToMapFlag(slice []string) MapFlag {
+	var m MapFlag
+	for i, s := range slice {
+		m[strconv.Itoa(i)] = s
+	}
+	return m
 }
 
 func ConcatRandonString(name string, n int) string {

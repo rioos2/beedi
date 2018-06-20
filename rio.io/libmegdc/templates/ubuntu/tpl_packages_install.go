@@ -19,7 +19,7 @@ func init() {
 }
 
 type UbuntuCustomPackagesInstall struct {
-	packages string
+	packages []string
 }
 
 func (tpl *UbuntuCustomPackagesInstall) Render(p urknall.Package) {
@@ -29,7 +29,7 @@ func (tpl *UbuntuCustomPackagesInstall) Render(p urknall.Package) {
 }
 
 func (tpl *UbuntuCustomPackagesInstall) Options(t *templates.Template) {
-	if packages, ok := t.Options[Packages]; ok {
+	if packages, ok := t.Maps[PackagesName]; ok {
 		tpl.packages = packages
 	}
 }
@@ -41,13 +41,13 @@ func (tpl *UbuntuCustomPackagesInstall) Run(target urknall.Target, inputs map[st
 }
 
 type UbuntuCustomPackagesInstallTemplate struct {
-	packages string
+	packages []string
 }
 
 func (m *UbuntuCustomPackagesInstallTemplate) Render(pkg urknall.Package) {
-
-	pkg.AddCommands("packagesinstall",
-		InstallPackages(m.packages),
-	)
-
+	for _, pkge := range m.packages {
+		pkg.AddCommands(fmt.Sprintf("packagesinstall-%s", pkge),
+			InstallPackages(pkge),
+		)
+	}
 }

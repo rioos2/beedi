@@ -23,25 +23,26 @@ type UrkRunner struct {
 	wrappedparms *handler.WrappedParms
 	writer       io.Writer
 	inputs       map[string]string
+	output       *bytes.Buffer
 }
 
 func NewUrkRunner() (Runner, error) {
+	var outBuffer bytes.Buffer
 	ur := &UrkRunner{}
+	ur.outBuffer = &outBuffer
 	ur.inputs = map[string]string{}
 	return ur, nil
 }
 
-func (runner UrkRunner) Run(packages []string, i *handler.WrappedParms) (r Runner, err error) {
-	var outBuffer bytes.Buffer
-	runner.writer = io.MultiWriter(&outBuffer, os.Stdout)
+func (runner *UrkRunner) Run(packages []string, i *handler.WrappedParms) (r Runner, err error) {
+	runner.writer = io.MultiWriter(runner.outBuffer, os.Stdout)
 	i.IfNoneAddPackages(packages)
 	if h, err := handler.NewHandler(i); err != nil {
 		return nil, err
 	} else if err = h.Run(runner.writer, runner.inputs); err != nil {
 		return nil, err
 	}
-	s := outBuffer.String()
-	//r = s
+
 	if strings.Contains(s, "Failed to initiate user") {
 		err = fmt.Errorf("User doesn't have passwordless root access")
 
@@ -53,8 +54,8 @@ func (runner UrkRunner) Run(packages []string, i *handler.WrappedParms) (r Runne
 	return
 }
 
-func (runner UrkRunner) String() string {
-	return ""
+func (runner *UrkRunner) String() string {
+	return runner.outBuffer.String()
 }
 
 func Clear(v interface{}) {
