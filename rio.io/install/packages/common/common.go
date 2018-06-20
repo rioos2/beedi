@@ -18,7 +18,7 @@ const (
 
 var credentialsMissing error = errors.New("Credentials missing")
 
-var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "CustomPackagesUnInstall", "ApplicationStatus", "ApplicationLifeCycle", "RunCustomScripts", "RubyInstall", "JavaInstall"}
+var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "CustomPackagesUnInstall", "ApplicationStatus", "ApplicationLifeCycle", "RunCustomScripts"}
 
 type CustomSetup struct {
 	AddRepos                bool               `json:"addrepos"`
@@ -27,8 +27,6 @@ type CustomSetup struct {
 	ApplicationLifeCycle    bool               `json:"applicationlifecycle"`
 	ApplicationStatus       bool               `json:"applicationstatus"`
 	CustomPackagesUnInstall bool               `json:"custompackagesuninstall"`
-	RubyInstall             bool               `json:"rubyinstall"`
-	JavaInstall             bool               `json:"javainstall"`
 	Host                    string             `json:"ipaddress"`
 	Username                string             `json:"username"`
 	Password                string             `json:"password"`

@@ -23,7 +23,7 @@ var InstallCephclientAction = action.Action{
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
 
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) ", args.ceph.Host)
 		args.ceph.CephClientInstall = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -43,7 +43,7 @@ var InstallLvmAction = action.Action{
 	Name: "install-lvm-node",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		glog.V(4).Infof("Host  (%s) ", args.lvm.Host)
 		args.lvm.LvmInstall = true
 		err := args.lvm.LvmDeploy()
 		if err != nil {
@@ -63,7 +63,7 @@ var CommonSetupAction = action.Action{
 	Name: "custom-host-setup",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.common.Host)
+		glog.V(4).Infof("Host  (%s) ", args.common.Host)
 		err := args.common.GeneralSetup()
 		if err != nil {
 			return nil, err
@@ -77,10 +77,10 @@ var CommonSetupAction = action.Action{
 }
 
 var DeletePartitionsLvmAction = action.Action{
-	Name: "remove-disk-partions-lvm",
+	Name: "remove-disk-partitions-lvm",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		glog.V(4).Infof("Host (%s) remove disk partitions lvm", args.lvm.Host)
 		args.lvm.DeletePartitions = true
 		err := args.lvm.LvmDeploy()
 		if err != nil {
@@ -99,7 +99,7 @@ var FormatPartitionLvmAction = action.Action{
 	Name: "format-partition",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		glog.V(4).Infof("Host  (%s) format partition", args.lvm.Host)
 		args.lvm.FormatPartitions = true
 		err := args.lvm.LvmDeploy()
 		if err != nil {
@@ -118,7 +118,7 @@ var RemoveLvmAction = action.Action{
 	Name: "remove-disk-for-lvm",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		glog.V(4).Infof("Host  (%s) remove disk from lvm", args.lvm.Host)
 		args.lvm.LvmRemove = true
 		err := args.lvm.LvmDeploy()
 		if err != nil {
@@ -137,7 +137,7 @@ var ParseExistLvmAction = action.Action{
 	Name: "parse-exist-lvm-infos",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.lvm.Host)
+		glog.V(4).Infof("Host  (%s) get lvm infos", args.lvm.Host)
 		args.lvm.ParseExistLvm = true
 		err := args.lvm.LvmInfo()
 		if err != nil {
@@ -156,7 +156,7 @@ var ZapDisksAction = action.Action{
 	Name: "zap-host-disks",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) zap disks", args.ceph.Host)
 		args.ceph.ZapDisks = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -175,7 +175,7 @@ var RemoveCephAction = action.Action{
 	Name: "remove-ceph",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) remove ceph", args.ceph.Host)
 		args.ceph.RemoveCeph = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -194,7 +194,7 @@ var AddOsdsAction = action.Action{
 	Name: "add-osds-to-cluster",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) add osds to ceph cluster", args.ceph.Host)
 		args.ceph.AddOsds = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -214,7 +214,7 @@ var AddDiskPartOsds = action.Action{
 	Name: "add-diskpart-osds-to-cluster",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) add disk part to cluster ", args.ceph.Host)
 		args.ceph.AddPartitionOsds = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -234,7 +234,7 @@ var CephClusterInstall = action.Action{
 	Name: "ceph-cluster-setup",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) ceph cluster setup", args.ceph.Host)
 		args.ceph.CephClusterInstall = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -253,7 +253,7 @@ var AddOsdsPreAddedHost = action.Action{
 	Name: "add-osds-of-existing-hosts",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host (%s) add osds", args.ceph.Host)
 		args.ceph.AddOsds = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -272,7 +272,7 @@ var SshPasswdAccessToClient = action.Action{
 	Name: "enable-passwordless-access-to-cluster",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) enable passwordless access", args.ceph.Host)
 		args.ceph.EnableCephAccess = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -291,7 +291,7 @@ var RioOSDatastoreConnWithCeph = action.Action{
 	Name: "rioos-ds-conn-using-ceph-auth-key",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) ds connection using ceph auth", args.ceph.Host)
 		args.ceph.CephDatastore = true
 		err := args.ceph.CephInstall()
 		if err != nil {
@@ -310,7 +310,7 @@ var AddReposAction = action.Action{
 	Name: "add-repositories-to-host",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.common.Host)
+		glog.V(4).Infof("Host  (%s) add repos", args.common.Host)
 		args.common.AddRepos = true
 		err := args.common.GeneralSetup()
 		if err != nil {
@@ -329,7 +329,7 @@ var CustomPackagesInstallAction = action.Action{
 	Name: "custom-packages-install",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host %s install packages ", args.common.Host)
+		glog.V(4).Infof("Host (%s) install packages", args.common.Host)
 		args.common.CustomPackagesInstall = true
 		err := args.common.GeneralSetup()
 		if err != nil {
@@ -348,7 +348,7 @@ var CustomPackagesUnInstallAction = action.Action{
 	Name: "custom-packages-uninstall",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host %s uninstall packages ", args.common.Host)
+		glog.V(4).Infof("Host (%s) uninstall packages ", args.common.Host)
 		args.common.CustomPackagesUnInstall = true
 		err := args.common.GeneralSetup()
 		if err != nil {
@@ -364,10 +364,10 @@ var CustomPackagesUnInstallAction = action.Action{
 }
 
 var ApplicationStatusAction = action.Action{
-	Name: "custom-packages-install",
+	Name: "application-status",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host %s install packages ", args.common.Host)
+		glog.V(4).Infof("Host (%s) application status", args.common.Host)
 		args.common.ApplicationStatus = true
 		err := args.common.GeneralSetup()
 		if err != nil {
@@ -382,30 +382,11 @@ var ApplicationStatusAction = action.Action{
 	},
 }
 
-var PublishCephKeyring = action.Action{
-	Name: "publish-ceph-keyring-to-one-node",
-	Forward: func(ctx action.FWContext) (action.Result, error) {
-		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host %s pushlish keyring", args.ceph.Host)
-		args.ceph.CephAdminKeyring = true
-		err := args.ceph.CephInstall()
-		if err != nil {
-			return nil, err
-		}
-		args.ceph.CephAdminKeyring = false
-		glog.V(4).Infof("Publish  [%s] keyring to [%s] ", args.ceph.Host, args.ceph.ClientHostName)
-		return &args, nil
-	},
-	Backward: func(ctx action.BWContext) {
-
-	},
-}
-
 var ZapDiskPartsAction = action.Action{
 	Name: "zap-disk-partition-spaces",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
-		glog.V(4).Infof("Host  %s ", args.ceph.Host)
+		glog.V(4).Infof("Host  (%s) zap disk partition ", args.ceph.Host)
 		args.ceph.ZapDiskPartitions = true
 		err := args.ceph.CephInstall()
 		if err != nil {

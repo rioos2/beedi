@@ -92,7 +92,6 @@ func (m hostManager) AddClusterDisks(i *apihelpers.Installer, aranClient clients
 	return nil
 }
 
-<<<<<<< HEAD
 func (m hostManager) installerToCustomSetup(ins *apihelpers.Installer) *common.CustomSetup {
 	var packages []string
 
@@ -135,10 +134,6 @@ func (m hostManager) Install(ins *apihelpers.Installer) error {
 	}
 
 	return nil
-=======
-func (m hostManager) Install(*apihelpers.Installer) error {
-	return fmt.Errorf("Not yet implemented ")
->>>>>>> origin/2-0-stable
 }
 
 func (m hostManager) Info() (apihelpers.HostInfo, error) {
