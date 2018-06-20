@@ -28,14 +28,19 @@ type RioOSInstaller interface {
 	// Install packageses to remote/local host based on installer arguments
 	// with host credentials username/password or id_rsa key
 	Install(*apihelpers.Installer) error
+
 	// Uninstll packages on remote/local host
 	UnInstall(*apihelpers.Installer) error
+
 	// Get remote/local host server basic information like Hostname, CPU, Memory, Disks and MachineId
 	Info(*apihelpers.HostAccessor) (apihelpers.HostInfo, error)
+
 	// Write configuration file to remote/local host
 	SetupConfig(*apihelpers.Installer) error
+
 	// Get specified packages status which install or not and running or dead
 	Status(*apihelpers.Installer) ([]apihelpers.Status, error)
+
 	// Perform life cycle operations of packages (stop, start)
 	LifCycle(*apihelpers.Installer) error
 }

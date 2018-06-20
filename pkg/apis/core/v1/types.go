@@ -4512,6 +4512,8 @@ type Node struct {
 
 	Id string `json:"id"`
 
+	Metadata map[string]string `json:"metadata"`
+
 	// Spec defines the behavior of a node.
 	// https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
 	// +optional

@@ -4,13 +4,15 @@ package node
 
 import (
 	"fmt"
+	"strings"
+	"time"
+
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	pkgversion "gitlab.com/rioos/beedi/pkg/version"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/install"
-	"time"
 )
 
 func (nc *NodeController) installComputeNinja(node *v1.Node) error {
@@ -26,10 +28,10 @@ func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 		glog.V(4).Infof("Finished installation of node  %q (%v)", node.Id, time.Now().Sub(startTime))
 	}()
 
-	secretId := node.Labels[v1.RioOSNodeSecretID]
-	username := node.Labels[v1.RioOSNodeSudoUser]
-	version := node.Labels[v1.RioOSNodeVersion]
-	release := node.Labels[v1.RioOSNodePackageRelease]
+	secretId := node.Metadata[v1.RioOSNodeSecretID]
+	username := node.Metadata[v1.RioOSNodeSudoUser]
+	version := node.Metadata[v1.RioOSNodeVersion]
+	release := node.Metadata[v1.RioOSNodePackageRelease]
 	secret, err := nc.aranClient.CoreV1().Secrets(node.Namespace).Get(secretId, metav1.GetOptions{})
 	if err != nil {
 		return err
@@ -50,24 +52,29 @@ func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 		PublicKey:  secret.PrivateKey(),
 		Password:   secret.Data[v1.RioOSNodePassword],
 	}
+
 	hinfo, err := manager.Info(&accessor)
 	if err != nil {
 		return err
 	}
 
 	if len(release) <= 0 {
-		release = v1.RioOSDefaultRelease
+		if strings.Contains(version, "rc") {
+			release = v1.RioOSDefaultTestingRelease
+		} else {
+			release = v1.RioOSDefaultStableRelease
+		}
 	}
 
 	if len(version) <= 0 {
-		version = pkgversion.Get().Release()
+		version = pkgversion.Get().ReleaseVersion()
 	}
 
 	packageName := v1.RioOSNinjaNodeCompute
 	ins := &apihelpers.Installer{
 		HostAccessor: accessor,
 		Repos: map[string]string{
-			packageName: fmt.Sprintf(RioOSRegistryRepos, hinfo.Architecture, version, release, release),
+			packageName: fmt.Sprintf(apihelpers.RioOSRegistryRepos, hinfo.Architecture, version, release, release),
 		},
 		Packages: []apihelpers.Package{
 			{
