@@ -72,8 +72,11 @@ type Installer struct {
 	ClusterId       string            `json:"cluster_id"`
 	RootDiskSize    string            `json:"root_disksize"`
 	Repos           map[string]string `json:"repos"`
+	ConfigPath      string            `json:"config_path"`
+	ConfigContent   string            `json:"config_content"`
 	HostName        string            `json:"hostname"`
 	Packages        []Package         `json:"packages"`
+	Actions         string            `json:"actions"`
 	LifeCycleAction []string          `json:"actions"`
 	Inputs          map[string]string `json:"inputs"`
 }

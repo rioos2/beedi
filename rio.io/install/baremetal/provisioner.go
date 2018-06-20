@@ -5,11 +5,12 @@ package baremetal
 import (
 	"fmt"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/action"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/rio.io/install"
-	// corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/install/packages/common"
 )
 
 const (
@@ -22,7 +23,7 @@ var mainHostProvisioner *hostManager
 
 func init() {
 	mainHostProvisioner = &hostManager{}
-	install.Register(apihelpers.RioOSDefaultInstallManager, mainHostProvisioner)
+	install.Register(apihelpers.RioOSNinjaInstaller, mainHostProvisioner)
 }
 
 type hostManager struct{}
@@ -127,7 +128,7 @@ func (m hostManager) Install(ins *apihelpers.Installer) error {
 		common: m.installerToCustomSetup(ins),
 	}
 
-	err = pipeline.Execute(args)
+	err := pipeline.Execute(args)
 	if err != nil {
 		glog.Errorf("error on execute status pipeline for application install host %s - %s", ins.Host, err)
 		return err
@@ -136,11 +137,36 @@ func (m hostManager) Install(ins *apihelpers.Installer) error {
 	return nil
 }
 
-func (m hostManager) Info() (apihelpers.HostInfo, error) {
-	return apihelpers.HostInfo{}, fmt.Errorf("Not yet implemented ")
+func (m hostManager) Info(ins *apihelpers.HostAccessor) (*apihelpers.HostInfo, error) {
+	glog.V(4).Infof("Getting node information")
+	actions := []*action.Action{
+		&GetNodeInfosAction,
+	}
+	pipeline := action.NewPipeline(actions...)
+	c := &common.CustomSetup{
+		Host:       ins.Host,
+		Password:   ins.Password,
+		Username:   ins.Username,
+		PrivateKey: ins.PrivateKey,
+	}
+	args := runActionsArgs{
+		common:  c,
+		outputs: map[string]string{},
+	}
+	err := pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for host %s - %s", c.Host, err)
+		return nil, err
+	}
+	hinfo, err := install.ParserHostInfoTemplate(c.OutputString())
+	if err != nil {
+		return nil, err
+	}
+	return hinfo, nil
 }
 
 func (m hostManager) Status(ins *apihelpers.Installer) ([]apihelpers.Status, error) {
+	packages := []string{}
 	actions := []*action.Action{
 		&ApplicationStatusAction,
 	}
@@ -151,10 +177,10 @@ func (m hostManager) Status(ins *apihelpers.Installer) ([]apihelpers.Status, err
 		common: c,
 	}
 
-	err = pipeline.Execute(args)
+	err := pipeline.Execute(args)
 	if err != nil {
 		glog.Errorf("error on execute status pipeline for application status host %s - %s", ins.Host, err)
-		return err
+		return nil, err
 	}
 
 	for _, p := range ins.Packages {
@@ -164,9 +190,9 @@ func (m hostManager) Status(ins *apihelpers.Installer) ([]apihelpers.Status, err
 	statuses, err := install.ParseStatusTemplate(packages, c.OutputString())
 	if err != nil {
 		glog.Errorf("error on parse status application status host %s - %s", ins.Host, err)
-		return err
+		return nil, err
 	}
-	return nil
+	return statuses, nil
 }
 
 func (m hostManager) UnInstall(ins *apihelpers.Installer) error {
@@ -177,7 +203,7 @@ func (m hostManager) UnInstall(ins *apihelpers.Installer) error {
 	args := runActionsArgs{
 		common: m.installerToCustomSetup(ins),
 	}
-	err = pipeline.Execute(args)
+	err := pipeline.Execute(args)
 	if err != nil {
 		glog.Errorf("error on execute status pipeline for application status host %s - %s", ins.Host, err)
 		return err
@@ -186,10 +212,60 @@ func (m hostManager) UnInstall(ins *apihelpers.Installer) error {
 	return nil
 }
 
-func (m hostManager) SetupConfig(*apihelpers.Installer) error {
-	return fmt.Errorf("Not yet implemented ")
+func (m hostManager) SetupConfig(ins *apihelpers.Installer) error {
+	glog.V(4).Infof("Generate configuration file")
+	actions := []*action.Action{
+		&GenerateConfigFileAction,
+	}
+	pipeline := action.NewPipeline(actions...)
+
+	c := &common.CustomSetup{
+		Host:          ins.Host,
+		Password:      ins.Password,
+		Username:      ins.Username,
+		PrivateKey:    ins.PrivateKey,
+		ConfigPath:    ins.ConfigPath,
+		ConfigContent: ins.ConfigContent,
+	}
+
+	args := runActionsArgs{
+		common:  c,
+		outputs: map[string]string{},
+	}
+
+	err := pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for host %s - %s", c.Host, err)
+		return err
+	}
+	return nil
 }
 
-func (m hostManager) LifCycle(*apihelpers.Installer) error {
-	return fmt.Errorf("Not yet implemented ")
+func (m hostManager) LifeCycle(ins *apihelpers.Installer) error {
+	glog.V(4).Infof("Perform life cycle actions")
+	actions := []*action.Action{
+		&ApplicationLifeCycleAction,
+	}
+	pipeline := action.NewPipeline(actions...)
+
+	rep := &common.CustomSetup{
+		Host:       ins.Host,
+		Password:   ins.Password,
+		Username:   ins.Username,
+		PrivateKey: ins.PrivateKey,
+		Packages:   ins.Packages,
+		Actions:    ins.Actions,
+	}
+
+	args := runActionsArgs{
+		common:  rep,
+		outputs: map[string]string{},
+	}
+
+	err := pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for host %s - %s", rep.Host, err)
+		return err
+	}
+	return nil
 }

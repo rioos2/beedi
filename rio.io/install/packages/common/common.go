@@ -3,22 +3,12 @@
 package common
 
 import (
-	"errors"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/rio.io/communicator"
 	"gitlab.com/rioos/beedi/rio.io/handler"
 )
 
-const (
-	REPOS          = "addrepos"
-	CUSTOMSCRIPTS  = "scripts"
-	CUSTOMPACKAGES = "packages"
-	ALL            = "all"
-)
-
-var credentialsMissing error = errors.New("Credentials missing")
-
-var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "CustomPackagesUnInstall", "ApplicationStatus", "ApplicationLifeCycle", "RunCustomScripts"}
+var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "CustomPackagesUnInstall", "ApplicationStatus", "ApplicationLifeCycle", "RunCustomScripts", "CreateConfig", "GetNodeInfo", "ApplicationLifeCycle"}
 
 type CustomSetup struct {
 	AddRepos                bool               `json:"addrepos"`
@@ -26,6 +16,9 @@ type CustomSetup struct {
 	RunCustomScripts        bool               `json:"runcustomscripts"`
 	ApplicationLifeCycle    bool               `json:"applicationlifecycle"`
 	ApplicationStatus       bool               `json:"applicationstatus"`
+	HostInfo                bool               `json:"host_info"`
+	CreateConfig            bool               `json:"create_config"`
+	LifeCycleAction         bool               `json:"lifecycle"`
 	CustomPackagesUnInstall bool               `json:"custompackagesuninstall"`
 	Host                    string             `json:"ipaddress"`
 	Username                string             `json:"username"`
@@ -35,7 +28,8 @@ type CustomSetup struct {
 	MasterId                string             `json:"master_id"`
 	Inputs                  map[string]string  `json:"inputs"`
 	Packages                apihelpers.MapFlag `json:"packages"`
-	ConfigFile              string             `json:config_file`
+	Actions                 string             `json:"actions"`
+	ConfigPath              string             `json:config_path`
 	ConfigContent           string             `json:config_content`
 	PrivateKey              string             `json:"private_key"`
 	Scripts                 apihelpers.MapFlag `json:"scripts"`

@@ -3,6 +3,7 @@
 package ubuntu
 
 import (
+	"fmt"
 	"gitlab.com/rioos/beedi/rio.io/libmegdc/templates"
 	"gitlab.com/rioos/beedi/rio.io/urknall"
 )
