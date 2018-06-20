@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"regexp"
 	"strings"
 )
@@ -24,7 +25,7 @@ type HostInfos struct {
 	KernalVersion string             `json:"kenalversion"`
 }
 
-func (a *HostInfos) ParserCommand(str string) error {
+func (a *HostInfos) ParserHostInfoTemplate(str string) error {
 	var key string
 	m := make(map[string][]string)
 	commands := strings.Split(strings.TrimSpace(str), "[EXEC    ][COMMAND]")
@@ -65,6 +66,61 @@ func (a *HostInfos) ParserCommand(str string) error {
 	a.Architecture = parseArchitecture(m["architecture"])
 	a.KernalVersion = parseKernalVersion(m["kernalversion"])
 	return nil
+}
+
+// Parse template
+func ParseStatusTemplate(packages []string, outstr string) ([]apihelpers.Status, error) {
+	m := make(map[string][]string)
+	statuses := make([]apihelpers.Status, len(packages))
+	commands := strings.Split(strings.TrimSpace(outstr), "[EXEC    ][COMMAND]")
+	if len(commands) <= 1 {
+		return statuses, fmt.Errorf("Failed to execute command")
+	}
+
+	if len(packages) != len(commands) {
+		glog.Errorf("Command output and packages are mismatch, some packages may failed")
+	}
+
+	for _, out := range commands {
+		for _, p := range packages {
+			if strings.Contains(out, fmt.Sprintf("# systemctl status %s", p)) {
+				lines1 := strings.Split(strings.TrimSpace(out), "\n")
+				m[p] = parserLines(lines1)
+			}
+		}
+	}
+
+	for packageName, out := range m {
+		status := parseSystemdStatus(out)
+		status.PackageName = packageName
+		statuses = append(statuses, status)
+	}
+
+	return statuses, nil
+}
+
+func parseSystemdStatus(lines []string) apihelpers.Status {
+	var installed bool
+	var status apihelpers.ApplicationStatus
+
+	for _, line := range lines {
+		chunks := strings.Fields(line)
+		if len(chunks) >= 3 && (slice.HasElem(chunks, "Active:") || slice.HasElem(chunks, "Loaded:")) {
+			switch {
+			case chunks[1] == "inactive" && strings.Contains(chunks[2], "dead"):
+				status = apihelpers.InactiveDead
+			case chunks[1] == "active" && strings.Contains(chunks[2], "running"):
+				status = apihelpers.ActiveRunning
+			case strings.Contains(strings.ToLower(chunks[0]), "loaded") && strings.Contains(strings.ToLower(chunks[1]), "loaded"):
+				installed = true
+			}
+		}
+	}
+
+	return apihelpers.Status{
+		Installed: installed,
+		Status:    status,
+	}
 }
 
 func parseHostName(lines []string) string {

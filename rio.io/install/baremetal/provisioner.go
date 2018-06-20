@@ -92,20 +92,98 @@ func (m hostManager) AddClusterDisks(i *apihelpers.Installer, aranClient clients
 	return nil
 }
 
-func (m hostManager) Install(*apihelpers.Installer) error {
-	return fmt.Errorf("Not yet implemented ")
+func (m hostManager) installerToCustomSetup(ins *apihelpers.Installer) *common.CustomSetup {
+	var packages []string
+
+	actions := []*action.Action{
+		&ApplicationStatusAction,
+	}
+
+	for _, p := range ins.Packages {
+		packages = append(packages, p.Name)
+	}
+
+	c := &common.CustomSetup{
+		Host:       ins.Host,
+		Username:   ins.Username,
+		Password:   ins.Password,
+		PrivateKey: ins.PrivateKey,
+		Repos:      ins.Repos,
+		Packages:   apihelpers.SliceToMapFlag(packages),
+	}
+	return c
+}
+
+func (m hostManager) Install(ins *apihelpers.Installer) error {
+	actions := []*action.Action{
+		&AddReposAction,
+		&CustomPackagesInstallAction,
+	}
+
+	pipeline := action.NewPipeline(actions...)
+
+	c.ClientHostName = ins.HostName
+	args := runActionsArgs{
+		common: m.installerToCustomSetup(ins),
+	}
+
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for application install host %s - %s", ins.Host, err)
+		return err
+	}
+
+	return nil
 }
 
 func (m hostManager) Info() (apihelpers.HostInfo, error) {
 	return apihelpers.HostInfo{}, fmt.Errorf("Not yet implemented ")
 }
 
-func (m hostManager) Status(*apihelpers.Installer) ([]apihelpers.Status, error) {
-	return nil, fmt.Errorf("Not yet implemented ")
+func (m hostManager) Status(ins *apihelpers.Installer) ([]apihelpers.Status, error) {
+	actions := []*action.Action{
+		&ApplicationStatusAction,
+	}
+
+	pipeline := action.NewPipeline(actions...)
+	c := m.installerToCustomSetup(ins)
+	args := runActionsArgs{
+		common: c,
+	}
+
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for application status host %s - %s", ins.Host, err)
+		return err
+	}
+
+	for _, p := range ins.Packages {
+		packages = append(packages, p.Name)
+	}
+
+	statuses, err := install.ParseStatusTemplate(packages, c.OutputString())
+	if err != nil {
+		glog.Errorf("error on parse status application status host %s - %s", ins.Host, err)
+		return err
+	}
+	return nil
 }
 
-func (m hostManager) UnInstall(*apihelpers.Installer) error {
-	return fmt.Errorf("Not yet implemented ")
+func (m hostManager) UnInstall(ins *apihelpers.Installer) error {
+	actions := []*action.Action{
+		&ApplicationStatusAction,
+	}
+	pipeline := action.NewPipeline(actions...)
+	args := runActionsArgs{
+		common: m.installerToCustomSetup(ins),
+	}
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.Errorf("error on execute status pipeline for application status host %s - %s", ins.Host, err)
+		return err
+	}
+
+	return nil
 }
 
 func (m hostManager) SetupConfig(*apihelpers.Installer) error {

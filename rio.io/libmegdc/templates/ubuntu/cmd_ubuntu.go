@@ -51,13 +51,14 @@ func InstallPackagesWithoutForce(pkg string, pkgs ...string) *ShellCommand {
 	}
 }
 
-// Remove the given packages using apt-get. At least one package must be given (pkgs can be left empty).
-func RemovePackages(pkg string, pkgs ...string) *ShellCommand {
+// AutoRemove using apt-get. remove removed packages dependencies.
+func AutoRemovePackages() *ShellCommand {
 	return &ShellCommand{
 		Command: fmt.Sprintf("DEBIAN_FRONTEND=noninteractive apt-get autoremove -y --no-install-recommends "),
 	}
 }
 
+// Remove the given packages using apt-get. At least one package must be given (pkgs can be left empty).
 func RemovePackage(pkg string, pkgs ...string) *ShellCommand {
 	return &ShellCommand{
 		Command: fmt.Sprintf("DEBIAN_FRONTEND=noninteractive apt-get remove -y --no-install-recommends %s %s", pkg, strings.Join(pkgs, " ")),

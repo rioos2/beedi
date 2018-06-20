@@ -1,6 +1,5 @@
 package ubuntu
 
-/*
 import (
 	"fmt"
 	"gitlab.com/rioos/beedi/rio.io/libmegdc/templates"
@@ -43,9 +42,7 @@ type UbuntuApplicationTemplate struct {
 func (m *UbuntuApplicationTemplate) Render(pkg urknall.Package) {
 	for _, pkge := range m.packages {
 		pkg.AddCommands(fmt.Sprintf("application-status-%s", pkge),
-			Shell(fmt.Sprintf("systemctl status %s", pkge)),
+			Shell(fmt.Sprintf("systemctl status %s | grep \"Loaded\\|Active\"", pkge)),
 		)
 	}
 }
-
-*/

@@ -104,7 +104,8 @@ const (
 	RioOSNodePackageRelease            = "rioos_sh_package_release"
 	RioOSNinjaNodeCompute              = "rioos-nodelet"
 	RioOSNinjaNodeStorage              = "rioos-storlet"
-	RioOSDefaultRelease                = "testing"
+	RioOSDefaultTestingRelease         = "testing"
+	RioOSDefaultStableRelease          = "stable"
 )
 
 var RIOOS_NINJA_POST_RESTART_ACTIONS = []string{"stop", "start"}

@@ -18,45 +18,31 @@ const (
 
 var credentialsMissing error = errors.New("Credentials missing")
 
-var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "RunCustomScripts", "RubyInstall", "JavaInstall"}
-
-type JsonCustomSetup struct {
-	AddRepos              bool                       `json:"addrepos"`
-	CustomPackagesInstall bool                       `json:"custompackagesinstall"`
-	RunCustomScripts      bool                       `json:"runcustomscripts"`
-	Host                  string                     `json:"ipaddress"`
-	ApplicationType       apihelpers.ApplicationType `json:"applicationtype"`
-	Username              string                     `json:"username"`
-	Password              string                     `json:"password"`
-	Repos                 string                     `json:"repos"`
-	MasterId              string                     `json:"master_id"`
-	Inputs                map[string]string          `json:"inputs"`
-	Actions               []string                   `json:"actions"`
-	Packages              string                     `json:"packages"`
-	Scripts               []string                   `json:"commands"`
-	UserMail              string                     `json:"email"`
-}
+var RUN_TEMPLATES = []string{"AddRepos", "CustomPackagesInstall", "CustomPackagesUnInstall", "ApplicationStatus", "ApplicationLifeCycle", "RunCustomScripts", "RubyInstall", "JavaInstall"}
 
 type CustomSetup struct {
-	AddRepos              bool               `json:"addrepos"`
-	CustomPackagesInstall bool               `json:"custompackagesinstall"`
-	RunCustomScripts      bool               `json:"runcustomscripts"`
-	ApplicationLifeCycle  bool               `json:"applicationlifecycle"`
-	RubyInstall           bool               `json:"rubyinstall"`
-	JavaInstall           bool               `json:"javainstall"`
-	Host                  string             `json:"ipaddress"`
-	Username              string             `json:"username"`
-	Password              string             `json:"password"`
-	ApplicationType       string             `json:"applicationtype"`
-	Repos                 string             `json:"repos"`
-	MasterId              string             `json:"master_id"`
-	Inputs                map[string]string  `json:"inputs"`
-	Packages              string             `json:"packages"`
-	ConfigFile            string             `json:config_file`
-	ConfigContent         string             `json:config_content`
-	PrivateKey            string             `json:"private_key"`
-	Scripts               apihelpers.MapFlag `json:"scripts"`
-	UserMail              string             `json:"email"`
+	AddRepos                bool               `json:"addrepos"`
+	CustomPackagesInstall   bool               `json:"custompackagesinstall"`
+	RunCustomScripts        bool               `json:"runcustomscripts"`
+	ApplicationLifeCycle    bool               `json:"applicationlifecycle"`
+	ApplicationStatus       bool               `json:"applicationstatus"`
+	CustomPackagesUnInstall bool               `json:"custompackagesuninstall"`
+	RubyInstall             bool               `json:"rubyinstall"`
+	JavaInstall             bool               `json:"javainstall"`
+	Host                    string             `json:"ipaddress"`
+	Username                string             `json:"username"`
+	Password                string             `json:"password"`
+	ApplicationType         string             `json:"applicationtype"`
+	Repos                   string             `json:"repos"`
+	MasterId                string             `json:"master_id"`
+	Inputs                  map[string]string  `json:"inputs"`
+	Packages                apihelpers.MapFlag `json:"packages"`
+	ConfigFile              string             `json:config_file`
+	ConfigContent           string             `json:config_content`
+	PrivateKey              string             `json:"private_key"`
+	Scripts                 apihelpers.MapFlag `json:"scripts"`
+	UserMail                string             `json:"email"`
+	Output                  string             `json:"output"`
 }
 
 func (i *CustomSetup) GeneralSetup() error {
@@ -68,37 +54,12 @@ func (i *CustomSetup) GeneralSetup() error {
 			if err != nil {
 				return err
 			}
+			i.Output = r.String()
 		}
 	}
 	return nil
 }
 
-func (i *JsonCustomSetup) FindTemplate(temp string) error {
-	switch temp {
-	case REPOS:
-		if i.Repos != "" {
-			i.AddRepos = true
-		} else {
-			return credentialsMissing
-		}
-	case CUSTOMSCRIPTS:
-		if len(i.Scripts) > 0 {
-			i.RunCustomScripts = true
-		} else {
-			return credentialsMissing
-		}
-	case CUSTOMPACKAGES:
-		if i.Packages != "" {
-			i.CustomPackagesInstall = true
-		} else {
-			return credentialsMissing
-		}
-	default:
-		if i.Repos != "" && i.Packages != "" && len(i.Scripts) > 0 {
-
-		} else {
-			return credentialsMissing
-		}
-	}
-	return nil
+func (i *CustomSetup) OutputString() string {
+	return i.Output
 }

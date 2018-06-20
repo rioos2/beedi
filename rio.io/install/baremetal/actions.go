@@ -325,6 +325,63 @@ var AddReposAction = action.Action{
 	},
 }
 
+var CustomPackagesInstallAction = action.Action{
+	Name: "custom-packages-install",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host %s install packages ", args.common.Host)
+		args.common.CustomPackagesInstall = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.CustomPackagesInstall = false
+		glog.V(4).Infof("install packages (%v) on host [%s] OK", args.common.Packages, args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var CustomPackagesUnInstallAction = action.Action{
+	Name: "custom-packages-uninstall",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host %s uninstall packages ", args.common.Host)
+		args.common.CustomPackagesUnInstall = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.CustomPackagesUnInstall = false
+		glog.V(4).Infof("Uninstall packages (%v) on host [%s] OK", args.common.Packages, args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
+var ApplicationStatusAction = action.Action{
+	Name: "custom-packages-install",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(runActionsArgs)
+		glog.V(4).Infof("Host %s install packages ", args.common.Host)
+		args.common.ApplicationStatus = true
+		err := args.common.GeneralSetup()
+		if err != nil {
+			return nil, err
+		}
+		args.common.ApplicationStatus = false
+		glog.V(4).Infof("install packages (%v) on host [%s] OK", args.common.Packages, args.common.Host)
+		return &args, nil
+	},
+	Backward: func(ctx action.BWContext) {
+
+	},
+}
+
 var PublishCephKeyring = action.Action{
 	Name: "publish-ceph-keyring-to-one-node",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
