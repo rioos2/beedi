@@ -72,6 +72,8 @@ type Installer struct {
 	ClusterId       string            `json:"cluster_id"`
 	RootDiskSize    string            `json:"root_disksize"`
 	Repos           map[string]string `json:"repos"`
+	ConfigPath      string            `json:"config_path"`
+	ConfigContent   string            `json:"config_content"`
 	HostName        string            `json:"hostname"`
 	Packages        []Package         `json:"packages"`
 	LifeCycleAction []string          `json:"actions"`
@@ -176,4 +178,33 @@ func GetOwnerReference(obj interface{}, kind string) (string, string) {
 		}
 	}
 	return "", ""
+}
+
+type StacksTemplate struct {
+	// List of assembly_factories which is created based on Plans
+	// Each plan's assemblyfactory index by plan name
+	Applications map[string]Application
+}
+
+type Application struct {
+	// AssemblyFactory Name
+	ReplicaName string
+	// List of assemblys name
+	ContainerDomainNames []string
+	// Specific plan env key values
+	Envs map[string]string
+	// Specific plan mount volume path index by volume name
+	Mounts map[string]string
+	// Runtime key values provided by users, assemblyFactory metadata
+	Inputs map[string]string
+	// Specific plan conatiner port
+	Ports []Port
+}
+
+// internal container ports that expose
+type Port struct {
+	// protocol to reach container port TCP/HTTP/HTTPS
+	Scheme string
+	// Specific port that is exposed inside the container
+	ContainerPort int32
 }

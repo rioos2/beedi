@@ -3,16 +3,22 @@
 package nodelet
 
 import (
+	"bytes"
 	"fmt"
+	"os"
 	"path/filepath"
+	"text/template"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/removeall"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
@@ -124,7 +130,85 @@ func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runnin
 	return utilerrors.NewAggregate(orphanRemovalErrors)
 }
 
+//
+func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.SettingMap) (string, error) {
+	var mountPath string
+
+	configTemplate := smap.Metadata[v1.RioOSTemplateSettingsMap]
+	assembly, err := nl.aranClient.CoreV1().Assemblys().Get(assemblyId, metav1.GetOptions{})
+	if err != nil {
+		glog.Errorf("Failed to get assembly (%s) err: %v", assembly.Name, err)
+		return mountPath, err
+	}
+	af := assembly.Spec.AssemblyFactory
+	asmList, err := nl.aranClient.CoreV1().StacksFactorys().Describe(af.ParentId())
+	if err != nil {
+		return mountPath, err
+	}
+	// assemblyPlan := assembly.GetPlan()
+	//
+	// for _, vol := range assemblyPlan.Volumes {
+	// 	if vol.SettingMap.Id == smap.Id {
+	// 		mountPath = vol.Mount.MountPath
+	// 	}
+	// }
+
+	planfactory := assembly.GetPlanFactory()
+
+	apps := make(map[string]apihelpers.Application, 0)
+	// Form Application map by planfactory category
+	for _, plan := range planfactory.Plans {
+		asmNames := make([]string, 0)
+		var replica *v1.AssemblyFactory
+		// assembly names by planfactory name
+		for _, asm := range asmList.Items {
+			if plan.Name == asm.GetPlan().Name {
+				asmNames = append(asmNames, asm.Name)
+				replica = asm.Spec.AssemblyFactory
+			}
+		}
+
+		ports := []apihelpers.Port{}
+		for _, port := range plan.GetPorts() {
+			ports = append(ports, apihelpers.Port{Scheme: string(port.Protocol), ContainerPort: port.ContainerPort})
+		}
+		apps[plan.Name] = apihelpers.Application{
+			ReplicaName:          replica.Name,
+			ContainerDomainNames: asmNames,
+			Envs:                 plan.EnvMap(),
+			Mounts:               plan.VolumeMountsMap(),
+			Inputs:               replica.Metadata,
+			Ports:                ports,
+		}
+	}
+
+	sf := apihelpers.StacksTemplate{
+		Applications: apps,
+	}
+	buff := new(bytes.Buffer)
+	t, err := template.New(smap.Name).Parse(configTemplate)
+	if err != nil {
+		glog.Errorf("Failed to parse template: %v", err)
+		return mountPath, err
+	}
+
+	err = t.Execute(buff, sf)
+	if err != nil {
+		glog.Errorf("Failed to execute: %v", err)
+		return mountPath, err
+	}
+
+	err = io.NewWriter().WriteFile(mountPath, []byte(buff.String()), os.FileMode(644))
+	if err != nil {
+		glog.Errorf("Failed to write setting map: %v", err)
+		return mountPath, err
+	}
+
+	return mountPath, err
+}
+
 func (nl *Nodelet) WriteSettingsMapReferenceAsFile(prefixpath string, smap *v1.SettingMap) (string, error) {
+
 	outPath, err := nl.bucketManager.Download(bucketv1.DownloadOption{
 		Account:    smap.Account,
 		BucketName: smap.Metadata[v1.RioOSUserBucketName],

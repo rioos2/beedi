@@ -253,7 +253,7 @@ func (h *HyperledgerGenerator) PostOperation(sf *v1.StacksFactory, output string
 				ObjectMeta: apihelpers.FormObjectMeta(bucket, bucket.Id, apihelpers.ConcatRandonString(bucket.Name, 3)),
 				TypeMeta:   apihelpers.TypeMeta(v1.SettingMap{}),
 				Data: map[string]string{
-					v1.RioOSAPIserverStorage: "true",
+					v1.RioOSSettingMapType: v1.RioOSAPIserverStorage,
 				},
 				Metadata: map[string]string{
 					v1.RioOSUserBucketName:        bucketName,

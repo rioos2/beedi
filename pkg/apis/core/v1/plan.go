@@ -77,6 +77,12 @@ type StatefulVolumes struct {
 	Mount  VolumeMount `json:volume_mounts`
 }
 
+type Environment struct {
+	Required string `json:"required"`
+	Value    string `json:"value"`
+	Editable string `json:"editable"`
+}
+
 type PlanVolume struct {
 	HostPath string `json:"host_path"`
 }
@@ -387,5 +393,23 @@ func (pf *PlanFactory) diskDriver(name string) (result string) {
 		return
 	}
 	result = plan.Characteristics[RioosDistroDiskDriver]
+	return
+}
+
+func (p Plan) GetPorts() []Port {
+	return p.Ports
+}
+
+func (p Plan) VolumeMountsMap() (result map[string]string) {
+	for _, volume := range p.Volumes {
+		result[volume.Name] = volume.Mount.MountPath
+	}
+	return
+}
+
+func (p Plan) EnvMap() (result map[string]string) {
+	for key, env := range p.Environments {
+		result[key] = env.Value
+	}
 	return
 }

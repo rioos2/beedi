@@ -117,7 +117,7 @@ func (asm *Assembly) getFactory() *AssemblyFactory {
 	if asm.factoryOk() {
 		return asm.Spec.AssemblyFactory
 	}
-	return nil
+	return &AssemblyFactory{}
 }
 
 func (asm *Assembly) Region() string {
@@ -272,12 +272,13 @@ func (s *Service) OwnerID(kind string) string {
 	return uid
 }
 
-func (a *Assembly) Resources() map[string]string {
+func (a *Assembly) Resources() (result map[string]string) {
 	af := a.getFactory()
 	if af != nil {
-		return af.Resources
+		result = af.Resources
+		return
 	}
-	return nil
+	return
 }
 
 func (a *Assembly) GetNodeID() string {
@@ -516,6 +517,11 @@ func (status *AssemblyStatus) GetAssemblyCondition(conditionType AssemblyConditi
 		}
 	}
 	return -1, nil
+}
+
+func (af *AssemblyFactory) ParentId() string {
+	_, uid := apihelpers.GetOwnerReference(af, "StacksFactory")
+	return uid
 }
 
 func (af *AssemblyFactory) ContainerImageName() string {

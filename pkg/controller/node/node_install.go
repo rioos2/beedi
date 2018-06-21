@@ -114,7 +114,7 @@ func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 	}
 
 	ins.LifeCycleAction = v1.RIOOS_NINJA_POST_RESTART_ACTIONS
-	err = manager.LifCycle(ins)
+	err = manager.LifeCycle(ins)
 	if err != nil {
 		return err
 	}
