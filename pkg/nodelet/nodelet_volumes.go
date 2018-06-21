@@ -145,13 +145,13 @@ func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.Settin
 	if err != nil {
 		return mountPath, err
 	}
-	// assemblyPlan := assembly.GetPlan()
-	//
-	// for _, vol := range assemblyPlan.Volumes {
-	// 	if vol.SettingMap.Id == smap.Id {
-	// 		mountPath = vol.Mount.MountPath
-	// 	}
-	// }
+	assemblyPlan := assembly.GetPlan()
+
+	for _, vol := range assemblyPlan.Volumes {
+		if vol.VolumeSettingsMap.Uid == smap.Id {
+			mountPath = vol.Mount.MountPath
+		}
+	}
 
 	planfactory := assembly.GetPlanFactory()
 
