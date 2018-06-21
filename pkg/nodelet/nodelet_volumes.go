@@ -4,6 +4,7 @@ package nodelet
 
 import (
 	"bytes"
+	b64 "encoding/base64"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -141,6 +142,13 @@ func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.Settin
 		return outPath, err
 	}
 	configTemplate := smap.Metadata[v1.RioOSTemplateSettingsMap]
+
+	configTemplate, err := b64.StdEncoding.DecodeString(configTemplate)
+	if err != nil {
+		glog.Errorf("Failed to decode base64 to string: %v", err)
+		return outPath, err
+	}
+
 	sf, err := coreutil.AssemblyToStacksTemplate(assembly, nl.aranClient)
 	buff := new(bytes.Buffer)
 	t, err := template.New(smap.Name).Parse(configTemplate)
