@@ -93,14 +93,16 @@ func (m hostManager) AddClusterDisks(i *apihelpers.Installer, aranClient clients
 	return nil
 }
 
-func (m hostManager) installerToCustomSetup(ins *apihelpers.Installer) *common.CustomSetup {
+// installerToCustomSetup converts Installer input values to UrknallTemplates object
+// only sets input values form calling fuctions
+func (m hostManager) installerToCustomSetup(ins *apihelpers.Installer) *common.UrknallTemplates {
 	var packages []string
 
 	for _, p := range ins.Packages {
 		packages = append(packages, p.Name)
 	}
 
-	c := &common.CustomSetup{
+	c := &common.UrknallTemplates{
 		Host:       ins.Host,
 		Username:   ins.Username,
 		Password:   ins.Password,
@@ -114,6 +116,8 @@ func (m hostManager) installerToCustomSetup(ins *apihelpers.Installer) *common.C
 	return c
 }
 
+// Install runs repos add and install packages actions pipeline
+// it will run templates AddRepos and CustomPackagesInstall
 func (m hostManager) Install(ins *apihelpers.Installer) error {
 	actions := []*action.Action{
 		&AddReposAction,
@@ -134,6 +138,10 @@ func (m hostManager) Install(ins *apihelpers.Installer) error {
 	return nil
 }
 
+// Status runs application status actions pipeline
+// it will run templates ApplicationStatus
+// it is used for get application live stats at target system
+// form list of Status struct for each application from response value of Urknall Template
 func (m hostManager) Status(ins *apihelpers.Installer) ([]apihelpers.Status, error) {
 	actions := []*action.Action{
 		&ApplicationStatusAction,
@@ -163,6 +171,8 @@ func (m hostManager) Status(ins *apihelpers.Installer) ([]apihelpers.Status, err
 	return statuses, nil
 }
 
+// Info used to get Basic system information of target system like CPU, Memory, Disks
+// form HostInfo from response value of Urknall Template
 func (m hostManager) Info(ins *apihelpers.HostAccessor) (*apihelpers.HostInfo, error) {
 	glog.V(4).Infof("Getting node information")
 	actions := []*action.Action{
@@ -185,9 +195,11 @@ func (m hostManager) Info(ins *apihelpers.HostAccessor) (*apihelpers.HostInfo, e
 	return hinfo, nil
 }
 
+// UnInstall used to run CustomPackagesUnInstall template
+// it is used to remove list of applications from target system
 func (m hostManager) UnInstall(ins *apihelpers.Installer) error {
 	actions := []*action.Action{
-		&ApplicationStatusAction,
+		&CustomPackagesUnInstallAction,
 	}
 	pipeline := action.NewPipeline(actions...)
 	args := runActionsArgs{
@@ -202,6 +214,8 @@ func (m hostManager) UnInstall(ins *apihelpers.Installer) error {
 	return nil
 }
 
+// SetupConfig used to run CreateConfig template
+// it is used to write a file to target system at specified path
 func (m hostManager) SetupConfig(ins *apihelpers.Installer) error {
 	glog.V(4).Infof("Generate configuration file")
 	actions := []*action.Action{
@@ -222,6 +236,8 @@ func (m hostManager) SetupConfig(ins *apihelpers.Installer) error {
 	return nil
 }
 
+// LifeCycle is used to run ApplicationLifeCycle templates
+// that is perform package lifecycle operations that stop and start
 func (m hostManager) LifeCycle(ins *apihelpers.Installer) error {
 	glog.V(4).Infof("Perform life cycle actions")
 	actions := []*action.Action{

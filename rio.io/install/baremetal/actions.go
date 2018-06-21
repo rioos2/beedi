@@ -12,7 +12,7 @@ import (
 
 type runActionsArgs struct {
 	ceph    *ceph.Cephinstall
-	common  *common.CustomSetup
+	common  *common.UrknallTemplates
 	lvm     *lvm.Lvminstall
 	region  string
 	outputs map[string]string

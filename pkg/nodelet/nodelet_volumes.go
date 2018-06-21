@@ -10,11 +10,12 @@ import (
 	"text/template"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	coreutil "gitlab.com/rioos/beedi/pkg/apis/utils/core"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/io"
+	"gitlab.com/rioos/beedi/pkg/util/path"
 	"gitlab.com/rioos/beedi/pkg/util/removeall"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
@@ -130,75 +131,40 @@ func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runnin
 	return utilerrors.NewAggregate(orphanRemovalErrors)
 }
 
-//
+// ExecuteSettingsMapTemplate writes SettingMap template to actual configuration file
+// Using StacksFactory input value, and writes content to path "$RIOOS_HOME/storages/local/<assemblyId>/settings/<file-name>"
 func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.SettingMap) (string, error) {
-	var mountPath string
-
-	configTemplate := smap.Metadata[v1.RioOSTemplateSettingsMap]
+	var outPath string
 	assembly, err := nl.aranClient.CoreV1().Assemblys().Get(assemblyId, metav1.GetOptions{})
 	if err != nil {
-		glog.Errorf("Failed to get assembly (%s) err: %v", assembly.Name, err)
-		return mountPath, err
+		glog.Errorf("Failed to get assembly (%s) err: %v", assemblyId, err)
+		return outPath, err
 	}
-	af := assembly.Spec.AssemblyFactory
-	asmList, err := nl.aranClient.CoreV1().StacksFactorys().Describe(af.ParentId())
-	if err != nil {
-		return mountPath, err
-	}
-	assemblyPlan := assembly.GetPlan()
-
-	for _, vol := range assemblyPlan.Volumes {
-		if vol.VolumeSettingsMap.Uid == smap.Id {
-			mountPath = vol.Mount.MountPath
-		}
-	}
-
-	planfactory := assembly.GetPlanFactory()
-
-	apps := make(map[string]apihelpers.Application, 0)
-	// Form Application map by planfactory category
-	for _, plan := range planfactory.Plans {
-		asmNames := make([]string, 0)
-		var replica *v1.AssemblyFactory
-		// assembly names by planfactory name
-		for _, asm := range asmList.Items {
-			if plan.Name == asm.GetPlan().Name {
-				asmNames = append(asmNames, asm.Name)
-				replica = asm.Spec.AssemblyFactory
-			}
-		}
-
-		ports := []apihelpers.Port{}
-		for _, port := range plan.GetPorts() {
-			ports = append(ports, apihelpers.Port{Scheme: string(port.Protocol), ContainerPort: port.ContainerPort})
-		}
-		apps[plan.Name] = apihelpers.Application{
-			ReplicaName:          replica.Name,
-			ContainerDomainNames: asmNames,
-			Envs:                 plan.EnvMap(),
-			Mounts:               plan.VolumeMountsMap(),
-			Inputs:               replica.Metadata,
-			Ports:                ports,
-		}
-	}
-
-	sf := apihelpers.StacksTemplate{
-		Applications: apps,
-	}
+	configTemplate := smap.Metadata[v1.RioOSTemplateSettingsMap]
+	sf, err := coreutil.AssemblyToStacksTemplate(assembly, nl.aranClient)
 	buff := new(bytes.Buffer)
 	t, err := template.New(smap.Name).Parse(configTemplate)
 	if err != nil {
 		glog.Errorf("Failed to parse template: %v", err)
-		return mountPath, err
+		return outPath, err
 	}
 
 	err = t.Execute(buff, sf)
 	if err != nil {
 		glog.Errorf("Failed to execute: %v", err)
-		return mountPath, err
+		return outPath, err
 	}
-
-	err = io.NewWriter().WriteFile(mountPath, []byte(buff.String()), os.FileMode(644))
+	var mountPath string
+	assemblyPlan := assembly.GetPlan()
+	for _, vol := range assemblyPlan.Volumes {
+		if vol.VolumeSettingsMap.Uid == smap.Id {
+			mountPath = vol.Mount.MountPath
+		}
+	}
+	_, file := filepath.Split(mountPath)
+	prefixpath := nl.settingsMapPrefixPath(assemblyId)
+	outPath = filepath.Join(prefixpath, file)
+	err = io.NewWriter().WriteFile(outPath, []byte(buff.String()), os.FileMode(644))
 	if err != nil {
 		glog.Errorf("Failed to write setting map: %v", err)
 		return mountPath, err
@@ -207,13 +173,20 @@ func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.Settin
 	return mountPath, err
 }
 
-func (nl *Nodelet) WriteSettingsMapReferenceAsFile(prefixpath string, smap *v1.SettingMap) (string, error) {
+// settingsMapPrefixPath returns settings map config file directory path
+func (nl *Nodelet) settingsMapPrefixPath(referenceId string) string {
+	return filepath.Join(path.GetRioHome(), "storages", "local", referenceId, "settings")
+}
 
+// WriteSettingsMapReferenceAsFile used to download a file from RioOS apiserver storage (OpenIO)
+// and writes to default local host prefixpath
+func (nl *Nodelet) WriteSettingsMapReferenceAsFile(referenceId string, smap *v1.SettingMap) (string, error) {
+	prefixpath := nl.settingsMapPrefixPath(referenceId)
 	outPath, err := nl.bucketManager.Download(bucketv1.DownloadOption{
 		Account:    smap.Account,
 		BucketName: smap.Metadata[v1.RioOSUserBucketName],
 		FileName:   smap.Metadata[v1.RioOSBucketFileNameWithExt],
-		LocalDir:   filepath.Join(prefixpath, "settings"),
+		LocalDir:   filepath.Join(prefixpath),
 	})
 	if err != nil {
 		glog.Errorf("Failed to get bucket file err: %v", err)

@@ -5,7 +5,6 @@ package nodelet
 import (
 	"fmt"
 	"net"
-	"path/filepath"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -15,7 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/util/path"
+
 	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
@@ -142,8 +141,7 @@ func (nvh *nodeletVolumeHost) WriteSettingsMapReferenceAsFile(referenceId string
 	refType := setting_map.Data[v1.RioOSSettingMapType]
 	switch refType {
 	case v1.RioOSAPIserverStorage:
-		prefixpath := filepath.Join(path.GetRioHome(), "storages", "local", referenceId)
-		outPath, err := nvh.nodelet.WriteSettingsMapReferenceAsFile(prefixpath, setting_map)
+		outPath, err := nvh.nodelet.WriteSettingsMapReferenceAsFile(referenceId, setting_map)
 		if err != nil {
 			return outPath, fmt.Errorf("Error retrieving remote data: %v", err)
 		}
