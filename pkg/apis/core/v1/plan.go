@@ -79,10 +79,10 @@ type StatefulVolumes struct {
 }
 
 type VolumeSettingsMap struct {
-	Uri         string `json:"uri"`
-	Uid         string `json:"uid"`
-	RioosBinder string `json:"rioos_binder"`
-	MapType     string `json:"map_type"`
+	Uri         string   `json:"uri"`
+	Uid         string   `json:"uid"`
+	RioosBinder []string `json:"rioos_binder"`
+	MapType     string   `json:"map_type"`
 }
 
 type PlanVolume struct {

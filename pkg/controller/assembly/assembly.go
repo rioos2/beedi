@@ -234,20 +234,18 @@ func (as *AssemblyController) volume(assembly *corev1.Assembly, volume corev1.St
 	vol.Target = volume.Mount.MountPath
 
 	if volume.VolumeSettingsMap.Uri != "" {
-		name := corev1.LocalObjectReference{
-			Name: volume.VolumeSettingsMap.Uid,
-		}
+
 		dir, file := filepath.Split(volume.Mount.MountPath)
-		items := []corev1.KeyToPath{}
-		key := corev1.KeyToPath{
-			Key:  file,
-			Path: dir,
-		}
-		items = append(items, key)
+
 		vol.VolumeSource = corev1.VolumeSource{
 			SettingMap: &corev1.SettingMapVolumeSource{
-				LocalObjectReference: name,
-				Items:                items,
+				LocalObjectReference: corev1.LocalObjectReference{
+					Name: volume.VolumeSettingsMap.Uid,
+				},
+				Items: []corev1.KeyToPath{{
+					Key:  file,
+					Path: dir,
+				}},
 			},
 		}
 	}
@@ -610,7 +608,6 @@ func (v *AssemblyController) getDatacenter(id string) (*dcv1.Datacenter, error) 
 		}
 	}
 	return nil, fmt.Errorf("cloud not find region (%s)", id)
-	// return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 }
 
 func (v *AssemblyController) getStorage(id string) (*sv1.Storage, error) {
