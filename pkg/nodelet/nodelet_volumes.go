@@ -3,16 +3,23 @@
 package nodelet
 
 import (
+	"bytes"
 	"fmt"
+	"os"
 	"path/filepath"
+	"text/template"
 
 	"github.com/golang/glog"
 	bucketv1 "gitlab.com/rioos/beedi/pkg/apis/bucket/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	coreutil "gitlab.com/rioos/beedi/pkg/apis/utils/core"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/util/io"
+	"gitlab.com/rioos/beedi/pkg/util/path"
 	"gitlab.com/rioos/beedi/pkg/util/removeall"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
@@ -124,12 +131,62 @@ func (ntl *Nodelet) cleanupOrphanedAssemblyDirs(assemblys []*v1.Assembly, runnin
 	return utilerrors.NewAggregate(orphanRemovalErrors)
 }
 
-func (nl *Nodelet) WriteSettingsMapReferenceAsFile(prefixpath string, smap *v1.SettingMap) (string, error) {
+// ExecuteSettingsMapTemplate writes SettingMap template to actual configuration file
+// Using StacksFactory input value, and writes content to path "$RIOOS_HOME/storages/local/<assemblyId>/settings/<file-name>"
+func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.SettingMap) (string, error) {
+	var outPath string
+	assembly, err := nl.aranClient.CoreV1().Assemblys().Get(assemblyId, metav1.GetOptions{})
+	if err != nil {
+		glog.Errorf("Failed to get assembly (%s) err: %v", assemblyId, err)
+		return outPath, err
+	}
+	configTemplate := smap.Metadata[v1.RioOSTemplateSettingsMap]
+	sf, err := coreutil.AssemblyToStacksTemplate(assembly, nl.aranClient)
+	buff := new(bytes.Buffer)
+	t, err := template.New(smap.Name).Parse(configTemplate)
+	if err != nil {
+		glog.Errorf("Failed to parse template: %v", err)
+		return outPath, err
+	}
+
+	err = t.Execute(buff, sf)
+	if err != nil {
+		glog.Errorf("Failed to execute: %v", err)
+		return outPath, err
+	}
+	var mountPath string
+	assemblyPlan := assembly.GetPlan()
+	for _, vol := range assemblyPlan.Volumes {
+		if vol.VolumeSettingsMap.Uid == smap.Id {
+			mountPath = vol.Mount.MountPath
+		}
+	}
+	_, file := filepath.Split(mountPath)
+	prefixpath := nl.settingsMapPrefixPath(assemblyId)
+	outPath = filepath.Join(prefixpath, file)
+	err = io.NewWriter().WriteFile(outPath, []byte(buff.String()), os.FileMode(644))
+	if err != nil {
+		glog.Errorf("Failed to write setting map: %v", err)
+		return mountPath, err
+	}
+
+	return mountPath, err
+}
+
+// settingsMapPrefixPath returns settings map config file directory path
+func (nl *Nodelet) settingsMapPrefixPath(referenceId string) string {
+	return filepath.Join(path.GetRioHome(), "storages", "local", referenceId, "settings")
+}
+
+// WriteSettingsMapReferenceAsFile used to download a file from RioOS apiserver storage (OpenIO)
+// and writes to default local host prefixpath
+func (nl *Nodelet) WriteSettingsMapReferenceAsFile(referenceId string, smap *v1.SettingMap) (string, error) {
+	prefixpath := nl.settingsMapPrefixPath(referenceId)
 	outPath, err := nl.bucketManager.Download(bucketv1.DownloadOption{
 		Account:    smap.Account,
 		BucketName: smap.Metadata[v1.RioOSUserBucketName],
 		FileName:   smap.Metadata[v1.RioOSBucketFileNameWithExt],
-		LocalDir:   filepath.Join(prefixpath, "settings"),
+		LocalDir:   filepath.Join(prefixpath),
 	})
 	if err != nil {
 		glog.Errorf("Failed to get bucket file err: %v", err)

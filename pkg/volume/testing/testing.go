@@ -126,8 +126,8 @@ func (f *fakeVolumeHost) GetSettingMapFunc() func(namespace, name string) (*v1.S
 	}
 }
 
-func (im *fakeVolumeHost) WriteSettingsMapReferenceAsFile(poolid string, setting_map *v1.SettingMap) (string, error) {
-	return fmt.Sprintf("/tmp/settings/%s/config"), nil
+func (im *fakeVolumeHost) WriteSettingsMapReferenceAsFile(assemblyId string, setting_map *v1.SettingMap) (string, error) {
+	return fmt.Sprintf("/tmp/settings/%s/config", assemblyId), nil
 }
 
 func (f *fakeVolumeHost) GetNodeLabels() (map[string]string, error) {

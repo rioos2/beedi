@@ -32,7 +32,7 @@ func ParserHostInfoTemplate(str string) (*apihelpers.HostInfo, error) {
 	hostInfo := &apihelpers.HostInfo{}
 	commands := strings.Split(strings.TrimSpace(str), "[EXEC    ][COMMAND]")
 	if len(commands) <= 1 {
-		return nil, fmt.Errorf("Failed to execute command")
+		return hostInfo, fmt.Errorf("Failed to execute command")
 	}
 	for _, j := range commands {
 		switch true {

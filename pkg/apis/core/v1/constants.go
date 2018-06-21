@@ -41,6 +41,9 @@ const (
 	RioosServiceInstanceId    = "rioos_sh_service_instance_id"
 	RioOSMarketImageExtension = "rioos_sh_market_image_extension"
 	RioOSAPIserverStorage     = "rioos_sh_apiserver_storage"
+	RioOSSettingMapType       = "rioos_sh_settingsmap_type"
+	RioOSSettingMapTemplate   = "template"
+	RioOSSettingMapStatic     = "static"
 
 	DefaultAPIVersion = "v1"
 	//AssemblyFailure some standard reasons
@@ -73,6 +76,7 @@ const (
 	RioOSFabricNetworkAdminPassword   = "rioos_sh_fabric_network_admin_password"
 	RioOSBucketFileNameWithExt        = "rioos_sh_bucket_filename_with_ext"
 	RioOSFabricNetworkSettingsMapName = "riooos_sh_fabric_network_settingsmap"
+	RioOSTemplateSettingsMap          = "riooos_sh_template_settingsmap"
 	RioOSFabric                       = "fabric"
 	RioOSEtherium                     = "etherium"
 	DefaultCompressorExtension        = "tar"
