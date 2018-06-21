@@ -5,13 +5,18 @@ package assembly
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	helpers "gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -25,7 +30,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"time"
 )
 
 const (
@@ -187,8 +191,11 @@ func (as *AssemblyController) syncAssembly(key string) error {
 func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
 	plan := assembly.GetPlan()
 	for _, volume := range plan.Volumes {
-		if volume.Volume.HostPath != "" {
-			volumeData := as.volume(assembly, volume.Volume.HostPath, volume.Mount.MountPath)
+		if volume.Mount.MountPath != "" {
+			volumeData, err := as.volume(assembly, volume)
+			if err != nil {
+				return err
+			}
 			vol, err := as.aranClient.CoreV1().Volumes().Create(volumeData)
 			if err != nil {
 				return err
@@ -217,28 +224,91 @@ func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
 	return as.allocateJob(assembly, action)
 }
 
-func (as *AssemblyController) volume(assembly *corev1.Assembly, hostPath, mountPath string) *corev1.Volume {
+func (as *AssemblyController) volume(assembly *corev1.Assembly, volume corev1.StatefulVolumes) (*corev1.Volume, error) {
 	block := true
 	vol := &corev1.Volume{
 		ObjectMeta: helpers.FormObjectMeta(assembly, assembly.Id, helpers.ConcatRandonString(assembly.Name, 3)),
 		TypeMeta:   helpers.TypeMeta(corev1.Volume{}),
 	}
-	vol.HostPath = hostPath
-	vol.Target = mountPath
-	vol.ObjectMeta.Labels = map[string]string{corev1.RioosStorageInternalDevice: corev1.Device(mountPath)}
-	own := metav1.OwnerReference{
+	vol.HostPath = volume.Volume.HostPath
+	vol.Target = volume.Mount.MountPath
+
+	if volume.VolumeSettingsMap.Uri != "" {
+		name := corev1.LocalObjectReference{
+			Name: volume.VolumeSettingsMap.Uid,
+		}
+		dir, file := filepath.Split(volume.Mount.MountPath)
+		items := []corev1.KeyToPath{}
+		key := corev1.KeyToPath{
+			Key:  file,
+			Path: dir,
+		}
+		items = append(items, key)
+		vol.VolumeSource = corev1.VolumeSource{
+			SettingMap: &corev1.SettingMapVolumeSource{
+				LocalObjectReference: name,
+				Items:                items,
+			},
+		}
+	}
+
+	vol.ObjectMeta.Labels = map[string]string{corev1.RioosStorageInternalDevice: corev1.Device(volume.Mount.MountPath)}
+
+	region := assembly.Region()
+	dc, err := as.getDatacenter(region)
+	if err != nil {
+		return nil, err
+	}
+	storageId := dc.Storage
+	storage, err := as.getStorage(storageId)
+	if err != nil {
+		return nil, err
+	}
+
+	if !as.isStorageConnectorReady(storage) {
+		return nil, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+	}
+
+	stgPool, err := as.filerStoragePools(storageId, assembly.Storage(), storage.Type)
+	if err != nil {
+		return nil, err
+	}
+
+	allOwner := []metav1.OwnerReference{}
+
+	assemblyOwner := metav1.OwnerReference{
 		APIVersion:         assembly.APIVersion,
 		Kind:               assembly.Kind,
 		UID:                assembly.Id,
 		Name:               assembly.Name,
 		BlockOwnerDeletion: &block,
 	}
-	vol.ObjectMeta.OwnerReferences = append(vol.ObjectMeta.OwnerReferences, own)
+
+	storageOwner := metav1.OwnerReference{
+		APIVersion:         assembly.APIVersion,
+		Kind:               assembly.Kind,
+		UID:                storageId,
+		Name:               storage.Name,
+		BlockOwnerDeletion: &block,
+	}
+
+	storagePoolOwner := metav1.OwnerReference{
+		APIVersion:         assembly.APIVersion,
+		Kind:               assembly.Kind,
+		UID:                stgPool.Id,
+		Name:               stgPool.Name,
+		BlockOwnerDeletion: &block,
+	}
+
+	allOwner = append(vol.ObjectMeta.OwnerReferences, assemblyOwner, storageOwner, storagePoolOwner)
+
+	vol.ObjectMeta.OwnerReferences = allOwner
+
 	vol.Status = corev1.VolumeStatus{
 		Phase:      corev1.VolumeReady,
 		Conditions: []corev1.VolumeCondition{},
 	}
-	return vol
+	return vol, nil
 }
 
 // manageAssembly checks and updates phase lifecycle for the given assembly.
@@ -254,7 +324,7 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 // Nothing to handle here
 func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
-	if assembly.Status.Phase == corev1.AssmeblyAwaitPending {
+	if assembly.Status.Phase == corev1.AssmeblyAwaitPending && assembly.IsContainer() {
 		if err := as.createVolume(assembly); err != nil {
 			return err
 		}
@@ -527,4 +597,57 @@ func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action j
 			},
 		},
 	}
+}
+
+func (v *AssemblyController) getDatacenter(id string) (*dcv1.Datacenter, error) {
+	dcList, err := v.aranClient.DatacenterV1().Datacenters().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range dcList.Items {
+		if item.Name == id {
+			return &item, nil
+		}
+	}
+	return nil, fmt.Errorf("cloud not find region (%s)", id)
+	// return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
+}
+
+func (v *AssemblyController) getStorage(id string) (*sv1.Storage, error) {
+	storage, err := v.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return storage, nil
+}
+
+func (v *AssemblyController) isStorageConnectorReady(storage *sv1.Storage) bool {
+	return strings.ToLower(string(storage.Status.Phase)) == "ready"
+}
+
+func (v *AssemblyController) filerStoragePools(storageId, requireSize string, stype sv1.StorageType) (*sv1.StoragePool, error) {
+	// filter storage bool based on label support like development team / infra
+	stroagePools, err := v.getStoragePools(storageId)
+	// temp fix untime error message parsing
+	if err != nil && !strings.Contains(err.Error(), "the server could not find the requested resource") {
+		return nil, err
+	}
+	if len(stroagePools.Items) < 1 {
+		return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
+	}
+
+	for _, item := range stroagePools.Items {
+		if v.isStorageAvail(item, requireSize) {
+			return &item, nil
+		}
+	}
+	return nil, fmt.Errorf("storage doesn't have sufficient storage")
+}
+
+func (v *AssemblyController) getStoragePools(scid string) (*sv1.StoragePoolList, error) {
+	return v.aranClient.StorageV1().StoragePools().List(scid)
+}
+
+func (v *AssemblyController) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
+	return true
 }

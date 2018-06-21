@@ -72,9 +72,17 @@ type PlanFactory struct {
 }
 
 type StatefulVolumes struct {
-	Name   string      `json:"name"`
-	Volume PlanVolume  `json:"volumes"`
-	Mount  VolumeMount `json:volume_mounts`
+	Name              string            `json:"name"`
+	Volume            PlanVolume        `json:"volumes"`
+	Mount             VolumeMount       `json:volume_mounts`
+	VolumeSettingsMap VolumeSettingsMap `json:settingsmap`
+}
+
+type VolumeSettingsMap struct {
+	Uri         string `json:"uri"`
+	Uid         string `json:"uid"`
+	RioosBinder string `json:"rioos_binder"`
+	MapType     string `json:"map_type"`
 }
 
 type PlanVolume struct {
