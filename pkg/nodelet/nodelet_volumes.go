@@ -143,7 +143,7 @@ func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.Settin
 	}
 	configTemplate := smap.Metadata[v1.RioOSTemplateSettingsMap]
 
-	configTemplate, err := b64.StdEncoding.DecodeString(configTemplate)
+	config, err := b64.StdEncoding.DecodeString(configTemplate)
 	if err != nil {
 		glog.Errorf("Failed to decode base64 to string: %v", err)
 		return outPath, err
@@ -151,7 +151,7 @@ func (nl *Nodelet) ExecuteSettingsMapTemplate(assemblyId string, smap *v1.Settin
 
 	sf, err := coreutil.AssemblyToStacksTemplate(assembly, nl.aranClient)
 	buff := new(bytes.Buffer)
-	t, err := template.New(smap.Name).Parse(configTemplate)
+	t, err := template.New(smap.Name).Parse(string(config))
 	if err != nil {
 		glog.Errorf("Failed to parse template: %v", err)
 		return outPath, err
