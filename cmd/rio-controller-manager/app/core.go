@@ -17,6 +17,8 @@ import (
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 	stacksfactory "gitlab.com/rioos/beedi/pkg/controller/stacksfactory"
 	"gitlab.com/rioos/beedi/pkg/util/path"
+	_ "gitlab.com/rioos/beedi/rio.io/install/baremetal"
+
 	"net"
 )
 

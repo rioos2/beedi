@@ -176,12 +176,12 @@ var ApplicationLifeCycleAction = action.Action{
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host  %s ", args.common.Host)
-		args.common.LifeCycleAction = true
+		args.common.ApplicationLifeCycle = true
 		err := args.common.GeneralSetup()
 		if err != nil {
 			return nil, err
 		}
-		args.common.LifeCycleAction = false
+		args.common.ApplicationLifeCycle = false
 		glog.V(4).Infof("Life cycle option performed in node [%s]", args.common.Host)
 		return &args, nil
 	},
