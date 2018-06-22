@@ -635,6 +635,7 @@ func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 	for {
 		assembly := cache.Pop(f.mapQueue[apihelpers.KindAssembly]).(*v1.Assembly)
+
 		if f.ResponsibleForAssembly(assembly) {
 			glog.V(4).Infof("About to try and schedule assembly %v", assembly.Name)
 			return assembly

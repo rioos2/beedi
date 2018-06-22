@@ -97,6 +97,7 @@ func (as *AssemblyController) init() {
 		corev1.AssemblyInitializing: as.handleCreation,
 		corev1.AssemblyInitialized:  as.handleCreation,
 		corev1.AssemblyRunning:      as.handleCreation,
+		corev1.AssemblyAwaitPending: as.handleCreation,
 	}
 }
 
@@ -189,6 +190,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 }
 
 func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
+
 	plan := assembly.GetPlan()
 	for _, volume := range plan.Volumes {
 		if volume.Mount.MountPath != "" {
@@ -202,10 +204,26 @@ func (as *AssemblyController) createVolume(assembly *corev1.Assembly) error {
 			}
 			glog.V(4).Info("%s volume successfully created", vol.Name)
 		}
+	}
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.BluePrintReady,
+	}
+	ok, reason := assembly.ValidateAssemblyBluePrint()
+	if !ok {
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = corev1.BluePrintFailReason
+		assembly.Status.Message = reason
+		cond.Status = corev1.ConditionFalse
+		cond.Reason = corev1.BluePrintFailReason
+		cond.Message = reason
+	} else {
 		assembly.Status.Phase = corev1.AssemblyPending
 		assembly.Status.Reason = "volume checking completed"
-		as.updateAssemblyStatus(assembly, nil)
+		cond.Status = corev1.ConditionTrue
+		cond.Reason = corev1.BluePrintReadyReason
 	}
+	as.updateAssemblyStatus(assembly, cond)
+
 	return nil
 }
 
@@ -322,7 +340,7 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 // Nothing to handle here
 func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
-	if assembly.Status.Phase == corev1.AssmeblyAwaitPending && assembly.IsContainer() {
+	if assembly.Status.Phase == corev1.AssemblyAwaitPending {
 		if err := as.createVolume(assembly); err != nil {
 			return err
 		}
