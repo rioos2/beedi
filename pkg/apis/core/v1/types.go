@@ -4372,7 +4372,9 @@ const (
 	// NodeTerminated means the node has been removed from the cluster.
 	NodeTerminated NodePhase = "Terminated"
 
-	NodeInstallFailed NodePhase = "Failed"
+	NodeInstallFailed NodePhase = "NinjaNotReady"
+
+	NodeInstallOK NodePhase = "NinjaReady"
 )
 
 type NodeConditionType string
@@ -4404,6 +4406,8 @@ const (
 	NodeDockerNetworkReady NodeConditionType = "DockerNetworkReady"
 
 	NodeInstallComplete NodeConditionType = "InstallComplete"
+
+	NodeInstallInProgress NodeConditionType = "InstallInProgress"
 
 	NodeStartOK NodeConditionType = "Start"
 )

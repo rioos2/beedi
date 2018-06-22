@@ -24,7 +24,8 @@ func ProbeVolumePlugins() []volume.VolumePlugin {
 }
 
 const (
-	settingMapPluginName = "rioos_sh_plugin_settingsmap"
+	settingMapPluginName = "rioos_sh/settingsmap"
+	// rioos_sh_plugin_settingsmap
 )
 
 // settingMapPlugin implements the VolumePlugin interface.

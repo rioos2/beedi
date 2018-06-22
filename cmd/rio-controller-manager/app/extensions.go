@@ -7,7 +7,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/assembly"
 	buildcontroller "gitlab.com/rioos/beedi/pkg/controller/build"
 	"gitlab.com/rioos/beedi/pkg/controller/buildconfig"
-	"gitlab.com/rioos/beedi/pkg/controller/secret"
 )
 
 func startAssemblyController(ctx ControllerContext) (bool, error) {
@@ -50,13 +49,5 @@ func startBuildController(ctx ControllerContext) (bool, error) {
 
 	go buildcontroller.NewBuildController(buildControllerParams).Run(2, ctx.Stop)
 
-	return true, nil
-}
-
-func startSecretController(ctx ControllerContext) (bool, error) {
-	go secret.NewSecretController(
-		ctx.InformerFactory.Core().V1().Secrets(),
-		ctx.Client,
-	).Run(1, ctx.Stop)
 	return true, nil
 }

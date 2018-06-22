@@ -17,8 +17,9 @@ import (
 
 const (
 	// DefaultHostRootFsPath is path to host's filesystem mounted into container
-	// with kubelet.
-	DefaultHostRootFsPath = "/rootfs"
+	// with nodelet.
+	DefaultHostRootFsPath = "" // "/rootfs"
+
 	// mountNsPath is the default mount namespace of the host
 	mountNsPath = "/proc/1/ns/mnt"
 	// nsenterPath is the default nsenter command

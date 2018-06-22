@@ -214,7 +214,6 @@ func NewNodeController(
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("node_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
-
 	if allocateNodeCIDRs {
 		if clusterCIDR == nil {
 			glog.Fatal("NodeController: Must specify clusterCIDR if allocateNodeCIDRs == true.")
@@ -265,7 +264,6 @@ func NewNodeController(
 	nc.syncHandler = nc.syncNode
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc: func(obj interface{}) {
-			nc.enqueueNode(obj)
 			nc.maybeDeleteTerminatingAssembly(obj)
 			assembly := obj.(*v1.Assembly)
 			if nc.taintManager != nil {
@@ -337,6 +335,7 @@ func NewNodeController(
 
 		nodeInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 			AddFunc: createAddNodeHandler(nc.cidrAllocator.AllocateOrOccupyCIDR),
+
 			UpdateFunc: createUpdateNodeHandler(func(_, newNode *v1.Node) error {
 				// If the AssemblyCIDR is not empty we either:
 				// - already processed a Node that already had a CIDR after NC restarted
@@ -365,6 +364,14 @@ func NewNodeController(
 			DeleteFunc: createDeleteNodeHandler(nc.cidrAllocator.ReleaseCIDR),
 		})
 	}
+
+	nodeInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc: nc.enqueueNode,
+		UpdateFunc: func(old, new interface{}) {
+			nc.enqueueNode(new)
+		},
+		DeleteFunc: nc.enqueueNode,
+	})
 
 	if nc.runTaintManager {
 		nodeInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -409,8 +416,8 @@ func (nc *NodeController) enqueueRateLimited(node *v1.Node) {
 	nc.queue.AddRateLimited(key)
 }
 
-func (as *NodeController) worker() {
-	for as.processNextWorkItem() {
+func (nc *NodeController) worker() {
+	for nc.processNextWorkItem() {
 	}
 }
 
@@ -420,7 +427,6 @@ func (nc *NodeController) processNextWorkItem() bool {
 		return false
 	}
 	defer nc.queue.Done(key)
-
 	err := nc.syncHandler(key.(string))
 	if err == nil {
 		nc.queue.Forget(key)
@@ -449,12 +455,34 @@ func (nc *NodeController) syncNode(key string) error {
 	}
 	// TODO:Discussion update condition and its purpose in document
 
-	if node.Status.Phase == v1.NodePending && !node.IsConditionTrue(v1.NodeInstallComplete) {
+	if nc.isInstallable(node) {
 		err = nc.installComputeNinja(node)
+		cond := &v1.NodeCondition{
+			Type:   v1.NodeInstallComplete,
+			Status: v1.ConditionTrue,
+		}
+		if err != nil {
+			node.Status.Phase = v1.NodeInstallFailed
+			cond.Status = v1.ConditionFalse
+			cond.Reason = "Failed to install ninja node"
+			cond.Message = err.Error()
+		} else {
+			node.Status.Phase = v1.NodeInstallOK
+			cond.Status = v1.ConditionFalse
+			cond.Reason = "NodeNinjaInstallSuccess"
+		}
+		node.RemoveCondition(v1.NodeInstallInProgress)
+		nc.updateNodeStatus(node, cond)
 		return err
 	}
 
 	return nil
+}
+
+func (nc *NodeController) isInstallable(node *v1.Node) bool {
+	return (node.Status.Phase == v1.NodePending || node.Status.Phase == v1.NodeInstallFailed) &&
+		!node.IsConditionTrue(v1.NodeInstallComplete) &&
+		!node.IsConditionTrue(v1.NodeInstallInProgress)
 }
 
 func (nc *NodeController) doEvictionPass() {
@@ -533,10 +561,17 @@ func (nc *NodeController) Run(stopCh <-chan struct{}) {
 	glog.Infof("Starting node controller")
 	defer glog.Infof("Shutting down node controller")
 
-	if !controller.WaitForCacheSync("node", stopCh, nc.nodeInformerSynced, nc.assemblyInformerSynced) {
+	if !controller.WaitForCacheSyncMap("node", stopCh, map[string]cache.InformerSynced{
+		"node": nc.nodeInformerSynced}) {
 		return
 	}
 
+	go wait.Until(nc.worker, time.Second, wait.NeverStop)
+
+	if !controller.WaitForCacheSyncMap("node", stopCh, map[string]cache.InformerSynced{
+		"assembly": nc.assemblyInformerSynced}) {
+		return
+	}
 	// Incorporate the results of node status pushed from nodelet to master.
 	go wait.Until(func() {
 		if err := nc.monitorNodeStatus(); err != nil {

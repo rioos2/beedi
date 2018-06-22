@@ -28,24 +28,10 @@ type Lvminstall struct {
 	UserMail         string            `json:"email"`
 }
 
-func (i *Lvminstall) LvmDeploy() error {
+func (i *Lvminstall) LvmRunner() error {
 	runner, _ := communicator.NewUrkRunner()
 	if runner != nil {
-		if r, ok := runner.(communicator.UrkRunner); ok {
-			f := handler.NewWrap(i)
-			_, err := r.Run(INSTALL_PACKAGES, f)
-			if err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func (i *Lvminstall) LvmInfo() error {
-	runner, _ := communicator.NewUrkRunner()
-	if runner != nil {
-		if r, ok := runner.(communicator.UrkRunner); ok {
+		if r, ok := runner.(*communicator.UrkRunner); ok {
 			f := handler.NewWrap(i)
 			_, err := r.Run(INSTALL_PACKAGES, f)
 			if err != nil {

@@ -4,6 +4,7 @@ package install
 
 import (
 	"fmt"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
@@ -33,7 +34,7 @@ type RioOSInstaller interface {
 	UnInstall(*apihelpers.Installer) error
 
 	// Get remote/local host server basic information like Hostname, CPU, Memory, Disks and MachineId
-	Info(*apihelpers.HostAccessor) (apihelpers.HostInfo, error)
+	Info(*apihelpers.HostAccessor) (*apihelpers.HostInfo, error)
 
 	// Write configuration file to remote/local host
 	SetupConfig(*apihelpers.Installer) error
@@ -69,6 +70,7 @@ func Manager(managerName string) Provisioner {
 // Register registers a new repository manager, that can be later configured
 // and used.
 func Register(name string, manager Provisioner) {
+	glog.Infof("Register new install manager (%s)", name)
 	if managers == nil {
 		managers = make(map[string]Provisioner)
 	}

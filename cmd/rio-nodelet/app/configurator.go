@@ -332,13 +332,15 @@ func buildNodeDeps(s *options.NodeletServer, aranClient clientset.Interface) (*n
 				return nil, err
 			}
 		}
+
 		if err != nil {
 			glog.Warningf("New aranClient from clientConfig error: %v", err)
 		} else if aranClient.Certificates() != nil && clientCertificateManager != nil {
-			glog.V(2).Info("Starting client certificate rotation.")
+			glog.V(4).Info("Starting client certificate rotation.")
 			clientCertificateManager.SetCertificateSigningRequestClient(aranClient.Certificates().CertificateSigningRequests())
 			clientCertificateManager.Start()
 		}
+
 		// make a separate client for events
 		eventClientConfig := *clientConfig
 		eventClientConfig.QPS = float32(s.EventRecordQPS)
@@ -353,6 +355,7 @@ func buildNodeDeps(s *options.NodeletServer, aranClient clientset.Interface) (*n
 		} else if s.RioConfig.Provided() && !standaloneMode {
 			glog.Warningf("Invalid rioconfig: %v", err)
 		}
+
 		if standaloneMode {
 			glog.Warningf("No API client: %v", err)
 		}

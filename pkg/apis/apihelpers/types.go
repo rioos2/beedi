@@ -19,8 +19,8 @@ type ApplicationStatus string
 
 const (
 	ActiveRunning ApplicationStatus = "active:running"
-	ActiveDead    ApplicationStatus = "active:dead"
 	InactiveDead  ApplicationStatus = "inactive:dead"
+	ActiveFailed  ApplicationStatus = "active:failed"
 )
 
 type ApplicationType string
@@ -135,7 +135,7 @@ func RandStringBytes(n int) string {
 }
 
 func SliceToMapFlag(slice []string) MapFlag {
-	var m MapFlag
+	m := make(map[string]string, 0)
 	for i, s := range slice {
 		m[strconv.Itoa(i)] = s
 	}

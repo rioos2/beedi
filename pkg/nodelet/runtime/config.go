@@ -95,6 +95,8 @@ type ContainerConfig struct {
 	PrimaryDiskSize string
 
 	AssemblyFactory *v1.AssemblyFactory
+
+	Container *v1.Container
 	// bridge_name is key of the Map and Value is Network informations for
 	NetworkMap []Network
 

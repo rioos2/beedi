@@ -342,15 +342,16 @@ func (a *Assembly) Clone(name, reason, message string) *Assembly {
 
 func (a *Assembly) ContainerV1(image string) *Container {
 	container := &Container{
-		Name:  a.Name,
+		Name:  strings.Replace(a.Name, ".", "-", -1),
 		Image: image,
 		TTY:   true,
 	}
 	if image == "" {
 		container.Image = a.ContainerImageName()
 	}
+
 	container.ImagePullPolicy = PullIfNotPresent
-	ports := []ContainerPort{}
+	cports := []ContainerPort{}
 	for _, port := range a.Ports() {
 		c := ContainerPort{
 			ContainerPort: port.ContainerPort,
@@ -358,8 +359,16 @@ func (a *Assembly) ContainerV1(image string) *Container {
 			HostIP:        port.HostIP,
 			Protocol:      port.Protocol,
 		}
-		ports = append(ports, c)
+		cports = append(cports, c)
 	}
+	// ports := strings.Split(a.Metadata["rioos_sh_container_ports"], ",")
+	// for _, port := range ports {
+	// 	hostport, containerport := strings.Split(port, ":")
+	// 	hport, _ := strconv.Atoi(hostport)
+	// 	cport, _ := strconv.Atoi(containerport)
+	//
+	// }
+
 	quantityRegex := regexp.MustCompile("[Bb].*")
 	mem := strings.Replace(strings.TrimSpace(quantityRegex.ReplaceAllString(a.Memory(), "")), " ", "", -1)
 	stg := strings.Replace(strings.TrimSpace(quantityRegex.ReplaceAllString(a.Storage(), "")), " ", "", -1)
@@ -369,7 +378,7 @@ func (a *Assembly) ContainerV1(image string) *Container {
 		ResourceStorage: resource.MustParse(stg),
 	}
 
-	container.Ports = ports
+	container.Ports = cports
 	return container
 }
 

@@ -57,9 +57,9 @@ type nodeServer struct {
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
-
 	dockerClient := libdocker.ConnectToDockerOrDie(s.DockerEndpoint, s.RuntimeRequestTimeout.Duration,
 		s.ImagePullProgressDeadline.Duration)
+
 	// if s.ExitOnLockContention && s.LockFilePath == "" {
 	// 	return nil, errors.New("cannot exit on lock file contention: no lock file specified")
 	// }
