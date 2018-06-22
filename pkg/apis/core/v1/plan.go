@@ -24,7 +24,8 @@ const (
 var SupportedPlanCategory []PlanCategory = []PlanCategory{PlanDockerContainer, PlanLibvirtImage}
 
 type Plan struct {
-	Name string `json:"name"`
+	// Name string `json:"name"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	Category PlanCategory `json:"category"`
 

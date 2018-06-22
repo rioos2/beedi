@@ -838,7 +838,7 @@ const (
 	// PodPending means the pod has been accepted by the system, but one or more of the containers
 	// has not been started. This includes time before being bound to a node, as well as time spent
 	// pulling images onto the host.
-	AssmeblyAwaitPending AssemblyPhase = "AwaitPending"
+	AssemblyAwaitPending AssemblyPhase = "AwaitPending"
 
 	AssemblyPending AssemblyPhase = "Pending"
 	// PodRunning means the pod has been bound to a node and all of the containers have been started.
