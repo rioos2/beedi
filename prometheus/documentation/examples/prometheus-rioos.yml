@@ -1,281 +1,107 @@
-# A scrape configuration for running Prometheus on a rioos cluster.
-# This uses separate scrape configs for cluster components (i.e. API server, node)
-# and services to allow each to use different authentication configs.
-#
-# rioos labels will be added as Prometheus labels on metrics via the
-# `labelmap` relabeling action.
-#
-# If you are using rioos 1.9 or earlier, please take note of the comments
-# for the rioos-cadvisor job; you will need to edit or remove this job.
+# my global config
+global:
+  scrape_interval:     15s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
+  # scrape_timeout is set to the global default (10s).
 
-# Scrape config for API servers.
-#
-# rioos exposes API servers as endpoints to the default/rioos
-# service so this uses `endpoints` role and uses relabelling to only keep
-# the endpoints associated with the default/rioos service using the
-# default named port `https`. This works for single API server deployments as
-# well as HA API server deployments.
+  # Attach these labels to any time series or alerts when communicating with
+  # external systems (federation, remote storage, Alertmanager).
+  external_labels:
+      monitor: 'codelab-monitor'
+
+# Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+rule_files:
+  # - "first.rules"
+  # - "second.rules"
+
+# scrape metrics from this promethues server
+# port 9090 - metrics from prometheus server
+# port 8081 - metrics from opentstb
+# port 9104
 scrape_configs:
-- job_name: 'rioos-apiservers'
+- job_name: 'prometheus'
+
+  static_configs:
+  - targets: ['localhost:9090', 'localhost:9104', 'localhost:8081']
+
+# scrape metrics from all containers of Rio/OS in a datacenter
+# port: 10254 - scrap metrics from all the containers deployed in Rio/OS
+- job_name: 'rioos_sh_containers'
 
   rioos_sd_configs:
-  - role: endpoints
+  - role: 'node'
 
-  # Default to scraping over https. If required, just disable this or change to
-  # `http`.
-  scheme: https
+    api_server: 'https://localhost:7443'
 
-  # This TLS & bearer token file config is used to connect to the actual scrape
-  # endpoints for cluster components. This is separate to discovery auth
-  # configuration because discovery & scraping are two separate concerns in
-  # Prometheus. The discovery auth config is automatic if Prometheus runs inside
-  # the cluster. Otherwise, more config options have to be provided within the
-  # <rioos_sd_config>.
-  tls_config:
-    ca_file: /var/run/secrets/rioos_sh/serviceaccount/ca.crt
-    # If your node certificates are self-signed or use a different CA to the
-    # master CA, then disable certificate verification below. Note that
-    # certificate verification is an integral part of a secure infrastructure
-    # so this should only be disabled in a controlled environment. You can
-    # disable certificate verification by uncommenting the line below.
-    #
-    # insecure_skip_verify: true
-  bearer_token_file: /var/run/secrets/rioos_sh/serviceaccount/token
+    watch_server: 'https://localhost:8443'
 
-  # Keep only the default/rioos service endpoints for the https port. This
-  # will add targets for each API server which rioos adds an endpoint to
-  # the default/rioos service.
-  relabel_configs:
-  - source_labels: [__meta_rioos_namespace, __meta_rioos_service_name, __meta_rioos_endpoint_port_name]
-    action: keep
-    regex: default;rioos;https
+    metric_port: '10254'
 
-# Scrape config for nodes (kubelet).
-#
-# Rather than connecting directly to the node, the scrape is proxied though the
-# rioos apiserver.  This means it will work if Prometheus is running out of
-# cluster, or can't connect to nodes for some other reason (e.g. because of
-# firewalling).
-- job_name: 'rioos-nodes'
+    tls_config:
+      ca_file: /var/lib/rioos/config/server-ca.cert.pem
+      cert_file: /var/lib/rioos/config/client-prometheus.cert.pem
+      key_file: /var/lib/rioos/config/client-prometheus.key
 
-  # Default to scraping over https. If required, just disable this or change to
-  # `http`.
-  scheme: https
+    service-account-private-key-file: /var/lib/rioos/config/service-account.key
 
-  # This TLS & bearer token file config is used to connect to the actual scrape
-  # endpoints for cluster components. This is separate to discovery auth
-  # configuration because discovery & scraping are two separate concerns in
-  # Prometheus. The discovery auth config is automatic if Prometheus runs inside
-  # the cluster. Otherwise, more config options have to be provided within the
-  # <rioos_sd_config>.
-  tls_config:
-    ca_file: /var/run/secrets/rioos_sh/serviceaccount/ca.crt
-  bearer_token_file: /var/run/secrets/rioos_sh/serviceaccount/token
+# scrape metrics from all machines of Rio/OS in a datacenter
+# port: 10252 - scrap metrics from all the machines deployed in Rio/OS
+- job_name: 'rioos_sh_machines'
 
   rioos_sd_configs:
-  - role: node
+  - role: 'assembly'
 
-  relabel_configs:
-  - action: labelmap
-    regex: __meta_rioos_node_label_(.+)
-  - target_label: __address__
-    replacement: rioos.default.svc:443
+    api_server: 'https://localhost:7443'
+
+    watch_server: 'https://localhost:8443'
+
+    metric_port: '10257'
+
+    tls_config:
+      ca_file: /var/lib/rioos/config/server-ca.cert.pem
+      cert_file: /var/lib/rioos/config/client-prometheus.cert.pem
+      key_file: /var/lib/rioos/config/client-prometheus.key
+
+    service-account-private-key-file: /var/lib/rioos/config/service-account.key
+
+  relabel_configs:  
+  - source_labels: [__meta_rioos_assembly_id]
+    action: replace
+    target_label: rioos_assembly_id
+  - source_labels: [__meta_rioos_assemblyfactory_id]
+    action: replace
+    target_label: rioos_assemblyfactory_id
+  - source_labels: [__meta_rioos_os_name]
+    action: replace
+    target_label: rioos_os_name
+
+
+# scrape metrics from all nodes of Rio/OS in a datacenter
+# port: 10250 - scrap metrics from the nodelet (node_exporter)
+- job_name: 'rioos_sh_nodes'
+
+  rioos_sd_configs:
+  - role: 'node'
+  
+    api_server: 'https://localhost:7443'
+
+    watch_server: 'https://localhost:8443'
+   
+    metric_port: '10250'
+    
+    tls_config:
+      ca_file: /var/lib/rioos/config/server-ca.cert.pem
+      cert_file: /var/lib/rioos/config/client-prometheus.cert.pem
+      key_file: /var/lib/rioos/config/client-prometheus.key
+
+    service-account-private-key-file: /var/lib/rioos/config/service-account.key
+
+  relabel_configs:  
   - source_labels: [__meta_rioos_node_name]
-    regex: (.+)
-    target_label: __metrics_path__
-    replacement: /api/v1/nodes/${1}/proxy/metrics
-
-# Scrape config for Kubelet cAdvisor.
-#
-# This is required for rioos 1.7.3 and later, where cAdvisor metrics
-# (those whose names begin with 'container_') have been removed from the
-# Kubelet metrics endpoint.  This job scrapes the cAdvisor endpoint to
-# retrieve those metrics.
-#
-# In rioos 1.7.0-1.7.2, these metrics are only exposed on the cAdvisor
-# HTTP endpoint; use "replacement: /api/v1/nodes/${1}:4194/proxy/metrics"
-# in that case (and ensure cAdvisor's HTTP server hasn't been disabled with
-# the --cadvisor-port=0 Kubelet flag).
-#
-# This job is not necessary and should be removed in rioos 1.6 and
-# earlier versions, or it will cause the metrics to be scraped twice.
-- job_name: 'rioos-cadvisor'
-
-  # Default to scraping over https. If required, just disable this or change to
-  # `http`.
-  scheme: https
-
-  # This TLS & bearer token file config is used to connect to the actual scrape
-  # endpoints for cluster components. This is separate to discovery auth
-  # configuration because discovery & scraping are two separate concerns in
-  # Prometheus. The discovery auth config is automatic if Prometheus runs inside
-  # the cluster. Otherwise, more config options have to be provided within the
-  # <rioos_sd_config>.
-  tls_config:
-    ca_file: /var/run/secrets/rioos_sh/serviceaccount/ca.crt
-  bearer_token_file: /var/run/secrets/rioos_sh/serviceaccount/token
-
-  rioos_sd_configs:
-  - role: node
-
-  relabel_configs:
-  - action: labelmap
-    regex: __meta_rioos_node_label_(.+)
-  - target_label: __address__
-    replacement: rioos.default.svc:443
-  - source_labels: [__meta_rioos_node_name]
-    regex: (.+)
-    target_label: __metrics_path__
-    replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
-
-# Example scrape config for service endpoints.
-#
-# The relabeling allows the actual service scrape endpoint to be configured
-# for all or only some endpoints.
-- job_name: 'rioos-service-endpoints'
-
-  rioos_sd_configs:
-  - role: endpoints
-
-  relabel_configs:
-  # Example relabel to scrape only endpoints that have
-  # "example.io/should_be_scraped = true" annotation.
-  #  - source_labels: [__meta_rioos_service_annotation_example_io_should_be_scraped]
-  #    action: keep
-  #    regex: true
-  #
-  # Example relabel to customize metric path based on endpoints
-  # "example.io/metric_path = <metric path>" annotation.
-  #  - source_labels: [__meta_rioos_service_annotation_example_io_metric_path]
-  #    action: replace
-  #    target_label: __metrics_path__
-  #    regex: (.+)
-  #
-  # Example relabel to scrape only single, desired port for the service based
-  # on endpoints "example.io/scrape_port = <port>" annotation.
-  #  - source_labels: [__address__, __meta_rioos_service_annotation_example_io_scrape_port]
-  #    action: replace
-  #    regex: ([^:]+)(?::\d+)?;(\d+)
-  #    replacement: $1:$2
-  #    target_label: __address__
-  #
-  # Example relabel to configure scrape scheme for all service scrape targets
-  # based on endpoints "example.io/scrape_scheme = <scheme>" annotation.
-  #  - source_labels: [__meta_rioos_service_annotation_example_io_scrape_scheme]
-  #    action: replace
-  #    target_label: __scheme__
-  #    regex: (https?)
-  - action: labelmap
-    regex: __meta_rioos_service_label_(.+)
-  - source_labels: [__meta_rioos_namespace]
     action: replace
-    target_label: rioos_namespace
-  - source_labels: [__meta_rioos_service_name]
+    target_label: rioos_node_name
+  - source_labels: [__meta_rioos_node_address]
     action: replace
-    target_label: rioos_name
-
-# Example scrape config for probing services via the Blackbox Exporter.
-#
-# The relabeling allows the actual service scrape endpoint to be configured
-# for all or only some services.
-- job_name: 'rioos-services'
-
-  metrics_path: /probe
-  params:
-    module: [http_2xx]
-
-  rioos_sd_configs:
-  - role: service
-
-  relabel_configs:
-  # Example relabel to probe only some services that have "example.io/should_be_probed = true" annotation
-  #  - source_labels: [__meta_rioos_service_annotation_example_io_should_be_probed]
-  #    action: keep
-  #    regex: true
-  - source_labels: [__address__]
-    target_label: __param_target
-  - target_label: __address__
-    replacement: blackbox-exporter.example.com:9115
-  - source_labels: [__param_target]
-    target_label: instance
+    target_label: rioos_node_address
   - action: labelmap
-    regex: __meta_rioos_service_label_(.+)
-  - source_labels: [__meta_rioos_namespace]
-    target_label: rioos_namespace
-  - source_labels: [__meta_rioos_service_name]
-    target_label: rioos_name
-
-# Example scrape config for probing ingresses via the Blackbox Exporter.
-#
-# The relabeling allows the actual ingress scrape endpoint to be configured
-# for all or only some services.
-- job_name: 'rioos-ingresses'
-
-  metrics_path: /probe
-  params:
-    module: [http_2xx]
-
-  rioos_sd_configs:
-  - role: ingress
-
-  relabel_configs:
-  # Example relabel to probe only some ingresses that have "example.io/should_be_probed = true" annotation
-  #  - source_labels: [__meta_rioos_ingress_annotation_example_io_should_be_probed]
-  #    action: keep
-  #    regex: true
-  - source_labels: [__meta_rioos_ingress_scheme,__address__,__meta_rioos_ingress_path]
-    regex: (.+);(.+);(.+)
-    replacement: ${1}://${2}${3}
-    target_label: __param_target
-  - target_label: __address__
-    replacement: blackbox-exporter.example.com:9115
-  - source_labels: [__param_target]
-    target_label: instance
-  - action: labelmap
-    regex: __meta_rioos_ingress_label_(.+)
-  - source_labels: [__meta_rioos_namespace]
-    target_label: rioos_namespace
-  - source_labels: [__meta_rioos_ingress_name]
-    target_label: rioos_name
-
-# Example scrape config for pods
-#
-# The relabeling allows the actual pod scrape to be configured
-# for all the declared ports (or port-free target if none is declared)
-# or only some ports.
-- job_name: 'rioos-pods'
-
-  rioos_sd_configs:
-  - role: pod
-
-  relabel_configs:
-  # Example relabel to scrape only pods that have
-  # "example.io/should_be_scraped = true" annotation.
-  #  - source_labels: [__meta_rioos_pod_annotation_example_io_should_be_scraped]
-  #    action: keep
-  #    regex: true
-  #
-  # Example relabel to customize metric path based on pod
-  # "example.io/metric_path = <metric path>" annotation.
-  #  - source_labels: [__meta_rioos_pod_annotation_example_io_metric_path]
-  #    action: replace
-  #    target_label: __metrics_path__
-  #    regex: (.+)
-  #
-  # Example relabel to scrape only single, desired port for the pod
-  # based on pod "example.io/scrape_port = <port>" annotation.
-  # Note that __address__ is modified here, so if pod containers' ports
-  # are declared, they all will be ignored.
-  #  - source_labels: [__address__, __meta_rioos_pod_annotation_example_io_scrape_port]
-  #    action: replace
-  #    regex: ([^:]+)(?::\d+)?;(\d+)
-  #    replacement: $1:$2
-  #    target_label: __address__
-  - action: labelmap
-    regex: __meta_rioos_pod_label_(.+)
-  - source_labels: [__meta_rioos_namespace]
-    action: replace
-    target_label: rioos_namespace
-  - source_labels: [__meta_rioos_pod_name]
-    action: replace
-    target_label: rioos_pod_name
+    regex: __meta_rioos_node_address_(.+)
