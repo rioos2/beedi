@@ -187,6 +187,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	volume := vol.NewAssemblyVolume(assembly, spool)
 
 	newvolume, err := aj.createVolume(volume)
+
 	if err != nil {
 		glog.V(4).Infof("Failed to update assembly (%s)  err: %v", assembly.Name, err)
 		return err
