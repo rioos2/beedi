@@ -18,7 +18,7 @@ type CommonSuite struct {
 }
 
 func (s *CommonSuite) TestSetConf(c *check.C) {
-	a := &CustomSetup{
+	a := &UrknallTemplates{
 		All:                   false,
 		AddRepos:              true,
 		CustomPackagesInstall: false,

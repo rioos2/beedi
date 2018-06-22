@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
@@ -13,8 +14,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/settingmap"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+
 	"gitlab.com/rioos/beedi/pkg/volume"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // NewInitializedVolumePluginMgr returns a new instance of
@@ -135,12 +136,28 @@ func (nvh *nodeletVolumeHost) GetSettingMapFunc() func(namespace, name string) (
 	return nvh.settingMapManager.GetSettingMap
 }
 
-func (nvh *nodeletVolumeHost) WriteSettingsMapReferenceAsFile(prefixpath string, setting_map *v1.SettingMap) (string, error) {
-	outPath, err := nvh.nodelet.WriteSettingsMapReferenceAsFile(prefixpath, setting_map)
-	if err != nil {
-		return outPath, fmt.Errorf("Error retrieving remote data: %v", err)
+func (nvh *nodeletVolumeHost) WriteSettingsMapReferenceAsFile(referenceId string, setting_map *v1.SettingMap) (string, error) {
+
+	refType := setting_map.Data[v1.RioOSSettingMapType]
+	switch refType {
+	case v1.RioOSAPIserverStorage:
+		outPath, err := nvh.nodelet.WriteSettingsMapReferenceAsFile(referenceId, setting_map)
+		if err != nil {
+			return outPath, fmt.Errorf("Error retrieving remote data: %v", err)
+		}
+		glog.V(4).Infof("Settings map reference as apiserver storage write at (%s)", outPath)
+		return outPath, nil
+	case v1.RioOSSettingMapTemplate:
+		outPath, err := nvh.nodelet.ExecuteSettingsMapTemplate(referenceId, setting_map)
+		if err != nil {
+			return outPath, fmt.Errorf("Error retrieving remote data: %v", err)
+		}
+
+		glog.V(4).Infof("Settings map reference as apiserver storage write at (%s)", outPath)
+		return outPath, nil
 	}
-	return outPath, nil
+
+	return "", nil
 }
 
 func (nvh *nodeletVolumeHost) GetNodeLabels() (map[string]string, error) {

@@ -579,12 +579,6 @@ type ContainerPort struct {
 	HostIP string `json:"hostIP,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
 }
 
-type Environment struct {
-	Required string `json:"required"`
-	Value    string `json:"value"`
-	Editable string `json:"editable"`
-}
-
 // AssemblyQOSClass defines the supported qos classes of Assemblys.
 type AssemblyQOSClass string
 

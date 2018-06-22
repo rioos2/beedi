@@ -6,13 +6,11 @@ package settingmap
 
 import (
 	"fmt"
-	"path/filepath"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	ioutil "gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/util/path"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
@@ -173,7 +171,7 @@ func (b *settingMapVolumeMounter) SetUp(fsGroup *int64) error {
 }
 
 func (b *settingMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
-	glog.V(3).Infof("Setting up volume %v for assembly %v at %v", b.volName, b.assembly.UID, dir)
+	glog.V(3).Infof("Setting up volume %v for assembly %v at %v", b.volName, b.assembly.Id, dir)
 
 	// Wrap EmptyDir, let it do the setup.
 	wrapped, err := b.plugin.host.NewWrapperMounter(b.volName, wrappedVolumeSpec(), &b.assembly, *b.opts)
@@ -202,9 +200,17 @@ func (b *settingMapVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		}
 	}
 
-	if _, ok := settingMap.Data["rioos_apiserver_storage"]; ok {
-		_, err := b.plugin.host.WriteSettingsMapReferenceAsFile(filepath.Join(path.GetRioHome(), "storages", "local", b.assembly.Id), settingMap)
-		return err
+	if _, ok := settingMap.Data[v1.RioOSSettingMapType]; ok {
+		_, err := b.plugin.host.WriteSettingsMapReferenceAsFile(b.assembly.Id, settingMap)
+		if err != nil {
+			return err
+		}
+		settingMap = &v1.SettingMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Namespace: b.assembly.Namespace,
+				Name:      b.source.Name,
+			},
+		}
 	}
 
 	totalBytes := totalBytes(settingMap)

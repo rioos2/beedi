@@ -182,7 +182,7 @@ func (m hostManager) deployCephClient(data []byte) error {
 		return err
 	}
 
-	rep := &common.CustomSetup{
+	rep := &common.UrknallTemplates{
 		Host:       ins.Host,
 		Password:   ins.Password,
 		Username:   ins.Username,
