@@ -50,7 +50,7 @@ type Cephinstall struct {
 func (i *Cephinstall) CephInstall() error {
 	runner, _ := communicator.NewUrkRunner()
 	if runner != nil {
-		if r, ok := runner.(communicator.UrkRunner); ok {
+		if r, ok := runner.(*communicator.UrkRunner); ok {
 			f := handler.NewWrap(i)
 			_, err := r.Run(CEPH_TEMPLATES, f)
 			if err != nil {

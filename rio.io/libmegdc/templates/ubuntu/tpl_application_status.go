@@ -18,7 +18,7 @@ type UbuntuApplicationStatus struct {
 }
 
 func (tpl *UbuntuApplicationStatus) Render(p urknall.Package) {
-	p.AddTemplate("application-status", &UbuntuApplicationTemplate{
+	p.AddTemplate("application-status", &UbuntuApplicationStatusTemplate{
 		packages: tpl.packages,
 	})
 }
@@ -30,19 +30,19 @@ func (tpl *UbuntuApplicationStatus) Options(t *templates.Template) {
 }
 
 func (tpl *UbuntuApplicationStatus) Run(target urknall.Target, inputs map[string]string) error {
-	return urknall.Run(target, &UbuntuApplicationStatus{
+	return urknall.Run(target, &UbuntuApplicationStatusTemplate{
 		packages: tpl.packages,
 	}, inputs)
 }
 
-type UbuntuApplicationTemplate struct {
+type UbuntuApplicationStatusTemplate struct {
 	packages []string
 }
 
-func (m *UbuntuApplicationTemplate) Render(pkg urknall.Package) {
+func (m *UbuntuApplicationStatusTemplate) Render(pkg urknall.Package) {
 	for _, pkge := range m.packages {
 		pkg.AddCommands(fmt.Sprintf("application-status-%s", pkge),
-			Shell(fmt.Sprintf("systemctl status %s | grep \"Loaded\\|Active\"", pkge)),
+			Or(Shell(fmt.Sprintf("systemctl status %s | grep \"Loaded\\|Active\"", pkge)), Shell(fmt.Sprintf("echo \"%s\"", pkge))),
 		)
 	}
 }

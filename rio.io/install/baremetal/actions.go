@@ -45,7 +45,7 @@ var InstallLvmAction = action.Action{
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host  (%s) ", args.lvm.Host)
 		args.lvm.LvmInstall = true
-		err := args.lvm.LvmDeploy()
+		err := args.lvm.LvmRunner()
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +82,7 @@ var DeletePartitionsLvmAction = action.Action{
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host (%s) remove disk partitions lvm", args.lvm.Host)
 		args.lvm.DeletePartitions = true
-		err := args.lvm.LvmDeploy()
+		err := args.lvm.LvmRunner()
 		if err != nil {
 			return nil, err
 		}
@@ -101,7 +101,7 @@ var FormatPartitionLvmAction = action.Action{
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host  (%s) format partition", args.lvm.Host)
 		args.lvm.FormatPartitions = true
-		err := args.lvm.LvmDeploy()
+		err := args.lvm.LvmRunner()
 		if err != nil {
 			return nil, err
 		}
@@ -120,7 +120,7 @@ var RemoveLvmAction = action.Action{
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host  (%s) remove disk from lvm", args.lvm.Host)
 		args.lvm.LvmRemove = true
-		err := args.lvm.LvmDeploy()
+		err := args.lvm.LvmRunner()
 		if err != nil {
 			return nil, err
 		}
@@ -139,7 +139,7 @@ var ParseExistLvmAction = action.Action{
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host  (%s) get lvm infos", args.lvm.Host)
 		args.lvm.ParseExistLvm = true
-		err := args.lvm.LvmInfo()
+		err := args.lvm.LvmRunner()
 		if err != nil {
 			return nil, err
 		}
@@ -157,12 +157,12 @@ var GetNodeInfosAction = action.Action{
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
 		glog.V(4).Infof("Host  %s ", args.common.Host)
-		args.common.HostInfo = true
+		args.common.GetNodeInfo = true
 		err := args.common.GeneralSetup()
 		if err != nil {
 			return nil, err
 		}
-		args.common.HostInfo = false
+		args.common.GetNodeInfo = false
 		glog.V(4).Infof("Get node [%s] information", args.common.Host)
 		return &args, nil
 	},

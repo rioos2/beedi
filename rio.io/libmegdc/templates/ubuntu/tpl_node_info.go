@@ -40,7 +40,7 @@ func (m *UbuntuGetNodeInfoTemplate) Render(pkg urknall.Package) {
 	pkg.AddCommands("node-infos",
 		Shell("hostname"),
 		Shell("lsb_release -s -d"),
-		Shell("if [ -f /var/lib/dbus/machine-id ]; then machineId=cat /var/lib/dbus/machine-id; else machineId=cat /etc/machine-id; fi"),
+		Shell("if [ -f /var/lib/dbus/machine-id ]; then sudo cat /var/lib/dbus/machine-id; else sudo cat /etc/machine-id; fi"),
 		Shell("sudo cat /sys/devices/virtual/dmi/id/product_uuid"),
 		Shell("dpkg --print-architecture"),
 		Shell("uname -r"),

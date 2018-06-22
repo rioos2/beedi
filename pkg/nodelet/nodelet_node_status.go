@@ -226,6 +226,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 				nodeletapis.LabelArch:     goruntime.GOARCH,
 			},
 		},
+		Metadata: map[string]string{},
 		Spec: v1.NodeSpec{
 			Unschedulable: !kl.registerSchedulable,
 		},

@@ -28,6 +28,9 @@ func init() {
 
 type hostManager struct{}
 
+var _ install.RioOSInstaller = hostManager{}
+var _ install.Storage = hostManager{}
+
 func (m hostManager) DeployStorage(i *apihelpers.Installer) error {
 	glog.V(4).Infof("Initiate storage setup")
 	var strg apihelpers.Storage
@@ -97,17 +100,23 @@ func (m hostManager) AddClusterDisks(i *apihelpers.Installer, aranClient clients
 // only sets input values form calling fuctions
 func (m hostManager) installerToCustomSetup(ins *apihelpers.Installer) *common.UrknallTemplates {
 	var packages []string
-
+	var repos string
 	for _, p := range ins.Packages {
 		packages = append(packages, p.Name)
 	}
 
+	for _, r := range ins.Repos {
+		if len(r) > 0 {
+			repos += r + "; "
+		}
+	}
+
 	c := &common.UrknallTemplates{
-		Host:       ins.Host,
-		Username:   ins.Username,
-		Password:   ins.Password,
-		PrivateKey: ins.PrivateKey,
-		// Repos:         ins.Repos,
+		Host:          ins.Host,
+		Username:      ins.Username,
+		Password:      ins.Password,
+		PrivateKey:    ins.PrivateKey,
+		Repos:         repos,
 		ConfigPath:    ins.ConfigPath,
 		ConfigContent: ins.ConfigContent,
 		Packages:      apihelpers.SliceToMapFlag(packages),
@@ -183,11 +192,13 @@ func (m hostManager) Info(ins *apihelpers.HostAccessor) (*apihelpers.HostInfo, e
 	args := runActionsArgs{
 		common: c,
 	}
+
 	err := pipeline.Execute(args)
 	if err != nil {
 		glog.Errorf("error on execute status pipeline for host %s - %s", c.Host, err)
 		return nil, err
 	}
+
 	hinfo, err := install.ParserHostInfoTemplate(c.OutputString())
 	if err != nil {
 		return nil, err

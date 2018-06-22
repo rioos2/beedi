@@ -24,7 +24,7 @@ import (
 	mountutil "gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	// "gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -257,65 +257,66 @@ func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assem
 // the container runtime to set parameters for launching a container.
 func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, assemblyUID string, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
 
-	var err error
-	assembly, ok := kl.GetAssemblyByUID(assemblyUID)
-	if !ok {
-		glog.V(4).Infof("Assembly %q has been deleted, no need to update readiness", string(assemblyUID))
-		return nil, ok, err
-	}
+	// var err error
+	// assembly, ok := kl.GetAssemblyByUID(assemblyUID)
+	// if !ok {
+	// 	glog.V(4).Infof("Assembly %q has been deleted, no need to update readiness", string(assemblyUID))
+	// 	return nil, ok, err
+	// }
 	useClusterFirstPolicy := false
 	// cgroupParent := kl.GetAssemblyCgroupParent(assemblyfactory)
 	opts := &rioruntime.RunContainerOptions{} //CgroupParent: cgroupParent
 
 	/*hostDomainName*/
-	hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Name)
+	hostname, _, err := kl.GenerateAssemblyHostNameAndDomain(container.Name, "")
 	if err != nil {
 		return nil, false, err
 	}
 	opts.Hostname = hostname
-	assemblyName := volumehelper.GetUniqueAssemblyName(assembly)
-	volumes := kl.volumeManager.GetMountedVolumesForAssembly(assemblyName)
+	/*
+		assemblyName := volumehelper.GetUniqueAssemblyName(assembly)
+		volumes := kl.volumeManager.GetMountedVolumesForAssembly(assemblyName)
 
-	opts.PortMappings = rioruntime.MakePortMappings(container)
-	// TODO(random-liu): Move following convert functions into pkg/nodelet/container
-	// opts.Devices, err = kl.makeDevices(assembly, container)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
+		opts.PortMappings = rioruntime.MakePortMappings(container)
+		// TODO(random-liu): Move following convert functions into pkg/nodelet/container
+		// opts.Devices, err = kl.makeDevices(assembly, container)
+		// if err != nil {
+		// 	return nil, false, err
+		// }
 
-	envs, err := kl.makeEnvironmentVariables(assembly, container, assemblyIP)
-	if err != nil {
-		return nil, false, err
-	}
-	opts.Envs = append(opts.Envs, envs...)
+		envs, err := kl.makeEnvironmentVariables(assembly, container, assemblyIP)
+		if err != nil {
+			return nil, false, err
+		}
+		opts.Envs = append(opts.Envs, envs...)
 
-	mounts, _, err := makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes, kl.mounter, opts.Envs)
-	if err != nil {
-		return nil, false, err
-	}
-	opts.Mounts = append(opts.Mounts, mounts...)
+		mounts, _, err := makeMounts(assembly, kl.getAssemblyDir(assembly.Id), container, hostname, hostDomainName, assemblyIP, volumes, kl.mounter, opts.Envs)
+		if err != nil {
+			return nil, false, err
+		}
+		opts.Mounts = append(opts.Mounts, mounts...)
 
-	// // Disabling adding TerminationMessagePath on Windows as these files would be mounted as docker volume and
-	// // Docker for Windows has a bug where only directories can be mounted
-	// if len(container.TerminationMessagePath) != 0 && runtime.GOOS != "windows" {
-	// 	p := kl.getAssemblyContainerDir(assembly.Id, container.Name)
-	// 	if err := os.MkdirAll(p, 0750); err != nil {
-	// 		glog.Errorf("Error on creating %q: %v", p, err)
-	// 	} else {
-	// 		opts.AssemblyContainerDir = p
-	// 	}
-	// }
-	//
-	// opts.DNS, opts.DNSSearch, useClusterFirstPolicy, err = kl.GetClusterDNS(assembly)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	//
-	// // only do this check if the experimental behavior is enabled, otherwise allow it to default to false
-	// if kl.experimentalHostUserNamespaceDefaulting {
-	// 	opts.EnableHostUserNamespace = kl.enableHostUserNamespace(assembly)
-	// }
-
+		// // Disabling adding TerminationMessagePath on Windows as these files would be mounted as docker volume and
+		// // Docker for Windows has a bug where only directories can be mounted
+		// if len(container.TerminationMessagePath) != 0 && runtime.GOOS != "windows" {
+		// 	p := kl.getAssemblyContainerDir(assembly.Id, container.Name)
+		// 	if err := os.MkdirAll(p, 0750); err != nil {
+		// 		glog.Errorf("Error on creating %q: %v", p, err)
+		// 	} else {
+		// 		opts.AssemblyContainerDir = p
+		// 	}
+		// }
+		//
+		// opts.DNS, opts.DNSSearch, useClusterFirstPolicy, err = kl.GetClusterDNS(assembly)
+		// if err != nil {
+		// 	return nil, false, err
+		// }
+		//
+		// // only do this check if the experimental behavior is enabled, otherwise allow it to default to false
+		// if kl.experimentalHostUserNamespaceDefaulting {
+		// 	opts.EnableHostUserNamespace = kl.enableHostUserNamespace(assembly)
+		// }
+	*/
 	return opts, useClusterFirstPolicy, err
 }
 

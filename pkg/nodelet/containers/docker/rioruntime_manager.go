@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
@@ -535,6 +536,7 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 }
 
 func handleErrors(err string) error {
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("container create err :%v", err), "red", "", "bold"))
 	if strings.Contains(err, imgerr.ErrImagePullBackOff.Error()) ||
 		strings.Contains(err, imgerr.ErrImagePull.Error()) ||
 		strings.Contains(err, ErrCreateContainerConfig.Error()) ||

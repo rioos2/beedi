@@ -46,9 +46,9 @@ func ParserHostInfoTemplate(str string) (*apihelpers.HostInfo, error) {
 			key = "hostname"
 		case strings.Contains(j, "# lsb_release -s -d"):
 			key = "os"
-		case strings.Contains(j, "# cat /var/lib/dbus/machine-id"):
+		case strings.Contains(j, "# if [ -f /var/lib/dbus/machine-id ]"):
 			key = "machineid"
-		case strings.Contains(j, "# cat /sys/devices/virtual/dmi/id/product_uuid"):
+		case strings.Contains(j, "# sudo cat /sys/devices/virtual/dmi/id/product_uuid"):
 			key = "systemuuid"
 		case strings.Contains(j, "# dpkg --print-architecture"):
 			key = "architecture"

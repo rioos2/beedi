@@ -4,6 +4,7 @@ package node
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,40 +12,46 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	pkgversion "gitlab.com/rioos/beedi/pkg/version"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/install"
 )
 
 func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 	var err error
+	glog.V(4).Infof("Starting installation of node (%v)", node.Name)
 	startTime := time.Now()
+	cond := &v1.NodeCondition{
+		Type:   v1.NodeInstallInProgress,
+		Status: v1.ConditionTrue,
+	}
+	nc.updateNodeStatus(node, cond)
 	defer func() {
-		if err != nil {
-			node.Status.Phase = v1.NodeInstallFailed
-			// node.Status.Reason = reason
-			// node.Status.Message = err.Error()
-			nc.updateNodeStatus(node, nil)
-		}
 		glog.V(4).Infof("Finished installation of node  %q (%v)", node.Id, time.Now().Sub(startTime))
 	}()
 
 	secretId := node.Metadata[v1.RioOSNodeSecretID]
-	username := node.Metadata[v1.RioOSNodeSudoUser]
 	version := node.Metadata[v1.RioOSNodeVersion]
 	release := node.Metadata[v1.RioOSNodePackageRelease]
+
 	secret, err := nc.aranClient.CoreV1().Secrets(node.Namespace).Get(secretId, metav1.GetOptions{})
 	if err != nil {
 		return err
 	}
 
+	username := secret.Data[v1.RioOSNodeSudoUser]
+
 	mn, err := install.Get(apihelpers.RioOSNinjaInstaller)
 	if err != nil {
 		return err
 	}
+
 	manager, ok := mn.(install.RioOSInstaller)
 	if !ok {
-		return fmt.Errorf("Unable to perform rioos-install as no Urknall provisioner for the installer (%s) was found.", apihelpers.RioOSNinjaInstaller)
+		msg := fmt.Sprintf("Unable to perform rioos-install as no Urknall provisioner for the installer (%s) was found.", apihelpers.RioOSNinjaInstaller)
+		return fmt.Errorf(msg)
 	}
+
 	accessor := apihelpers.HostAccessor{
 		Host:       node.NodeIP,
 		Username:   username,
@@ -57,6 +64,27 @@ func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 	if err != nil {
 		return err
 	}
+	node.Status.NodeInfo = v1.NodeSystemInfo{
+		MachineID:       hinfo.MachineId,
+		SystemUUID:      hinfo.SystemUUID,
+		KernelVersion:   hinfo.KernelVersion,
+		OSImage:         hinfo.OS_Image,
+		OperatingSystem: hinfo.OS_Image,
+		Architecture:    hinfo.Architecture,
+		Bridges:         []v1.Bridge{{Name: "", NetworkTypes: []string{}}},
+	}
+
+	node.Status.Capacity[v1.ResourceMemory] = resource.MustParse(hinfo.Memory + "Mi")
+	node.Status.Allocatable[v1.ResourceMemory] = resource.MustParse(hinfo.Memory + "Mi")
+	node.Status.Capacity[v1.ResourceCPU] = resource.MustParse(strconv.Itoa(hinfo.Cpu))
+	node.Status.Allocatable[v1.ResourceCPU] = resource.MustParse(strconv.Itoa(hinfo.Cpu))
+	node.Status.Capacity[v1.ResourceStorage] = resource.MustParse("0Gi")
+	node.Status.Allocatable[v1.ResourceStorage] = resource.MustParse("0Gi")
+	nc.updateNodeStatus(node, cond)
+
+	if len(version) <= 0 {
+		version = pkgversion.Get().ReleaseVersion()
+	}
 
 	if len(release) <= 0 {
 		if strings.Contains(version, "rc") {
@@ -64,10 +92,6 @@ func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 		} else {
 			release = v1.RioOSDefaultStableRelease
 		}
-	}
-
-	if len(version) <= 0 {
-		version = pkgversion.Get().ReleaseVersion()
 	}
 
 	packageName := v1.RioOSNinjaNodeCompute
@@ -89,35 +113,47 @@ func (nc *NodeController) installComputeNinja(node *v1.Node) error {
 	if err != nil {
 		return err
 	}
+
 	glog.Infof("Node %s packages [%v] status %v ", hinfo.HostName, ins.Packages, statuses)
 
 	var installed bool
 	for _, status := range statuses {
-		if status.PackageName == packageName &&
-			(status.Status == apihelpers.ActiveRunning ||
-				status.Status == apihelpers.ActiveDead) {
-			installed = true
+		if status.PackageName == packageName {
+			installed = status.Installed
 		}
 	}
 
 	if !installed {
-		cond := &v1.NodeCondition{
-			Type:   v1.NodeInstallComplete,
-			Status: v1.ConditionTrue,
-		}
 		err = manager.Install(ins)
-		if err != nil {
-			cond.Status = v1.ConditionFalse
-			return err
-		}
-		nc.updateNodeStatus(node, cond)
 	}
 
+	if err != nil {
+		return err
+	}
+	// TODO: have to add settings map create for nodelet at apiserver
+	/*
+		smapID := node.Metadata[v1.RioOSNodeSettingMapId]
+		smap, err := nc.aranClient.CoreV1().SettingMaps("rioos_system").Get(smapID, metav1.GetOptions{})
+		if err != nil {
+			return err
+		}
+
+		ins.ConfigContent = smap.Metadata["rioos_sh_settingmap_data"]
+		ins.ConfigPath = smap.Metadata["rioos_sh_settingmap_data"]
+		if len(ins.ConfigPath) <= 0 {
+			ins.ConfigPath = filepath.Jonin(path.GetRioHome(), "config", "nodelet.config")
+		}
+		err = manager.SetupConfig(ins)
+		if err != nil {
+			return err
+		}
+	*/
 	ins.LifeCycleAction = v1.RIOOS_NINJA_POST_RESTART_ACTIONS
 	err = manager.LifeCycle(ins)
 	if err != nil {
 		return err
 	}
+
 	return err
 }
 
@@ -127,5 +163,10 @@ func (nc *NodeController) updateNodeStatus(node *v1.Node, cond *v1.NodeCondition
 		node.Status.Conditions = append(node.Status.Conditions, *cond)
 	}
 	_, err := nc.aranClient.Core().Nodes().UpdateStatus(node)
+	return err
+}
+
+func (nc *NodeController) updateNode(node *v1.Node) error {
+	_, err := nc.aranClient.Core().Nodes().Update(node)
 	return err
 }

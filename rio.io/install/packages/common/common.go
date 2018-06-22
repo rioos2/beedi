@@ -31,9 +31,9 @@ type UrknallTemplates struct {
 	// ApplicationStatus - This is used to get applications current state in system
 	// whether is running, dead Installed or not
 	ApplicationStatus bool `json:"applicationstatus"`
-	// HostInfo - This is used to get system basic information like Hostname
+	// GetNodeInfo - This is used to get system basic information like Hostname
 	// Cpu, memory, disks, distro , architecture and machineid and etc.
-	HostInfo bool `json:"host_info"`
+	GetNodeInfo bool `json:"getnodeinfo"`
 	// CreateConfig - This is used to write configuration file to remote system
 	// that is provied in ConfigContent to file ConfigPath
 	CreateConfig bool `json:"create_config"`
@@ -70,7 +70,7 @@ type UrknallTemplates struct {
 func (i *UrknallTemplates) GeneralSetup() error {
 	runner, _ := communicator.NewUrkRunner()
 	if runner != nil {
-		if r, ok := runner.(communicator.UrkRunner); ok {
+		if r, ok := runner.(*communicator.UrkRunner); ok {
 			f := handler.NewWrap(i)
 			_, err := r.Run(RUN_TEMPLATES, f)
 			if err != nil {
