@@ -250,21 +250,20 @@ func (as *AssemblyController) volume(assembly *corev1.Assembly, volume corev1.St
 	}
 	vol.HostPath = volume.Volume.HostPath
 	vol.Target = volume.Mount.MountPath
+	vol.VolumeSource = corev1.VolumeSource{}
 
 	if volume.VolumeSettingsMap.Uri != "" {
 
 		dir, file := filepath.Split(volume.Mount.MountPath)
 
-		vol.VolumeSource = corev1.VolumeSource{
-			SettingMap: &corev1.SettingMapVolumeSource{
-				LocalObjectReference: corev1.LocalObjectReference{
-					Name: volume.VolumeSettingsMap.Uid,
-				},
-				Items: []corev1.KeyToPath{{
-					Key:  file,
-					Path: dir,
-				}},
+		vol.SettingMap = &corev1.SettingMapVolumeSource{
+			LocalObjectReference: corev1.LocalObjectReference{
+				Name: volume.VolumeSettingsMap.Uid,
 			},
+			Items: []corev1.KeyToPath{{
+				Key:  file,
+				Path: dir,
+			}},
 		}
 	}
 
@@ -279,6 +278,20 @@ func (as *AssemblyController) volume(assembly *corev1.Assembly, volume corev1.St
 	storage, err := as.getStorage(storageId)
 	if err != nil {
 		return nil, err
+	}
+
+	if storage.Type == sv1.LOCAL {
+		vol.VolumeSource.HostPath = &corev1.HostPathVolumeSource{
+			Path: volume.Mount.MountPath,
+		}
+	}
+
+	if storage.Type == sv1.NFS {
+		vol.NFS = &corev1.NFSVolumeSource{
+			Server:   storage.HostIP,
+			Path:     volume.Mount.MountPath,
+			ReadOnly: true,
+		}
 	}
 
 	if !as.isStorageConnectorReady(storage) {
