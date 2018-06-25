@@ -1069,7 +1069,7 @@ type VolumeSource struct {
 	// TODO(jonesdl) We need to restrict who can use host directory mounts and who can/can not
 	// mount host directories as read/write.
 	// +optional
-	HostPath *HostPathVolumeSource `json:"hostPath,omitempty" protobuf:"bytes,1,opt,name=hostPath"`
+	HostPath *HostPathVolumeSource `json:"host_path,omitempty" protobuf:"bytes,1,opt,name=host_path"`
 	// EmptyDir represents a temporary directory that shares a pod's lifetime.
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#emptydir
 	// +optional
@@ -1101,12 +1101,12 @@ type VolumeSource struct {
 	NexentaEdge *NexentaEdgeVolumeSource `json:"nexenta_edge,omitempty" protobuf:"bytes,7,opt,name=nexenta_edge"`
 	// OpenIO represents .....
 	// +optional
-	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,7,opt,name=nfs"`
+	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,7,opt,name=openio"`
 	// ISCSI represents an ISCSI Disk resource that is attached to a
 	// nodelet's host machine and then exposed to the pod.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/iscsi/README.md
 	// +optional
-	ISCSI *ISCSIVolumeSource `json:"iscsi,omitempty" protobuf:"bytes,8,opt,name=iscsi"`
+	ISCSI *ISCSIVolumeSource `json:"iscsi_interface,omitempty" protobuf:"bytes,8,opt,name=iscsi"`
 	// Glusterfs represents a Glusterfs mount on the host that shares a pod's lifetime.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/glusterfs/README.md
 	// +optional
@@ -1146,7 +1146,7 @@ type VolumeSource struct {
 	AzureFile *AzureFileVolumeSource `json:"azureFile,omitempty" protobuf:"bytes,18,opt,name=azureFile"`
 	// SettingMap represents a settingMap that should populate this volume
 	// +optional
-	SettingMap *SettingMapVolumeSource `json:"setting_map"`
+	SettingMap *SettingMapVolumeSource `json:"setting_map,omitempty"`
 	// VsphereVolume represents a vSphere volume attached and mounted on nodelets host machine
 	// +optional
 	VsphereVolume *VsphereVirtualDiskVolumeSource `json:"vsphereVolume,omitempty" protobuf:"bytes,20,opt,name=vsphereVolume"`
@@ -1558,7 +1558,7 @@ type RBDVolumeSource struct {
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#rbd
 	// TODO: how do we prevent errors in the filesystem from compromising the machine
 	// +optional
-	FSType string `json:"fsType,omitempty" protobuf:"bytes,3,opt,name=fsType"`
+	FSType string `json:"fstype,omitempty" protobuf:"bytes,3,opt,name=fstype"`
 	// The rados pool name.
 	// Default is rbd.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/rbd/README.md#how-to-use-it
@@ -1579,12 +1579,12 @@ type RBDVolumeSource struct {
 	// Default is nil.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/rbd/README.md#how-to-use-it
 	// +optional
-	SecretRef *LocalObjectReference `json:"secretRef,omitempty" protobuf:"bytes,7,opt,name=secretRef"`
+	SecretRef *LocalObjectReference `json:"secret_ref,omitempty" protobuf:"bytes,7,opt,name=secret_ref"`
 	// ReadOnly here will force the ReadOnly setting in VolumeMounts.
 	// Defaults to false.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/rbd/README.md#how-to-use-it
 	// +optional
-	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,8,opt,name=readOnly"`
+	ReadOnly bool `json:"readonly,omitempty" protobuf:"varint,8,opt,name=readonly"`
 }
 
 // Represents a cinder volume resource in Openstack.
@@ -1896,7 +1896,7 @@ type NFSVolumeSource struct {
 	// Defaults to false.
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// +optional
-	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,3,opt,name=readOnly"`
+	ReadOnly bool `json:"readonly,omitempty" protobuf:"varint,3,opt,name=readonly"`
 }
 
 // Represents an NFS mount that lasts the lifetime of a pod.
@@ -1906,11 +1906,9 @@ type OpenIOVolumeSource struct {
 	// // More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	Server string `json:"server" protobuf:"bytes,1,opt,name=server"`
 
-	Namespace string
+	Key string `json:"key" protobuf:"bytes,1,opt,name=user"`
 
-	Key string
-
-	User string
+	User string `json:"user" protobuf:"bytes,1,opt,name=user"`
 	//
 	// // Path that is exported by the NFS server.
 	// // More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
@@ -1930,38 +1928,38 @@ type OpenIOVolumeSource struct {
 type ISCSIVolumeSource struct {
 	// iSCSI target portal. The portal is either an IP or ip_addr:port if the port
 	// is other than default (typically TCP ports 860 and 3260).
-	TargetPortal string `json:"targetPortal" protobuf:"bytes,1,opt,name=targetPortal"`
+	TargetPortal string `json:"target_portal" protobuf:"bytes,1,opt,name=target_portal"`
 	// Target iSCSI Qualified Name.
 	IQN string `json:"iqn" protobuf:"bytes,2,opt,name=iqn"`
 	// iSCSI target lun number.
 	Lun int32 `json:"lun" protobuf:"varint,3,opt,name=lun"`
 	// Optional: Defaults to 'default' (tcp). iSCSI interface name that uses an iSCSI transport.
 	// +optional
-	ISCSIInterface string `json:"iscsiInterface,omitempty" protobuf:"bytes,4,opt,name=iscsiInterface"`
+	ISCSIInterface string `json:"iscsi_interface,omitempty" protobuf:"bytes,4,opt,name=iscsi_interface"`
 	// Filesystem type of the volume that you want to mount.
 	// Tip: Ensure that the filesystem type is supported by the host operating system.
 	// Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified.
 	// More info: https://rioos.sh/docs/concepts/storage/volumes#iscsi
 	// TODO: how do we prevent errors in the filesystem from compromising the machine
 	// +optional
-	FSType string `json:"fsType,omitempty" protobuf:"bytes,5,opt,name=fsType"`
+	FSType string `json:"fstype,omitempty" protobuf:"bytes,5,opt,name=fstype"`
 	// ReadOnly here will force the ReadOnly setting in VolumeMounts.
 	// Defaults to false.
 	// +optional
-	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,6,opt,name=readOnly"`
+	ReadOnly bool `json:"readonly,omitempty" protobuf:"varint,6,opt,name=readonly"`
 	// iSCSI target portal List. The portal is either an IP or ip_addr:port if the port
 	// is other than default (typically TCP ports 860 and 3260).
 	// +optional
 	Portals []string `json:"portals,omitempty" protobuf:"bytes,7,opt,name=portals"`
 	// whether support iSCSI Discovery CHAP authentication
 	// +optional
-	DiscoveryCHAPAuth bool `json:"chapAuthDiscovery,omitempty" protobuf:"varint,8,opt,name=chapAuthDiscovery"`
+	DiscoveryCHAPAuth bool `json:"chap_auth_discovery,omitempty" protobuf:"varint,8,opt,name=chap_auth_discovery"`
 	// whether support iSCSI Session CHAP authentication
 	// +optional
-	SessionCHAPAuth bool `json:"chapAuthSession,omitempty" protobuf:"varint,11,opt,name=chapAuthSession"`
+	SessionCHAPAuth bool `json:"chap_auth_session,omitempty" protobuf:"varint,11,opt,name=chap_auth_session"`
 	// CHAP secret for iSCSI target and initiator authentication
 	// +optional
-	SecretRef *LocalObjectReference `json:"secretRef,omitempty" protobuf:"bytes,10,opt,name=secretRef"`
+	SecretRef *LocalObjectReference `json:"secret_ref,omitempty" protobuf:"bytes,10,opt,name=secret_ref"`
 }
 
 // Represents a Fibre Channel volume.
