@@ -356,7 +356,7 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 	}
 	glog.V(6).Infoln("Config loaded from file", filename)
 
-	/*MEGAM*/
+	/*RIO ADV*/
 	// set LocationOfOrigin on every Cluster, User, and Context
 	for key, obj := range config.AuthInfos {
 		obj.LocationOfOrigin = filename
@@ -380,8 +380,6 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 	if config.Contexts == nil {
 		config.Contexts = map[string]*clientcmdapi.Context{}
 	}
-	/*MEGAM*/
-	//config.AssemblyId =
 	return config, nil
 }
 

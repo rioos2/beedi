@@ -1,17 +1,5 @@
 /*
 Copyright (c) 2018 Rio Advancement Inc.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 */
 
 package clientcmd
@@ -36,7 +24,7 @@ import (
 var (
 	// ClusterDefaults has the same behavior as the old EnvVar and DefaultCluster fields
 	// DEPRECATED will be replaced
-	ClusterDefaults = clientcmdapi.Cluster{Server: getDefaultServer()}
+	ClusterDefaults = clientcmdapi.Cluster{}
 	// DefaultClientConfig represents the legacy behavior of this package for defaulting
 	// DEPRECATED will be replace
 	DefaultClientConfig = DirectClientConfig{*clientcmdapi.NewConfig(), "", &ConfigOverrides{
@@ -142,10 +130,12 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		configClusterInfo.Server = getDefaultServer()
 	}
 	if len(configClusterInfo.WatchServer) <= 0 {
-		configClusterInfo.Server = getDefaultWatchServer()
+		configClusterInfo.WatchServer = getDefaultWatchServer()
 	}
 	clientConfig.Host = configClusterInfo.Server
 	clientConfig.WatchHost = configClusterInfo.WatchServer
+
+
 	clientConfig.OneTimePassword = configClusterInfo.OneTimePassword
 	if len(config.overrides.Timeout) > 0 {
 		timeout, err := ParseTimeout(config.overrides.Timeout)
